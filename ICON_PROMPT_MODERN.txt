@@ -1,0 +1,7 @@
+Tool: built-in image_gen (no CLI fallback).
+
+Final prompt:
+Use case: logo-brand. Asset type: production iOS/macOS app icon, one square image, opaque full bleed, 1024x1024. Design an original premium minimalist focus timer icon matching a calm native Apple-inspired productivity app: pearl white background covering entire square, a single large centered graphite circular timer ring made of softly frosted optical glass, short subtle silver top stopwatch crown, one simple clock hand pointing at twelve, one restrained vivid system-blue progress arc in the upper right quarter. Balanced geometric silhouette, generous whitespace, precise smooth edges, readable at 32 pixels, sophisticated understated Liquid Glass highlights, soft shallow depth and gentle shadow. Front view, no perspective tilt. Only graphite, silver, pearl white and a small blue accent. No tomato, no leaves, no red or green, no text, no numbers, no Apple logo, no extra symbols, no mockup, no outer rounded-square border, no transparent corners. Fill the square background; OS supplies the icon mask. Deliver one final icon, not a grid.
+
+Final asset: Pomodoro APp/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+Generated master: 1254 × 1254 opaque PNG, resized mechanically with sips to 1024 × 1024 and the ten macOS catalog sizes. PomodoroMark updated to match.

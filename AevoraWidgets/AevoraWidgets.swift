@@ -1,0 +1,123 @@
+import WidgetKit
+import SwiftUI
+import AppIntents
+
+struct WidgetFocusProfile: AppEntity {
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Profil de concentration")
+    static let defaultQuery = WidgetProfileQuery()
+    let id: String
+    @Property(title: "Nom") var name: String
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
+    init(id: String, name: String) { self.id = id; self.name = name }
+}
+
+struct WidgetProfileQuery: EntityStringQuery {
+    func entities(for identifiers: [String]) async throws -> [WidgetFocusProfile] {
+        let ids = Set(identifiers)
+        return TimerSurfaceProfile.read().filter { ids.contains($0.id) }.map { .init(id: $0.id, name: $0.name) }
+    }
+    func suggestedEntities() async throws -> [WidgetFocusProfile] {
+        Array(TimerSurfaceProfile.read().prefix(30)).map { .init(id: $0.id, name: $0.name) }
+    }
+    func entities(matching string: String) async throws -> [WidgetFocusProfile] {
+        TimerSurfaceProfile.read().filter { $0.name.localizedStandardContains(string) }.map { .init(id: $0.id, name: $0.name) }
+    }
+}
+
+struct TimerWidgetConfiguration: WidgetConfigurationIntent {
+    static let title: LocalizedStringResource = "Configurer la concentration"
+    static let description = IntentDescription("Choisis un profil partagé ou une durée. Le démarrage ouvre Aevora.")
+    @Parameter(title: "Profil") var profile: WidgetFocusProfile?
+    @Parameter(title: "Durée en minutes", default: 25, inclusiveRange: (1, 180)) var minutes: Int
+    @Parameter(title: "Afficher le titre autorisé par l’app", default: false) var showTitle: Bool
+}
+
+struct TimerEntry: TimelineEntry {
+    let date: Date
+    let snapshot: TimerSurfaceSnapshot
+    var minutes = 25
+    var profileID: String?
+    var showTitle = false
+    var startURL: URL? {
+        var components = URLComponents()
+        components.scheme = "aevora"; components.host = "start"
+        components.queryItems = [URLQueryItem(name: "minutes", value: String(minutes))]
+        if let profileID { components.queryItems?.append(URLQueryItem(name: "profile", value: profileID)) }
+        return components.url
+    }
+}
+
+struct TimerProvider: AppIntentTimelineProvider {
+    func placeholder(in context: Context) -> TimerEntry { TimerEntry(date: .now, snapshot: .ready) }
+    func snapshot(for configuration: TimerWidgetConfiguration, in context: Context) async -> TimerEntry {
+        entry(configuration, preview: context.isPreview)
+    }
+    func timeline(for configuration: TimerWidgetConfiguration, in context: Context) async -> Timeline<TimerEntry> {
+        let current = entry(configuration)
+        var entries = [current]
+        if let deadline = current.snapshot.deadline, deadline > .now {
+            let expired = TimerEntry(date: deadline, snapshot: current.snapshot, minutes: current.minutes,
+                                 profileID: current.profileID, showTitle: current.showTitle)
+            entries.append(expired)
+        }
+        return Timeline(entries: entries, policy: .after(.now.addingTimeInterval(900)))
+    }
+    private func entry(_ configuration: TimerWidgetConfiguration, preview: Bool = false) -> TimerEntry {
+        TimerEntry(date: .now, snapshot: preview ? .ready : .read(),
+                   minutes: min(180, max(1, configuration.minutes)), profileID: configuration.profile?.id,
+                   showTitle: configuration.showTitle)
+    }
+}
+
+struct SurfaceCountdown: View {
+    let snapshot: TimerSurfaceSnapshot
+    var body: some View {
+        if let deadline = snapshot.deadline, snapshot.isRunning, deadline > .now {
+            Text(timerInterval: Date.now...deadline, countsDown: true).monospacedDigit()
+        } else {
+            Text(Duration.seconds(snapshot.isExpired ? 0 : snapshot.remainingSeconds).formatted(.time(pattern: .minuteSecond))).monospacedDigit()
+        }
+    }
+}
+
+struct AevoraWidgetView: View {
+    let entry: TimerEntry
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(TimerSurfaceSnapshot.sharedStorageAvailable ? entry.snapshot.label : "Ouvrir Aevora", systemImage: entry.snapshot.isBreak ? "leaf.fill" : "timer")
+                .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            if TimerSurfaceSnapshot.sharedStorageAvailable {
+                SurfaceCountdown(snapshot: entry.snapshot).font(.system(.largeTitle, weight: .light)).minimumScaleFactor(0.7)
+            } else {
+                Text("Suivi partagé indisponible").font(.subheadline)
+                Text("App Group signé requis.").font(.caption).foregroundStyle(.secondary)
+            }
+            if entry.showTitle && !entry.snapshot.title.isEmpty {
+                Text(entry.snapshot.title).font(.caption).lineLimit(2).privacySensitive()
+            }
+            if !entry.snapshot.isActive && entry.snapshot.state == "ready", let startURL = entry.startURL {
+                Link(entry.profileID == nil ? "Démarrer · \(entry.minutes) min" : "Démarrer le profil", destination: startURL)
+                    .font(.caption.weight(.semibold))
+            } else if let focusURL = URL(string: "aevora://focus") {
+                Link(entry.snapshot.isExpired ? "Ouvrir pour actualiser" : "Ouvrir le minuteur", destination: focusURL)
+                    .font(.caption.weight(.semibold))
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .widgetURL(entry.snapshot.state == "ready" ? entry.startURL : URL(string: "aevora://focus"))
+    }
+}
+
+struct AevoraWidgets: Widget {
+    let kind = "PomodoroTimer"
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: kind, intent: TimerWidgetConfiguration.self, provider: TimerProvider()) { entry in
+            AevoraWidgetView(entry: entry).containerBackground(.fill.tertiary, for: .widget)
+        }
+        .configurationDisplayName("Concentration")
+        .description("Choisis un profil ou une durée. Ton titre reste masqué par défaut.")
+        .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+#Preview(as: .systemSmall) { AevoraWidgets() } timeline: { TimerEntry(date: .now, snapshot: .ready) }

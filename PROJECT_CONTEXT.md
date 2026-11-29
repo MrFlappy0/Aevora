@@ -1,0 +1,109 @@
+# PROJECT_CONTEXT — index opérationnel Codex
+
+## 1. Project Snapshot
+
+- iOS/macOS ; Swift, SwiftUI, Observation, Foundation, SwiftData ; Charts pour l’historique.
+- App : `Aevora` ; extension : `AevoraWidgets/` ; tests Xcode : `AevoraTests`. SwiftPM : `AevoraCore` → `AevoraTests`, sans dépendance externe.
+- Entrée `AevoraApp.swift` : stockage partagé, services après ouverture, hôte de tests isolé. `ContentView.swift` : navigation, commandes, préférences, liens `pomodoro://`.
+- Intégrations : EventKit, UserNotifications, CloudKit privé, AppIntents au premier plan, WidgetKit, ActivityKit.
+- Chemins : **F/** = `Aevora/Features/Focus/` ; **H/** = `Aevora/Features/History/` ; **R/** = `Aevora/Features/Settings/` ; **S/** = `Aevora/Services/` ; **M/** = `Aevora/Models/`. Autres chemins depuis la racine. Suites : §6.
+
+## 2. Task Routing Index
+
+Dépendances conditionnelles : uniquement si le comportement touché les traverse. Chemins abrégés : §1 ; suites : §6.
+
+| Type de tâche | Fichiers principaux | Dépendances conditionnelles | Validation ciblée |
+| --- | --- | --- | --- |
+| Minuteur, suspension, restauration | F/TimerSessionModel.swift ; F/FocusScreen.swift ; F/DurationDial.swift | S/TimerRuntime.swift si exécution/sauvegarde ; ContentView.swift si commande ; S/CalendarCoordinator.swift si orchestration | TimerSessionTests ; SessionLifecycleTests si reprise ; parcours UI si vue |
+| Préparation, profils, recommandations | F/SessionPreparation.swift ; F/SessionPreparationViews.swift ; F/BreakRecommendationScreen.swift | ContentView.swift si application du choix ; F/TimerSessionModel.swift si transition | SessionPreparationTests ; parcours préparation → départ |
+| Cycles, enchaînement | F/TimerSessionModel.swift ; F/SessionPreparation.swift | S/TimerRuntime.swift si démarrage automatique ; R/SettingsScreen.swift si réglage | TimerSessionTests ; SessionPreparationTests ; EcosystemTests pour sauvegarde avant enchaînement |
+| Historique, correction, corbeille, CSV | H/HistoryScreen.swift | H/HistorySummary.swift si filtre/export ; M/OrganizationModels.swift si correction/corbeille ; S/SessionHistoryStore.swift si ingestion | HistorySummaryTests ; OrganizationDataTests selon mutation |
+| Statistiques, périodes, projets | H/HistorySummary.swift ; H/HistoryProjectSummary.swift | H/HistoryScreen.swift si présentation ; M/OrganizationModels.swift si attribution | HistorySummaryTests ; OrganizationDataTests ; performance uniquement sur demande |
+| Tâches, projets, estimations | F/TaskQueueScreen.swift ; M/OrganizationModels.swift | ContentView.swift si sélection/départ ; F/SessionPreparationViews.swift si présentation ; H/HistoryProjectSummary.swift si réalisé | OrganizationDataTests ; parcours sélectionner sans démarrer, renommer, terminer |
+| Calendrier | S/CalendarCoordinator.swift ; S/CalendarManager.swift | F/TimerSessionModel.swift si file persistée ; ContentView.swift ou R/SettingsScreen.swift si activation | TimerSessionTests pour file ; EventKit réel pour permissions/reprise |
+| Notifications, sons | S/NotificationManager.swift ; S/NotificationTone.swift | ContentView.swift si réconciliation ; R/SettingsScreen.swift si préférences ; coordinateur si fin sans fenêtre | NotificationManagerTests ; OrganizationDataTests pour PCM ; livraison réelle |
+| iCloud | S/CloudSyncService.swift ; S/CloudMerge.swift ; R/CloudSyncScreen.swift | S/LocalBackup.swift si représentation/application ; S/AppPersistence.swift si conteneur ; signature si capacité | EcosystemTests pour fusion pure ; CloudKit signé entre appareils |
+| Sauvegardes JSON | S/LocalBackup.swift ; R/BackupScreen.swift | M/OrganizationModels.swift si identités/liens ; ContentView.swift si disponibilité de restauration | OrganizationDataTests ; parcours import/conflit/annulation |
+| Widgets | S/TimerSurfaces.swift ; AevoraWidgets/AevoraWidgets.swift | Deux TimerSurfaceSnapshot.swift si contrat ; S/FocusLaunchRequest.swift si lien ; signature/App Group si partage | TimerSurfaceTests ; EcosystemTests pour liens ; extension réelle |
+| Live Activities / Dynamic Island | S/TimerSurfaces.swift ; AevoraWidgets/ | S/TimerSurfaceSnapshot.swift si contenu ; S/FocusLaunchRequest.swift (FocusSurfaceCommand) et ContentView.swift pour liens suspendre/reprendre au premier plan ; configuration/signature si activation | TimerSurfaceTests pour snapshot seulement ; parcours iOS réel |
+| App Intents | S/AevoraIntents.swift ; S/FocusSelectionIntents.swift | S/CalendarCoordinator.swift pour commande ; S/AppPersistence.swift pour disponibilité ; M/OrganizationModels.swift pour attribution | BuildProject ; parcours Raccourcis ; EcosystemTests ne couvre pas l’exécution AppIntents |
+| Barre de menus Mac | F/MenuTimerView.swift ; AevoraApp.swift | S/CalendarCoordinator.swift si commandes partagées | BuildProject Mac ; parcours menu/fenêtres |
+| Réglages | R/SettingsScreen.swift | F/SessionPreparation.swift si préférence minuteur ; service concerné uniquement si effet système ; BackupScreen/CloudSyncScreen pour données | SessionPreparationTests si préférence ; suite du service touché ; parcours UI |
+| Persistance, migration, sauvegarde des fins | S/AppPersistence.swift ; M/OrganizationModels.swift ; M/PomodoroSession.swift ; S/SessionHistoryStore.swift selon besoin | AevoraApp.swift si ouverture ; F/TimerSessionModel.swift et S/TimerRuntime.swift si fin en attente | AppPersistenceTests ; OrganizationDataTests ; SessionHistoryStoreTests ; SessionLifecycleTests |
+
+**Indépendance :** calculs d’historique et retouches visuelles ne nécessitent pas les intégrations système.
+
+## 3. Sources of Truth
+
+| État / donnée | Propriétaire et rôle |
+| --- | --- |
+| Session active, échéance, cycle, fin en attente, opérations Calendrier différées | `CalendarCoordinator.shared.timerSession` : `TimerSessionModel` partagé ; restauration par snapshot UserDefaults |
+| Exécution et traitement des fins hors fenêtres | `TimerRuntime`, configuré une seule fois par `CalendarCoordinator.configureRuntime(container:)` |
+| Stockage local | `AppPersistence.shared.container` : ModelContainer SwiftData, ouverture récupérable ; injection par AevoraApp |
+| Historique enregistré | `PomodoroSession` ; écriture idempotente : `SessionHistoryStore.saveIfNeeded` |
+| Organisation | `FocusTask`, `FocusProject`, `SessionOrganization` dans OrganizationModels ; `OrganizationStore.capture` fige l’attribution au départ (UI, enchaînement ou Intent) |
+| Préférences et profils | UserDefaults/AppStorage ; règles de préparation dans SessionPreparation |
+| Requêtes et agrégats | HistoryScreen possède ses @Query ; HistorySummary/HistoryProjectSummary calculent à partir des données enregistrées |
+| Calendrier / notifications | CalendarManager : accès EventKit ; coordinateur : opérations et reprise. NotificationManager : autorisation et planification sérielle |
+| Archives et cloud | LocalBackup/BackupStore : contrat, validation, fusion/application. CloudSyncService : transport privé et référence locale ; CloudMerge : fusion à trois versions |
+| Surfaces système | TimerSurfaces publie une projection ; snapshots/widgets ne sont pas propriétaires du moteur |
+
+## 4. Critical Dependency Map
+
+`→` = lien direct confirmé ; `⇢ [condition]` = suivre uniquement pour le cas indiqué.
+
+- `AevoraApp → AppPersistence → ModelContainer` ; après ouverture : `AevoraApp → CalendarCoordinator.configureRuntime + CloudSyncService.configure`.
+- `ContentView / MenuTimerView / App Intents → CalendarCoordinator.shared → TimerSessionModel`.
+- `CalendarCoordinator → TimerRuntime → SessionHistoryStore → SwiftData` ; acquittement de fin après sauvegarde réussie.
+- `HistoryScreen → @Query → HistorySummary / HistoryProjectSummary` ; indépendant des ticks.
+- `CalendarCoordinator → CalendarManager → EventKit` ⇢ [intégration activée et permission].
+- Runtime / ContentView → `NotificationManager / TimerSurfaces` ⇢ [préférences, transition, retour au premier plan].
+- `CloudSyncService → CloudMerge + LocalBackup/BackupStore → SwiftData` ⇢ [sync activée et configuration signée] ; session active et préférences exclues.
+- `TimerSurfaces → TimerSurfaceSnapshot → AevoraWidgets` ⇢ [App Group disponible] ; liens → `FocusLaunchRequest → ContentView`.
+
+## 5. Regression Boundaries — références
+
+| Contrat / besoin | Document et entrée |
+| --- | --- |
+| Snapshot/restauration, sauvegarde idempotente, migration, attribution/corbeille | [AGENTS.md](AGENTS.md) : TimerSessionModel, SessionHistoryStore, OrganizationModels |
+| Import/cloud, validation/conflits, référence atomique, exclusions | [AGENTS.md](AGENTS.md) : LocalBackup, CloudMerge/CloudSyncService |
+| Moteur/callback unique, snapshots publics et copies identiques, extension sans écriture, hôte isolé | [AGENTS.md](AGENTS.md) : TimerRuntime, TimerSurfaces, AevoraApp |
+| Signature, App Group, autonomie locale, réactivation des capacités | [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md) |
+| Règles/priorités métier | [ROADMAP.md](ROADMAP.md) |
+| Procédures, cas réellement exécutés, limites système | [VALIDATION.md](VALIDATION.md) |
+
+## 6. Validation Index
+
+Suites Swift Testing dans `AevoraTests/` ; fichier homonyme sauf `TimerSessionTests` dans `TimerSessionTests.swift`.
+
+| Suite | Couverture disponible |
+| --- | --- |
+| TimerSessionTests | Transitions, bornes, cycles, restauration ancienne/actuelle, identité, recul d’horloge, file Calendrier |
+| SessionLifecycleTests | Restauration avant/après échéance, fin en attente bloquante, enregistrement unique |
+| SessionPreparationTests | Profils, suggestions, migration préférences, démarrages indépendants, +5 min, report, interruption |
+| SessionHistoryStoreTests | Sauvegarde répétée et réessai sans doublon |
+| AppPersistenceTests | Réessai d’ouverture après erreur sans remplacement des données |
+| HistorySummaryTests | Périodes, fuseaux/DST, jours vides, comparaisons, échappement CSV et snapshot d’export |
+| OrganizationDataTests | Migration historique, tâches/projets, corrections/corbeille, attribution, sauvegardes/conflits/annulation, PCM |
+| NotificationManagerTests | Transport simulé : permissions, déduplication, lenteur, invalidation, révocation et aperçu |
+| TimerSurfaceTests | Codable/états du snapshot, expiration et absence de publication sur ticks d’affichage |
+| EcosystemTests | Runtime hors fenêtre/réessai, sauvegarde avant pause auto, fusion cloud pure/conflits/exclusions, liens de profils |
+| HistoryPerformanceTests | Mesure volontaire de gros historique ; corps exécuté seulement avec `POMODORO_BENCHMARK=1` ; aucun profil UI |
+
+| Niveau | Utilisation et limite |
+| --- | --- |
+| Unitaire SwiftPM | `swift test --filter NomDeSuite` ; Package.swift sélectionne les sources de AevoraCore, exclut UI, coordinateur/EventKit, transport CloudKit, TimerSurfaces et App Intents |
+| Compilation Xcode | BuildProject sur destination concernée ; app avant tests Xcode : VALIDATION.md |
+| Tests Xcode | AevoraTests, hôte isolé ; preuves d’exécution : VALIDATION.md |
+| Interface | Aucun test UI automatisé identifié dans AevoraTests ; vérifier le parcours touché sur simulateur/appareil, menu/fenêtres sur Mac |
+| Services système réels | EventKit/permissions/reprise, notifications livrées/sons/tactile, Raccourcis, widgets/App Group, ActivityKit et CloudKit entre appareils ; tests unitaires et build ne suffisent pas |
+
+## Configuration reconstruite — 29/11/2026
+
+`Aevora.xcodeproj/project.pbxproj`, scheme partagé `Aevora`, cibles natives multiplateformes `Aevora`, `AevoraWidgets`, `AevoraTests`. Dossiers synchronisés Xcode : app, extension, tests ; Info.plist extension exclu des ressources. Aucun manifeste ni document compilé dans l’app. Minimum conservé du projet récupéré : iOS/iPadOS et macOS 27.2, SDK Xcode 27.2 ; pas de promesse visionOS.
+
+`Package.swift` reste un banc de validation indépendant utile : module `AevoraCore`, mêmes sources métier sélectionnées, tests `AevoraTests`, sans dépendance. L’app compile ces sources dans son propre module `Aevora` ; elle ne lie pas en plus le package, donc pas de double moteur ni de double compilation dans une cible. Les tests natifs importent l’app et les tests SwiftPM importent AevoraCore. Aucune extraction avec élargissement artificiel des API publiques.
+
+Équipe `C5W2TS5D3V`, app `com.theonoel.Aevora`, extension `com.theonoel.Aevora.Widgets`, groupe `group.com.theonoel.Aevora`, CloudKit `iCloud.com.theonoel.Aevora`. Droits par plateforme dans `Configuration/`, environnement CloudKit Development ; export TestFlight préparé pour Production sans exécution. Les anciens schémas SwiftData, clés et identités de commandes restent des contrats de compatibilité. Les liens `aevora://` et `pomodoro://` sont acceptés.
+
+Preuves et limites : VALIDATION.md ; profils/signature, étapes de distribution et dépendances Cloud-First : LOCAL_DEVELOPMENT.md et ROADMAP.md. Ne jamais assimiler archive non signée à archive distribuable.

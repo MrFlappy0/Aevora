@@ -1,0 +1,523 @@
+# Carnet de validation
+
+## Refonte graphique accueil, tâches, réglages et Dynamic Island — 29 novembre 2026
+
+- Demande utilisateur fondée sur deux captures de l’accueil : section de préparation encombrée, tâches confuses, réglages à améliorer, Dynamic Island fade. Instruction explicite : **aucun test**, grande recette reportée à la fin. Aucun test automatisé, RunCodeSnippet, aperçu rendu, lancement ou interaction simulateur/appareil exécuté pour cet incrément. Les résultats antérieurs restent historiques et ne valident pas cette refonte.
+- Skills apple-design-pro et swiftui-expert appliqués. DocumentationSearch Apple consultée pour les régions Dynamic Island, liens/présentations ActivityKit et ProgressView(timerInterval:countsDown:label:currentValueLabel:). Translation-coordinator appliqué uniquement aux trois nouveaux libellés du catalogue widget, délégués selon le skill de traduction.
+- Accueil : titre personnalisé par la tâche ou « À ton rythme. », surface neutre, cadran avec arc/repère de durée réglable sur 1–180 minutes et geste cohérent (2 degrés par minute). Durées rapides en capsules, sélection bleue. Tâche/profil/pause regroupés dans un panneau ; récents/épingles dans un menu ; file et détachement dans les actions secondaires ; conseil déplacé dans une aide à la demande. Cycle compact en bas, sans barre pleine avant le départ ; état suspendu et titre conservés. Aucune animation décorative continue.
+- Tâches : une action Préparer par tâche ouverte, actions modifier/terminer/rouvrir/ordre regroupées dans un menu ; ajout et projets dans la barre d’outils, tâches terminées repliables. Estimations et projets conservés ; sélection sans départ implicite. Les décomptes des concentrations conservées sont regroupés avant les lignes au lieu d’être recalculés pour chaque ligne ; même exclusion de la corbeille, aucune mesure de performance revendiquée.
+- Réglages : accès direct aux durées concentration/pause, icônes sur fonds discrets et sous-titres hiérarchisés ; catégories, recherche, préférences enregistrées et écrans détaillés conservés.
+- Live Activity / Dynamic Island : symbole et teinte par état, compte à rebours renforcé, indication explicite de suspension, temps restant publié représenté par ProgressView système ; ce rail ne prétend pas représenter le pourcentage total d’une session. Présentations compacte/minimale/développée et écran verrouillé ajustées, titre toujours soumis au snapshot public confidentiel existant.
+- Interaction : liens aevora://focus?action=pause|resume&interval=<UUID> ouverts dans le processus principal. FocusSurfaceCommand décode sans modifier le minuteur ; ContentView réconcilie le runtime, exige même session de concentration, absence de fin en attente et état attendu. Pause exige l’échéance attendue ; reprise exige le temps suspendu attendu. Action via CalendarCoordinator partagé, sans moteur ni écriture depuis le widget. Liens simples d’ouverture et liens de démarrage existants conservés. Les pauses (identité publique « break ») proposent seulement l’ouverture de l’app. Aucun contrôle distant cloud ajouté ni changement Codable des snapshots.
+- Traductions : trois nouvelles clés widget Reprendre/Suspendre/Temps restant traduites en en/vi/es via StringCatalogContext/Edit (9 insertions). StringCatalogRead final : app 521 entrées et widget 25 dans chacune des trois nouvelles langues, newCount = 0, needsReviewCount = 0. Français source conservé ; autres catalogues inchangés. Aucun contrôle visuel des traductions effectué ici.
+- Compilation seule : première erreur dans la fermeture dynamicIsland corrigée par retour explicite de DynamicIsland. BuildProject réussi ensuite (journaux 165644 et 165803), puis final **réussi, zéro erreur, 2,683 s**, journal ActionArtifacts/31E7241D-490A-45DE-8D01-97936EE173A6/BuildProject/BuildProject-Log-20261129-165907.txt. Aucun test cible demandé à BuildProject.
+- Recette finale à exécuter ultérieurement selon autorisation utilisateur : tailles/clavier/accessibilité, menus récents/profils/ordre, réglages pendant intervalle, conservation/abandon, langues, surfaces signées et liens suspendre/reprendre (répétition, lien ancien, session remplacée, expiration, pause, fin non sauvegardée). La compilation ne prouve ni le rendu, ni l’exécution des liens, ni la disponibilité effective ActivityKit. Aucun nouveau statut DONE, déploiement ou envoi TestFlight.
+
+
+## Cinq priorités UI et langues — implémentation du 29 novembre 2026
+
+- Skills apple-design-pro, swiftui-expert et translation-coordinator appliqués ; délégation des traductions selon ce dernier et recette interactive selon device-interaction. Périmètre : accueil, cadran compact, commandes, fr/en/vi/es et libellés français hors catalogue. Aucun changement architectural, de schéma, de clé persistée ou de propriété du moteur.
+- Accueil : titre hiérarchisé, durées rapides sélectionnées en bleu, champ tâche avant les options, profils/pause repliables. Cadran prêt dimensionné par largeur disponible ; police bornée à sa surface et consigne multiligne ; seuil de déplacement de geste augmenté pour éviter les changements au simple contact. Commandes natives, Terminer visible, disposition verticale aux tailles d’accessibilité et arrêt désactivé pendant sauvegarde en attente.
+- Traduction : LocalizationPlanner exécuté pour en/vi/es, cinq catalogues préparés, lots de 15 maximum via StringCatalogContext/Edit. Textes calculés des réglages/recherche, autorisations, notifications, erreurs, valeurs d’historique et surfaces rendus localisables ; valeurs raw historiques des périodes et politiques conservées ; locale française imposée à EditButton retirée. Profils par défaut localisés sans réécriture des profils enregistrés. Les entrées restent qualifiées Machine Translated par Xcode, sans relecture humaine revendiquée.
+- Incident d’édition corrigé avant recette : XcodeRead limité à 600 lignes avait tronqué TimerSessionModel lors d’une réécriture. Suffixe restauré depuis la sauvegarde Rebuild-20261129/project-before-rebuild.tar.gz, préfixe comparé avant restauration ; comparaison finale intégrale identique à cette sauvegarde hors renommage historique PomodoroTimerState → TimerState et localisation du message de récupération. Aucun stockage ni donnée personnelle touché. Recherche des marqueurs de troncature dans toutes les sources Swift : aucune occurrence. Les deux TimerSurfaceSnapshot.swift sont identiques octet par octet.
+- Builds : BuildProject réussi sur My Mac (journaux 163156, 163444, 163618) puis iPhone 17 / simulateur iOS 27.2 (163809, 164133, 164431), après correction de deux erreurs intermédiaires de préparation (troncature ci-dessus et conversion String vers LocalizedStringResource déjà localisé dans FocusSelectionIntents). Dernier journal intermédiaire : ActionArtifacts/31E7241D-490A-45DE-8D01-97936EE173A6/BuildProject/BuildProject-Log-20261129-164431.txt.
+- Tests ciblés première passe : 64/64 réussis (HistorySummary, NotificationManager, SessionLifecycle, SessionPreparation, TimerSession, TimerSurface), RunSomeTests 16:36:19, résumé C56D49F8-7BA0-4E23-9BB5-771F17DCAED1.txt. Puis 34 cas sur simulateur : 32 réussis, deux assertions CloudSyncService cherchaient le texte français dans un statut anglais localisé (résumé 6BA9FB7C-4FE1-44D5-A348-AA375CDB365E.txt). Assertions corrigées pour comparer le message localisé ; comportements transport/absence de mutation déjà vérifiés dans ces tests. Réexécution finale consignée plus bas.
+- Nouvelle suite LocalizationTests : présence des quatre langues dans Bundle.main, actions sans repli français en en/vi/es, conservation des deux durées interpolées et valeurs persistées historiques. Tous ses cas ont réussi dans la passe de 34 cas. Contrôle Python des ressources simples compilées : aucun écart de type/nombre des placeholders en/vi/es, tables InfoPlist et AppShortcuts présentes dans les trois nouvelles langues. Les structures de pluriel sont traitées via outils et suite de ressources.
+- Aperçus : accueil Mac rendu et inspecté, sans chevauchement visible (FocusScreen, ligne 313, capture 16:32:45). Tentatives d’aperçus iPhone et grands textes Mac : délai dépassé, aucune validation tirée de ces tentatives.
+- Recette interactive iPhone 17 isolé : durée rapide, champ/clavier, profils/pause, départ, suspension figée, reprise, paysage compact, Terminer puis Abandonner vérifiés. Une première interférence entre exécution des tests et recette a imposé un redémarrage ; seules les observations stabilisées sont retenues. Défaut concret découvert : le champ multiligne insérait un saut de ligne avec Terminé. Retour au TextField natif simple ligne ; nouvelle recette vietnamienne confirme fermeture du clavier, texte conservé et absence de départ implicite. Titre À propos raccourci après troncature observée. Compte rendu final des langues et preuves à compléter ci-dessous.
+- Tentative de modification directe knownRegions refusée avant application ; aucun pbxproj modifié directement. Les catalogues préparés par les outils Xcode produisent les ressources localisées. Les manifests JSON temporaires de lots ont été retirés du navigateur et du disque projet ; aucune documentation ni manifeste de travail ajouté aux ressources de l’app.
+- Compatibilité SwiftPM : les deux nouveaux catalogues app exclus du module de validation, et LocalizationTests limité à l’hôte natif car il vérifie ses ressources. Premier swift test refusé par le cache système (Operation not permitted) ; réessai avec CLANG_MODULE_CACHE_PATH et SWIFTPM_MODULECACHE_OVERRIDE dans /private/tmp/aevora-validation/cache : **81 tests / 11 suites réussis**, 1,078 s de tests, journal /private/tmp/aevora-ui-localization-swiftpm.log. Aucun nouveau package ni dépendance.
+- Recette finale multilingue : iPhone 17 simulateur iOS 27.2, sessions fermées à 16:48:54. Accueil/onglets/réglages et recherche vérifiés en vi/en/es ; « giao diện », « appearance », « apariencia » retrouvent la seule catégorie d’apparence attendue. Aucun chevauchement persistant sur les contrôles examinés. Les captures ne valident pas les tailles d’accessibilité ni les libellés d’édition de tâches. Preuves dans ActionArtifacts/31E7241D-490A-45DE-8D01-97936EE173A6/DeviceInteractionSynthesize : Verify Aevora Languages Final-16_42_50_996 (fr preset), Verify Final Three Languages-16_48_13_924 (en accueil), -16_48_20_243 (en réglages), -16_48_30_175 (en recherche), -16_48_37_700 (es accueil), -16_48_44_708 (es réglages), -16_48_54_249 (es recherche), fichiers -screenshot.png/-hierarchy.txt. Une capture transitoire vietnamienne avec champ partiellement visible a été recapturée stable et entièrement visible ; aucun défaut persistant retenu.
+- Build de sortie : une tentative à 16:49:22 a révélé une cible app évaluée à iOS 17 malgré le minimum documenté 27.2 ; lecture via GetTargetBuildSettings puis remise à 27.2 via UpdateTargetBuildSetting, sans édition directe du projet. Cause du décalage non établie. BuildProject final réussi sur iPhone 17, zéro erreur, 3,444 s, journal BuildProject-Log-20261129-165004.txt.
+- Tests natifs finaux : première passe complète 97/98, une dernière assertion TimerSurfaceTests comparait deux labels à des littéraux français. Assertions alignées sur les textes localisés, sans changer les gardes ni le comportement de surface. Nouvelle passe **98/98 réussis**, aucun échec/ignoré/non exécuté. Résumé RunAllTests/1C857945-1B7E-42F7-8EA8-D6C729676F36.txt ; résultat Test-Aevora-2026.11.29_16-50-30-+0100.xcresult dans le même dossier ActionArtifacts. Inclut les assertions CloudSync corrigées et tous les tests de ressources.
+- SwiftPM réexécuté après les dernières finitions : **81 tests / 11 suites réussis**, aucun échec ; journal /private/tmp/aevora-ui-localization-swiftpm-final.log. Les tests de ressources restent réservés à l’hôte Xcode et ont passé dans les 98 cas natifs.
+- Couverture des catalogues après build : StringCatalogRead sur les cinq catalogues pour chacune des langues en/vi/es : **557 entrées par langue** (app 521, permissions app 4, AppShortcuts 7, permissions widget 3, widget 22), newCount = 0 et needsReviewCount = 0 partout. Dix chaînes numériques concernées disposent de structures fr/en/es ; vi conserve ses formes invariantes. Statut Machine Translated conservé, aucune traduction humaine certifiée. Dernier contrôle des ressources compilées : 511 chaînes simples par nouvelle langue, aucun écart de placeholders ; les dix autres entrées app sont plurialisées. Contrats des deux snapshots toujours identiques et aucune source Swift tronquée.
+- Finitions de traduction : titres des profils par défaut et suffixe de duplication localisés avec borne de 60 caractères ; valeurs d’historique, messages de sauvegarde et libellés VoiceOver dynamiques corrigés. Titres Calendrier localisés pour les nouvelles créations uniquement ; marqueurs techniques de session et événements existants inchangés. Le bouton de réessai d’enregistrement utilise une flèche de réessai.
+- Limites maintenues : défaut TestFlight initial sans capture/appareil précis non relié à une reproduction ; pas de recette Calendrier/reprise/permissions sur appareil, ni validation complète VoiceOver vocale/AX5, iPad/Mac interactifs, widgets installés ou transport iCloud. Aucun téléversement TestFlight ou déploiement Production effectué ; PROJECT_CONTEXT inchangé.
+
+
+## Feuille de route UI et quatre langues — 29 novembre 2026
+
+- Demande utilisateur : refonte UI complète selon apple-design-pro ; langues français, anglais, vietnamien et espagnol. Skill apple-design-pro lu et appliqué ; revue ciblée de PROJECT_CONTEXT, ROADMAP et des vues ContentView, FocusScreen, DurationDial, HistoryScreen, TaskQueueScreen et SettingsScreen. Aucun sous-agent ni changement d’architecture.
+- Constats de source uniquement : catalogue Localizable.xcstrings de langue source fr, aucune localisation en/es/de trouvée dans la recherche initiale ; EditButton de TaskQueueScreen impose Locale(identifier: "fr") ; libellés dynamiques et recherche des réglages à inventorier. Ces observations ne constituent ni un audit exhaustif des traductions ni une reproduction du bug d’accueil. Support vi demandé et planifié, pas implémenté.
+- ROADMAP : priorité post-TestFlight ajoutée, P5 remplacée par un plan complet en 13 lots (U-01–U-09, L-01–L-02, V-03, Q-04), critères d’acceptation, séquence et matrice de validation. IDs existants et checkpoints historiques conservés ; aucune fonctionnalité marquée DONE. Q-03 reste le suivi global des traductions/aide.
+- Vérification documentaire exécutée avec Python : unicité et présence des 13 IDs de P5, quatre langues explicites, existence des quatre références locales, délimiteurs des tableaux et conservation de P6. Résultat : contrôles réussis. Relecture des dépendances : absence de cycle entre conception, accueil, traduction et recette ; prérequis cloud conservés pour les seuls essais concernés.
+- Documentation seule : aucun code, catalogue, préférence ou donnée modifié ; aucun build ni test applicatif requis/exécuté. Aucune capture ni interaction UI réalisée pour ce cadrage ; le bug TestFlight reste signalé/non reproduit, appareil et capture utilisateur encore nécessaires. Aucun téléversement ou déploiement. PROJECT_CONTEXT inchangé car aucune évolution architecturale.
+
+## Mission Cloud-First — prérequis vérifiés le 29 novembre 2026
+
+- Skill principal swift-native-pro retrouvé dans le cache local et lu. Consultation ciblée de PROJECT_CONTEXT, LOCAL_DEVELOPMENT, ROADMAP et des preuves récentes ; aucun sous-agent, aucune évolution architecturale appliquée.
+- XcodeListTargets : Pomodoro APp et PomodoroTests uniquement. GetTargetBuildSettings app : signature Automatic / Apple Development, équipe C5W2TS5D3V, bundle com.theonoelpersonalteam.Pomodoro, CODE_SIGN_ENTITLEMENTS vide. XcodeRead : fichier de droits avec groupe placeholder ; recherche ciblée sur disque : même placeholder dans les droits widget, aucun identifiant iCloud enregistré retrouvé dans Configuration.
+- CloudSyncService inspecté : archive privée PomodoroArchive, record pomodoro.organization.v1, Asset archive et formatVersion 1 ; écritures avec change tag, référence locale et protections de concurrence conservées. Aucun appel CloudKit exécuté ni schéma serveur inspecté.
+- DocumentationSearch Apple : activation CloudKit et création/sélection de conteneur. Ressources Apple enregistrées et identité extension demandées ; outils disponibles sans accès de gestion au compte Developer. Blocage d’activation maintenu, pas de conteneur inventé.
+- ROADMAP réordonnée pour la mission et LOCAL_DEVELOPMENT enrichi d’une recette de sortie B-01/E-04 et préparation TestFlight. Cohérence vérifiée avec le transport et les réglages lus ; aucun code, modèle, identifiant ou donnée personnelle modifié. PROJECT_CONTEXT et AGENTS inchangés.
+- Documentation uniquement : aucun build ni test exécuté pour cet incrément. Synchronisation réelle, sauvegardes versionnées, continuité et unicité Calendrier multi-appareils non validées. Aucun déploiement ni soumission.
+- git status indisponible à cette racine (not a git repository) ; aucune opération Git effectuée.
+
+## Confirmation iPhone et diagnostic icône — 29 novembre 2026
+
+- L’utilisateur confirme voir l’écran du minuteur sur son iPhone : ouverture réelle confirmée par observation utilisateur, sans recette du minuteur ni des intégrations.
+- Icône signalée absente. Le catalogue contient AppIcon.appiconset avec AppIcon.png iOS 1024 et variantes macOS. GetTargetBuildSettings ne renvoie aucun réglage ASSETCATALOG_COMPILER_APPICON_NAME ; la commande actool du build physique ne comporte pas --app-icon et le plist du produit ne contient pas CFBundleIcons.
+- UpdateTargetBuildSetting refuse ASSETCATALOG_COMPILER_APPICON_NAME avec « Unknown build setting » ; aucune correction appliquée. BuildProject-Log-20261129-134542.txt réussi mais ne valide pas l’icône, réglage inchangé. Aucun fichier projet modifié directement.
+- Action UI précise demandée : cible Pomodoro APp → General → App Icons and Launch Screen → App Icon = AppIcon, puis Run. Apparition de l’icône sur appareil et inclusion dans le produit restent à vérifier. Aucune désinstallation ni suppression de données.
+
+## Nouvelle tentative de lancement iPhone — 29 novembre 2026
+
+- Après indication utilisateur que la préparation est terminée, RunProject avec débogueur reste sans résultat pendant plusieurs minutes ; attente de l’outil interrompue, sans résultat final permettant de conclure sur l’installation.
+- InvokeDebuggerCommand process status : aucun processus actif. StopProject : aucune app en cours. Aucune cause système précise identifiée ; confirmation de l’écran affiché demandée à l’utilisateur.
+- Aucun parcours métier ni test système validé ; aucun changement de code ou de données. La compilation physique signée précédente reste acquise.
+
+## iPhone connecté — 29 novembre 2026, après l’activation initiale
+
+- XcodeListRunDestinations : Théo’s iPhone, iOS 27.2.1, appareil physique éligible et destination active.
+- BuildProject sur cet iPhone réussi (7,315 s), journal BuildProject-Log-20261129-133802.txt. Profil iOS Team Provisioning Profile: com.theonoelpersonalteam.Pomodoro généré ; signature Apple Development de l’équipe C5W2TS5D3V.
+- Décodage en lecture seule du profil embarqué : application-identifier C5W2TS5D3V.com.theonoelpersonalteam.Pomodoro et team-identifier C5W2TS5D3V. Aucun droit App Group/CloudKit dans ce profil.
+- RunProject initial puis tentative avec débogueur : compilation réussie, lancement échoué sans diagnostic de cause ni PID, journaux RunProject-Log-20261129-133805.txt et RunProject-Log-20261129-133842.txt. Le débogueur ne trouve aucun processus de l’app. Aucune interaction métier exécutée, aucun minuteur lancé ni autorisation accordée.
+- Skill device-interaction délégué pour diagnostic ; le serveur refuse les iPhone physiques et ne crée aucune session. Cette limite d’outil ne prouve aucun problème de l’appareil ou de l’app.
+- Le blocage « aucun appareil enregistré pour générer le profil » est levé. B-01 reste incomplet pour lancement réel, extension et capacités partagées. LOCAL_DEVELOPMENT et ROADMAP actualisés ; aucun code ni identifiant changé.
+
+## Activation Apple Developer — 29 novembre 2026, 13:34–13:39 (Paris)
+
+- Skill principal swift-native-pro trouvé et lu. Inspection ciblée du routage, de B-01/E-04/C-01–C-10, de LOCAL_DEVELOPMENT, des réglages Xcode et des droits. Aucun sous-agent.
+- Identité locale : security find-identity trouve un certificat Apple Development valide ; son sujet Theo Noel, OU C5W2TS5D3V, correspond à DEVELOPMENT_TEAM et à l’équipe sélectionnée dans les préférences Xcode. Validité du 28/11/2026 au 28/11/2027. L’adhésion payante et la liste des capacités enregistrées n’ont pas été vérifiées côté portail Apple.
+- Changements : CODE_SIGN_IDENTITY = Apple Development pour l’app (signature automatique déjà sélectionnée) ; INFOPLIST_FILE = Configuration/Pomodoro-Info.plist, génération conservée. Bundle com.theonoelpersonalteam.Pomodoro, version 1.0/build 1 conservés. Aucun changement de modèle, clé, moteur, préférence ou donnée personnelle.
+- BuildProject My Mac : réussi, certificat Apple Development réel dans le journal BuildProject-Log-20261129-133455.txt. codesign --verify --deep --strict : code retour 0 ; droits effectifs sandbox, fichiers sélectionnés en lecture seule et Calendrier conservés. Plist du produit : bundle attendu et NSSupportsLiveActivities = true.
+- BuildProject Any iOS Device : échec, BuildProject-Log-20261129-133501.txt. Apple : équipe sans appareil permettant de générer un profil ; aucun profil iOS App Development pour le bundle. Aucun iPhone physique proposé par XcodeListRunDestinations ; aucune installation.
+- BuildProject iPhone 17, simulateur iOS 27.2 : réussi, BuildProject-Log-20261129-133511.txt. Cette compilation ne contient pas de cible widget : XcodeListTargets du projet ouvert ne liste que Pomodoro APp et PomodoroTests, contrairement aux anciennes validations. Sources widget présentes sur disque ; cible/embedding à restaurer avec son identité réelle.
+- Les deux TimerSurfaceSnapshot.swift sont identiques (cmp, retour 0). App Group placeholder conservé et non activé ; aucun accès partagé démontré. Droits CloudKit/conteneur réels absents, service non activé, aucun appel de synchronisation ou modification de données iCloud.
+- Tests SwiftPM avec caches/scratch habituels, filtre EcosystemTests|TimerSurfaceTests|OrganizationDataTests : 18 tests, 3 suites, 0 échec ; tests 0,127 s. Journal /private/tmp/pomodoro-apple-activation-tests.log. Couverture pure : fusion hors ligne/conflits, corbeille et exclusions cloud, idempotence de fin, contrats des surfaces et organisation/migration. Cela ne teste ni CloudArchiveTransport réel, ni changement de compte/réseau/quota, ni Calendrier entre appareils.
+- Archivabilité : xcodebuild archive, schéma Pomodoro APp, destination generic/platform=macOS, chemin /private/tmp/Pomodoro-AppleActivation.xcarchive. Échec de compilation Release avec serveur swift-plugin-server produisant une réponse incorrecte pour les macros Preview/State, puis diagnostics dérivés. Journal /private/tmp/pomodoro-apple-archive.log ; aucune archive distribuable validée. Ne pas traiter les erreurs dérivées comme des défauts métier démontrés ; réessai Product → Archive dans l’hôte Xcode requis. Aucune soumission/publication.
+- Parcours système non exécutés : App Group signé, convergence CloudKit sur deux appareils, widget galerie/partage, Live Activities/Dynamic Island, Siri/Raccourcis, livraison notifications, permission/enregistrement Calendrier, menu Mac. Aucun accès aux services ou données personnelles pour ces essais. K-04 (unicité Calendrier entre appareils) reste à réaliser.
+- ROADMAP B-01/E-04 et LOCAL_DEVELOPMENT actualisés. C-03/C-04, C-05/C-06 et C-01 → C-07 → C-08 → C-09 restent conditionnés aux dépendances existantes ; aucun transfert actif implémenté. Architecture et contrats permanents inchangés.
+
+
+Ce fichier enregistre les vérifications réellement effectuées et les prochaines validations. Mettre à jour après chaque changement : date, environnement, commande ou parcours, résultat, limites et éventuelle anomalie. Ne pas marquer « validé » un scénario seulement parce qu’il compile.
+
+## Exécuter les vérifications
+
+- Dans Xcode, sélectionner le schéma `Pomodoro APp` et utiliser BuildProject pour compiler l’application.
+- Depuis la racine du projet, lancer `swift test` pour la suite Swift Testing locale sans dépendance externe. Le fichier `Package.swift` est sur disque à la racine ; il n’est pas une source de la cible de l’application.
+- Dans l’environnement Codex restreint utilisé ici, la commande fonctionnelle est :
+
+```sh
+CLANG_MODULE_CACHE_PATH=/private/tmp/pomodoro-validation/cache \
+SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/pomodoro-validation/cache \
+swift test --disable-sandbox --scratch-path /private/tmp/pomodoro-validation/project-build
+```
+
+`--disable-sandbox` contourne uniquement l’échec du sandbox interne de SwiftPM dans cet environnement déjà restreint. Sur une machine ordinaire, préférer `swift test`.
+
+La cible de test Xcode est exécutable depuis le 29 novembre : suivre la procédure ci-dessous. Ne pas interpréter « aucun résultat » comme une réussite. Les tests utilisent des suites UserDefaults uniques et SwiftData en mémoire ; ils ne doivent pas toucher aux données réelles.
+
+## S-02 — contrôle des prérequis (29/11/2026)
+
+- Inspection ciblée de S-01/S-02 et V-07 dans ROADMAP, du routage statistiques dans PROJECT_CONTEXT, de HistorySummary, HistorySummaryTests, PomodoroSession et des usages de filtrage dans HistoryScreen ; skill swift-native-pro appliquée.
+- S-01 reste TODO. Les tests existants couvrent jours locaux, DST, changement de fuseau et comparaisons semaine/mois, mais pas les années bissextiles/frontières d’année nécessaires à S-02. Le contrat des sessions chevauchantes reste à documenter : les agrégats attribuent toute la durée enregistrée à startedAt ; PomodoroSession ne conserve aucun segment permettant une redistribution historique.
+- Résultat : S-02 BLOCKED sur ces prérequis indispensables ; aucune implémentation ni extension implicite à S-01. V-07 reste une validation de volume à obtenir, distincte de cette inspection.
+- Vérification documentaire seulement : références et cohérence du statut contrôlées ; aucun test exécuté, aucun build demandé puisque le code est inchangé. Cette inspection ne valide pas les tests existants ni les calculs annuels/personnalisés.
+
+## S-01/S-02 — implémentation (29/11/2026)
+
+- Le blocage constaté ci-dessus est levé pour les prérequis directs de S-02. AGENTS.md et HistorySummary documentent la règle existante : durée enregistrée intégralement attribuée au jour local de `startedAt`, y compris après minuit/au nouvel an. Aucun découpage, segment inféré, changement de schéma ni migration. Les anciennes données ne changent pas ; un changement de fuseau peut changer leur jour local d’affichage.
+- Références ajoutées : 2024 bissextile/2025 ordinaire, 29 février, frontières année/semaine ISO, session passant minuit/nouvel an, borne supérieure exclusive. Les périodes personnalisées incluent les deux jours choisis : minuit du premier au minuit suivant le dernier. Bornes inversées rejetées par le calcul et empêchées par les DatePicker.
+- Année : graphique Swift Charts mensuel ; plages personnalisées : jours jusqu’à 62 jours, mois au-delà, mois aux bornes limités aux dates choisies, jours/mois vides inclus. Sélection graphique/menu réutilisée avec granularité correspondante. Jour/semaine/mois et graphique 7 jours existants conservés. Résumé du jour calculé hors filtres, corbeille exclue des statistiques ; limite de liste sans effet sur agrégats/CSV.
+- Comparaisons : semaine/mois/année utilisent des préfixes de même nombre de jours calendaires, jour courant inclus, plafonnés à la période précédente plus courte (365 contre 366). Il s’agit de nombres de jours, pas des mêmes dates mois/jour : au 29/02/2024, le préfixe précédent finit le 02/03/2023 exclus. Personnalisée : plage complète contre les N jours calendaires immédiatement précédents ; 3 jours autour du DST peuvent durer 71 heures contre 72 heures. Mêmes filtres tâche/projet des deux côtés ; règle et dates de référence affichées dans l’UI.
+- SwiftPM, Mac arm64e, Swift Testing 2403 : commande `CLANG_MODULE_CACHE_PATH=/private/tmp/pomodoro-validation/cache SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/pomodoro-validation/cache swift test --disable-sandbox --scratch-path /private/tmp/pomodoro-validation/project-build --filter 'HistorySummaryTests|OrganizationDataTests|SessionPreparationTests'` ; **37 tests, 3 suites, 0 échec**, 1,173 s de tests. Journal : `/private/tmp/pomodoro-s02-tests.log`. Comprend exactitude des totaux et graphiques sur 50 000 sessions et 24 mois, arrondi d’interruption existant et exclusions/corrections organisation existantes. Messages CoreData de notification du stockage en mémoire sans échec de test.
+- Première exécution : une donnée de test à la borne exclusive précédente coïncidait avec le début de la période courante (2024), ajoutant légitimement 200 minutes. Jeu corrigé en testant cette borne séparément ; aucune règle métier modifiée pour faire passer le test.
+- BuildProject réussi sur le code Swift, sans erreur (journal `BuildProject-Log-20261129-120444.txt`, ActionArtifacts/A0BC8E18-BB06-4A36-866B-9BD78B5D3EBC). Vérification UI et compilation des derniers libellés mensuels consignées ci-dessous après exécution.
+- Limites : S-01 n’est pas déclaré entièrement terminé par cette validation ciblée. Le test de 50 000 sessions vérifie l’exactitude ; il ne remplace pas V-07 (CPU/mémoire/énergie/défilement sur gros historique). Aucune nouvelle architecture ; PROJECT_CONTEXT inchangé.
+
+## Résultats observés
+
+| Date | Environnement | Vérification | Résultat et limites |
+| --- | --- | --- | --- |
+| 28/11/2026 | Mac, schéma Pomodoro APp | BuildProject après les changements d’accessibilité | Compilation réussie ; aucune validation visuelle ou VoiceOver sur appareil. |
+| 28/11/2026 | Mac, schéma Pomodoro APp | BuildProject après les corrections Calendrier et reprise | Compilation réussie ; pas de validation d’exécution. |
+| 28/11/2026 | Mac, paquet Swift local | `swift test`, 16 tests Swift Testing | 16 réussis, 0 échec, dont trois tests simulant le service de notifications. Des messages CoreData relatifs aux notifications de changement de stockage apparaissent pour SwiftData en mémoire. |
+| 28/11/2026 | Xcode, schéma PomodoroTests | Exécution de la cible de test | Non validée : problèmes de liaison ou processus hôte quittant avant connexion. Les résultats du paquet Swift ne prouvent pas que cette cible fonctionne. |
+
+Le test `SessionLifecycleTests` couvre le démarrage, la pause, la restauration, la reprise, une fin traitée en retard, l’identité et la durée, l’enregistrement SwiftData répété, la restauration de la fin en attente, l’acquittement, la file de finalisation Calendrier et la fin d’une pause. Il simule les files du moteur : il ne crée pas d’événement EventKit et ne lance pas l’interface.
+
+Les autres tests couvrent notamment l’échec et le réessai de sauvegarde, les durées limites, le snapshot illisible ou ancien, la reprise après échéance et les totaux d’historique au-delà de 30 sessions et selon le fuseau horaire.
+
+## Parcours manuels à effectuer
+
+Utiliser un appareil ou simulateur adapté et un calendrier de test dédié. Noter date, modèle, version du système, autorisations, résultat et éventuelles captures dans le journal ci-dessous. Ne pas effacer les données de l’utilisateur pour préparer ces vérifications.
+
+1. **Minuteur et reprise :** lancer une concentration, mettre en pause, ajuster, reprendre puis terminer. Vérifier le temps réellement concentré dans l’historique. Répéter avec fermeture forcée et réouverture avant puis après l’échéance.
+2. **Calendrier :** avec un calendrier de test, vérifier autorisation accordée, refusée puis révoquée ; démarrage, pause, reprise, fin et reset. Désactiver l’option pendant la demande d’autorisation et vérifier qu’aucun événement tardif n’est créé. Tester la reprise après interruption et les calendriers supprimés ou non modifiables.
+3. **Notifications :** activer puis refuser ou autoriser les alertes. Vérifier concentration et pause en arrière-plan, après fermeture, et au toucher de l’alerte. Mettre en pause, reprendre et réinitialiser rapidement ; vérifier l’absence d’alerte à une ancienne échéance.
+4. **Historique :** vérifier liste vide, plus de 30 sessions dans la journée, ordre, total et changement de jour/fuseau. Les tests automatisés vérifient le calcul, pas le rendu complet ni la requête sur un gros stockage.
+5. **Performance :** mesurer avec Instruments sur un jeu de données de test représentatif, relever appareil, volume, procédure, temps et allocations. Comparer avant/après uniquement pour une modification mesurée.
+
+## Limites par phase
+
+| Phase | Couverture actuelle | Reste à valider |
+| --- | --- | --- |
+| A — Moteur et reprise | Transitions et persistance locale testées ; SwiftData en mémoire | Fermeture forcée et erreurs réelles sur appareil ; cible de test Xcode. |
+| B — Calendrier | Files persistées testées dans le moteur | EventKit réel, permissions, erreurs et courses, y compris désactivation pendant l’autorisation. |
+| C — Coordination | Compilation après extraction et test du cycle moteur/stockage | Coordination Calendrier et interactions réelles après extraction. |
+| D — Notifications | Tests simulés des changements rapides, de l’autorisation refusée, d’une erreur et d’une échéance passée. | Autorisation, livraison et toucher sur appareil. |
+| E — Accessibilité et adaptation | Défilement et valeur VoiceOver du cadran implémentés ; compilation vérifiée. | VoiceOver, Dynamic Type, clavier, contraste et fenêtres réduites sur appareils ; vérifier l’absence de l’action ajustable lorsque le cadran est verrouillé. |
+| F — Historique | Calculs avec 0 et plus de 30 sessions et fuseaux testés | Mesures Instruments, gros historique et validation visuelle. |
+
+## Journal des prochaines exécutions
+
+Ajouter une ligne par exécution : date · environnement/version · scénario ou commande · résultat · preuve ou erreur · suite à donner.
+
+## Exécution du 28 novembre 2026 — intégration et revue
+
+- **Environnement :** Mac, destination My Mac, schéma Pomodoro APp. BuildProject réussi après modifications ; dernier journal : `BuildProject-Log-20261128-184305.txt`. L’avertissement préexistant de taille AppIcon (1254 × 1254 au lieu de 1024 × 1024) reste présent.
+- **Suite locale :** commande SwiftPM documentée ci-dessus ; 27 tests Swift Testing dans 5 suites, 27 réussis et 0 échec. Les messages CoreData sur les notifications de stockage en mémoire restent présents. Dernière exécution : 18:42, heure de Paris.
+- **Nouveaux tests :** reset depuis une pause, bornes de pause, frontière d’échéance et fin unique, interruption conservée sans temps suspendu, rejet de date incohérente, cycle avec pause longue et restauration, configuration active immuable, dernière mise à jour Calendrier persistée et acquittement conditionnel, identité stable d’un ancien snapshot, frontière de période et échappement/export de plus de 30 entrées.
+- **Cible Xcode :** schéma PomodoroTests essayé ; 16 tests détectés à ce stade, aucun exécuté : « The test runner exited with code 1 before establishing connection ». L’essai de désactivation de ENABLE_DEBUG_DYLIB n’a pas résolu l’hôte et a été annulé. La suite Xcode demeure non validée.
+- **Vérification UI :** workflow device-interaction tenté. DeviceInteractionStartWorkspaceSession ne trouve aucun simulateur compatible iOS/watchOS/tvOS 27+. Destinations exécutables observées : My Mac et iPhone personnel uniquement. Aucune installation, autorisation ni modification des données utilisateur effectuée. Focus, historique, réglages et dialogue d’interruption restent à vérifier visuellement.
+- **Compatibilité :** aucune modification du schéma SwiftData. Snapshot format 4 avec décodage des champs absents pour les anciennes versions ; clés existantes conservées. Les tests restaurent les snapshots anciens et les nouveaux champs.
+- **Revue :** sources Swift de l’application et tests lus. Moteur partagé entre fenêtres, restauration normalisée, réessais Calendrier persistés, garde contre une mise à jour après finalisation/abandon, désactivation des créations de pauses pendant autorisation, affichage et interaction du cadran en pause corrigés.
+- **Performance :** requête d’historique déplacée dans son écran ; aucune mesure Instruments ni comparaison de consommation effectuée. Toutes les sessions restent chargées pour la recherche, les totaux et l’export. Aucun gain chiffré revendiqué.
+- **Reste à exécuter :** iPhone et Mac, cycles manuels/automatiques après suspension et relance, erreur SwiftData pendant enchaînement, conservation/abandon, deux fenêtres Mac, calendrier révoqué/réautorisé, livraison et son des notifications au premier plan/arrière-plan, partage CSV, changements de jour/fuseau, Dynamic Type/VoiceOver et petites fenêtres.
+- **Non implémenté :** iCloud, Live Activity/Dynamic Island, widgets/App Intents, classement des tâches, haptique/sons personnalisés, suppression/récupération, graphiques détaillés et publication. Équipe de signature, conteneur iCloud et règle de conflit demandés à l’utilisateur ; aucune synchronisation ni publication annoncée.
+
+Les validations ci-dessus ne satisfont pas encore la définition de terminé de l’ensemble de la roadmap.
+
+## Exécution du 28 novembre 2026 — surfaces système et nouvelle interface
+
+- **Compilation finale :** schéma Pomodoro APp, destination générique Any iOS Simulator Device (arm64, x86_64), BuildProject réussi avec les deux fichiers d’entitlements App Group configurés. Journal de référence : `BuildProject-Log-20261128-185733.txt`. Navigateur de diagnostics : aucune erreur ni alerte de code.
+- **Produit assemblé :** vérification du Info.plist produit : NSSupportsLiveActivities est booléen vrai, schéma URL pomodoro présent. L’app contient PlugIns/PomodoroWidgetsExtension.appex avec point d’extension com.apple.widgetkit-extension.
+- **Mac :** compilation des sources réussie temporairement sans App Group actif. Après réactivation des droits, BuildProject Mac bloque sur le certificat Development absent pour les deux cibles. La configuration de production n’a pas été amputée pour contourner ce besoin. La destination finale est la cible générique Simulateur iOS.
+- **Signature à terminer :** sélectionner la même équipe Apple Developer pour Pomodoro APp et PomodoroWidgetsExtension et enregistrer/autoriser l’App Group `group.devplaceholder.K6UR7JDC.Pomodoro-APp`. Si les identifiants changent, modifier de façon cohérente les deux droits et le contrat partagé. Aucun compte ni certificat n’a été inventé.
+- **Tests :** SwiftPM, 30 tests dans 6 suites, 30 réussis et 0 échec à 18:57 (Paris). Nouveaux tests : codec du snapshot suspendu, présentation d’une échéance expirée et d’une pause prête, absence de publication sur les ticks et publication à la suspension. Ces tests n’exécutent pas ActivityKit ni Siri.
+- **Contrat partagé :** copies TimerSurfaceSnapshot.swift identiques dans l’app et l’extension. Structures explicitement nonisolated pour éviter une conformance ActivityAttributes isolée au MainActor. Snapshot privé et schéma SwiftData conservés.
+- **Aperçus :** FocusScreen rendu sur Mac en clair et sombre, captures examinées ; cadran et commandes ajustés après inspection. L’aperçu WidgetKit n’a pas abouti, aucune validation visuelle du widget annoncée.
+- **Device Interaction :** nouvelle découverte par le skill device-interaction ; toujours aucun simulateur pris en charge. Aucun iPhone personnel lancé, aucune donnée ou permission utilisateur modifiée.
+- **Icône :** générée avec image_gen intégré, prompt exact dans ICON_PROMPT.txt. Image principale contrôlée à 1024 × 1024, sans alpha ; tailles macOS et image PomodoroMark créées. Ancien avertissement de taille corrigé.
+- **Limites ActivityKit :** compte à rebours système sans mises à jour par seconde. À l’échéance, staleDate signale un contenu périmé. Sans exécution de l’app ni push serveur, ne pas promettre une disparition immédiate après fermeture forcée. Une création d’activité demande l’app au premier plan.
+- **Parcours à vérifier après signature :** widget après installation et relance, changements d’état et de confidentialité, liens avec app fermée/ouverte et plusieurs fenêtres ; démarrage/pause/reprise via Siri et Raccourcis sans deuxième session ; Live Activity avec pause/reprise/ajustement/fin/reset, autorisation refusée, fermeture forcée, écran verrouillé et Dynamic Island ; Dynamic Type, VoiceOver, clair/sombre et contraste.
+
+## Exécution du 28 novembre 2026 — contournement de signature et revue complète
+
+- **Configuration autorisée par l’utilisateur :** CODE_SIGN_ENTITLEMENTS vide pour Pomodoro APp et PomodoroWidgetsExtension, relu et vérifié. Aucun fichier de droits supprimé. Destination finale : My Mac, schéma Pomodoro APp.
+- **Réactivation future :** après choix de l’équipe Apple Development et de l’App Group, remettre respectivement `Pomodoro APp/Pomodoro.entitlements` et `PomodoroWidgets/PomodoroWidgets.entitlements` dans Code Signing Entitlements des deux cibles.
+- **Compilation :** BuildProject Mac réussi, notamment `BuildProject-Log-20261128-231258.txt` ; BuildProject cible générique Any iOS Simulator Device réussi, journal `BuildProject-Log-20261128-231355.txt`. Navigateur de diagnostics vérifié sans erreur ni avertissement de code.
+- **Suite locale :** commande SwiftPM habituelle ; 34 tests dans 6 suites, 34 réussis, 0 échec à 23:13 (Paris). Messages CoreData liés au stockage en mémoire toujours présents.
+- **Régressions ajoutées :** recul d’horloge simulé puis deux restaurations conservant identité, échéance et durée de 25 minutes ; suspension pendant la vérification asynchrone de l’autorisation des notifications sans programmation obsolète ; copie d’export indépendante d’une modification ultérieure du modèle.
+- **Réduction d’appels testée :** avec un ordonnanceur simulé, 20 réconciliations identiques donnent une programmation ; une réconciliation forcée en donne une seconde. Il s’agit d’un comptage de test, pas d’une mesure de consommation réelle.
+- **Revue :** toutes les sources de l’app et de l’extension parcourues, ainsi que les suites de tests et dépendances des changements. Clés de persistance, lecture des anciens snapshots et schéma SwiftData conservés.
+- **Historique :** CSV construit au partage dans une tâche détachée avec données immuables Sendable ; filtres calendaires calculés une fois par affichage ; totaux et échappement vérifiés par les tests existants et nouveaux.
+- **Surfaces système :** absence de conteneur App Group vérifiée avant ouverture de la suite de préférences ; les copies du contrat partagé sont identiques. Republier un état inchangé est évité ; retour au premier plan forcé pour permettre la récupération système.
+- **Aperçu :** FocusScreen rendu et examiné sur Mac après nettoyage des entrées inutilisées ; pas de conclusion sur VoiceOver ou les interactions à partir d’une capture.
+- **Limites :** le widget ne suit pas le minuteur tant que les droits sont désactivés ; indication ajoutée aux Réglages. Pas de nouvelle validation EventKit, Siri, notifications réelles ou Live Activity. Aucun gain CPU/mémoire ni profil Instruments revendiqué ; la cible de tests Xcode reste distincte de la suite SwiftPM.
+
+## Exécution du 28 novembre 2026 — refonte native et réglages
+
+- **Interface :** palette neutre adaptative clair/sombre, accent bleu pour les commandes, suppression des fonds rouges et des pastilles colorées. Cadran monochrome, typographie système, navigation latérale native sur Mac, onglets sur iOS, historique en liste avec sections quotidiennes, feuille de pause simplifiée. Widgets et Live Activity harmonisés.
+- **Réglages :** catégories dédiées pour minuteur/cycles, apparence, historique, notifications, Calendrier, surfaces système et confidentialité. Nouvelles préférences persistantes fonctionnelles : showFocusTips, showDurationPresets, historyDisplayLimit (10/30/50/100), historyDefaultPeriod. Les réglages existants sont conservés. Totaux et CSV restent indépendants de la limite d’affichage.
+- **Compilation :** BuildProject Mac réussi (231836), puis cible générique Simulateur iOS réussie (231923), sans erreur. La première tentative utilisait l’iPhone physique et a échoué faute d’équipe de signature ; aucune installation réalisée. Contournement de signature inchangé, destination remise sur My Mac.
+- **Tests :** swift test avec les caches et scratch-path habituels : 34 tests dans 6 suites, 34 réussis, aucun échec à 23:18:57 (Paris). Aucune modification du moteur, du schéma SwiftData ou des anciennes clés. Messages CoreData de stockage en mémoire connus.
+- **Aperçus examinés :** FocusScreen clair et sombre, SettingsScreen clair, rendus Mac à 23:18–23:19. Aucun simulateur exécutable disponible ; interactions iPhone, Dynamic Type extrême et VoiceOver restent à valider. Les aperçus ne valident pas les interactions, les permissions ni les notifications.
+
+## Exécution du 28 novembre 2026 — continuité entre écrans et progression
+
+- **Concentration :** tâche mise en avant pendant la session, heure de fin provenant de l’échéance réelle, disparition du formulaire et des conseils en cours, commandes principales et secondaires distinguées. Les durées restent ajustables à la suspension selon le comportement existant.
+- **Continuité :** barre Liquid Glass dans Historique et Réglages, reliée aux mêmes callbacks que l’écran principal : retour au minuteur, suspension/reprise, démarrage de la pause prête et réessai de sauvegarde. Aucun deuxième moteur ni changement du snapshot.
+- **Historique :** graphique Swift Charts des sept derniers jours, calculés par jours calendaires, avec jours vides ; sélection graphique et menu accessible pour filtrer une journée, effacement explicite. Recherche, limite visuelle, totaux et CSV conservent leurs règles. Le filtre ne se réinitialise plus à chaque retour d’onglet.
+- **Réglages :** résumés du thème et de l’objectif reflétant les valeurs choisies ; autorisation système des notifications consultée sans demande d’accès, actualisable au toucher et au retour au premier plan ; état d’accès Calendrier affiché.
+- **Tests :** SwiftPM à 23:23:48 (Paris), 35 tests dans 6 suites réussis. Nouveau cas : bornes des sept jours, cumul de plusieurs sessions, jours vides, exclusion du jour précédent et du lendemain, identités stables et minuits locaux autour du passage à l’heure d’hiver Europe/Paris. Messages CoreData du stockage en mémoire connus.
+- **Compilation :** BuildProject Mac réussi (232431) et cible générique Simulateur iOS réussie (232435), sans erreur. Destination finale My Mac. Configuration de signature inchangée.
+- **Aperçus examinés :** préparation et historique vide en sombre ; session active en clair et barre de session en sombre. Les aperçus de ces composants utilisent des données temporaires.
+- **À vérifier sur appareil :** sélection des barres du graphique et filtres/CSV, maintien de la session lors des navigations, barre au-dessus des onglets/clavier, reprise et sauvegarde en erreur, permissions réelles, grandes tailles de texte, VoiceOver, réduction de transparence et du mouvement. Aucun simulateur exécutable disponible ; aucune installation sur l’iPhone personnel effectuée.
+
+## Exécution du 28 novembre 2026 — première livraison quotidienne
+
+- **Fonctions :** profils nommés éditables (concentration 1–180 min, pause 1–30 min, nom non vide de 60 caractères maximum), tâches récentes/épinglées, immersion, progression du cycle et bilan après sauvegarde. Cadran dimensionné depuis le conteneur ; affichage textuel pour petite hauteur ou taille d’accessibilité ; commandes placées en safeAreaInset.
+- **Persistance :** nouvelles clés focusProfiles.v1, pinnedFocusTasks.v1 et immersionAutomatically ; aucune modification du schéma SwiftData, des anciennes préférences ni du format du snapshot. Les données de profil invalides sont rejetées à la lecture sans réécriture automatique. Le bilan est un état de présentation de la fenêtre, pas un second historique durable.
+- **Logique :** prepareFocusAfterBreak refuse les états autres que pause prête et toute fin non sauvegardée ; conserve cycle et compteur, publie la transition via la persistance existante. L’abandon et l’enchaînement automatique gardent leurs règles.
+- **Tests :** commande SwiftPM habituelle avec caches temporaires : 38 tests dans 7 suites, 38 réussis à 23:40:35 (Paris). Trois nouveaux tests couvrent codec/identité/validation des profils, dédoublonnage/ordre des suggestions et épingles, refus de sauter une sauvegarde et restauration de la progression après préparation. Messages CoreData de stockage en mémoire connus.
+- **Compilation :** BuildProject Mac réussi, journal 234126 ; cible générique Simulateur iOS réussie, journal 234130. Une erreur initiale d’import SwiftData dans les aperçus a été corrigée. Destination finale My Mac ; contournement de signature conservé.
+- **Aperçus :** préparation sur fenêtre 400×650 sombre, session active 400×600 claire avec cycle, réglages sombres et recherche visibles ; captures examinées. Aucun simulateur exécutable disponible et aucun lancement sur l’iPhone personnel.
+- **Parcours restant sur appareil :** création/édition/suppression et sélection de profils ; épingler/retirer/retrouver une tâche ; clavier et petites fenêtres ; recherche sans résultat ; immersion manuelle et automatique ; bilan lors d’échec puis réessai de sauvegarde, cycles avec pause longue et enchaînement ; Dynamic Type, VoiceOver et contraste. Aucun résultat interactif, gain de performance mesuré ni synchronisation revendiqué.
+
+## Exécution du 28 novembre 2026 — corrections, simplification et icône
+
+- **Corrections :** épingles reconnues, retirées et exclues des tâches récentes avec la même normalisation de casse/accents/espaces que le dédoublonnage. Compteur de cycle restauré borné à N−1, ou zéro sans cycle ; anciens snapshots et clés préservés.
+- **Optimisations de calcul :** suggestions arrêtées dès la limite atteinte, sans tableau intermédiaire complet ; épingles décodées une seule fois par body ; totaux hebdomadaires accumulés uniquement pour les sept jours, sans regrouper tout l’historique par tableaux de sessions. Aucun gain CPU/mémoire chiffré ni profil Instruments revendiqué. L’historique complet reste chargé pour recherche/totaux/export.
+- **Compilation :** premier build sur iPhone physique bloqué par l’absence d’équipe de signature ; aucune modification de droits ni installation. BuildProject Mac réussi (234453), puis cible générique Simulateur iOS réussie (234524), aucune erreur ou alerte dans le journal iOS. Destination finale My Mac.
+- **Tests :** commande SwiftPM habituelle, 40 tests dans 7 suites, 40 réussis ; deux nouveaux cas : épingle avec casse/accents différents et limite de 20, snapshot avec compteur dépassant la taille du cycle ou sans cycle. Messages CoreData de stockage en mémoire connus.
+- **Icône :** nouvelle image générée via image_gen intégré, minuteur verre dépoli argent/graphite et arc bleu sur fond perle. Prompt exact dans ICON_PROMPT_MODERN.txt. AppIcon iOS 1024×1024, dix tailles macOS et PomodoroMark remplacés. Dimensions et absence d’alpha des onze fichiers AppIcon vérifiées par sips ; catalogue compilé. Image originale conservée.
+- **Limites :** vérifications interactives iPhone, permissions réelles, reprise après fermeture et cible de tests Xcode restent à exécuter. Aucun simulateur exécutable disponible ; certificat/équipe nécessaires au lancement sur iPhone physique.
+
+## Exécution du 28 novembre 2026 — mode local, modules et identité abstraite
+
+- **Configuration :** signature manuelle ad hoc sur les trois cibles, sans équipe ; droits App Group toujours désactivés. Identifiant d’extension aligné sur le préfixe de l’app. Les outils n’acceptant pas les noms de réglages conditionnés par SDK, le mode local est global et sa réactivation future est documentée dans LOCAL_DEVELOPMENT.md.
+- **Signature vérifiée :** codesign -dvv indique Signature=adhoc et TeamIdentifier=not set ; codesign --verify --deep --strict réussit sur le produit Mac final. Aucun compte, certificat ni droit restreint inventé.
+- **Persistance :** AppPersistence ouvre le même emplacement SwiftData local (égalité des URL de configuration vérifiée par test), désactive explicitement CloudKit, expose l’erreur et permet un réessai sans suppression. App évite de restaurer minuteur/services lors d’un lancement détecté comme hôte de tests.
+- **Moteur et Calendrier :** choix de pause recommandé réellement démarré avec durée et échéance choisies, refus pendant une session ou une sauvegarde en attente ; restauration de la pause et absence de concentration fictive testées. Événement facultatif ancré sur l’heure de départ avant l’autorisation asynchrone. Calendrier par défaut désactivé uniquement en l’absence de préférence existante ; suppression du message de réussite systématique.
+- **Surfaces/réglages :** révisions invalidant les anciennes demandes ActivityKit après des attentes ; erreurs périmées effacées à l’arrêt ; état d’autorisation notifications rafraîchi après la demande ; états Calendrier refusé/restreint distingués. Le comportement ActivityKit réel exige encore un appareil.
+- **Tests :** 43 tests dans 8 suites SwiftPM réussis à 23:53 et 23:57 ; test ciblé AppPersistence réussi à 23:59 après ajout du contrôle d’URL. Stockage en mémoire, préférences isolées, messages CoreData connus.
+- **Tests Xcode :** plusieurs lancements n’ont pas abouti. Diagnostic CLI initial : Package.swift compilé comme source de l’app, puis import Pomodoro_APp manquant pour les tests. EXCLUDED_SOURCE_FILE_NAMES configuré, manifeste protégé par canImport(PackageDescription), DEFINES_MODULE activé. Un artefact PomodoroTests.xctest non signé a aussi bloqué la signature du produit de build ; seul cet artefact généré a été retiré. Suite Xcode non annoncée comme réparée. Résultats/logs CLI dans /private/tmp/pomodoro-validation/local-mode-tests*.
+- **Build final :** BuildProject Mac réussi (235924), cible générique Simulateur iOS réussie (235929). Schéma final Pomodoro APp, destination My Mac, navigateur de diagnostics sans erreur ni avertissement au dernier contrôle.
+- **Icône :** générée avec image_gen intégré, prompt ICON_PROMPT_ABSTRACT.txt ; 11 images AppIcon aux dimensions correctes et opaques, PomodoroMark harmonisé. Aperçus réglages et recommandation Mac examinés.
+- **Limites :** aucun lancement iPhone ou simulateur interactif ; pas de validation des permissions/livraisons système ni de profil Instruments. Les fonctions de la seconde livraison (projets, file de tâches, sauvegarde réimportable) et iCloud restent à développer.
+
+
+## Révision documentaire du 29 novembre 2026 — roadmap consolidée
+
+- ROADMAP.md entièrement réécrit : état actuel unique, cinq lots priorisés, propositions UI/logique/paramètres/données/intégrations, contrats métier et critères d’acceptation. Suppression des anciens statuts contradictoires ; le présent journal conserve l’historique des validations.
+- Cohérence contrôlée avec AGENTS.md et les derniers comptes rendus : 43 tests SwiftPM précédemment réussis, suite Xcode non opérationnelle, widgets limités en mode local, iCloud et sauvegarde réimportable non livrés. Aucun code ni réglage de signature modifié ; aucun test réexécuté pour cette révision documentaire.
+- BuildProject exécuté : échec de provisioning sur Pomodoro APp et PomodoroWidgetsExtension dans la destination/configuration active. Journal : BuildProject-Log-20261129-000812.txt. Ce résultat n’invalide pas les builds Mac/Simulateur antérieurement consignés, mais interdit d’annoncer une compilation actuelle réussie. Vérification par destination et clarification du mode local ajoutées aux priorités ; aucune correction de configuration entreprise dans cette tâche documentaire.
+
+
+## Exécution du 29 novembre 2026 — lot 2, fiabilité et validation
+
+### Procédure Xcode reproductible
+
+1. Choisir **Pomodoro APp**, destination **My Mac** ou **iPhone 17** (simulateur), puis BuildProject.
+2. Choisir **PomodoroTests**, garder la même destination, puis Product > Test (ou RunAllTests).
+3. Vérifier **48 passed, 0 failed, 0 not run**. Revenir au schéma Pomodoro APp.
+4. Après modification de l’app ou changement de destination, recommencer par sa compilation : le schéma de tests actuel ne reconstruit pas explicitement son hôte.
+
+TEST_HOST utilise `$(BUILT_PRODUCTS_DIR)/Pomodoro APp.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Pomodoro APp` ; BUNDLE_LOADER reste `$(TEST_HOST)`. La macro choisit le sous-chemin Mac ou iOS. ENABLE_DEBUG_DYLIB=NO sur l’app rend les symboles accessibles aux tests ; les essais avec YES échouaient à la liaison. Pour Canvas, activer temporairement YES, puis remettre NO et recompiler l’app avant les tests. Package.swift reste exclu des sources de l’app et des tests ; imports PomodoroCore/Pomodoro_APp conservés. Signature locale et droits inchangés.
+
+MyApp affiche Color.clear lorsque XCTest est détecté, sans ouvrir le stockage personnel ni instancier les services partagés. Tests : suites UserDefaults UUID et SwiftData en mémoire.
+
+### Résultats et preuves
+
+| Vérification | Résultat | Preuve / limite |
+| --- | --- | --- |
+| SwiftPM, commande en tête du document | 48 tests dans 8 suites réussis | 00:14:42 Paris ; messages CoreData de stockage en mémoire connus. |
+| Xcode PomodoroTests, iPhone 17 iOS 27.2 | 48 réussis, 0 échec, 0 non exécuté | RunAllTests 00:17:37 ; résumé 2EA406C0-3628-4DEE-9074-E8DEE2FFBB91.txt. |
+| Xcode PomodoroTests, My Mac macOS 27.2.1 | 48 réussis, 0 échec, 0 non exécuté | RunAllTests 00:18:33 ; résumé 4CEB741F-39CC-49FD-8E30-D426C9536A35.txt. |
+| BuildProject Mac après tests et corrections finales | Réussi | BuildProject-Log-20261129-002030.txt ; le bundle de tests ne bloque plus la signature. |
+| BuildProject iPhone 17 après corrections finales | Réussi | BuildProject-Log-20261129-002040.txt. Destination finale My Mac, schéma Pomodoro APp. |
+| Diagnostics Xcode | Aucune erreur ni alerte | Vérifiés après compilation Mac. |
+| Parcours simulateur interactif | Démarrage 25 min, pause, reprise via Historique, navigation et arrière-plan réussis | Retour arrière-plan : 24:43 → 24:28. |
+| Fermeture forcée | Compteur et échéance restaurés, décompte poursuivi | PID 17530 → 17863, échéance 0:38 conservée. |
+| Conservation et historique | 2 min conservées, pause prête 5:00 ; une entrée avant et après relance/réinstallation | Nouveau PID 17987 ; historique 1 session / 2 min. Données du simulateur uniquement. |
+| Surfaces système | Live Activity observée sur Home / Dynamic Island | Ne valide ni toute la matrice ActivityKit ni le partage Widget App Group désactivé. |
+| Hiérarchie d’accessibilité | Temps exposé dans le cadran et la barre | Barre : Temps restant, valeur 5 minutes et 0 secondes ; cadran : Temps restant de pause, valeur 5 minutes. Pas de lecture vocale complète. |
+| Aperçus | Préparation standard claire rendue et examinée | Aperçu AX5 sombre iPhone 17 expiré (TaskTimeoutError). Bibliothèque de débogage temporairement activée puis remise à NO. |
+| Instruments | Non mesuré | Tentative Time Profiler 10 s sur PID simulateur 17863 bloquée : cache com.apple.dt.InstrumentsCLI/path_manager, Cocoa 513 / Operation not permitted, même après tentative hors sandbox. Aucune trace exploitable. |
+
+### Corrections et couverture
+
+- Restauration : horloge facultative injectée dans TimerSessionModel, comportement par défaut inchangé. Cas déterministe avant/après échéance, identité, durée et fin unique.
+- Stockage : échec injecté, relance, reset/démarrage/préparation/pause recommandée refusés tant que la fin attend ; sauvegardes avec deux contextes d’un conteneur, une entrée et un incrément du cycle.
+- Notifications : programmation lente suivie d’un reset, échec devenu obsolète et révocation après programmation. Une ancienne réponse ne remplace plus le statut courant.
+- Calendrier : abandon invalide les créations en attente, y compris les pauses recommandées ; permission relue après autorisation asynchrone. L’enchaînement après sauvegarde précède les finalisations Calendrier facultatives.
+- Fenêtres : titre présenté pendant la concentration issu du moteur partagé, plutôt que du brouillon local.
+- Accessibilité : temps vocal explicite dans affichage textuel et barre ; cadran réglable aux flèches lorsqu’autorisé, police ScaledMetric et transition numérique désactivée avec réduction du mouvement ; affichage textuel dès XXX Large ; en-têtes sémantiques ; titres longs non tronqués aux tailles d’accessibilité dans suggestions/barre ; fond opaque de barre avec réduction de transparence.
+- Compatibilité : clés et snapshot format 4 préservés, anciens formats décodés ; aucun changement du schéma SwiftData, des préférences ni des droits de signature.
+
+### Audit de sources et limites de clôture
+
+- **VoiceOver — PASS (sources des écrans principaux et dépendances lues)** : contrôles natifs ou libellés explicites, images décoratives masquées, cadran ajustable seulement lorsqu’autorisé, en-têtes et valeurs du temps exposés. Ce verdict de code ne certifie pas le parcours vocal réel.
+- **Dynamic Type — PASS (sources)** : styles sémantiques, compteur ScaledMetric, affichage textuel pour grandes tailles, défilement et titres concernés sans troncature. Mise en page AX5 complète non vérifiée.
+- **Contraste — NEEDS VERIFICATION** : couleurs sémantiques et fonds glass/material dynamiques, aucun ratio certifié sur les surfaces compositées. Mesurer textes secondaires, boutons bleus et barre avec Accessibility Inspector, clair/sombre et contraste augmenté (4,5:1 texte courant, 3:1 gros texte et contrôles).
+- À exécuter : permissions Calendrier refusées/révoquées et événements supprimés ; notification de fin réelle et toucher ; erreur de disque présentée dans l’UI ; expiration automatique après arrêt forcé ; deux fenêtres Mac ; clavier et VoiceOver complets, petites fenêtres, AX5 et réduction transparence/mouvement sur appareil.
+- Performance : aucun gain revendiqué ; référence sur historique volumineux, défilement, ticks et allocations toujours ouverte. Le temps des tests ne remplace pas ces mesures.
+- Aucun lancement sur iPhone personnel ni effacement du stockage. Le lot 2 reste partiellement validé selon la définition de terminé.
+
+## Exécution du 29 novembre 2026 — lots 3 et 4, expérience de l’historique
+
+- Correction du titre depuis une ligne d’historique : brouillon local, Annuler sans mutation, Enregistrer explicite, titre vide refusé. En cas d’échec, ancien titre rétabli et brouillon conservé pour réessai ; aucune annulation globale du contexte partagé. Durée, date, identité et événement Calendrier inchangés. Accès et portée expliqués dans Réglages → Données.
+- Comparaison disponible pour Cette semaine et Ce mois : mêmes premiers jours calendaires dans la période actuelle et précédente, journée courante incluse ; borne au mois le plus court. Recherche appliquée aux deux groupes, sans limite d’affichage dans les totaux. La sélection d’une journée masque cette comparaison.
+- Aucun changement du schéma SwiftData, des clés de persistance ou de la signature. File de tâches, projets, suppression récupérable et sauvegarde réimportable restent à développer.
+- SwiftPM : commande documentée en tête, 59 tests dans 8 suites réussis, zéro échec, à 10:37 le 29 novembre. Deux nouveaux cas : mars/février et exclusion de la borne supérieure, semaine locale traversant le changement d’heure Europe/Paris. Messages CoreData du stockage en mémoire connus.
+- BuildProject final réussi, aucune erreur : BuildProject-Log-20261129-103733.txt. Destination active conservée ; pas de revendication de build multiplateforme séparé.
+- Aperçus iPhone 18 Pro iOS 27.2 : formulaire de correction et historique vide rendus et examinés. Largeur fixe de l’aperçu historique limitée au Mac pour éviter le recadrage iPhone. Aucun changement de configuration Canvas nécessaire.
+- Reste à vérifier par interaction : correction puis relance, Annuler, erreur disque puis réessai, recherche et export après correction, comparaison sur historique rempli, plusieurs fenêtres, clavier Mac et VoiceOver. Les aperçus ne prouvent pas la persistance ni les interactions ; aucun essai sur les données personnelles.
+
+## Exécution du 29 novembre 2026 — lots 3 et 4, organisation et données
+
+### Périmètre livré
+
+- File facultative : tâches avec identité stable, projet facultatif, estimation 1–999 sessions, ordre natif et menus Monter/Descendre accessibles, achèvement/réouverture explicites. Préparer ne démarre jamais le minuteur ; modifier librement le titre détache la file, ou action Détacher dédiée. Bilan : même tâche ou choix de la suivante. Les sessions sans tâche restent possibles.
+- Attribution capturée au départ dans SessionOrganization. Renommer tâche/projet ne réécrit pas les titres/noms historiques. Le réalisé provient des concentrations enregistrées hors corbeille, indépendamment de l’estimation.
+- Historique : graphiques semaine/mois, comparaisons de préfixes calendaires équivalents, filtre/répartition projet, correction titre/projet sans changer les durées/date/identité ni Calendrier. CSV de consultation avec colonne projet. Corbeille récupérable sans expiration automatique ; exclusion des statistiques, objectifs, CSV et suggestions récentes.
+- Sauvegarde JSON v1 : historique complet y compris corbeille, tâches, projets et sept préférences (durées focus/pause, apparence, objectif, deux démarrages automatiques, immersion). Minuteur actif, permissions, événements Calendrier, profils et épingles exclus et périmètre indiqué dans l’interface. Format/identités/liens/tailles validés avant mutation ; fichier <=20 Mo et limites d’éléments explicites dans le codec. La prévisualisation distingue ajouts/identiques/conflits, choix local ou importé pour tous les conflits, préférences facultatives. Fusion conserve les éléments locaux absents ; transaction dans un contexte isolé. Annulation conditionnelle pendant la même ouverture, refus si les données sauvegardées ont changé ; fusion/annulation indisponibles pendant un intervalle. Pas de remplacement silencieux.
+- Alertes : système + deux timbres PCM originaux, mono 16 bits 22 050 Hz, 1,2/1,6 s, générés localement dans Library/Sounds avant programmation. Aperçu distinct sans remplacer notification du minuteur ; ancien booléen de son conservé. Essai tactile SwiftUI, détection CoreHaptics et explication sur matériel incompatible. Les sons suivent les autorisations et réglages système.
+
+### Migration et tests
+
+PomodoroSession est inchangé. PomodoroSchemaV1 décrit l’ancien schéma ; PomodoroSchemaV2 ajoute FocusTask, FocusProject et SessionOrganization. Plan lightweight V1 → V2. Test sur disque : création d’une base avec l’ancien ModelContainer non versionné, deux sessions dont une sans ID, fermeture puis ouverture avec plan V2 ; titres/minutes/identité conservés et insertion projet possible. L’emplacement local et CloudKit désactivé sont conservés. Aucune suppression de fichier de données, aucun changement de signature.
+
+SwiftPM : 70 tests dans 10 suites réussis à 10:55:42 (commande en tête). Nouveaux cas : migration sur disque, correction/échec/réessai et CSV, attribution conservée après renommage, suppression/récupération et échec, mois de 31 jours/DST et borne supérieure, capture minuteur/fin idempotente, aller-retour JSON vers base vide et remplie, conflits local/importé, répétition sans doublon, retour arrière, rejet version/JSON invalide/identités dupliquées/liens orphelins, actualisation d’un modèle déjà chargé dans le contexte principal après fusion, intégrité et durée des WAV.
+
+| Vérification Xcode | Résultat | Preuve |
+| --- | --- | --- |
+| BuildProject My Mac | Réussi | BuildProject-Log-20261129-105739.txt |
+| RunAllTests My Mac | 71 réussis, 0 échec, 0 non exécuté | CD94ECDE-7A90-44EE-8BC0-288D6D02E9E0.txt |
+| BuildProject iPhone 17 | Réussi | BuildProject-Log-20261129-105754.txt |
+| RunAllTests iPhone 17 | 71 réussis, 0 échec, 0 non exécuté | 96FD01B2-9FF3-4126-A33D-BE3B41385DDB.txt |
+| Diagnostics Xcode | Aucune erreur ni alerte | XcodeListNavigatorIssues après tests |
+
+Le nombre de cas Xcode inclut les deux valeurs du test paramétré. Le test de performance ne charge 50 000 sessions que si POMODORO_BENCHMARK=1. Deux premières tentatives Xcode avaient rendu 70 non exécutés ; elles ne sont pas comptées comme succès. Après compilation Mac puis nouvelle compilation iOS, les exécutions ci-dessus ont réellement abouti. Destination finale iPhone 17, schéma Pomodoro APp.
+
+### Parcours sur simulateur
+
+Skill device-interaction, iPhone 17 iOS 27.2, données du simulateur uniquement : création projet/tâche/estimation 2, préparation explicite, démarrage, +5 min, suspension, conservation et bilan. Après correction du défaut de boutons List, attribution Projet validation et compteur 1 réalisée/2 prévues confirmés. Terminer/Rouvrir et Ordre → Monter d’une deuxième tâche vérifiés.
+
+Titre : Annuler conserve le titre ; Enregistrer affiche la correction. Suppression confirmée retire la session des statistiques ; corbeille puis Restaurer fonctionnent. CSV au bas de liste accessible. Export JSON vers On My iPhone, réouverture, prévisualisation 2 sessions, 1 tâche/1 projet, 0 ajout, 6 identiques, 0 conflit, fusion confirmée puis annulation réussies. Blocage de fusion pendant concentration suspendue observé.
+
+Relance contrôlée sans réinstallation : PID 36061, préparation Deuxieme tache → démarrage → suspension → conservation, bilan 1 min et pause prête 5:00 ; attente 3 s et capture stable, historique 3 sessions/3 min. StopProject puis activation de l’app, PID 36260 : même bilan/pause prête et 3 sessions/3 min sans doublon. L’ancien signal d’état suspendu après réinstallation très rapide n’a pas été reproduit avec cette procédure. Sessions d’interaction fermées.
+
+Deux défauts trouvés puis revérifiés : boutons .automatic d’une ligne List déclenchant plusieurs actions, corrigés par borderless ; mini-player masquant les actions de bas de liste, déplacé dans tabViewBottomAccessory natif sur iOS. Pas de deuxième moteur.
+
+### Accessibilité et aperçus
+
+- VoiceOver — PASS pour les sources lues des écrans préparation/concentration/bilan/pause, file, historique, sauvegarde et réglages : boutons natifs et labels explicites (incluant titre de tâche), menus d’ordre utilisables sans glisser, cadran ajustable et clavier, titres/valeurs du temps exposés, images décoratives masquées, en-têtes sémantiques. Vérification de hiérarchie effectuée pendant les parcours ; aucune certification de lecture vocale complète.
+- Dynamic Type — PASS pour les sources : polices sémantiques ou ScaledMetric, texte du temps sans cadran aux grandes tailles, défilement, actions de file adaptant HStack/VStack, pas de hauteur fixe du texte métier.
+- Aperçus examinés : file remplie Mac 360×480, préparation Mac 360×480 avec environnement AX5, file iOS avec environnement AX5. Texte agrandi défile, commandes natives. Les captures initiales ne prouvent pas un parcours clavier complet ni la lisibilité de chaque action après défilement ; contrôles physiques restent ouverts. Aperçus utilisant uniquement le conteneur en mémoire V2.
+
+### Référence de performance
+
+Commande : POMODORO_BENCHMARK=1 avec la commande SwiftPM habituelle et --filter HistoryPerformanceTests. Données synthétiques en mémoire, 50 000 sessions, 50 titres, 50 000 métadonnées, sept itérations en build de développement sur ce Mac.
+
+- Première référence avant tout changement de calcul : médiane 567,74 ms (min 553,85 ; max 603,53) pour résumé quotidien + mois + comparaison + répartition projet + recherche ; CSV 274,98 ms / 3 990 037 octets.
+- Référence finale après ajout de la colonne projet et du filtrage CSV : médiane 563,29 ms (min 560,12 ; max 582,65), 11 000 résultats de recherche ; CSV 331,20 ms / 4 140 044 octets.
+- Ce n’est pas une comparaison avant/après optimisation : le travail CSV a changé et aucune optimisation n’a été livrée. Les requêtes chargent toujours tout l’historique. Pas de mesure de scrolling, allocations, batterie ou FPS.
+- xctrace help puis help record consultés ; tentative Time Profiler 10 s du benchmark arrêtée par Cocoa 513 / Operation not permitted sur le cache com.apple.dt.InstrumentsCLI/path_manager. Aucune trace exploitable, aucun gain CPU/mémoire annoncé.
+
+### Validations système encore ouvertes
+
+Clavier Mac complet et fenêtres multiples réelles, VoiceOver lu à voix haute, son livré au premier/arrière-plan et tactile sur matériel compatible, conflit réel/nouveaux éléments via l’interface d’import (couverts par le service testé), erreur disque réelle présentée dans les écrans, défilement et allocations sur gros stockage. Aucun lancement sur iPhone personnel ni modification des données personnelles. Les fonctionnalités sont livrées localement ; ces limites empêchent de certifier toute la matrice système des lots 3/4.
+
+- Contrôle final complémentaire : une tâche rouverte est placée en fin de file et sa position est rétablie si l’enregistrement échoue. Les gardes de fusion/annulation relisent l’état partagé du minuteur au clic, y compris depuis une autre fenêtre. BuildProject final réussi après ces ajustements ; aucun avertissement de code au dernier contrôle. Ces deux protections n’ajoutent pas une validation interactive des fenêtres multiples.
+- Build final après garde de restauration évaluée au clic : BuildProject-Log-20261129-105957.txt, réussi sur iPhone 17 ; navigateur de diagnostics sans erreur ni avertissement. Une erreur de compilation intermédiaire sur l’appel de la garde a été corrigée avant ce build.
+
+## 29 novembre 2026 — incrément simple : barre des menus Mac
+
+- MenuBarExtra macOS : temps restant calculé depuis l’échéance, état, suspendre/reprendre/commencer la pause, ouverture ou réactivation d’une fenêtre existante. Moteur CalendarCoordinator.shared uniquement ; aucun nouveau moteur, écriture par seconde ni modification des clés. Le panneau ne montre pas le titre de tâche. Désactivé dans l’hôte de tests ; accès aux services après ouverture réussie du stockage.
+- À l’échéance, le panneau demande d’ouvrir la fenêtre pour finaliser l’intervalle ; le moteur et l’enregistrement restent pilotés par ContentView. Cette version ne promet pas l’enchaînement automatique fenêtres fermées.
+- Vérification limitée demandée : BuildProject My Mac réussi ; test ciblé TimerSessionTests/pauseResumeAndLateCompletion réussi. Aucun parcours interactif de l’icône de barre des menus ni test complet réexécuté. Signature et données personnelles inchangées.
+
+## 29 novembre 2026 — lot 5, intégrations et finitions locales
+
+- TimerRuntime conserve un unique moteur et le callback de transition au niveau du processus. Ticks hors des vues, sauvegarde/reprise après erreur, démarrage automatique après succès, menu Mac sans ouverture obligatoire de fenêtre. Réessai d’ouverture du stockage configure aussi les services. Clés de snapshot/format 4 et schéma SwiftData inchangés.
+- Widgets configurables AppIntent, profils partagés identifiés, liens validés, indisponibilité et expiration explicites, confidentialité à deux choix. Contrats TimerSurfaceSnapshot app/extension comparés par cmp : identiques. Live Activity : réconciliation existante conservée, texte d’actualisation après expiration amélioré.
+- Raccourcis profil/tâche/projet ; garde du stockage et erreurs, identités stables et anciennes commandes conservées. CloudKit privé facultatif : fusion à trois versions avec conflits relus avant décision, sauvegarde conditionnée au change tag, protection contre édition locale pendant upload, changement de compte/conteneur nécessitant réactivation et référence atomique sur disque. Restauration depuis l’écran iCloud bloquée si intervalle actif.
+- BuildProject My Mac réussi : BuildProject-Log-20261129-112828.txt. BuildProject iPhone 17 réussi : BuildProject-Log-20261129-112809.txt (y compris extension). Une erreur intermédiaire de capture explicite self a été corrigée. Aucun changement de signature ni de données personnelles.
+- Mini-tests réellement exécutés par la commande SwiftPM ci-dessus avec --filter 'EcosystemTests|TimerSurfaceTests|SessionLifecycleTests' : 11 réussis dans 3 suites, 0 échec (11:28). Couvre fin sans fenêtre, échec/réessai sans doublon, démarrage automatique après sauvegarde, fusion d’éditions distinctes, conflit choisi, suppression/restauration, exclusion des préférences/attribution active, validation URL, snapshots pause/expiration, absence de publication par tick et restauration du moteur. Messages CoreData de notification de stockage en mémoire déjà connus, sans échec.
+- Première attente de test corrigée : completedFocusCount ne progresse que pour un cycle configuré ; le test sans cycle vérifie l’identité du bilan. Nouveau test avec cycle vérifie le compteur. Les deux demandes RunSomeTests iOS (D3982293, D19F2939) ont retourné 4 non exécutés ; elles ne sont pas comptées comme réussites. BuildForTesting réussi mais n’est pas une exécution.
+- Skill device-interaction : iPhone 17, écran iCloud désactivé avec explication App Group/signature/conteneur, bouton Synchroniser maintenant désactivé, navigation vers sauvegarde réussie, aucun crash/chevauchement. Captures/hiérarchies dans ActionArtifacts/DB59687B-EC98-4F83-9861-0159B311B76F/DeviceInteractionSynthesize, horodatages 11_26_47_928 et 11_27_02_151 ; PID39873 Running. Session fermée. Titre de sauvegarde raccourci après observation de sa troncature ; compilation réussie après correction.
+- Documentation CloudKit consultée : CKDatabase.save exige un record neuf ou récent ; les écritures concurrentes ne doivent pas être forcées avec allKeys/changedKeys. Aucune requête CloudKit exécutée en mode local.
+- Reste dépendant de configuration/matériel : équipe et conteneur inconnus, App Group signé entre processus, galerie de widgets, Siri/Raccourcis réels, Live Activity/Dynamic Island sur iPhone et reprise après arrêt forcé, synchro réelle entre deux appareils hors ligne/reconnectés et erreurs de service. Menu Mac fenêtres fermées couvert au niveau runtime, parcours de l’icône réelle restant à exercer. Procédure d’activation et recette dans LOCAL_DEVELOPMENT.md ; ne pas annoncer ces scénarios système comme validés.
+
+- Garde finale : sans capacités disponibles, une ancienne préférence iCloud activée ne présente pas la synchronisation comme active. BuildProject My Mac final réussi : BuildProject-Log-20261129-112947.txt. Destination restaurée My Mac.
+
+## Migration Aevora — sauvegarde préalable, 29/11/2026
+
+- Identités communiquées par l’utilisateur : équipe `C5W2TS5D3V`, app `com.theonoel.Aevora`, CloudKit `iCloud.com.theonoel.Aevora`, groupe `group.com.theonoel.Aevora`. Extension proposée `com.theonoel.Aevora.Widgets` : enregistrement non vérifié.
+- Sauvegarde Mac hors dépôt : `/Users/theo/Library/Application Support/AevoraMigration/20261129-140933/`. Deux magasins historiques distincts (`devplaceholder.K6UR7JDC.Pomodoro-APp`, `com.theonoelpersonalteam.PomodoroAPp`) copiés avec l’API SQLite backup, leurs préférences propres copiées. `PRAGMA integrity_check` = `ok` pour chaque copie ; relecture des empreintes SHA-256 réussie. Le manifeste contient les comptes par table. Aucun contenu personnel imprimé. Ces copies ne prouvent pas encore une restauration applicative.
+- Xcode liste Théo’s iPhone (iOS 27.2.1). `devicectl list devices`, puis copie directe appDataContainer : échec CoreDeviceService, erreur 1, délai d’initialisation dépassé. Aucun export iPhone obtenu ; identité du conteneur installé à confirmer.
+- Blocage avant changement de Bundle ID : obtenir une sauvegarde complète du conteneur iPhone depuis Xcode Devices and Simulators. Ne pas désinstaller l’ancienne app. Aucun identifiant, entitlement, magasin original ni source applicative modifié. Aucun build/test exécuté : modifications documentaires uniquement. Aucun schéma déployé ni archive soumise.
+
+
+## Audit Post-Rebuild — 29/11/2026, 14:34–14:44 Paris
+
+Skill `swift-native-pro` retrouvé dans le cache local et appliqué. Audit sans fonctionnalité nouvelle, sans révocation, suppression de données personnelles, téléversement ni déploiement de schéma. Les preuves ci-dessous remplacent les limites du checkpoint reconstruction uniquement pour les contrôles effectivement réexécutés.
+
+### Résultats par composant
+
+| Composant | Statut | Résultat réel et portée |
+| --- | --- | --- |
+| Structure Xcode, cibles, schemes | VALIDÉ | Projet parsé avec plutil : 47 objets, trois cibles Aevora/application, AevoraWidgets/app-extension, AevoraTests/unit-test. Deux schemes partagés Aevora et AevoraWidgets ; Aevora actif. Références racines existantes, dossiers synchronisés séparés, extension embarquée et dépendance explicite, tests hébergés dans l’app. |
+| Build Settings / Phases / Membership | VALIDÉ | Debug et Release inspectés ; Automatic, équipe C5W2TS5D3V, variantes de droits par SDK, sandbox Mac, extension API-only et skip-install. Sources app/extension/tests dans leurs groupes respectifs ; Info.plist widget exclu des ressources. Pas de package lié en double, de script de build ni de documentation/manifeste dans le produit Release. |
+| Identifiants effectifs iOS | VALIDÉ | codesign app et extension Debug/Release : C5W2TS5D3V.com.theonoel.Aevora et C5W2TS5D3V.com.theonoel.Aevora.Widgets ; groupe group.com.theonoel.Aevora commun ; app seule CloudKit iCloud.com.theonoel.Aevora. Aucun placeholder trouvé dans sources/configuration/projet actifs. Les anciens identifiants de persistance restent intentionnels. |
+| Certificat Development | VALIDÉ | security find-identity : une identité valide Apple Development ; OU C5W2TS5D3V, émetteur Apple WWDR G3. openssl : valide du 28/11/2026 22:36:46 UTC au 28/11/2027 22:36:45 UTC ; même certificat dans les deux profils iOS. Empreinte SHA-256 9115EB6158025CF34A44CD581489B66827FADA4D572D9F6B35CED2F45CCEE9AE. Aucun certificat Distribution local trouvé. |
+| Profils / droits signés iOS | VALIDÉ | Profils app 9e84a03d-c063-41e9-8e9d-a6bedc6fb0e4 et widget 8a73e22e-75c5-4607-a920-66cf593f03e3, expirations 29/11/2027 13:15:29 et 13:27:42 UTC. CMS vérifié par openssl (signature CMS vérifiée, chaîne non revalidée avec -noverify) après refus security cms par l’environnement. Droits signés conformes aux autorisations de ces profils ; codesign --verify --deep --strict retourne 0 pour les deux produits Debug et Release. |
+| Équipe payante / portail Developer | BLOQUÉ | Identité et capacités iOS prouvées par produits/profils, mais adhésion payante courante et inventaire exhaustif du portail non accessibles ici. BuildProject Mac déclare explicitement « Personal development teams … do not support the iCloud capability ». Cette contradiction doit être résolue dans Xcode/compte Developer ; ne pas inférer l’adhésion à partir du certificat ou de la durée d’un profil. |
+| Compilation macOS app + extension | VALIDÉ | Build/test Debug et archive Release assemblés hors sandbox avec CODE_SIGNING_ALLOWED=NO exclusivement en ligne de commande. Archive /private/tmp/Aevora-Post-macOS-Unsigned.xcarchive ; app et extension présentes, Info.plist cohérents, minimum macOS 27.2. Signature linker ad hoc sans équipe, sans sceau des ressources : diagnostic de compilation uniquement. |
+| Signature Mac / App Sandbox effectif | BLOQUÉ | BuildProject Mac et archive signée échouent faute de profil Mac App Development de l’app. Un profil OSX du widget existe (a4c7c045-ebf6-444f-873c-339c9f1f5781, expiration 29/11/2027 13:30:24 UTC), contrairement à l’ancien diagnostic « deux profils manquants ». Droits sources Mac cohérents : sandbox app/widget, réseau/Calendrier/fichiers choisis pour app, groupe commun. Aucun produit Mac officiellement signé validé ; cible widget seule également bloquée par cache système inaccessible. |
+| Build iOS app + extension | VALIDÉ | BuildProject sur Théo’s iPhone réussi en 7,943 s, zéro erreur ; signatures officielles et profils inspectés. SDK/minimum iOS 27.2, appareil iPhone 18 Pro sous 27.2.1 connecté. Compilation ne vaut pas preuve de lancement. |
+| Tests Xcode simulateur | CORRIGÉ ET VALIDÉ | Première exécution : 78/83 réussis, cinq échecs Cocoa 134060 car ModelConfiguration en mémoire conservait CloudKit automatique via les droits de l’hôte. Correction de cinq configurations dans AppPersistenceTests, SessionHistoryStoreTests, SessionLifecycleTests : cloudKitDatabase: .none. Nouvelle exécution RunAllTests iPhone 17/iOS 27.2 : 83/83 réussis, zéro échec/ignoré. Aucun changement de schéma ou de stockage applicatif ; AppPersistence production utilisait déjà .none. Le benchmark conditionnel n’a pas été activé. |
+| Tests Xcode appareil physique | CORRIGÉ ET VALIDÉ | Suite complète exécutée sur iPhone 18 Pro à 14:43:06 : 85/85 cas réussis, comprenant les 83 cas existants et les deux sondes temporaires App Group/CloudKit. Les sondes sont retirées après exécution ; aucune fonctionnalité produit ajoutée. |
+| Tests Xcode Mac | BLOQUÉ | Hôte et tests compilés ; lancement refusé IDEPseudoTerminalDomain code 7, NSPOSIXErrorDomain 1 / Operation not permitted, y compris commande hors sandbox. Aucun cas Mac exécuté dans cet audit. |
+| Swift Package / modules / imports | CORRIGÉ ET VALIDÉ | Package indépendant AevoraCore sans dépendance externe ; 81 tests dans 11 suites exécutés après correction, zéro échec (1,073 s de corps des tests). Écart avec Xcode dû aux cas paramétrés/comptage des runners. Sources Swift app et widgets compilées par Xcode ; imports conditionnels Aevora/AevoraCore conservés. |
+| Info.plist, ressources, localisations | VALIDÉ | Plists sources parsés ; produits Release inspectés : bundles/version 1.0/build 1, Live Activities, conteneur, mentions Calendrier, widgetkit-extension ; liens aevora et pomodoro conservés. Aucun fichier image référencé manquant ni doublon de nom Swift dans une cible ; copies TimerSurfaceSnapshot identiques. Catalogue JSON valide, langue source fr, 364 clés, seulement fr présent et 12 unités fr new ; traduction anglaise non livrée, Q-03 reste ouvert. Aucun audit linguistique complet. |
+| App Group à l’exécution | VALIDÉ | Sonde temporaire réussie sur simulateur iPhone 17 puis iPhone 18 Pro physique : containerURL non nil, écriture atomique/relecture identique d’un fichier UUID et nettoyage réussi. Droits et profils iOS concordants. Le partage depuis le processus widget et Mac reste à vérifier. |
+| Compte iCloud / CloudKit Development | VALIDÉ | Simulateur : noAccount, arrêt avant save. Après attente initiale du déverrouillage et refus EPERM du runner shell, lancement via outils Xcode sur iPhone 18 Pro, UDID confirmé dans la console : accountStatus rawValue 1 = available, deux sondes sur deux réussies à 14:42:25. Build hôte Debug-iphoneos signé Development vérifié avant exécution. |
+| Lecture/écriture CloudKit isolée | VALIDÉ | Sur iPhone physique : record PomodoroArchive aevora.audit.2B33F805-A44C-426E-A0F6-F9798147F317 distinct de pomodoro.organization.v1 ; asset de test écrit, relu identique, formatVersion vérifié puis record de test supprimé. Console CLOUD_WRITE_READ_CLEANUP_OK. Nouvelle exécution complète à 14:43 également réussie avec un nouvel UUID et nettoyage confirmé. Aucun historique personnel lu/modifié ni préférence sync changée. Sonde temporaire conservée dans /private/tmp/Aevora-PostRebuildProbeTests.swift puis retirée du projet. |
+| Archive Release iOS | VALIDÉ | xcodebuild archive hors sandbox réussi : /private/tmp/Aevora-Post-iOS.xcarchive. App/widget vérifiés codesign strict, profils réels, environnement Development et get-task-allow true. L’archive de développement est valide, sa distribution n’est pas validée. |
+| Export TestFlight / Production | BLOQUÉ | Export strictement local avec ExportOptions-TestFlight.plist (destination export, app-store-connect, Production) tenté : code 70, absence de profils iOS App Store app ET widget. Aucun IPA distribué ni téléversé ; aucun produit signé Production ni accès serveur Production validé. |
+| Parcours système restants | NON TESTÉ | Galerie widgets/partage entre processus, Live Activity, Raccourcis, livraison notifications, permissions Calendrier et reprise réelle, convergence CloudKit à deux appareils : cet audit technique ne remplace pas ces recettes. |
+
+### Preuves reproductibles
+
+- BuildProject : ActionArtifacts/4F81CA86-8D86-42F3-9DE2-CC78314DD672/BuildProject/BuildProject-Log-20261129-143430.txt (Mac bloqué), -143450.txt (iOS réussi), -143547.txt (build-for-testing bloqué Mac), sous /var/folders/nn/d8b6264x38l1tx7x8bnghnhr0000gn/T/.
+- Tests Xcode : même racine ActionArtifacts, RunAllTests/F57DC5B7-7C54-4EF1-8E78-554F51DE9485.txt (5 échecs), RunAllTests/653EEDB5-F46B-4050-A723-2EC8A4CF7A3E.txt (83 réussites, 14:37:29 Paris).
+- Sondes simulateur : RunSomeTests/3F321FDC-AC52-4874-959C-C8E9429C55A6.txt, console test-console-log-2026-11-29T14-39-46+01-00.txt : APP_GROUP_WRITE_READ_OK et ICLOUD_ACCOUNT_STATUS=3.
+- Sondes physiques : même racine ActionArtifacts, RunSomeTests/667A6A82-1D3D-4D65-AA6F-8F0748110473.txt et console test-console-log-2026-11-29T14-42-25+01-00.txt ; suite physique complète RunAllTests/4284B0F7-B93D-4F5E-BA13-B3BB0AC6A367.txt et console test-console-log-2026-11-29T14-43-06+01-00.txt (85 réussites).
+- Journaux /private/tmp/aevora-post- : swift-test-final.log, mac-native-tests.log, ios-archive-native.log, mac-archive.log, mac-unsigned-archive.log, export.log, device-probes.log, mac-widget-target.log ; settings effectifs debug-settings.json et release-mac-settings.json.
+- Les premiers appels shell sandboxés ont échoué sur CoreSimulator/macros swift-plugin-server ; l’archive iOS réussit hors sandbox sans modifier les sources. Les échecs d’outillage ne sont pas traités comme défauts métier. Aucune capacité retirée pour fabriquer un build signé.
+
+Clôture : sonde temporaire absente du dossier AevoraTests ; BuildProject(buildForTesting: true) sur iPhone physique réussi après retrait, 1,961 s, zéro erreur (BuildProject-Log-20261129-144353.txt). Les cinq corrections des fixtures de tests sont les seuls changements Swift permanents. Aucun changement architectural ; PROJECT_CONTEXT inchangé.
+
+
+## Préparation du premier livrable bêta — 29/11/2026
+
+Mission poursuivie après demande de livrable et de corrections/optimisation. Skills swift-native-pro, swiftui-expert, performance-auditor/xctrace et device-interaction (agent dédié conforme à son instruction de délégation). Aucune nouvelle fonctionnalité, migration de schéma ou modification des données personnelles. Sources permanentes modifiées : FocusScreen, HistorySummary, CloudSyncService ; ajout CloudSyncServiceTests et manifestes PrivacyInfo, exclusion du manifeste du banc SwiftPM.
+
+### Corrections et résultats
+
+| Composant | Statut | Preuve réelle |
+| --- | --- | --- |
+| Saisie iPhone / clavier | CORRIGÉ ET VALIDÉ | Champ initialement recouvert par Démarrer : un tap lançait une session vide. Inset déplacé hors GeometryReader, viewport borné ; FocusState/ScrollViewReader repositionnent le champ au focus et au changement de hauteur. Recette après correction : champ visible avant frappe au-dessus de Démarrer, aucun départ implicite, titre saisi conservé dans la session. |
+| Compteur compact/paysage | CORRIGÉ ET VALIDÉ | Compteur placé avant titre/progression en faible hauteur ou grandes tailles de police. Vérification portrait/paysage iPhone et iPad : temps et commande principale visibles. Grand Dynamic Type/VoiceOver complet restent non testés. |
+| CloudSyncService — fiabilité | CORRIGÉ ET VALIDÉ | Garde état partagé prêt/sans fin en attente au départ et après fetch/upload ; aucune fusion pendant intervalle, même commencé pendant l’attente. Erreurs obsolètes invalidées après désactivation. Protocole de transport Sendable injectable et fichiers/préférences isolés permettent six cas natifs réels, sans réseau ni magasin personnel. |
+| CloudSyncService — coût des non-opérations | CORRIGÉ ET VALIDÉ | Deux polls d’une archive inchangée : deux lectures et zéro upload mesurés par le transport contrôlé, date du fichier de référence inchangée. Version précédente appelait upload à chaque poll. Changement distant appliqué sans le réexpédier ; modification locale envoyée une seule fois puis poll suivant sans upload. Ce n’est pas une mesure de volume réseau ou d’énergie sur serveur. |
+| Historique — performance | CORRIGÉ ET VALIDÉ | Scénario synthétique existant 50 000 sessions, 7 itérations, même Mac/SwiftPM Debug : médiane 1 114,822 → 534,679 ms (~52 % de réduction). Bornes calendaires du jour calculées une fois, totaux en une passe sans tableau temporaire. CSV 4 140 044 octets et 50 001 lignes ; recherche 11 000 résultats. Tests périodes/fuseaux/DST/années réussis. Aucune inférence de gain CPU/énergie/UI. |
+| Instruments | BLOQUÉ | xctrace help disponible, list templates échoue encore Cocoa 513/Operation not permitted sur com.apple.dt.InstrumentsCLI/path_manager, y compris hors sandbox. B-02 non clos. |
+| PrivacyInfo app/widget | CORRIGÉ ET VALIDÉ | Fichiers ajoutés et embarqués dans les deux produits Release. UserDefaults app CA92.1 et App Group 1C8F.1, extension 1C8F.1 ; tracking false. Plists parsés et contrôlés dans l’archive. [Motifs Apple](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitypereasons). Aucun service de suivi ajouté. |
+| Tests Xcode finaux | VALIDÉ | RunAllTests : 89/89 sur iPhone 17 simulateur iOS 27.2, puis 89/89 sur iPhone 18 Pro physique iOS 27.2.1, zéro échec/ignoré/non exécuté. Inclut six nouveaux cas CloudSyncServiceTests ; les anciennes sondes temporaires CloudKit sont absentes. |
+| SwiftPM final | VALIDÉ | 81 tests dans 11 suites, zéro échec ; CloudSyncServiceTests est conditionné hors SwiftPM car il teste le service natif exclu du banc. |
+| Compilation Mac finale | VALIDÉ | xcodebuild Debug app+extension réussi après toutes les corrections, CODE_SIGNING_ALLOWED=NO uniquement dans cette commande ; signature officielle Mac toujours bloquée, aucune capacité retirée. |
+| Recette minuteur/historique | VALIDÉ | Simulateur : suspendre fige 24:48, reprise décrémente ; conserver une interruption courte donne 1 min ; deux conservations donnent 2 sessions/2 min ; abandon exclu ; préparation même tâche et sélection file sans démarrage. |
+| Cycle/relance | VALIDÉ | Simulateur N=1, focus/pause/longue 1 min, pause auto ON et concentration auto OFF : retour de Home après échéance sauvegarde 1 min et démarre pause longue ; fin pause ramène prêt, sans nouveau focus. Relance nouveau PID pendant intervalle conserve nom/cycle et échéance (0:50). Ceci ne prouve pas une exécution de fond après suspension/arrêt forcé. |
+| Notifications / Live Activity simulateur | VALIDÉ pour parcours observés | Demande puis accord notifications, aperçu distinct reçu, bannière Pause terminée reçue ; Dynamic Island observée à 0:28 puis 0:00 en fond. Son audible, tactile, autorisations physiques et recette Live Activity complète non testés. |
+| iPad mini | VALIDÉ | iPad mini (A20 Pro) simulateur iOS 27.2 : portrait/clavier champ visible avant frappe, saisie et départ nommé, paysage compteur dominant, abandon. |
+| Interaction UI physique | BLOQUÉ | DeviceInteractionStartWorkspaceSession refuse le physique et ne propose que les simulateurs. Les tests unitaires Xcode sur iPhone réussissent séparément ; ils ne valident pas les permissions Calendrier/Notifications ni leurs parcours UI physiques. |
+| Archive locale iOS corrigée | VALIDÉ | /private/tmp/Aevora-Beta-Ready.xcarchive, archive xcodebuild exit 0. ZIP durable Delivery/Aevora-1.0-1-iOS.xcarchive.zip (5 684 270 octets). Extraction hors iCloud puis codesign strict app/widget réussi, profils concordants et UUID dSYM/binaires identiques ; manifestes présents, aucun document/Package.swift dans les produits. Entitlements Development/get-task-allow true : candidat d’export, pas archive App Store validée. |
+| Conditionnement iCloud Drive | CORRIGÉ ET VALIDÉ | La copie décompressée dans le projet iCloud acquiert automatiquement com.apple.FinderInfo, invalidant codesign. Copie de travail créée par cette mission retirée ; ZIP sans métadonnées parasites créé depuis l’archive /tmp et re-vérifié après extraction dans /tmp. Aucun binaire resigné pour masquer le problème. Conserver le ZIP dans iCloud, décompresser hors iCloud. |
+| TestFlight / compte Apple | BLOQUÉ | Export avec -allowProvisioningUpdates réellement tenté : code 70, No Accounts, profils App Store com.theonoel.Aevora et .Widgets absents. Connexion demandée pendant le travail, pas de réponse reçue lors de la consolidation. Aucun téléversement, build traité côté Apple ou installation TestFlight validés. |
+| CloudKit Production / convergence | BLOQUÉ | cktool get-teams : aucun jeton de gestion disponible ; schéma Production non inspecté/déployé. Le round-trip Development isolé de l’audit précédent reste valide, sans preuve de convergence applicative réelle entre deux appareils. E-04 non clos. |
+
+### Preuves de cette mission
+
+- Racine Xcode : /var/folders/nn/d8b6264x38l1tx7x8bnghnhr0000gn/T/ActionArtifacts/4F81CA86-8D86-42F3-9DE2-CC78314DD672/.
+- Build final simulateur BuildProject-Log-20261129-145932.txt ; physique -145953.txt. Tests : RunAllTests/71FD712D-AE1B-4C66-9155-8A7C89CAAA40.txt (simulateur), AE8CFAF6-DF1C-49EF-A273-1A580FD7BF58.txt (physique).
+- UI : /private/tmp/Aevora-UI-Validation-20261129/RESULTS.txt avec captures/hiérarchies/logs iPhone/iPad. Les éventuelles mentions initiales iOS 26.5 dans les notes de travail étaient erronées ; destinations vérifiées 27.2.
+- /private/tmp/aevora-beta- : swift-tests.log, benchmark-before.log, benchmark-after.log, benchmark-final.log, mac-final.log, ready-archive.log, export.log, cloud-teams.log, xctrace-templates.txt.
+- Premier archivage vers Archives Xcode bloqué dans l’opération de finalisation après compilation, processus de cette mission arrêté ; nouvelle archive bornée dans /tmp réussie. Aucun premier dossier d’archive déclaré valide par supposition.
+- Delivery/Verification.json : empreintes des sources et binaires, profil/entitlements, UUID et SHA-256 ZIP d686e639ea334cce797cd596f5afa909959452d665dfe8bd5bc01a463d1ee6f3. Procédure de reprise : Delivery/README.md.
+
+Ni les tests natifs ni le manifeste ne remplacent la validation App Store Connect et la recette Production. Les identifiants, schémas SwiftData V1/V2, PomodoroSession, snapshot v4, anciens liens/préférences et copies de TimerSurfaceSnapshot restent inchangés. Le protocole de transport sert au contrôle du service existant ; aucune réarchitecture de propriété du moteur ou contrat cloud ajouté.
+
+
+Complément recette locale avant interruption du quota de l’agent : projet et tâche synthétiques créés ; Préparer renseigne le champ sans démarrer. Correction titre/projet d’une session conserve minute/date et total 3 sessions/3 min ; passage corbeille donne 2 sessions/2 min et corbeille 1 session/1 min, restauration ramène 3 sessions/3 min, sans effacement définitif. Preuves communiquées pendant la session dédiée. Le complément sauvegarde/import/profils n’a pas fourni de résultat avant la limite d’usage : NON TESTÉ, pas de réussite supposée. Le processus applicatif de recette a été arrêté via StopProject après l’interruption ; les sessions précédentes avaient été fermées par l’agent.
+
+
+## Reprise signature — 29/11/2026, 16:04 Paris
+
+- Captures utilisateur : compte Developer Team connecté dans Xcode, accès Certificates/Identifiers/Profiles vert ; équipe C5W2TS5D3V et rôles Account Holder/Admin concordants.
+- BuildProject réussi en 2,26 s sur simulateur iOS, zéro erreur ; journal BuildProject-Log-20261129-160407.txt. Ne prouve pas la signature de distribution.
+- Export local de /private/tmp/Aevora-Beta-Ready.xcarchive avec Configuration/ExportOptions-TestFlight.plist et -allowProvisioningUpdates : échec code 70. Diagnostic précis du processus shell : Invalid credentials in keychain, missing Xcode-Username ; puis No Accounts et profils iOS App Store app/widget absents. Journal /private/tmp/aevora-export-retry-1604.log. La visibilité du compte dans l’interface Xcode ne démontre pas son accessibilité au processus shell.
+- Aucun téléversement, déploiement Production, changement de code ni test métier ; prochaine vérification : export local via Organizer dans l’interface Xcode.
+
+- Après nouvelle sélection d’équipe demandée à l’utilisateur, réessai export local vers /private/tmp/Aevora-TestFlight-Retry-1610 : échec code 70, toujours missing Xcode-Username / No Accounts et profils App Store app/widget absents ; journal /private/tmp/aevora-export-retry-1610.log. Aucun téléversement ni modification du code ; résultat de sélection UI non observé directement.
+
+
+## Diagnostic journaux Organizer — 29/11/2026, 16:15 Paris
+
+- Six journaux fournis par l’utilisateur lus. Accès App Store Connect depuis Xcode confirmé : requêtes GET HTTP 200. Recherche initiale com.theonoel.Aevora vide.
+- Création de fiche effectuée par l’utilisateur via Organizer : POST apps HTTP 201 à 16:15:20, Aevora, bundle com.theonoel.Aevora, locale fr-FR, SKU com.theonoel.Aevora, Apple ID 6840643996. La relecture immédiate à 16:15:21 renvoie encore zéro élément ; Xcode termine sur missingApp. Cela suggère un délai de visibilité après création, sans prouver la cause serveur.
+- Aucun succès de téléversement démontré ; recommander vérification de la fiche web puis nouvelle tentative Organizer, sans recréer de fiche. Aucun code modifié, aucun build/test nécessaire pour ce diagnostic.
+
+
+## Premier envoi TestFlight — 29/11/2026, 16:19 Paris
+
+- Capture utilisateur Organizer : « App upload complete », « Aevora 1.0 (1) uploaded », coche verte. Téléversement effectué par l’utilisateur via TestFlight Internal Testing Only ; succès d’envoi confirmé visuellement.
+- La fiche App Store Connect Aevora existe (Apple ID 6840643996). Le blocage d’envoi depuis Organizer est levé ; les erreurs de trousseau du processus shell restent une limite d’outillage distincte.
+- Traitement Apple, disponibilité du build pour les testeurs, invitation et installation depuis TestFlight non encore observés. Aucun déploiement du schéma CloudKit Production ni convergence applicative entre appareils démontrés par cette capture. Signature Mac et recettes système restent ouvertes.
+- Consigne utilisateur : à chaque mise à jour importante destinée aux testeurs, préparer et publier un nouveau build TestFlight après validation ; incrémenter le numéro de build app/widget, archiver, téléverser puis vérifier le traitement et l’accès du groupe interne. Une modification locale seule ne met pas à jour TestFlight.
+- Documentation uniquement pour cet incrément : cohérence des références vérifiée ; aucun build ni test supplémentaire exécuté.

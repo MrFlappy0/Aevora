@@ -1,0 +1,106 @@
+{
+  "Aevora.app": {
+    "bundleIdentifier": "com.theonoel.Aevora",
+    "version": "1.0",
+    "build": "1",
+    "signatureVerified": true,
+    "entitlements": {
+      "application-identifier": "C5W2TS5D3V.com.theonoel.Aevora",
+      "com.apple.developer.icloud-container-environment": "Development",
+      "com.apple.developer.icloud-container-identifiers": [
+        "iCloud.com.theonoel.Aevora"
+      ],
+      "com.apple.developer.icloud-services": [
+        "CloudKit"
+      ],
+      "com.apple.developer.team-identifier": "C5W2TS5D3V",
+      "com.apple.security.application-groups": [
+        "group.com.theonoel.Aevora"
+      ],
+      "get-task-allow": true
+    },
+    "profileName": "iOS Team Provisioning Profile: com.theonoel.Aevora",
+    "profileExpirationUTC": "2027-11-29 13:15:29",
+    "privacyManifest": {
+      "NSPrivacyAccessedAPITypes": [
+        {
+          "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+          "NSPrivacyAccessedAPITypeReasons": [
+            "CA92.1",
+            "1C8F.1"
+          ]
+        }
+      ],
+      "NSPrivacyTracking": false
+    },
+    "binarySHA256": "8d6b6efa16897b3b9ee3578148f5109ede6f628c24c2b22750f83422d6dd3e67",
+    "binaryAndDSYMUUID": "DFA8460F-46B8-34F2-9AF8-050C1C54CA69"
+  },
+  "AevoraWidgets.appex": {
+    "bundleIdentifier": "com.theonoel.Aevora.Widgets",
+    "version": "1.0",
+    "build": "1",
+    "signatureVerified": true,
+    "entitlements": {
+      "application-identifier": "C5W2TS5D3V.com.theonoel.Aevora.Widgets",
+      "com.apple.developer.team-identifier": "C5W2TS5D3V",
+      "com.apple.security.application-groups": [
+        "group.com.theonoel.Aevora"
+      ],
+      "get-task-allow": true
+    },
+    "profileName": "iOS Team Provisioning Profile: com.theonoel.Aevora.Widgets",
+    "profileExpirationUTC": "2027-11-29 13:27:42",
+    "privacyManifest": {
+      "NSPrivacyAccessedAPITypes": [
+        {
+          "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+          "NSPrivacyAccessedAPITypeReasons": [
+            "1C8F.1"
+          ]
+        }
+      ],
+      "NSPrivacyTracking": false
+    },
+    "binarySHA256": "acb1e9aac1bb39687042499bd52448b93ee562ef7d33c81e9a3a73ba19ce9c1c",
+    "binaryAndDSYMUUID": "80DBDEBF-ACEA-38D7-8BB3-32519F821E41"
+  },
+  "sourceSHA256": {
+    "Aevora/Services/CloudSyncService.swift": "b6ad6aca5c73169d137f025c9f315d1ad0de245e402c0fe8ee040736394f9c41",
+    "Aevora/Features/Focus/FocusScreen.swift": "c73fb1bead16ee42dce61844b8be81891648427b6dfe7fc9cc4aeaf8c0b4091c",
+    "Aevora/Features/History/HistorySummary.swift": "b89adbb7c1ddb53287e3ba07c445f59e0e3b96b145c344dea2efad8e3b62abeb",
+    "Aevora/PrivacyInfo.xcprivacy": "591ba7c406a2e94e2b8af481f3bf9e5a99a8f39380a9f20a0ac5c87fa8738019",
+    "AevoraWidgets/PrivacyInfo.xcprivacy": "2d6956dc7b9b65917afc18dd8e3209358dcf94c0c31f057e94bef7dba07f88db",
+    "Package.swift": "ba6ae59e8abddfce8641947e2c6c3e4b2d1401eddff6afb844e5ab7042b0db3d",
+    "AevoraTests/CloudSyncServiceTests.swift": "8282a9159290e07a0526d1760cdc0a8efa1d99bf456f3ac8e3488dcfff2b793a"
+  },
+  "archiveZIP_SHA256": "d686e639ea334cce797cd596f5afa909959452d665dfe8bd5bc01a463d1ee6f3",
+  "archiveZIP_bytes": 5684270,
+  "distributionStatus": "BLOCKED: Xcode No Accounts / App Store provisioning profiles absent; Development-signed archive, not TestFlight-distributed.",
+  "packaging": "ZIP extracted outside iCloud Drive and codesign verified there. Keep the archive zipped in iCloud Drive to avoid automatically added FinderInfo attributes.",
+  "tests": {
+    "xcodeSimulator": {
+      "passed": 89,
+      "failed": 0,
+      "summary": "71FD712D-AE1B-4C66-9155-8A7C89CAAA40.txt"
+    },
+    "xcodePhysicalIPhone": {
+      "passed": 89,
+      "failed": 0,
+      "summary": "AE8CFAF6-DF1C-49EF-A273-1A580FD7BF58.txt"
+    },
+    "swiftPackage": {
+      "passed": 81,
+      "failed": 0,
+      "suites": 11
+    }
+  },
+  "historyBenchmark": {
+    "configuration": "SwiftPM Debug, same Mac, 50000 sessions, 7 iterations",
+    "beforeMedianMilliseconds": 1114.822125,
+    "afterMedianMilliseconds": 534.678959,
+    "csvBytes": 4140044,
+    "csvLines": 50001,
+    "searchMatches": 11000
+  }
+}

@@ -1,0 +1,9 @@
+Tool: built-in image_gen (no CLI fallback).
+
+Final prompt:
+Use case: logo-brand. Asset type: production iPhone and Mac Pomodoro app icon, square 1024x1024 opaque full bleed. Create one exceptionally refined minimalist tomato timer icon with an Apple-platform-native Liquid Glass aesthetic. A single simple rounded tomato silhouette made of luminous translucent coral-red glass, tiny clean emerald glass leaf crown, subtle circular timer inset with one white minimal clock hand. Centered bold silhouette readable at 32px, restrained highlights and gentle depth. Warm pearl-white very subtle gradient full-bleed square background, no pre-rounded outer corners (OS applies mask), no border. Premium quiet precision, generous spacing, no text, no numerals, no Apple logo, no watermark, no device mockup. Render actual final icon only.
+
+Packaging notes:
+Final asset: Pomodoro APp/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+
+Use case: logo-brand. Production Pomodoro app icon. A centered minimalist coral-red glass tomato timer with a small green leaf crown, a simple white clock hand, restrained translucent Liquid Glass depth on a warm pearl-white full-bleed square background. No text, Apple logo, watermark, outer rounded mask or device mockup. Readable at small sizes. Generated master then resized to 1024 by 1024 for the asset catalog.

@@ -1,0 +1,29 @@
+// swift-tools-version: 6.0
+#if canImport(PackageDescription)
+import PackageDescription
+
+// A dependency-free test harness for the existing app sources.
+let package = Package(
+    name: "AevoraValidation",
+    platforms: [.iOS("27.2"), .macOS("27.2")],
+    targets: [
+        .target(
+            name: "AevoraCore",
+            path: "Aevora",
+            exclude: ["PrivacyInfo.xcprivacy", "Assets.xcassets", "Localizable.xcstrings", "Aevora-InfoPlist.xcstrings", "AppShortcuts.xcstrings", "ContentView.swift", "AevoraApp.swift",
+                      "Services/TimerSurfaces.swift", "Services/CloudSyncService.swift", "Services/AevoraIntents.swift", "Services/FocusSelectionIntents.swift",
+                      "Features/Focus/BreakRecommendationScreen.swift",
+                      "Features/Focus/DurationDial.swift",
+                      "Features/Focus/FocusScreen.swift", "Features/Focus/TaskQueueScreen.swift", "Features/Focus/MenuTimerView.swift", "Features/Focus/SessionPreparationViews.swift",
+                      "Features/History/HistoryScreen.swift", "Features/Settings", "Services/CalendarManager.swift", "Services/CalendarCoordinator.swift"],
+            sources: ["Services/AppPersistence.swift", "Features/Focus/SessionPreparation.swift", "Features/Focus/TimerSessionModel.swift",
+                      "Models/PomodoroSession.swift", "Models/OrganizationModels.swift", "Services/SessionHistoryStore.swift",
+                      "Services/LocalBackup.swift", "Services/TimerRuntime.swift", "Services/FocusLaunchRequest.swift", "Services/CloudMerge.swift",
+                      "Features/History/HistorySummary.swift", "Features/History/HistoryProjectSummary.swift", "Services/NotificationManager.swift", "Services/NotificationTone.swift",
+                      "Services/TimerSurfaceSnapshot.swift"]
+        ),
+        .testTarget(name: "AevoraTests", dependencies: ["AevoraCore"], path: "AevoraTests")
+    ]
+)
+
+#endif

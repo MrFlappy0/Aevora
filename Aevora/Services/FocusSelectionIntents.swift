@@ -1,0 +1,187 @@
+import AppIntents
+import Foundation
+import SwiftData
+
+enum FocusIntentError: Error, CustomLocalizedStringResourceConvertible {
+    case storageUnavailable, profileMissing, taskMissing, projectMissing, timerBusy
+    var localizedStringResource: LocalizedStringResource {
+        switch self {
+        case .storageUnavailable: "Ouvre Aevora pour réessayer l’ouverture du stockage local."
+        case .profileMissing: "Ce profil a été supprimé. Choisis un autre profil."
+        case .taskMissing: "Cette tâche n’existe plus ou est terminée. Choisis une autre tâche."
+        case .projectMissing: "Ce projet a été supprimé. Choisis un autre projet."
+        case .timerBusy: "Un intervalle est déjà en cours ou attend son enregistrement. Termine-le avant de démarrer une autre concentration."
+        }
+    }
+}
+
+struct FocusProfileEntity: AppEntity {
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Profil de concentration")
+    static let defaultQuery = FocusProfileQuery()
+    let id: String
+    @Property(title: "Nom") var name: String
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
+    init(profile: FocusProfile) { id = profile.id; name = profile.name }
+}
+
+struct FocusProfileQuery: EntityStringQuery {
+    func entities(for identifiers: [String]) async throws -> [FocusProfileEntity] {
+        await MainActor.run {
+            FocusProfile.read(UserDefaults.standard.data(forKey: "focusProfiles.v1") ?? Data())
+                .filter { identifiers.contains($0.id) }.map(FocusProfileEntity.init)
+        }
+    }
+    func suggestedEntities() async throws -> [FocusProfileEntity] {
+        await MainActor.run {
+            Array(FocusProfile.read(UserDefaults.standard.data(forKey: "focusProfiles.v1") ?? Data()).prefix(30)).map(FocusProfileEntity.init)
+        }
+    }
+    func entities(matching string: String) async throws -> [FocusProfileEntity] {
+        await MainActor.run {
+            FocusProfile.read(UserDefaults.standard.data(forKey: "focusProfiles.v1") ?? Data())
+                .filter { $0.name.localizedStandardContains(string) }.map(FocusProfileEntity.init)
+        }
+    }
+}
+
+struct FocusTaskEntity: AppEntity {
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Tâche de concentration")
+    static let defaultQuery = FocusTaskQuery()
+    let id: UUID
+    @Property(title: "Titre") var title: String
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(title)") }
+    init(id: UUID, title: String) { self.id = id; self.title = title }
+}
+
+struct FocusTaskQuery: EntityStringQuery {
+    @MainActor private func tasks() throws -> [FocusTask] {
+        guard let container = AppPersistence.shared.container else { throw FocusIntentError.storageUnavailable }
+        return try container.mainContext.fetch(FetchDescriptor<FocusTask>(predicate: #Predicate { $0.completedAt == nil },
+                                                                         sortBy: [SortDescriptor(\.position)]))
+    }
+    func entities(for identifiers: [UUID]) async throws -> [FocusTaskEntity] {
+        try await MainActor.run {
+            try tasks().filter { identifiers.contains($0.id) }.map { .init(id: $0.id, title: $0.title) }
+        }
+    }
+    func suggestedEntities() async throws -> [FocusTaskEntity] {
+        try await MainActor.run { try tasks().prefix(30).map { .init(id: $0.id, title: $0.title) } }
+    }
+    func entities(matching string: String) async throws -> [FocusTaskEntity] {
+        try await MainActor.run {
+            try tasks().filter { $0.title.localizedStandardContains(string) }.prefix(30).map { .init(id: $0.id, title: $0.title) }
+        }
+    }
+}
+
+@MainActor enum FocusSelectionCommands {
+    static func start(profileID: String?, taskID: UUID?, projectID: UUID? = nil) throws {
+        guard let container = AppPersistence.shared.container else { throw FocusIntentError.storageUnavailable }
+        let coordinator = CalendarCoordinator.shared
+        coordinator.configureRuntime(container: container)
+        coordinator.runtime?.process()
+        let timer = coordinator.timerSession
+        guard timer.state == .ready, timer.pendingCompletion == nil else { throw FocusIntentError.timerBusy }
+        let profile: FocusProfile?
+        if let profileID {
+            guard let stored = FocusProfile.read(UserDefaults.standard.data(forKey: "focusProfiles.v1") ?? Data())
+                .first(where: { $0.id == profileID }) else { throw FocusIntentError.profileMissing }
+            profile = stored
+        } else { profile = nil }
+        let task: FocusTask?
+        if let taskID {
+            let tasks = try container.mainContext.fetch(FetchDescriptor<FocusTask>())
+            guard let stored = tasks.first(where: { $0.id == taskID && $0.completedAt == nil }) else { throw FocusIntentError.taskMissing }
+            task = stored
+        } else { task = nil }
+        let project: FocusProject?
+        if let projectID {
+            let projects = try container.mainContext.fetch(FetchDescriptor<FocusProject>())
+            guard let stored = projects.first(where: { $0.id == projectID }) else { throw FocusIntentError.projectMissing }
+            project = stored
+        } else { project = nil }
+        if let profile {
+            UserDefaults.standard.set(profile.breakMinutes, forKey: "breakMinutes")
+            UserDefaults.standard.set(profile.focusMinutes, forKey: "focusMinutes")
+        }
+        coordinator.focusRequest = UUID()
+        coordinator.toggleTimer(taskName: task?.title ?? project?.name ?? "", focusDuration: profile?.focusMinutes)
+        if let id = timer.sessionID, let task {
+            try OrganizationStore.capture(sessionID: id, task: task, in: container.mainContext)
+        } else if let id = timer.sessionID, let project {
+            let entry = SessionOrganization(sessionID: id, projectID: project.id, projectName: project.name)
+            container.mainContext.insert(entry)
+            do { try container.mainContext.save() } catch {
+                container.mainContext.delete(entry)
+                throw error
+            }
+        }
+    }
+}
+
+struct StartProfileFocusIntent: AppIntent {
+    static let title: LocalizedStringResource = "Démarrer un profil de concentration"
+    static var supportedModes: IntentModes { .foreground }
+    static var allowedExecutionTargets: IntentExecutionTargets { .main }
+    @Parameter(title: "Profil") var profile: FocusProfileEntity
+    static var parameterSummary: some ParameterSummary { Summary("Se concentrer avec \(\.$profile)") }
+    func perform() async throws -> some IntentResult {
+        try await FocusSelectionCommands.start(profileID: profile.id, taskID: nil)
+        return .result()
+    }
+}
+
+struct StartTaskFocusIntent: AppIntent {
+    static let title: LocalizedStringResource = "Se concentrer sur une tâche"
+    static var supportedModes: IntentModes { .foreground }
+    static var allowedExecutionTargets: IntentExecutionTargets { .main }
+    @Parameter(title: "Tâche") var task: FocusTaskEntity
+    @Parameter(title: "Profil") var profile: FocusProfileEntity?
+    static var parameterSummary: some ParameterSummary { Summary("Se concentrer sur \(\.$task)") { \.$profile } }
+    func perform() async throws -> some IntentResult {
+        try await FocusSelectionCommands.start(profileID: profile?.id, taskID: task.id)
+        return .result()
+    }
+}
+
+struct FocusProjectEntity: AppEntity {
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Projet")
+    static let defaultQuery = FocusProjectQuery()
+    let id: UUID
+    @Property(title: "Nom") var name: String
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
+    init(id: UUID, name: String) { self.id = id; self.name = name }
+}
+
+struct FocusProjectQuery: EntityStringQuery {
+    @MainActor private func projects() throws -> [FocusProject] {
+        guard let container = AppPersistence.shared.container else { throw FocusIntentError.storageUnavailable }
+        return try container.mainContext.fetch(FetchDescriptor<FocusProject>(sortBy: [SortDescriptor(\.name)]))
+    }
+    func entities(for identifiers: [UUID]) async throws -> [FocusProjectEntity] {
+        try await MainActor.run {
+            try projects().filter { identifiers.contains($0.id) }.map { .init(id: $0.id, name: $0.name) }
+        }
+    }
+    func suggestedEntities() async throws -> [FocusProjectEntity] {
+        try await MainActor.run { try projects().prefix(30).map { .init(id: $0.id, name: $0.name) } }
+    }
+    func entities(matching string: String) async throws -> [FocusProjectEntity] {
+        try await MainActor.run {
+            try projects().filter { $0.name.localizedStandardContains(string) }.prefix(30).map { .init(id: $0.id, name: $0.name) }
+        }
+    }
+}
+
+struct StartProjectFocusIntent: AppIntent {
+    static let title: LocalizedStringResource = "Se concentrer sur un projet"
+    static var supportedModes: IntentModes { .foreground }
+    static var allowedExecutionTargets: IntentExecutionTargets { .main }
+    @Parameter(title: "Projet") var project: FocusProjectEntity
+    @Parameter(title: "Profil") var profile: FocusProfileEntity?
+    static var parameterSummary: some ParameterSummary { Summary("Se concentrer sur \(\.$project)") { \.$profile } }
+    func perform() async throws -> some IntentResult {
+        try await FocusSelectionCommands.start(profileID: profile?.id, taskID: nil, projectID: project.id)
+        return .result()
+    }
+}

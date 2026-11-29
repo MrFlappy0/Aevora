@@ -1,0 +1,7 @@
+Tool: built-in image_gen (no CLI fallback).
+
+Final prompt:
+Create a single production app icon, square opaque full bleed, for a premium minimalist Pomodoro concentration app. Art direction: exceptionally simple graphic mark, flat and geometric with only the faintest satin finish. Background solid deep charcoal graphite. Center a bold ivory incomplete circular ring, open at the upper right, with a short clean electric-blue segment floating in that opening, creating an abstract focus / time symbol. The inner circle is empty charcoal, no clock hands. Large perfectly balanced symbol occupying 60 percent of square. Rounded ends, mathematical precision, excellent readability at 16 pixels. Quiet confident modern editorial identity matching a native monochrome Apple-style interface with system-blue actions. Absolutely no stopwatch crown, no tomato, no leaves, no glass clock object, no metal, no 3D rendering, no perspective, no drop shadow, no tiny markings, no text, no digits, no Apple logo, no watermark, no outer rounded-square outline, no mockups. Only charcoal, ivory and a small blue accent. Image fills full square; operating system supplies corner mask. One icon only, not multiple variations.
+
+Final asset: Pomodoro APp/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+Packaging: opaque 1024×1024 iOS icon and all ten existing macOS sizes, mechanically resized using sips. PomodoroMark uses the same mark. Original generated image preserved.

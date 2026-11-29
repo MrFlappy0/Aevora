@@ -1,0 +1,265 @@
+{
+  "sourceLanguage" : "fr",
+  "strings" : {
+    "Choisir un projet avec ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Choose a project with ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Elegir un proyecto con ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Choisir un projet avec ${applicationName}"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Chọn dự án với ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Choisir une tâche avec ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Choose a task with ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Elegir una tarea con ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Choisir une tâche avec ${applicationName}"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Chọn công việc với ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Consulter le minuteur dans ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Check the timer in ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Consultar el temporizador en ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Consulter le minuteur dans ${applicationName}"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Xem bộ hẹn giờ trong ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Démarrer un profil avec ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Start a profile with ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Iniciar un perfil con ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Démarrer un profil avec ${applicationName}"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Bắt đầu cấu hình với ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Démarrer une concentration avec ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Start a focus session with ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Iniciar una concentración con ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Démarrer une concentration avec ${applicationName}"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Bắt đầu tập trung với ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Reprendre le minuteur dans ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Resume the timer in ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Reanudar el temporizador en ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Reprendre le minuteur dans ${applicationName}"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Tiếp tục bộ hẹn giờ trong ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Suspendre le minuteur dans ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Pause the timer in ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Pausar el temporizador en ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Suspendre le minuteur dans ${applicationName}"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Tạm dừng bộ hẹn giờ trong ${applicationName}"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.3"
+}

@@ -1,0 +1,59 @@
+{
+  "" : {
+    "diagnostics" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/AevoraWidgets-primary.dia",
+    "emit-module-dependencies" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/AevoraWidgets-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/AevoraWidgets-primary-emit-module.dia",
+    "pch" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/AevoraWidgets-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/AevoraWidgets-primary.swiftdeps"
+  },
+  "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/AevoraWidgets/AevoraLiveActivity.swift" : {
+    "const-values" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/AevoraLiveActivity.swiftconstvalues",
+    "dependencies" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/AevoraLiveActivity.d",
+    "diagnostics" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/AevoraLiveActivity.dia",
+    "index-unit-output-path" : "/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/AevoraLiveActivity.o",
+    "llvm-bc" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/AevoraLiveActivity.bc",
+    "object" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/AevoraLiveActivity.o",
+    "swift-dependencies" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/AevoraLiveActivity.swiftdeps",
+    "swiftmodule" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/AevoraLiveActivity~partial.swiftmodule"
+  },
+  "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/AevoraWidgets/AevoraWidgets.swift" : {
+    "const-values" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/AevoraWidgets.swiftconstvalues",
+    "dependencies" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/AevoraWidgets.d",
+    "diagnostics" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/AevoraWidgets.dia",
+    "index-unit-output-path" : "/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/AevoraWidgets.o",
+    "llvm-bc" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/AevoraWidgets.bc",
+    "object" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/AevoraWidgets.o",
+    "swift-dependencies" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/AevoraWidgets.swiftdeps",
+    "swiftmodule" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/AevoraWidgets~partial.swiftmodule"
+  },
+  "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/AevoraWidgets/AevoraWidgetsBundle.swift" : {
+    "const-values" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/AevoraWidgetsBundle.swiftconstvalues",
+    "dependencies" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/AevoraWidgetsBundle.d",
+    "diagnostics" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/AevoraWidgetsBundle.dia",
+    "index-unit-output-path" : "/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/AevoraWidgetsBundle.o",
+    "llvm-bc" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/AevoraWidgetsBundle.bc",
+    "object" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/AevoraWidgetsBundle.o",
+    "swift-dependencies" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/AevoraWidgetsBundle.swiftdeps",
+    "swiftmodule" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/AevoraWidgetsBundle~partial.swiftmodule"
+  },
+  "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/AevoraWidgets/TimerSurfaceSnapshot.swift" : {
+    "const-values" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/TimerSurfaceSnapshot.swiftconstvalues",
+    "dependencies" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/TimerSurfaceSnapshot.d",
+    "diagnostics" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/TimerSurfaceSnapshot.dia",
+    "index-unit-output-path" : "/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/TimerSurfaceSnapshot.o",
+    "llvm-bc" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/TimerSurfaceSnapshot.bc",
+    "object" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/TimerSurfaceSnapshot.o",
+    "swift-dependencies" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/TimerSurfaceSnapshot.swiftdeps",
+    "swiftmodule" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/TimerSurfaceSnapshot~partial.swiftmodule"
+  },
+  "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/DerivedSources/GeneratedAssetSymbols.swift" : {
+    "const-values" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/GeneratedAssetSymbols.swiftconstvalues",
+    "dependencies" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/GeneratedAssetSymbols.d",
+    "diagnostics" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/GeneratedAssetSymbols.dia",
+    "index-unit-output-path" : "/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/GeneratedAssetSymbols.o",
+    "llvm-bc" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/GeneratedAssetSymbols.bc",
+    "object" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/GeneratedAssetSymbols.o",
+    "swift-dependencies" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/GeneratedAssetSymbols.swiftdeps",
+    "swiftmodule" : "/Users/theo/Library/Mobile Documents/com~apple~CloudDocs/Aevora/build/Aevora.build/Debug/AevoraWidgets.build/Objects-normal/arm64/GeneratedAssetSymbols~partial.swiftmodule"
+  }
+}

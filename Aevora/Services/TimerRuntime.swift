@@ -1,0 +1,91 @@
+import Foundation
+
+/// Owns ticking and completion for the process, independently of windows.
+@MainActor
+final class TimerRuntime {
+    let timer: TimerSessionModel
+    private let defaults: UserDefaults
+    private let save: (CompletedFocusInterval) throws -> Void
+    private let startInterval: (String) -> Void
+    private let publish: () -> Void
+    private let reportError: (String?) -> Void
+    private let didComplete: () -> Void
+    private var ticking: Task<Void, Never>?
+    private var transition: Task<Void, Never>?
+    private var started = false
+
+    init(timer: TimerSessionModel, defaults: UserDefaults = .standard,
+         save: @escaping (CompletedFocusInterval) throws -> Void,
+         startInterval: @escaping (String) -> Void, publish: @escaping () -> Void = {},
+         reportError: @escaping (String?) -> Void = { _ in },
+         didComplete: @escaping () -> Void = {}) {
+        self.timer = timer
+        self.defaults = defaults
+        self.save = save
+        self.startInterval = startInterval
+        self.publish = publish
+        self.reportError = reportError
+        self.didComplete = didComplete
+    }
+
+    func start() {
+        guard !started else { return }
+        started = true
+        timer.onTransition = { [weak self] in self?.changed() }
+        process()
+        changed()
+    }
+
+    func stop() {
+        started = false
+        ticking?.cancel()
+        ticking = nil
+        transition?.cancel()
+        transition = nil
+        timer.onTransition = nil
+    }
+
+    func process(now: Date = .now) {
+        let focus = defaults.object(forKey: "focusMinutes") as? Int ?? 25
+        let pause = defaults.object(forKey: "breakMinutes") as? Int ?? 5
+        let result = timer.advance(to: now, focusMinutes: focus, breakMinutes: pause)
+        if case .breakCompleted = result, timer.shouldAutomaticallyStartCurrentInterval {
+            startInterval(timer.lastCompletion?.title ?? "")
+        }
+        finishPending()
+    }
+
+    func finishPending() {
+        guard let completed = timer.pendingCompletion else { return }
+        do { try save(completed) } catch {
+            reportError(String(localized: "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. ") + error.localizedDescription)
+            return
+        }
+        _ = timer.acknowledgeCompletion(id: completed.id)
+        reportError(nil)
+        if timer.shouldAutomaticallyStartCurrentInterval { startInterval(completed.title) }
+        didComplete()
+    }
+
+    private func changed() {
+        guard started else { return }
+        publish()
+        if transition == nil {
+            transition = Task { [weak self] in
+                guard let self, !Task.isCancelled else { return }
+                self.transition = nil
+                self.finishPending()
+            }
+        }
+        if timer.isRunning, ticking == nil {
+            ticking = Task { [weak self] in
+                while !Task.isCancelled {
+                    do { try await Task.sleep(for: .seconds(1)) } catch { return }
+                    guard let self else { return }
+                    self.process()
+                    if !self.timer.isRunning { self.ticking = nil; return }
+                }
+            }
+        }
+    }
+}

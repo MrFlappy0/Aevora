@@ -1,0 +1,314 @@
+import SwiftUI
+import SwiftData
+
+struct TaskQueueScreen: View {
+    @Environment(\.modelContext) private var context
+    @Query(sort: \FocusTask.position) private var tasks: [FocusTask]
+    @Query(sort: \FocusProject.name) private var projects: [FocusProject]
+    @Query private var sessions: [PomodoroSession]
+    @Query private var organization: [SessionOrganization]
+    @AppStorage("selectedFocusTaskID") private var selectedTaskID = ""
+    @State private var editingTask: FocusTask?
+    @State private var addingTask = false
+    @State private var showProjects = false
+    @State private var showFinished = false
+    @State private var errorMessage: String?
+    var canPrepare: Bool
+    var onSelect: (FocusTask) -> Void
+
+    private var pending: [FocusTask] { tasks.filter { $0.completedAt == nil } }
+    private var finished: [FocusTask] { tasks.filter { $0.completedAt != nil } }
+
+    private var completedCounts: [UUID: Int] {
+        let deleted = Set(organization.filter { $0.deletedAt != nil }.map(\.sessionID))
+        let saved = Set(sessions.compactMap(\.sessionID)).subtracting(deleted)
+        return organization.reduce(into: [:]) { counts, entry in
+            if let taskID = entry.taskID, saved.contains(entry.sessionID) {
+                counts[taskID, default: 0] += 1
+            }
+        }
+    }
+
+    var body: some View {
+        let counts = completedCounts
+        return NavigationStack {
+            List {
+                if pending.isEmpty {
+                    ContentUnavailableView {
+                        Label("Ta file est prête", systemImage: "checklist")
+                    } description: {
+                        Text("Ajoute une tâche pour organiser ta prochaine concentration.")
+                    } actions: {
+                        Button("Ajouter une tâche", systemImage: "plus") { addingTask = true }
+                            .buttonStyle(.borderedProminent)
+                    }
+                    .listRowBackground(Color.clear)
+                } else {
+                    Section {
+                        ForEach(pending) { task in
+                            taskRow(task, completed: counts[task.id, default: 0])
+                        }
+                        .onMove { source, destination in move(source: source, destination: destination) }
+                    } header: {
+                        Text("À faire")
+                    } footer: {
+                        Text("Choisir prépare la tâche sans démarrer le minuteur.")
+                    }
+                }
+                if !finished.isEmpty {
+                    Section {
+                        DisclosureGroup("Terminées", isExpanded: $showFinished) {
+                            ForEach(finished) { task in
+                                taskRow(task, completed: counts[task.id, default: 0])
+                            }
+                        }
+                    }
+                }
+            }
+            .listStyle(.inset)
+            .navigationTitle("Tâches")
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Ajouter une tâche", systemImage: "plus") { addingTask = true }
+                }
+                ToolbarItem(placement: .automatic) {
+                    Menu {
+                        Button("Gérer les projets", systemImage: "folder") { showProjects = true }
+                        #if os(iOS)
+                        EditButton()
+                        #endif
+                    } label: {
+                        Label("Ordre", systemImage: "ellipsis")
+                    }
+                }
+            }
+            .sheet(isPresented: $addingTask) {
+                TaskEditor(task: nil, position: (tasks.map(\.position).max() ?? -1) + 1)
+            }
+            .sheet(item: $editingTask) { task in TaskEditor(task: task, position: task.position) }
+            .sheet(isPresented: $showProjects) { ProjectEditorScreen() }
+            .alert("Modification impossible", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+                Button("OK", role: .cancel) { errorMessage = nil }
+            } message: { Text(errorMessage ?? "") }
+        }
+    }
+
+    private func taskRow(_ task: FocusTask, completed: Int) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: task.completedAt != nil ? "checkmark.circle.fill"
+                  : selectedTaskID == task.id.uuidString ? "record.circle.fill" : "circle")
+                .font(.title3)
+                .foregroundStyle(task.completedAt != nil ? Color.secondary : Color.accentColor)
+                .padding(.top, 3)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 9) {
+                Text(task.title)
+                    .font(.headline)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let project = projects.first(where: { $0.id == task.projectID }) {
+                    Label(project.name, systemImage: "folder")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Text("\(completed) réalisée(s) / \(task.estimatedSessions) prévue(s)")
+                    .font(.caption).foregroundStyle(.secondary)
+                if task.completedAt == nil {
+                    Button(selectedTaskID == task.id.uuidString ? "Préparer à nouveau" : "Préparer") { onSelect(task) }
+                        .font(.subheadline.weight(.semibold))
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                        .disabled(!canPrepare)
+                        .accessibilityLabel("Préparer \(task.title)")
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Menu {
+                Button("Modifier") { editingTask = task }
+                Button(task.completedAt == nil ? "Terminer" : "Rouvrir") { toggleCompleted(task) }
+                if let index = pending.firstIndex(where: { $0.id == task.id }) {
+                    Divider()
+                    Button("Monter", systemImage: "arrow.up") {
+                        move(source: IndexSet(integer: index), destination: index - 1)
+                    }
+                    .disabled(index == 0)
+                    Button("Descendre", systemImage: "arrow.down") {
+                        move(source: IndexSet(integer: index), destination: index + 2)
+                    }
+                    .disabled(index == pending.count - 1)
+                }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Modifier \(task.title)")
+        }
+        .padding(.vertical, 12)
+    }
+
+    private func toggleCompleted(_ task: FocusTask) {
+        let previous = task.completedAt
+        let previousPosition = task.position
+        task.completedAt = previous == nil ? .now : nil
+        if previous != nil { task.position = (pending.map(\.position).max() ?? -1) + 1 }
+        do {
+            try context.save()
+            if task.completedAt != nil && selectedTaskID == task.id.uuidString { selectedTaskID = "" }
+        } catch {
+            task.completedAt = previous
+            task.position = previousPosition
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func move(source: IndexSet, destination: Int) {
+        var ordered = pending
+        let old = ordered.map { ($0, $0.position) }
+        ordered.move(fromOffsets: source, toOffset: destination)
+        for (index, task) in ordered.enumerated() { task.position = index }
+        do { try context.save() } catch {
+            for (task, position) in old { task.position = position }
+            errorMessage = error.localizedDescription
+        }
+    }
+}
+
+private struct TaskQueuePreview: View {
+    @State private var container: ModelContainer?
+
+    init() {
+        let value = try? ModelContainer(for: Schema(versionedSchema: PomodoroSchemaV2.self),
+                                       configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        if let value {
+            let project = FocusProject(name: "Préparer la prochaine semaine")
+            value.mainContext.insert(project)
+            value.mainContext.insert(FocusTask(title: "Relire le chapitre et préparer les questions pour demain",
+                                               projectID: project.id, estimatedSessions: 3))
+        }
+        _container = State(initialValue: value)
+    }
+
+    var body: some View {
+        if let container {
+            TaskQueueScreen(canPrepare: true, onSelect: { _ in }).modelContainer(container)
+        } else {
+            Text("Aperçu indisponible")
+        }
+    }
+}
+
+#Preview("File — petite fenêtre") {
+    TaskQueuePreview().frame(width: 360, height: 480)
+}
+
+#Preview("File — grands textes") {
+    TaskQueuePreview().environment(\.dynamicTypeSize, .accessibility5).frame(width: 360, height: 600)
+}
+
+private struct TaskEditor: View {
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    @Query(sort: \FocusProject.name) private var projects: [FocusProject]
+    let task: FocusTask?
+    let position: Int
+    @State private var title: String
+    @State private var projectID: UUID?
+    @State private var estimate: Int
+    @State private var errorMessage: String?
+
+    init(task: FocusTask?, position: Int) {
+        self.task = task
+        self.position = position
+        _title = State(initialValue: task?.title ?? "")
+        _projectID = State(initialValue: task?.projectID)
+        _estimate = State(initialValue: task?.estimatedSessions ?? 1)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                TextField("Titre de la tâche", text: $title)
+                Picker("Projet", selection: $projectID) {
+                    Text("Sans projet").tag(nil as UUID?)
+                    ForEach(projects) { Text($0.name).tag(Optional($0.id)) }
+                }
+                Stepper("Estimation : \(estimate) session(s)", value: $estimate, in: 1...999)
+                Text("Une estimation aide à préparer la journée. Le temps réellement concentré reste mesuré par le minuteur.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                if let errorMessage { Text(errorMessage).foregroundStyle(.red) }
+            }
+            .formStyle(.grouped)
+            .navigationTitle(task == nil ? "Nouvelle tâche" : "Modifier la tâche")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Annuler", role: .cancel) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Enregistrer") { save() }.disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }
+        .frame(minWidth: 300, minHeight: 320)
+    }
+
+    private func save() {
+        let item = task ?? FocusTask(title: "", position: position)
+        let previous = (item.title, item.projectID, item.estimatedSessions)
+        item.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        item.projectID = projectID
+        item.estimatedSessions = estimate
+        if task == nil { context.insert(item) }
+        do { try context.save(); dismiss() } catch {
+            if task == nil { context.delete(item) }
+            else { item.title = previous.0; item.projectID = previous.1; item.estimatedSessions = previous.2 }
+            errorMessage = error.localizedDescription
+        }
+    }
+}
+
+private struct ProjectEditorScreen: View {
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    @Query(sort: \FocusProject.name) private var projects: [FocusProject]
+    @State private var name = ""
+    @State private var editing: FocusProject?
+    @State private var errorMessage: String?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section(editing == nil ? "Nouveau projet" : "Renommer le projet") {
+                    TextField("Nom du projet", text: $name)
+                    Button("Enregistrer") { save() }.disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    if editing != nil {
+                        Button("Annuler le renommage") { editing = nil; name = "" }
+                    }
+                    Text("Renommer un projet ne modifie pas son nom dans les sessions déjà commencées.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                Section("Projets") {
+                    ForEach(projects) { project in
+                        Button(project.name) { editing = project; name = project.name }
+                            .accessibilityHint("Renommer le projet")
+                    }
+                }
+                if let errorMessage { Text(errorMessage).foregroundStyle(.red) }
+            }
+            .formStyle(.grouped)
+            .navigationTitle("Projets")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Terminé") { dismiss() } }
+            }
+        }
+        .frame(minWidth: 300, minHeight: 340)
+    }
+
+    private func save() {
+        let project = editing ?? FocusProject(name: "")
+        let previous = project.name
+        project.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if editing == nil { context.insert(project) }
+        do { try context.save(); editing = nil; name = "" } catch {
+            if editing == nil { context.delete(project) } else { project.name = previous }
+            errorMessage = error.localizedDescription
+        }
+    }
+}

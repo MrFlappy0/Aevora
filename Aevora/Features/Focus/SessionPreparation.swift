@@ -1,0 +1,100 @@
+import Foundation
+
+nonisolated struct FocusProfile: Codable, Identifiable, Equatable, Sendable {
+    let id: String
+    var name: String
+    var focusMinutes: Int
+    var breakMinutes: Int
+
+    func duplicate() -> Self {
+        let suffix = String(localized: "copie")
+        return .init(id: UUID().uuidString, name: String(name.prefix(max(0, 59 - suffix.count))) + " " + suffix,
+                     focusMinutes: focusMinutes, breakMinutes: breakMinutes)
+    }
+
+    static let defaults: [Self] = [
+        .init(id: "reading", name: String(localized: "Lecture"), focusMinutes: 25, breakMinutes: 5),
+        .init(id: "deep-work", name: String(localized: "Travail profond"), focusMinutes: 50, breakMinutes: 10),
+        .init(id: "revision", name: String(localized: "Révision"), focusMinutes: 45, breakMinutes: 10)
+    ]
+
+    var isValid: Bool {
+        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && name.count <= 60 && (1...180).contains(focusMinutes) && (1...30).contains(breakMinutes)
+    }
+
+    static func read(_ data: Data) -> [Self] {
+        guard !data.isEmpty, let profiles = try? JSONDecoder().decode([Self].self, from: data),
+              profiles.allSatisfy({ $0.isValid && !$0.id.isEmpty }),
+              Set(profiles.map(\.id)).count == profiles.count else { return defaults }
+        return profiles
+    }
+}
+
+nonisolated enum TaskSuggestions {
+    static func titleKey(_ title: String) -> String {
+        title.trimmingCharacters(in: .whitespacesAndNewlines)
+            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "fr_FR"))
+    }
+
+    static func contains(_ title: String, in titles: [String]) -> Bool {
+        let key = titleKey(title)
+        return titles.contains { titleKey($0) == key }
+    }
+
+    static func togglingPin(_ title: String, in pins: [String]) -> [String] {
+        let value = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { return pins }
+        if contains(value, in: pins) {
+            let key = titleKey(value)
+            return pins.filter { titleKey($0) != key }
+        }
+        return uniqueTitles([value] + pins, limit: 20)
+    }
+
+    static func uniqueTitles(_ titles: [String], limit: Int = 8) -> [String] {
+        guard limit > 0 else { return [] }
+        var seen = Set<String>()
+        var results: [String] = []
+        for title in titles {
+            let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty, seen.insert(titleKey(trimmed)).inserted else { continue }
+            results.append(trimmed)
+            if results.count == limit { break }
+        }
+        return results
+    }
+
+    static func readPins(_ data: Data) -> [String] {
+        guard let titles = try? JSONDecoder().decode([String].self, from: data) else { return [] }
+        return uniqueTitles(titles, limit: 20)
+    }
+}
+
+
+@MainActor
+enum TimerPreferences {
+    static func migrateAutoStart(in defaults: UserDefaults = .standard) {
+        let legacy = defaults.bool(forKey: "autoStartIntervals")
+        for key in ["autoStartBreak", "autoStartFocus"] where defaults.object(forKey: key) == nil {
+            defaults.set(legacy, forKey: key)
+        }
+    }
+}
+
+nonisolated enum DurationPresets {
+    static let defaultValue = "25,45,60,90"
+
+    static func parse(_ value: String) -> [Int]? {
+        let parts = value.split(separator: ",", omittingEmptySubsequences: false)
+        guard (1...8).contains(parts.count) else { return nil }
+        let minutes = parts.compactMap { Int($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+        guard minutes.count == parts.count, minutes.allSatisfy({ (1...180).contains($0) }),
+              Set(minutes).count == minutes.count else { return nil }
+        return minutes
+    }
+
+    static func read(_ value: String) -> [Int] {
+        parse(value) ?? [25, 45, 60, 90]
+    }
+}
