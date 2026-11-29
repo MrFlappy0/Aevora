@@ -67,8 +67,8 @@ Le code modifié localement ne met pas à jour l’app distribuée. La demande u
 
 ### Automatisation Git & Xcode Cloud (sur décision par tag)
 
-- **GitHub (`origin/main`)** : chaque incrément validé (build + tests verts) est commité et poussé automatiquement sur `main`. Un hook local `.git/hooks/post-commit` pousse également automatiquement les commits manuels effectués sur `main` sans bloquer hors ligne.
-- **TestFlight à la demande (Xcode Cloud)** : pour ne publier sur TestFlight que lors des grosses nouveautés ou sur décision explicite, configurer le workflow dans **Xcode → Integrate → Manage Workflows → Aevora** :
+- **GitHub (`origin/main`)** : **obligatoire pour tout agent** — chaque modification de code validée (build + tests verts) doit être commitée et poussée sur `main`. Un hook local `.git/hooks/post-commit` pousse également automatiquement les commits manuels effectués sur `main` sans bloquer hors ligne.
+- **TestFlight interne (bientôt App Store) via Xcode Cloud** : **à déclencher par les agents lors des optimisations importantes ou implémentations majeures** (et jamais sur de la doc seule ou un micro-ajustement), via le workflow **Xcode → Integrate → Manage Workflows → Aevora (`Default`)** :
   1. **Start Conditions** : supprimer *Branch Changes (`main`)* et ajouter **Tag Changes → Any Tag** (ne jamais pousser de tag hors livraison TestFlight).
   2. **Actions** : **Test** (`Aevora`, iOS) puis **Archive** (`Aevora`, iOS, Deployment Preparation : *TestFlight Internal Testing Only*).
   3. **Post-Actions** : **TestFlight Internal Testing** sur le groupe interne.

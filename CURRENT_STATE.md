@@ -81,15 +81,17 @@
   ./ci_scripts/ci_post_clone.sh
   ```
 
-### Git & auto-push sur `main`
-- **Règle d’équipe (voir `AGENTS.md`)** : à chaque fin d’incrément validé (build + tests verts), commiter avec un message clair et pousser sur `origin/main`.
+### Git & auto-push sur `main` (OBLIGATOIRE)
+- **Consigne permanente (voir `AGENTS.md`)** : **tout agent qui modifie le code doit** commiter avec un message clair et pousser sur `origin/main` dès que build + tests sont verts.
 - **Hook local actif** : `.git/hooks/post-commit` pousse automatiquement chaque commit fait sur `main` vers `origin/main` (non bloquant hors ligne ; `AEVORA_SKIP_AUTOPUSH=1` pour sauter ponctuellement).
-- **Important** : les push sur `main` **ne déclenchent PAS** Xcode Cloud ni TestFlight.
+- **Important** : les push simples sur `main` **ne déclenchent PAS** Xcode Cloud ni TestFlight.
 
-### Publier une nouvelle version sur TestFlight (à la demande uniquement)
+### Publier une nouvelle version sur TestFlight (bientôt App Store)
 Le workflow **Xcode Cloud (`Default`)** est configuré sur **Start Conditions : `Tag Changes → Any Tag`**, **Actions : `Archive - iOS` (*TestFlight Internal Testing Only*)**, **Post-Actions : `TestFlight Internal Testing`**.
 
-Utiliser l’alias local **`git release`** (script [`scripts/release-testflight.sh`](scripts/release-testflight.sh)) — **UNIQUEMENT sur demande explicite de l’utilisateur** :
+- **Consigne permanente** : déclencher **`git release`** (script [`scripts/release-testflight.sh`](scripts/release-testflight.sh)) **dès qu’une modification apporte une optimisation importante ou une implémentation majeure** (et après build + tests verts + contrôle `./ci_scripts/ci_post_clone.sh`), ou sur demande directe de l’utilisateur.
+- **Ne pas** créer de tag pour de la documentation seule ou des micro-ajustements sans impact utilisateur.
+- **Soumission App Store publique & CloudKit Production** : restent soumis au feu vert explicite de l’utilisateur tant que le canal App Store public n’est pas ouvert.
 ```sh
 git release              # même version, build +1 (ex: 2.0 (2) -> 2.0 (3), tag testflight-2.0-b3)
 git release 2.1          # passe en 2.1, build +1 (tag testflight-2.1-b3)
@@ -102,7 +104,7 @@ Ce que fait `git release` : vérifie branche `main` + dépôt propre + parité `
 
 ## 4. Règles d’or & pièges connus
 
-1. **Ne jamais créer ni pousser de tag Git sans accord explicite de l’utilisateur** : Xcode Cloud écoute `Any Tag` et déclencherait immédiatement un build TestFlight.
+1. **Tags Git = livraison TestFlight immédiate** : Xcode Cloud écoute `Any Tag`. Utiliser **`git release`** pour pousser sur TestFlight lors d’**optimisations importantes ou d’implémentations majeures** (build + tests verts obligatoires), et ne jamais créer de tag sur de la doc seule ou un micro-changement.
 2. **Parité stricte de `TimerSurfaceSnapshot.swift`** : les fichiers `Aevora/Services/TimerSurfaceSnapshot.swift` et `AevoraWidgets/TimerSurfaceSnapshot.swift` doivent rester identiques octet par octet (`ci_scripts/ci_post_clone.sh` échoue sinon).
 3. **E-mail GitHub `GH007`** : ne jamais remplacer l’e-mail local `.git/config` (`240461765+MrFlappy0@users.noreply.github.com`) par un e-mail privé, sinon GitHub rejette le push.
 4. **`.tabViewBottomAccessory` sur iOS 27** : le conteneur système fournit déjà une capsule Liquid Glass de **48 pt**. Ne jamais imbriquer un second `.glassEffect` ni dépasser 48 pt (`ActiveSessionBar` utilise `isTabAccessory: true` sur iOS et garde la carte `.glassEffect` sur macOS).
