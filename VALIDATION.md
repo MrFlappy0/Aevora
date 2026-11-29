@@ -696,3 +696,12 @@ Livraison : commit fonctionnel 5139001, build 2.0 (3) d4ac1f6, tag testflight-2.
 
 ### Visibilité des documents dans Xcode
 AUDIT_PROGRESS.md et ICLOUD_PRODUCTION.md existaient à la racine du dépôt mais sans références Xcode. Ajout de deux PBXFileReference au groupe racine uniquement, sans appartenance aux cibles ni phases de compilation/ressources. Présence des fichiers et syntaxe du projet contrôlées ; aucun code applicatif modifié, tests non nécessaires.
+
+## 29 novembre 2026 — Finitions ciblées du menu et mini-minuteur Mac
+
+- MenuTimerView/MiniTimerView : transitions numériques désactivées lorsque Réduire les animations est actif ; messages d’état autorisés sur plusieurs lignes ; boutons ouvrir/fermer du mini-minuteur avec cible 28 × 28 pt et aide Fermer réutilisant la traduction existante. Aucun changement du moteur ni des données.
+- BuildProject(buildForTesting: true), destination macOS 27.2 arm64 : succès final, aucune erreur rapportée (journal BuildProject-Log-20261129-231551.txt). Premier essai échoué après duplication accidentelle d’un modificateur par XcodeUpdate ; duplication supprimée, diff relu, build final réussi.
+- RunAllTests, scheme/plan Aevora : 127/127 réussis, aucun échec ni test ignoré. Résultat : Test-Aevora-2026.11.29_23-15-39-+0100.xcresult dans ActionArtifacts/FBCD8187-84B9-4446-9C99-7E23AFAF823E/RunAllTests.
+- Parité ci_post_clone.sh : réussie ; git diff --check : réussi.
+- Recette visuelle tentée avec le skill device-interaction : StartWorkspaceSession refuse My Mac et ne propose que des simulateurs iOS/iPadOS. Aucun lancement/interaction effectué ; clics réels, rendu multilingue et Reduce Motion restent à vérifier sur Mac. Les tests unitaires ne constituent pas cette preuve visuelle.
+- Lot mineur : commit/push uniquement, sans tag TestFlight.

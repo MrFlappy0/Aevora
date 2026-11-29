@@ -125,6 +125,7 @@ struct MenuBarTimerLabel: View {
 }
 
 struct MenuTimerView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("breakMinutes") private var breakMinutes = 5
     let timer: TimerSessionModel
     let onOpen: () -> Void
@@ -171,7 +172,8 @@ struct MenuTimerView: View {
                          : timer.state == .breakReady ? "Pause prête" : "En pause")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .multilineTextAlignment(.trailing)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 if timer.hasStarted && !timer.isBreak && !timer.sessionTitle.isEmpty {
@@ -184,7 +186,7 @@ struct MenuTimerView: View {
                     HStack(alignment: .firstTextBaseline) {
                         Text(Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond)))
                             .font(.system(size: 38, weight: .light).monospacedDigit())
-                            .contentTransition(.numericText())
+                            .contentTransition(reduceMotion ? .identity : .numericText())
                             .accessibilityLabel("Temps restant")
                             .accessibilityValue("\(seconds / 60) minutes et \(seconds % 60) secondes")
                         Spacer(minLength: 8)
@@ -283,6 +285,7 @@ struct MenuTimerAccess: View {
 
 /// Opt-in floating compact timer window on macOS sharing the single coordinator engine.
 struct MiniTimerView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismiss) private var dismiss
     @AppStorage("breakMinutes") private var breakMinutes = 5
@@ -341,6 +344,8 @@ struct MiniTimerView: View {
                 } label: {
                     Image(systemName: "arrow.up.forward.app")
                         .font(.caption.weight(.semibold))
+                        .frame(width: 28, height: 28)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
@@ -351,9 +356,12 @@ struct MiniTimerView: View {
                 } label: {
                     Image(systemName: "xmark")
                         .font(.caption.weight(.semibold))
+                        .frame(width: 28, height: 28)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
+                .help("Fermer")
                 .accessibilityLabel("Fermer")
             }
 
@@ -375,7 +383,7 @@ struct MiniTimerView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond)))
                         .font(.system(size: 32, weight: .light).monospacedDigit())
-                        .contentTransition(.numericText())
+                        .contentTransition(reduceMotion ? .identity : .numericText())
                         .accessibilityLabel("Temps restant")
                         .accessibilityValue("\(seconds / 60) minutes et \(seconds % 60) secondes")
                     if timer.hasStarted && !timer.isBreak && !timer.sessionTitle.isEmpty {
@@ -390,7 +398,7 @@ struct MiniTimerView: View {
                              : timer.state == .breakReady ? "Pause prête" : "En pause")
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 Spacer(minLength: 0)
