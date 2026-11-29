@@ -10,8 +10,8 @@
 | Élément | Valeur |
 | --- | --- |
 | **Application** | Aevora (iOS / iPadOS / macOS — SwiftUI + SwiftData + WidgetKit + ActivityKit) |
-| **Version actuelle** | **2.0 (build 2)** dans `Aevora.xcodeproj/project.pbxproj` |
-| **Dernier tag TestFlight** | `testflight-2.0` (et `testflight-2.0-b2`) pointant sur `f735a6d` |
+| **Version actuelle** | **2.0 (build 3)** dans `Aevora.xcodeproj/project.pbxproj` |
+| **Dernier tag TestFlight** | `testflight-2.0-b3` pointant sur `d4ac1f6` |
 | **Dépôt GitHub** | `https://github.com/MrFlappy0/Aevora.git` (branche principale : `main`) |
 | **E-mail Git local (obligatoire)** | `240461765+MrFlappy0@users.noreply.github.com` (protection GitHub `GH007`) |
 | **Équipe Apple / App ID** | `C5W2TS5D3V` / Apple ID App Store Connect `6840643996` |
@@ -141,4 +141,4 @@ Ce que fait `git release` : vérifie branche `main` + dépôt propre + parité `
 | **`LOCAL_DEVELOPMENT.md`** | Signature, capacités, environnements de test, procédures Organizer et Xcode Cloud. |
 
 ### Complément menu Mac / iCloud Production — 29 novembre
-Menu natif Minuteur, raccourcis et visibilité persistante ajoutés ; 127/127 tests Mac et simulateur. Voir AUDIT_PROGRESS.md pour les limites visuelles. La capture confirme le type PomodoroArchive absent de Production : suivre ICLOUD_PRODUCTION.md, sans déploiement avant autorisation explicite. Livraison interne build 3 préparée pour ce complément visible ; résultat du déclenchement consigné après exécution.
+Menu natif Minuteur, raccourcis et visibilité persistante ajoutés ; 127/127 tests Mac et simulateur. Voir AUDIT_PROGRESS.md pour les limites visuelles. La capture confirme le type PomodoroArchive absent de Production : suivre ICLOUD_PRODUCTION.md, sans déploiement avant autorisation explicite. Tag testflight-2.0-b3 poussé et vérifié sur origin (d4ac1f6) : déclencheur Xcode Cloud transmis ; archive et disponibilité TestFlight non encore vérifiées.
