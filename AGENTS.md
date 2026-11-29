@@ -80,3 +80,8 @@ Ouvrir `Aevora.xcodeproj`, scheme `Aevora` ; cibles app multiplateforme, `Aevora
 Ressources autorisées : équipe C5W2TS5D3V, app com.theonoel.Aevora, iCloud.com.theonoel.Aevora, group.com.theonoel.Aevora ; extension com.theonoel.Aevora.Widgets confirmée par profil iOS. Signature macOS/distribution et transport réel : LOCAL_DEVELOPMENT.md et VALIDATION.md. Préserver les identifiants de persistance historiques et les sauvegardes Mac. Une installation propre Aevora iOS est autorisée ; récupérer les anciennes données iPhone n’est plus un prérequis. Ne supprimer aucune ancienne app ni donnée.
 
 Suivre B-01 puis E-04 avant extension des contrats cloud ; C-01 puis C-07/C-08/C-09 pour le minuteur distant. Aucun déploiement de schéma production, téléversement ni soumission sans nouvelle autorisation explicite.
+
+## Git et livraisons TestFlight
+
+- Après chaque incrément de code validé (build et tests verts), commiter les modifications pertinentes avec un message clair et pousser automatiquement sur `origin/main` (dépôt GitHub `MrFlappy0/Aevora`, e-mail local GitHub noreply conservé). Ne jamais pousser un état qui ne compile pas ou dont les tests échouent.
+- Les livraisons TestFlight via Xcode Cloud sont réservées aux nouveautés majeures ou à une décision explicite de l’utilisateur : déclenchement uniquement par tag Git `testflight-*` (ex. `testflight-1.0.2`), jamais automatiquement sur chaque commit de `main`. Ne jamais créer ni pousser un tag `testflight-*` sans accord explicite de l’utilisateur.

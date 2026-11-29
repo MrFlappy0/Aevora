@@ -64,3 +64,16 @@ Le 29/11/2026 à 16:19 Paris, l’utilisateur a téléversé **Aevora 1.0 (1)** 
 5. Installer la mise à jour depuis TestFlight et vérifier les parcours affectés ainsi que la conservation des données.
 
 Le code modifié localement ne met pas à jour l’app distribuée. La demande utilisateur établit ce cycle de livraison pour les mises à jour importantes ; elle n’autorise ni soumission App Store publique ni déploiement de schéma CloudKit Production.
+
+### Automatisation Git & Xcode Cloud (sur décision par tag)
+
+- **GitHub (`origin/main`)** : chaque incrément validé (build + tests verts) est commité et poussé automatiquement sur `main`. Un hook local `.git/hooks/post-commit` pousse également automatiquement les commits manuels effectués sur `main` sans bloquer hors ligne.
+- **TestFlight à la demande (Xcode Cloud)** : pour ne publier sur TestFlight que lors des grosses nouveautés ou sur décision explicite, configurer le workflow dans **Xcode → Integrate → Manage Workflows → Aevora** :
+  1. **Start Conditions** : supprimer *Branch Changes (`main`)* et ajouter **Tag Changes → Tags beginning with `testflight-`**.
+  2. **Actions** : **Test** (`Aevora`, iOS) puis **Archive** (`Aevora`, iOS, Deployment Preparation : *TestFlight Internal Testing Only*).
+  3. **Post-Actions** : **TestFlight Internal Testing** sur le groupe interne.
+  4. Le script [ci_scripts/ci_post_clone.sh](ci_scripts/ci_post_clone.sh) vérifie automatiquement la parité de `TimerSurfaceSnapshot.swift` avant compilation.
+- **Déclencher une nouvelle version TestFlight** (uniquement quand souhaité) :
+  ```sh
+  git tag testflight-1.0.2 && git push origin testflight-1.0.2
+  ```
