@@ -693,3 +693,6 @@ Architecture inchangée, PROJECT_CONTEXT non modifié. B-01 passe à VALIDATION 
 - Contrats de données, minuteur et archive inchangés. Production et convergence réelle entre deux appareils restent non validées ; aucune réussite iCloud revendiquée.
 
 Livraison : commit fonctionnel 5139001, build 2.0 (3) d4ac1f6, tag testflight-2.0-b3 vérifié sur origin/main. git release a rencontré un verrou sandbox à son commit ; étapes commit/tag/push achevées séparément. Avertissement local de mise à jour origin/main ; état serveur confirmé par git ls-remote. BuildProject Mac après incrément réussi à 23:10:28. Disponibilité TestFlight non vérifiée.
+
+### Visibilité des documents dans Xcode
+AUDIT_PROGRESS.md et ICLOUD_PRODUCTION.md existaient à la racine du dépôt mais sans références Xcode. Ajout de deux PBXFileReference au groupe racine uniquement, sans appartenance aux cibles ni phases de compilation/ressources. Présence des fichiers et syntaxe du projet contrôlées ; aucun code applicatif modifié, tests non nécessaires.
