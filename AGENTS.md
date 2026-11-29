@@ -1,5 +1,6 @@
 # Navigation et validation
 
+- **Point d’entrée rapide (à consulter en premier)** : [`CURRENT_STATE.md`](CURRENT_STATE.md) résume la version actuelle (`2.0 (2)`), tout le périmètre livré, les commandes utiles (`git release`, tests, builds), la configuration Git/Xcode Cloud/TestFlight et les pièges connus.
 - Consulter les sections utiles de `PROJECT_CONTEXT.md` selon la tâche, sans relecture intégrale systématique. Architecture et routage : cet index ; priorités/statuts : `ROADMAP.md` ; preuves : `VALIDATION.md` ; signature locale : `LOCAL_DEVELOPMENT.md`.
 - Conserver comportements, design et données sauf demande contraire. Qualité, sécurité et fiabilité priment sur l’économie de quota. Éviter dépendances et abstractions sans besoin concret.
 - Actualiser PROJECT_CONTEXT uniquement lors d’un changement architectural significatif. Consigner chaque validation dans VALIDATION ; une demande de test sans cas exécuté n’est pas une réussite.
@@ -84,4 +85,5 @@ Suivre B-01 puis E-04 avant extension des contrats cloud ; C-01 puis C-07/C-08/C
 ## Git et livraisons TestFlight
 
 - Après chaque incrément de code validé (build et tests verts), commiter les modifications pertinentes avec un message clair et pousser automatiquement sur `origin/main` (dépôt GitHub `MrFlappy0/Aevora`, e-mail local GitHub noreply conservé). Ne jamais pousser un état qui ne compile pas ou dont les tests échouent.
-- Les livraisons TestFlight via Xcode Cloud sont réservées aux nouveautés majeures ou à une décision explicite de l’utilisateur : déclenchement uniquement par tag Git `testflight-*` (ex. `testflight-1.0.2`), jamais automatiquement sur chaque commit de `main`. Ne jamais créer ni pousser un tag `testflight-*` sans accord explicite de l’utilisateur.
+- Les livraisons TestFlight via Xcode Cloud sont réservées aux nouveautés majeures ou à une décision explicite de l’utilisateur : le workflow Xcode Cloud écoute `Tag Changes → Any Tag`, et la commande réutilisable `git release [version]` (`scripts/release-testflight.sh`) crée et pousse un tag `testflight-<version>-b<build>`. **Ne jamais créer ni pousser aucun tag Git sans accord explicite de l’utilisateur.**
+- À chaque livraison majeure ou changement de workflow, maintenir [`CURRENT_STATE.md`](CURRENT_STATE.md) à jour pour les sessions suivantes.

@@ -69,7 +69,7 @@ Le code modifié localement ne met pas à jour l’app distribuée. La demande u
 
 - **GitHub (`origin/main`)** : chaque incrément validé (build + tests verts) est commité et poussé automatiquement sur `main`. Un hook local `.git/hooks/post-commit` pousse également automatiquement les commits manuels effectués sur `main` sans bloquer hors ligne.
 - **TestFlight à la demande (Xcode Cloud)** : pour ne publier sur TestFlight que lors des grosses nouveautés ou sur décision explicite, configurer le workflow dans **Xcode → Integrate → Manage Workflows → Aevora** :
-  1. **Start Conditions** : supprimer *Branch Changes (`main`)* et ajouter **Tag Changes → Tags beginning with `testflight-`**.
+  1. **Start Conditions** : supprimer *Branch Changes (`main`)* et ajouter **Tag Changes → Any Tag** (ne jamais pousser de tag hors livraison TestFlight).
   2. **Actions** : **Test** (`Aevora`, iOS) puis **Archive** (`Aevora`, iOS, Deployment Preparation : *TestFlight Internal Testing Only*).
   3. **Post-Actions** : **TestFlight Internal Testing** sur le groupe interne.
   4. Le script [ci_scripts/ci_post_clone.sh](ci_scripts/ci_post_clone.sh) vérifie automatiquement la parité de `TimerSurfaceSnapshot.swift` avant compilation.
