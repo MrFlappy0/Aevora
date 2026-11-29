@@ -87,9 +87,9 @@ struct HistoryScreen: View {
         let metadata = Dictionary(organization.map { ($0.sessionID, $0) }, uniquingKeysWith: { first, _ in first })
         let deleted = deletedIDs
         let visible = showTrash ? storedSessions.filter { $0.sessionID.map { deleted.contains($0) } ?? false } : sessions
-        let matching = visible.filter { session in
+        let matching = HistorySearch.filter(visible, query: query).filter { session in
             let project = session.sessionID.flatMap { metadata[$0]?.projectID?.uuidString } ?? "none"
-            return (query.isEmpty || session.title.localizedStandardContains(query)) && (projectFilter.isEmpty || projectFilter == project)
+            return projectFilter.isEmpty || projectFilter == project
         }
         let monthly = period == .year || (period == .custom && (interval.map { calendar.dateComponents([.day], from: $0.start, to: $0.end).day ?? 0 } ?? 0) > 62)
         let chartUnit: Calendar.Component = monthly ? .month : .day
@@ -99,7 +99,6 @@ struct HistoryScreen: View {
         let filtered = matching.filter { session in
             (selectedDay.map { calendar.isDate(session.startedAt, equalTo: $0, toGranularity: chartUnit) } ?? true)
                 && (period == .all || (interval.map { interval in session.startedAt >= interval.start && session.startedAt < interval.end } == true))
-                && (query.isEmpty || session.title.localizedStandardContains(query))
         }
         let limit = [10, 30, 50, 100].contains(historyDisplayLimit) ? historyDisplayLimit : 30
         let recent = Array(filtered.prefix(limit))

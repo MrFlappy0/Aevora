@@ -652,3 +652,33 @@ Complément recette locale avant interruption du quota de l’agent : projet et 
 - Traitement Apple, disponibilité du build pour les testeurs, invitation et installation depuis TestFlight non encore observés. Aucun déploiement du schéma CloudKit Production ni convergence applicative entre appareils démontrés par cette capture. Signature Mac et recettes système restent ouvertes.
 - Consigne utilisateur : à chaque mise à jour importante destinée aux testeurs, préparer et publier un nouveau build TestFlight après validation ; incrémenter le numéro de build app/widget, archiver, téléverser puis vérifier le traitement et l’accès du groupe interne. Une modification locale seule ne met pas à jour TestFlight.
 - Documentation uniquement pour cet incrément : cohérence des références vérifiée ; aucun build ni test supplémentaire exécuté.
+
+
+## Audit production final — 29 novembre 2026, 22 h 50
+
+Rapport détaillé et périmètre : [AUDIT_PROGRESS.md](AUDIT_PROGRESS.md). Référence : dépôt main propre, BuildProject avec tests réussi et 119/119 tests simulateur. Aucune donnée supprimée, migration, dépendance, nouvelle fonctionnalité ou modification du schéma serveur.
+
+| Vérification | Résultat |
+| --- | --- |
+| Corrections cloud | Diagnostics de configuration conservés ; backoff respecté par événements et premier plan ; notification de compte invalidant les réponses en vol. Quatre erreurs CKError et concurrence de compte ajoutées à la couverture |
+| Confidentialité Spotlight | Remplacements sérialisés ; désactivation pendant suppression/publication couverte par deux nouveaux tests |
+| Accessibilité mini-minuteur | Débordement 102 pt dans capsule 48 pt démontré à taille maximale puis corrigé. Quatre écrans vérifiés après installation, décompte sur une ligne, reprise 44 × 44 pt, ouverture Focus sans reprendre ; état/réglages simulateur restaurés |
+| Recherche historique | Comparaisons partagées pendant une passe, filtre redondant retiré ; ordre, accents/casse, répétitions et édition couverts |
+| BuildProject final Mac | Réussi avec tests, Apple Development et profils officiels, log 20261129-225249 ; 127/127 tests, résumé 6649767E-F52D-44E0-B49A-E0E9E535D2FB |
+| BuildProject final iPhone physique | Réussi avec tests et signature officielle, log 20261129-225256 ; 127/127 tests, résumé 1689BE09-9B77-4E74-85A8-0F89748A608B |
+| BuildProject final simulateur iPhone 18 Pro | Réussi avec tests, log 20261129-225228 ; 127/127 tests, résumé DA1F9947-0EF4-4021-B251-D010C9837006 |
+| Avertissements | Aucun warning/error trouvé dans les trois logs finaux ; coalescences impossibles et captures mutables supprimées, isolation des paramètres Intent corrigée dans les deux copies partagées |
+| SwiftPM | 91 tests, 11 suites, zéro échec ; /private/tmp/aevora-audit-core-final.log |
+| Parité et diff | ci_post_clone.sh réussi ; git diff --check réussi ; aucun changement Codable, aucun ajout de chaîne traduisible ; réordonnancement/extraction automatique du catalogue écarté après comparaison JSON |
+| Signature réelle | codesign --verify --deep --strict exit 0 sur produits Mac et iPhone ; iCloud.com.theonoel.Aevora, group.com.theonoel.Aevora et environnement Development confirmés |
+| CloudKit physique en lecture seule | Sonde temporaire : 1/1 réussi ; accountStatus=available ; record pomodoro.organization.v1 : type PomodoroArchive, archive CKAsset présent, formatVersion=1. Aucun upload, aucun contenu d’archive affiché. Sonde retirée avant les suites finales |
+| CloudKit Production | cktool export-schema tenté : aucun jeton de gestion disponible. Aucun déploiement. Accès TestFlight et convergence à deux appareils non prouvés ; E-04 reste ouvert |
+| Recette UI | Concentration, tâches, historique, réglages et iCloud ; portrait/paysage, immersion, sombre et grandes polices. Aucun autre défaut visuel bloquant observé dans ces parcours |
+
+Mesure contrôlée SwiftPM Debug, même Mac et charge de 50 000 sessions / 50 titres / sept itérations : agrégats + recherche médiane 491,69 → 461,08 ms (~6,2 %), 11 000 résultats identiques. CSV 318,18 → 324,85 ms, 4 140 044 octets / 50 001 lignes inchangés : aucun gain CSV revendiqué. Ce benchmark ne mesure pas la fluidité des vues, RAM/GPU ou batterie.
+
+Artefacts Xcode sous `/var/folders/nn/d8b6264x38l1tx7x8bnghnhr0000gn/T/ActionArtifacts/763B760B-1C93-443E-9838-D5D9B0683150/`. Captures avant/après et chemins détaillés dans AUDIT_PROGRESS. Première tentative shell de build Mac bloquée par sandbox/macros, remplacée par builds/tests Xcode signés réussis. Erreurs temporaires de syntaxe/chemin de sonde corrigées avant validation finale.
+
+Limites : autorisations Calendrier/reprise physique, notifications livrées/sons/tactile, VoiceOver vocal et contrastes exhaustifs, exécution système des Intents/widgets/Live Activity, endurance et convergence CloudKit réelle non certifiés. La panne signalée ne peut pas être déclarée totalement résolue : Development lit l’archive, Production reste à inspecter, et une session suspendue bloque intentionnellement les fusions selon AGENTS.md. Installation affectée et message exact demandés, sans réponse au moment du journal.
+
+Architecture inchangée, PROJECT_CONTEXT non modifié. B-01 passe à VALIDATION REQUIRED après preuve de signature Mac ; distribution Mac et recettes système distinctes restent ouvertes. Lot correctif ciblé : commit/push main, version 2.0 (2) conservée, aucun tag TestFlight ni téléversement/soumission/déploiement Production.

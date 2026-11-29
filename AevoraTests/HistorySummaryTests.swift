@@ -9,6 +9,21 @@ import Testing
 @Suite
 @MainActor
 struct HistorySummaryTests {
+    @Test func searchKeepsOrderAccentsAndRepeatedTitlesAndRefreshesAfterEdits() {
+        let date = Date(timeIntervalSince1970: 0)
+        let sessions = ["Café", "Lecture", "CAFÉ", "Café"].map {
+            PomodoroSession(title: $0, startedAt: date, durationMinutes: 25)
+        }
+        let matching = HistorySearch.filter(sessions, query: "cafe")
+        #expect(matching.map(\.title) == ["Café", "CAFÉ", "Café"])
+        #expect(matching.first === sessions[0])
+        #expect(matching.last === sessions[3])
+        #expect(HistorySearch.filter(sessions, query: "").count == 4)
+        #expect(HistorySearch.filter(sessions, query: "absent").isEmpty)
+        sessions[0].title = "Lecture"
+        #expect(HistorySearch.filter(sessions, query: "cafe").count == 2)
+    }
+
     @Test func comparesEqualPrefixesAcrossShortMonthAndDST() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try #require(TimeZone(identifier: "Europe/Paris"))

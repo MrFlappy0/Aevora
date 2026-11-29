@@ -29,7 +29,7 @@ struct HistoryPerformanceTests {
             _ = HistoryDaySummary.days(sessions: sessions, interval: HistoryPeriod.month.dateInterval(now: now, calendar: calendar), calendar: calendar)
             _ = HistoryComparison(sessions: sessions, period: .month, now: now, calendar: calendar)
             _ = HistoryProjectSummary.summaries(sessions: sessions, organization: metadata)
-            let filtered = sessions.filter { $0.title.localizedStandardContains("Tâche 2") }
+            let filtered = HistorySearch.filter(sessions, query: "Tâche 2")
             rows = filtered.count
             let components = start.duration(to: clock.now).components
             durations.append(Double(components.seconds) * 1000 + Double(components.attoseconds) / 1e15)

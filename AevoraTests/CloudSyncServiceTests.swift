@@ -1,5 +1,6 @@
 #if !SWIFT_PACKAGE
 import Foundation
+import CloudKit
 import SwiftData
 import Testing
 @testable import Aevora
@@ -93,8 +94,32 @@ private actor ControlledCloudTransport: CloudArchiveTransporting {
     }
 }
 
+@MainActor private final class ArchiveApplicationGate {
+    var allowed = false
+}
+
 @Suite @MainActor
 struct CloudSyncServiceTests {
+    @Test(arguments: [CKError.Code.badContainer, .permissionFailure, .missingEntitlement, .invalidArguments])
+    func configurationErrorsPreserveTheirDiagnostic(code: CKError.Code) async throws {
+        let error = CKError(code)
+        let mapped = CloudArchiveTransport.mapCKError(error)
+        #expect((mapped as? CKError)?.code == code)
+        let suite = "Aevora.CloudTests.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let transport = ControlledCloudTransport()
+        await transport.setNextOwnerError(mapped)
+        let service = CloudSyncService(defaults: defaults, identifier: "iCloud.test", transport: transport,
+                                       canApplyArchive: { true })
+        service.configure(container: try container())
+        defaults.set(true, forKey: "cloudSyncEnabled.v1")
+        await service.synchronize()
+        #expect(service.syncState == .error(error.localizedDescription))
+        #expect(await transport.fetches == 0)
+        #expect(await transport.uploads == 0)
+    }
+
     private func container() throws -> ModelContainer {
         try ModelContainer(for: Schema(versionedSchema: PomodoroSchemaV2.self),
                            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
@@ -132,22 +157,22 @@ struct CloudSyncServiceTests {
         let suite = "Aevora.CloudTests.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        var allowed = false
+        let gate = ArchiveApplicationGate()
         var remote = emptyArchive()
         remote.projects = [.init(id: UUID(), name: "Projet distant")]
         let transport = ControlledCloudTransport(remote: remote)
         let store = try container()
         let service = CloudSyncService(defaults: defaults, identifier: "iCloud.test", transport: transport,
-                                       canApplyArchive: { allowed })
+                                       canApplyArchive: { gate.allowed })
         service.configure(container: store)
         defaults.set(true, forKey: "cloudSyncEnabled.v1")
         await service.synchronize()
         #expect(await transport.fetches == 0)
-        allowed = true
+        gate.allowed = true
         await transport.suspendFetch()
         let pending = Task { await service.synchronize() }
         await transport.waitUntilFetching()
-        allowed = false
+        gate.allowed = false
         await transport.resumeFetch()
         await pending.value
         #expect(await transport.uploads == 0)
@@ -190,14 +215,15 @@ struct CloudSyncServiceTests {
         let store = try container()
         store.mainContext.insert(FocusProject(name: "Projet local"))
         try store.mainContext.save()
-        var allowed = true
+        let gate = ArchiveApplicationGate()
+        gate.allowed = true
         let service = CloudSyncService(defaults: defaults, identifier: "iCloud.test", transport: transport,
-                                       baselineURL: baseline, canApplyArchive: { allowed })
+                                       baselineURL: baseline, canApplyArchive: { gate.allowed })
         service.configure(container: store)
         defaults.set(true, forKey: "cloudSyncEnabled.v1")
         let pending = Task { await service.synchronize() }
         await transport.waitUntilUploading()
-        allowed = false
+        gate.allowed = false
         await transport.resumeUpload()
         await pending.value
         let projects = try store.mainContext.fetch(FetchDescriptor<FocusProject>())
@@ -257,6 +283,36 @@ struct CloudSyncServiceTests {
         #expect(try store.mainContext.fetchCount(FetchDescriptor<FocusProject>()) == 1)
     }
 
+    @Test func accountNotificationInvalidatesAnInFlightFetchBeforeApplyingOrUploading() async throws {
+        let suite = "Aevora.CloudTests.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: directory) }
+        var remote = emptyArchive()
+        remote.projects = [.init(id: UUID(), name: "Ancien compte")]
+        let transport = ControlledCloudTransport(remote: remote)
+        await transport.suspendFetch()
+        let store = try container()
+        let baseline = directory.appendingPathComponent("baseline.json")
+        let service = CloudSyncService(defaults: defaults, identifier: "iCloud.test", transport: transport,
+                                       baselineURL: baseline, canApplyArchive: { true })
+        service.configure(container: store)
+        defaults.set(true, forKey: "cloudSyncEnabled.v1")
+        let pending = Task { await service.synchronize() }
+        await transport.waitUntilFetching()
+        await transport.setOwner("new-owner")
+        service.handleAccountChange()
+        await transport.resumeFetch()
+        await pending.value
+        #expect(await transport.uploads == 0)
+        #expect(try store.mainContext.fetchCount(FetchDescriptor<FocusProject>()) == 0)
+        #expect(!FileManager.default.fileExists(atPath: baseline.path))
+        // The requested follow-up verifies the owner and locks sync for reactivation.
+        await service.synchronize()
+        #expect(service.syncState == .accountChanged)
+        #expect(!service.isEnabled)
+    }
+
     @Test func serverRecordChangedRetriesFetchAndMergesBothDevices() async throws {
         let suite = "Aevora.CloudTests.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: suite))
@@ -307,6 +363,10 @@ struct CloudSyncServiceTests {
         defaults.set(true, forKey: "cloudSyncEnabled.v1")
 
         await service.synchronize(source: .polling)
+        #expect(await transport.fetches == 1)
+
+        // Local edits are automatic attempts too and must respect the server's delay.
+        await service.synchronize(source: .event)
         #expect(await transport.fetches == 1)
         if case .rateLimited(let retryAt) = service.syncState {
             #expect(retryAt > .now)

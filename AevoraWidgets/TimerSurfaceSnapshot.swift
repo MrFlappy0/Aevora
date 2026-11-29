@@ -71,7 +71,7 @@ enum TimerSurfaceLiveActivityBridge {
     static var performHandler: (@MainActor @Sendable (_ action: String, _ intervalID: String) async -> Void)?
 }
 
-nonisolated struct LiveActivityTimerIntent: LiveActivityIntent {
+struct LiveActivityTimerIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Contrôler le minuteur"
     static var isDiscoverable: Bool { false }
     static var supportedModes: IntentModes { .background }

@@ -272,7 +272,7 @@ struct ContentView: View {
             calendarCoordinator.runtime?.process()
             syncSpotlight()
             Task { await refreshFocusFilter() }
-            Task { await CloudSyncService.shared.synchronize() }
+            Task { await CloudSyncService.shared.synchronize(source: .event) }
             if timerSession.shouldRecommendBreak() { showBreakRecommendation = true }
             TimerSurfaces.shared.reconcile(timerSession, force: true)
             calendarManager.loadIfAuthorized()
@@ -719,6 +719,12 @@ private struct ActiveSessionBar: View {
         return "timer"
     }
 
+    private var statusDescription: String {
+        if needsSaving { return String(localized: "Enregistrement à réessayer") }
+        if isRunning { return String(localized: "En cours") }
+        return isBreakReady ? String(localized: "Pause prête") : String(localized: "En pause")
+    }
+
     var body: some View {
         let content = VStack(spacing: isTabAccessory ? 2 : 0) {
             HStack(spacing: isTabAccessory ? 10 : 12) {
@@ -784,7 +790,9 @@ private struct ActiveSessionBar: View {
             }
         }
 
-        if isTabAccessory {
+        if isTabAccessory && dynamicTypeSize.isAccessibilitySize {
+            compactAccessory
+        } else if isTabAccessory {
             content
         } else {
             content
@@ -797,6 +805,46 @@ private struct ActiveSessionBar: View {
                 .frame(maxWidth: 600)
                 .frame(maxWidth: .infinity)
         }
+    }
+
+    // The system accessory stays 48 pt tall. At accessibility sizes, show the
+    // countdown on one line; the full title and state remain available to VoiceOver.
+    private var compactAccessory: some View {
+        HStack(spacing: 8) {
+            Button(action: onOpen) {
+                HStack(spacing: 8) {
+                    Image(systemName: stateSymbol)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(stateTint)
+                        .accessibilityHidden(true)
+                    Text(Duration.seconds(remainingSeconds).formatted(.time(pattern: .minuteSecond)))
+                        .font(.caption2.monospacedDigit())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: title + ", " + statusDescription))
+            .accessibilityValue("\(remainingSeconds / 60) minutes et \(remainingSeconds % 60) secondes")
+            .accessibilityHint("Revenir au minuteur")
+
+            Button(action: onToggle) {
+                Image(systemName: needsSaving ? "arrow.clockwise" : isRunning ? "pause.fill" : "play.fill")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(stateTint)
+                    .frame(width: 32, height: 32)
+                    .background(stateTint.opacity(0.14), in: Circle())
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(needsSaving ? "Réessayer l’enregistrement" : isRunning ? "Suspendre" : isBreakReady ? "Commencer la pause" : "Reprendre")
+        }
+        .padding(.leading, 16)
+        .padding(.trailing, 4)
+        .frame(height: 48)
     }
 }
 

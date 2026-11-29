@@ -18,7 +18,7 @@
 | **Bundle IDs** | App : `com.theonoel.Aevora` · Extension : `com.theonoel.Aevora.Widgets` |
 | **Capacités partagées** | App Group : `group.com.theonoel.Aevora` · CloudKit privé : `iCloud.com.theonoel.Aevora` |
 | **Cibles SDK / déploiement** | iOS 27.2 / macOS 27.2 (Xcode 27.2) |
-| **Derniers résultats de tests** | **119/119** tests Xcode (`AevoraTests`, `iPhone 18 Pro`) · **90/90** tests SwiftPM (`AevoraCore`, 11 suites) · Build iOS & diagnostic macOS : **0 erreur** |
+| **Derniers résultats de tests** | **127/127** tests Xcode sur simulateur, iPhone physique et Mac · **91/91** tests SwiftPM (`AevoraCore`, 11 suites) · Builds Xcode signés iOS/macOS : **0 erreur, aucun avertissement émis** |
 
 ---
 
@@ -120,10 +120,10 @@ Ce que fait `git release` : vérifie branche `main` + dépôt propre + parité `
 ## 5. Ce qui reste ouvert (prochaines priorités)
 
 - **Recettes réelles / appareils signés (`VALIDATION REQUIRED` / `BLOCKED` dans `ROADMAP.md`)** :
-  - `B-01` : signature **Mac App Development** (profil macOS app manquant côté compte Apple) pour tester en conditions signées la barre de menus vivante et le mini-minuteur (`F-02`).
+  - `B-01` : signature Mac Apple Development et tests natifs désormais validés ; terminer la recette des fenêtres/barre de menus et surfaces système (`F-02`).
   - `E-04` : convergence CloudKit réelle entre **deux appareils** (hors ligne, conflits, corbeille).
   - Essais système sur matériel réel : Filtre Concentration (`A-05`) dans Réglages système, Handoff (`A-04`) entre iPhone et Mac, widgets/Control Center physiques (`A-01`/`A-02`/`E-01`/`E-02`), notifications/EventKit/haptique réels (`V-04`/`V-06`), VoiceOver vocal (`V-03`).
-- **Hygiène** : 10 avertissements compilateur jaunes observés sur Xcode Cloud (builds 2 & 3) à inspecter et nettoyer si souhaité.
+- **Audit production** : corrections de concurrence iCloud/Spotlight, backoff et diagnostics cloud, mini-minuteur accessible, recherche historique mesurée ; avertissements locaux nettoyés. CloudKit Development lu sur iPhone sans mutation ; Production non inspectable sans jeton de gestion. Rapport : `AUDIT_PROGRESS.md`, preuves : `VALIDATION.md`.
 - **Évolutions futures roadmap** : `F-01` (raffinement cadran), `F-03` (raccourcis clavier globaux Mac), `C-01` (spécification protocole continuité session distante), `K-01..K-05` (Calendrier avancé).
 
 ---
@@ -136,5 +136,6 @@ Ce que fait `git release` : vérifie branche `main` + dépôt propre + parité `
 | **`AGENTS.md`** | Contrats métier, persistance, compatibilité, règles d’architecture et politique Git/TestFlight. |
 | **`PROJECT_CONTEXT.md`** | Propriétaires, architecture des services, fichiers et suites de tests. |
 | **`ROADMAP.md`** | Backlog structuré par phases (`P0`–`P7`) et statuts honnêtes (`DONE` / `VALIDATION REQUIRED` / `BLOCKED` / `TODO`). |
+| **`AUDIT_PROGRESS.md`** | Constats, corrections, mesures et limites de l’audit production. |
 | **`VALIDATION.md`** | Journal chronologique factuel de tous les builds, tests, QA simulateur et limites constatées. |
 | **`LOCAL_DEVELOPMENT.md`** | Signature, capacités, environnements de test, procédures Organizer et Xcode Cloud. |

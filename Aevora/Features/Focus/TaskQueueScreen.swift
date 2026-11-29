@@ -299,7 +299,7 @@ private struct TaskQueuePreview: View {
 
     init() {
         let value = try? ModelContainer(for: Schema(versionedSchema: PomodoroSchemaV2.self),
-                                       configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+                                       configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
         if let value {
             let project = FocusProject(name: "Préparer la prochaine semaine")
             value.mainContext.insert(project)

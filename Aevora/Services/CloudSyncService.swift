@@ -98,9 +98,9 @@ actor CloudArchiveTransport: CloudArchiveTransporting {
         }
     }
 
-    private static func mapCKError(_ error: CKError) -> Error {
+    static func mapCKError(_ error: CKError) -> Error {
         switch error.code {
-        case .notAuthenticated, .accountTemporarilyUnavailable, .badContainer, .permissionFailure:
+        case .notAuthenticated, .accountTemporarilyUnavailable:
             return CloudTransportError.notAuthenticated
         case .quotaExceeded:
             return CloudTransportError.quotaExceeded
@@ -315,9 +315,19 @@ final class CloudSyncService {
         accountObserverTask = Task { [weak self] in
             for await _ in NotificationCenter.default.notifications(named: .CKAccountChanged) {
                 guard !Task.isCancelled, let self else { return }
-                self.scheduleSync(immediate: true)
+                self.handleAccountChange()
             }
         }
+    }
+
+    func handleAccountChange() {
+        guard isEnabled else { return }
+        // Invalidate responses from the previous account before requesting another sync.
+        // The next owner check decides whether explicit reactivation is required.
+        revision = UUID()
+        syncState = .pending
+        status = String(localized: "Synchronisation en attente")
+        scheduleSync(immediate: true)
     }
 
     private func beginPolling() {
@@ -341,7 +351,7 @@ final class CloudSyncService {
     func synchronize(preferRemote: Bool? = nil, source: SyncTrigger) async {
         guard isEnabled, !isSyncing, let transport, let container,
               conflicts.isEmpty || preferRemote != nil else { return }
-        if source == .polling && Date.now < nextAutoAttemptAt {
+        if source != .manual && Date.now < nextAutoAttemptAt {
             return
         }
         if source == .manual {
@@ -476,12 +486,12 @@ final class CloudSyncService {
             case .notAuthenticated:
                 nextAutoAttemptAt = Date.now.addingTimeInterval(max(backoff, 300))
                 syncState = .waitingForAccount
-                status = transportError.localizedDescription ?? String(localized: "Connecte un compte iCloud dans les réglages système.")
+                status = transportError.localizedDescription
                 return
             case .quotaExceeded:
                 nextAutoAttemptAt = Date.now.addingTimeInterval(900)
                 syncState = .quotaExceeded
-                status = transportError.localizedDescription ?? String(localized: "Espace iCloud saturé.")
+                status = transportError.localizedDescription
                 return
             case .rateLimited(let retryAfter):
                 let delay = max(retryAfter ?? 60, 60)
@@ -493,7 +503,7 @@ final class CloudSyncService {
             case .networkUnavailable:
                 nextAutoAttemptAt = Date.now.addingTimeInterval(backoff)
                 syncState = .offline
-                status = transportError.localizedDescription ?? String(localized: "Connexion réseau indisponible. Les données restent locales.")
+                status = transportError.localizedDescription
                 return
             case .serverRecordChanged:
                 nextAutoAttemptAt = Date.now.addingTimeInterval(15)
@@ -510,15 +520,15 @@ final class CloudSyncService {
 
         if let ckError = error as? CKError {
             switch ckError.code {
-            case .notAuthenticated, .accountTemporarilyUnavailable, .badContainer, .permissionFailure:
+            case .notAuthenticated, .accountTemporarilyUnavailable:
                 nextAutoAttemptAt = Date.now.addingTimeInterval(max(backoff, 300))
                 syncState = .waitingForAccount
-                status = CloudTransportError.notAuthenticated.localizedDescription ?? ckError.localizedDescription
+                status = CloudTransportError.notAuthenticated.localizedDescription
                 return
             case .quotaExceeded:
                 nextAutoAttemptAt = Date.now.addingTimeInterval(900)
                 syncState = .quotaExceeded
-                status = CloudTransportError.quotaExceeded.localizedDescription ?? ckError.localizedDescription
+                status = CloudTransportError.quotaExceeded.localizedDescription
                 return
             case .requestRateLimited, .zoneBusy, .serviceUnavailable:
                 let delay = max(ckError.retryAfterSeconds ?? 60, 60)
@@ -530,7 +540,7 @@ final class CloudSyncService {
             case .networkUnavailable, .networkFailure:
                 nextAutoAttemptAt = Date.now.addingTimeInterval(backoff)
                 syncState = .offline
-                status = CloudTransportError.networkUnavailable.localizedDescription ?? ckError.localizedDescription
+                status = CloudTransportError.networkUnavailable.localizedDescription
                 return
             case .serverRecordChanged:
                 nextAutoAttemptAt = Date.now.addingTimeInterval(15)

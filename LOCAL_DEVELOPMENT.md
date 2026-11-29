@@ -11,11 +11,11 @@ Ouvrir **Aevora.xcodeproj**, scheme partagé **Aevora**. Cibles natives iOS/iPad
 | Extension | com.theonoel.Aevora.Widgets |
 | App Group commun | group.com.theonoel.Aevora |
 | CloudKit privé, app seule | iCloud.com.theonoel.Aevora |
-| Version / build | 1.0 / 1 |
+| Version / build | 2.0 / 2 |
 
 Signature automatique sur toutes les cibles ; aucun certificat imposé en Release, aucun profil figé ni mode ad hoc dans le projet. Certificat Apple Development valide dans le trousseau. Build physique iOS signé réussi avec profils Team Provisioning officiels app et extension ; droits signés et profils inspectés, association au groupe et au conteneur confirmée. Ceci confirme les ressources iOS de l’équipe utilisables, pas une signature de distribution.
 
-macOS : compilation réussie, mais signature officielle bloquée par `No Accounts` et absence de profil **Mac App Development** pour l’app (profil OSX du widget présent, confirmé lors de l’audit post-rebuild). Dans Xcode → Settings → Apple Accounts, rendre disponible l’équipe C5W2TS5D3V et télécharger/générer ces deux profils avec App Groups et CloudKit pour l’app, App Groups pour l’extension. Ne pas créer de nouvel identifiant ni retirer les capacités pour contourner le problème. Aucun certificat Apple Distribution local constaté ; sa disponibilité gérée par Xcode reste à établir avant export.
+macOS : le blocage de profil décrit dans les premières validations est levé au dernier audit. BuildProject sur My Mac réussit avec Apple Development et profils Mac Team Provisioning app/extension ; droits CloudKit Development et App Group vérifiés sur le produit signé, codesign strict réussi et 127 tests natifs exécutés. Cela ne certifie ni la distribution Mac ni toutes les intégrations système. Aucun certificat Apple Distribution local exigé ou ajouté par cet audit. Voir AUDIT_PROGRESS.md et VALIDATION.md.
 
 ## Capacités
 

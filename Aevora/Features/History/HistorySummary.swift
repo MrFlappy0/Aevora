@@ -1,5 +1,21 @@
 import Foundation
 
+@MainActor
+enum HistorySearch {
+    /// Repeated sessions often share a title. Cache comparisons for this pass only,
+    /// so edits and locale changes are reflected on the next search.
+    static func filter(_ sessions: [PomodoroSession], query: String) -> [PomodoroSession] {
+        guard !query.isEmpty else { return sessions }
+        var matches: [String: Bool] = [:]
+        return sessions.filter { session in
+            if let result = matches[session.title] { return result }
+            let result = session.title.localizedStandardContains(query)
+            matches[session.title] = result
+            return result
+        }
+    }
+}
+
 /// Recorded minutes belong entirely to the local day of startedAt, even across midnight.
 /// Historical sessions have no active segments; never infer or redistribute them.
 struct HistorySummary {

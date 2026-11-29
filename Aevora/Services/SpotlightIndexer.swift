@@ -42,19 +42,48 @@ enum SpotlightIndexer {
     static let profilesDomain = "com.theonoel.Aevora.profiles"
     static let tasksDomain = "com.theonoel.Aevora.tasks"
 
+    private static var revision = UUID()
+    private static var pendingUpdate: Task<Void, Never>?
+
+    /// Serialize replacement so disabling waits for an in-flight upload, then removes it.
+    static func replaceIndex(enabled: Bool,
+                             delete: @escaping @MainActor () async throws -> Void,
+                             index: @escaping @MainActor () async throws -> Void) async {
+        let generation = UUID()
+        revision = generation
+        let previous = pendingUpdate
+        let update = Task {
+            await previous?.value
+            guard revision == generation else { return }
+            do {
+                try await delete()
+                guard revision == generation, enabled else { return }
+                try await index()
+            } catch {
+                // Spotlight is optional; a later refresh retries without affecting local data.
+            }
+        }
+        pendingUpdate = update
+        await update.value
+        if revision == generation { pendingUpdate = nil }
+    }
+
     /// Opt-in Spotlight indexing of focus profiles and open tasks only. Session history is never indexed.
     static func sync(enabled: Bool, profilesData: Data, modelContext: ModelContext) async {
         #if canImport(CoreSpotlight)
         guard CSSearchableIndex.isIndexingAvailable() else { return }
         let index = CSSearchableIndex.default()
-        let domains = [profilesDomain, tasksDomain]
-        do {
-            try await index.deleteSearchableItems(withDomainIdentifiers: domains)
-        } catch {
-            return
-        }
-        guard enabled else { return }
+        await replaceIndex(enabled: enabled, delete: {
+            try await index.deleteSearchableItems(withDomainIdentifiers: [profilesDomain, tasksDomain])
+        }, index: {
+            let items = searchableItems(profilesData: profilesData, modelContext: modelContext)
+            if !items.isEmpty { try await index.indexSearchableItems(items) }
+        })
+        #endif
+    }
 
+    #if canImport(CoreSpotlight)
+    private static func searchableItems(profilesData: Data, modelContext: ModelContext) -> [CSSearchableItem] {
         var items: [CSSearchableItem] = []
 
         for profile in FocusProfile.read(profilesData) {
@@ -73,7 +102,7 @@ enum SpotlightIndexer {
 
         if let tasks = try? modelContext.fetch(FetchDescriptor<FocusTask>()) {
             let projects = (try? modelContext.fetch(FetchDescriptor<FocusProject>())) ?? []
-            let projectNames = Dictionary(uniqueKeysWithValues: projects.map { ($0.id, $0.name) })
+            let projectNames = Dictionary(projects.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
             for task in tasks where task.completedAt == nil {
                 let attributes = CSSearchableItemAttributeSet(contentType: .content)
                 attributes.title = task.title
@@ -92,8 +121,7 @@ enum SpotlightIndexer {
             }
         }
 
-        guard !items.isEmpty else { return }
-        try? await index.indexSearchableItems(items)
-        #endif
+        return items
     }
+    #endif
 }
