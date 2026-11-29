@@ -73,7 +73,9 @@ Le code modifié localement ne met pas à jour l’app distribuée. La demande u
   2. **Actions** : **Test** (`Aevora`, iOS) puis **Archive** (`Aevora`, iOS, Deployment Preparation : *TestFlight Internal Testing Only*).
   3. **Post-Actions** : **TestFlight Internal Testing** sur le groupe interne.
   4. Le script [ci_scripts/ci_post_clone.sh](ci_scripts/ci_post_clone.sh) vérifie automatiquement la parité de `TimerSurfaceSnapshot.swift` avant compilation.
-- **Déclencher une nouvelle version TestFlight** (uniquement quand souhaité) :
+- **Déclencher une nouvelle version TestFlight** (uniquement quand souhaité, via [scripts/release-testflight.sh](scripts/release-testflight.sh) ou l’alias local `git release`) :
   ```sh
-  git tag testflight-1.0.2 && git push origin testflight-1.0.2
+  git release          # même version, build +1 (ex. 1.0 (1) -> 1.0 (2), tag testflight-1.0-b2)
+  git release v2       # passe en 2.0, build +1 (tag testflight-2.0-b2)
+  git release --dry-run v2  # aperçu sans rien modifier ni pousser
   ```
