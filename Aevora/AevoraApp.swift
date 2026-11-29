@@ -3,6 +3,9 @@ import SwiftData
 
 @main struct AevoraApp: App {
     @State private var persistence: AppPersistence?
+    #if os(macOS)
+    @AppStorage("menuBarTimerEnabled.v1") private var showsMenuBarTimer = true
+    #endif
 
     // A test host must not restore a real timer, request permissions or open personal data.
     private static var isTestHost: Bool {
@@ -103,10 +106,16 @@ import SwiftData
         }
         #if os(macOS)
         .defaultSize(width: 900, height: 700)
+        .commands {
+            if !Self.isTestHost {
+                MacTimerCommands(isStorageAvailable: persistence?.container != nil,
+                                 showsMenuBarTimer: $showsMenuBarTimer)
+            }
+        }
         #endif
 
         #if os(macOS)
-        MenuBarExtra(isInserted: .constant(!Self.isTestHost)) {
+        MenuBarExtra(isInserted: Self.isTestHost ? .constant(false) : $showsMenuBarTimer) {
             if !Self.isTestHost, persistence?.container != nil {
                 MenuTimerAccess()
             } else {

@@ -1,1616 +1,1616 @@
 {
-  "sourceLanguage": "fr",
-  "strings": {
-    "%@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@"
+  "sourceLanguage" : "fr",
+  "strings" : {
+    "%@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "%@"
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "%@"
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@"
           }
         },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "%@"
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@"
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@"
-          }
-        }
-      }
-    },
-    "+5 min": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "+5 Min."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "+5 min"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "+5 min"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "+5 min"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "+5 min"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "+5 phút"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "+5 分钟"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@"
           }
         }
       }
     },
-    "Action": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aktion"
+    "+5 min" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+5 Min."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Action"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+5 min"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Acción"
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+5 min"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Action"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+5 min"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Actie"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+5 min"
           }
         },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thao tác"
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+5 phút"
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "操作"
-          }
-        }
-      }
-    },
-    "Aevora": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aevora"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aevora"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aevora"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aevora"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aevora"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aevora"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aevora"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+5 分钟"
           }
         }
       }
     },
-    "Afficher le titre autorisé par l’app": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Von der App erlaubten Titel anzeigen"
+    "Action" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktion"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Show Title Allowed by App"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Mostrar el título permitido por la app"
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acción"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Afficher le titre autorisé par l’app"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toon titel toegestaan door app"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actie"
           }
         },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Hiển thị tên được ứng dụng cho phép"
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thao tác"
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "显示 App 允许的标题"
-          }
-        }
-      }
-    },
-    "Ajouter 5 minutes": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "5 Minuten hinzufügen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add 5 minutes"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Añadir 5 minutos"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajouter 5 minutes"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "5 minuten toevoegen"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thêm 5 phút"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "加 5 分钟"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作"
           }
         }
       }
     },
-    "App Group signé requis.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Signierte App Group erforderlich."
+    "Aevora" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Signed App Group required."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Se requiere un App Group firmado."
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "App Group signé requis."
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ondertekende App Group vereist."
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora"
           }
         },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Cần có App Group đã ký."
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora"
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "需要已签名的 App Group。"
-          }
-        }
-      }
-    },
-    "Choisis un profil ou une durée. Ton titre reste masqué par défaut.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wähle ein Profil oder eine Dauer. Dein Titel bleibt standardmäßig ausgeblendet."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Choose a profile or duration. Your title stays hidden by default."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Elige un perfil o una duración. El título se oculta de forma predeterminada."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choisis un profil ou une durée. Ton titre reste masqué par défaut."
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kies een profiel of duur. Je titel blijft standaard verborgen."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Chọn cấu hình hoặc thời lượng. Tên được ẩn theo mặc định."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "选择一个方案或时长。默认隐藏任务标题。"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora"
           }
         }
       }
     },
-    "Choisis un profil partagé ou une durée. Le démarrage ouvre Aevora.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wähle ein geteiltes Profil oder eine Dauer. Beim Starten wird Aevora geöffnet."
+    "Afficher le titre autorisé par l’app" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von der App erlaubten Titel anzeigen"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Choose a shared profile or duration. Starting opens Aevora."
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Show Title Allowed by App"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Elige un perfil compartido o una duración. Iniciar abre Aevora."
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Mostrar el título permitido por la app"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choisis un profil partagé ou une durée. Le démarrage ouvre Aevora."
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher le titre autorisé par l’app"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kies een gedeeld profiel of duur. Starten opent Aevora."
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toon titel toegestaan door app"
           }
         },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Chọn cấu hình dùng chung hoặc thời lượng. Bắt đầu sẽ mở Aevora."
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Hiển thị tên được ứng dụng cho phép"
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "选择一个共享方案或时长。开始时将打开 Aevora。"
-          }
-        }
-      }
-    },
-    "Concentration": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fokus"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Focus"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Concentración"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Concentration"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Focus"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Tập trung"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "专注"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示 App 允许的标题"
           }
         }
       }
     },
-    "Configurer la concentration": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fokus konfigurieren"
+    "Ajouter 5 minutes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 Minuten hinzufügen"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Configure Focus"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add 5 minutes"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Configurar la concentración"
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir 5 minutos"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configurer la concentration"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter 5 minutes"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Focus configureren"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 minuten toevoegen"
           }
         },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Thiết lập tập trung"
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thêm 5 phút"
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "配置专注"
-          }
-        }
-      }
-    },
-    "Contrôle la session en cours sans ouvrir Aevora": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Steuert die aktive Sitzung, ohne Aevora zu öffnen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Controls the active session without opening Aevora"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Controla la sesión actual sin abrir Aevora"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Contrôle la session en cours sans ouvrir Aevora"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bedient de actieve sessie zonder Aevora te openen"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Điều khiển phiên hiện tại mà không cần mở Aevora"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无需打开 Aevora 即可控制当前专注"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加 5 分钟"
           }
         }
       }
     },
-    "Contrôler le minuteur": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Timer steuern"
+    "App Group signé requis." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signierte App Group erforderlich."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Control Timer"
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Signed App Group required."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Controlar temporizador"
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Se requiere un App Group firmado."
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Contrôler le minuteur"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Group signé requis."
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Timer bedienen"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ondertekende App Group vereist."
           }
         },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Điều khiển bộ hẹn giờ"
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Cần có App Group đã ký."
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "控制计时器"
-          }
-        }
-      }
-    },
-    "Durée en minutes": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dauer in Minuten"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Duration in Minutes"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Duración en minutos"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Durée en minutes"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Duur in minuten"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Thời lượng tính bằng phút"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "时长（分钟）"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要已签名的 App Group。"
           }
         }
       }
     },
-    "Démarre, suspend ou reprend la session en cours.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Startet, pausiert oder setzt die aktuelle Sitzung fort."
+    "Choisis un profil ou une durée. Ton titre reste masqué par défaut." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle ein Profil oder eine Dauer. Dein Titel bleibt standardmäßig ausgeblendet."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Start, pause, or resume the current session."
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Choose a profile or duration. Your title stays hidden by default."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inicia, pausa o reanuda la sesión actual."
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Elige un perfil o una duración. El título se oculta de forma predeterminada."
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Démarre, suspend ou reprend la session en cours."
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisis un profil ou une durée. Ton titre reste masqué par défaut."
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Start, pauzeer of hervat de huidige sessie."
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies een profiel of duur. Je titel blijft standaard verborgen."
           }
         },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bắt đầu, tạm dừng hoặc tiếp tục phiên hiện tại."
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Chọn cấu hình hoặc thời lượng. Tên được ẩn theo mặc định."
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "开始、暂停或继续当前专注。"
-          }
-        }
-      }
-    },
-    "Démarrer le profil": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Profil starten"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Start Profile"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Iniciar el perfil"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Démarrer le profil"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Profiel starten"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Bắt đầu cấu hình"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "启动方案"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择一个方案或时长。默认隐藏任务标题。"
           }
         }
       }
     },
-    "Démarrer ou suspendre la concentration": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fokus starten oder pausieren"
+    "Choisis un profil partagé ou une durée. Le démarrage ouvre Aevora." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle ein geteiltes Profil oder eine Dauer. Beim Starten wird Aevora geöffnet."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Start or Pause Focus"
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Choose a shared profile or duration. Starting opens Aevora."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Iniciar o pausar la concentración"
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Elige un perfil compartido o una duración. Iniciar abre Aevora."
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Démarrer ou suspendre la concentration"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisis un profil partagé ou une durée. Le démarrage ouvre Aevora."
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Focus starten of pauzeren"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies een gedeeld profiel of duur. Starten opent Aevora."
           }
         },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bắt đầu hoặc tạm dừng tập trung"
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Chọn cấu hình dùng chung hoặc thời lượng. Bắt đầu sẽ mở Aevora."
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "开始或暂停专注"
-          }
-        }
-      }
-    },
-    "Démarrer · %lld min": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Starten · %lld Min."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Start · %lld min"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Iniciar · %lld min"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Démarrer · %lld min"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Start · %lld min"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Bắt đầu · %lld phút"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "开始 · %lld 分钟"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择一个共享方案或时长。开始时将打开 Aevora。"
           }
         }
       }
     },
-    "En pause": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pausiert"
+    "Concentration" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fokus"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Paused"
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Focus"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "En pausa"
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Concentración"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En pause"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concentration"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gepauzeerd"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus"
           }
         },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Đã tạm dừng"
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Tập trung"
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已暂停"
-          }
-        }
-      }
-    },
-    "Identifiant": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kennung"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Identifier"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Identificador"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Identifiant"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ID"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mã định danh"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "标识符"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "专注"
           }
         }
       }
     },
-    "Intervalle terminé": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Intervall beendet"
+    "Configurer la concentration" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fokus konfigurieren"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Interval Finished"
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Configure Focus"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Intervalo terminado"
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Configurar la concentración"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Intervalle terminé"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurer la concentration"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Interval voltooid"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus configureren"
           }
         },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Đã hết giờ"
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Thiết lập tập trung"
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "时段已结束"
-          }
-        }
-      }
-    },
-    "Minuteur Aevora": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aevora-Timer"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aevora Timer"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Temporizador Aevora"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Minuteur Aevora"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aevora-timer"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bộ hẹn giờ Aevora"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aevora 计时器"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配置专注"
           }
         }
       }
     },
-    "Nom": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Name"
+    "Contrôle la session en cours sans ouvrir Aevora" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steuert die aktive Sitzung, ohne Aevora zu öffnen"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Name"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controls the active session without opening Aevora"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Nombre"
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controla la sesión actual sin abrir Aevora"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nom"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrôle la session en cours sans ouvrir Aevora"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Naam"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bedient de actieve sessie zonder Aevora te openen"
           }
         },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Tên"
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Điều khiển phiên hiện tại mà không cần mở Aevora"
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "名称"
-          }
-        }
-      }
-    },
-    "Ouvrir Aevora": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aevora öffnen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Open Aevora"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Abrir Aevora"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvrir Aevora"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open Aevora"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Mở Aevora"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打开 Aevora"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无需打开 Aevora 即可控制当前专注"
           }
         }
       }
     },
-    "Ouvrir le minuteur": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Timer öffnen"
+    "Contrôler le minuteur" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timer steuern"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Open Timer"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Control Timer"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Abrir el temporizador"
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlar temporizador"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvrir le minuteur"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrôler le minuteur"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open timer"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timer bedienen"
           }
         },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Mở bộ hẹn giờ"
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Điều khiển bộ hẹn giờ"
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打开计时器"
-          }
-        }
-      }
-    },
-    "Ouvrir pour actualiser": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zum Aktualisieren öffnen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Open to Refresh"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Abrir para actualizar"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvrir pour actualiser"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open om te vernieuwen"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Mở để cập nhật"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打开以刷新"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "控制计时器"
           }
         }
       }
     },
-    "Pause": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pause"
+    "Démarre, suspend ou reprend la session en cours." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startet, pausiert oder setzt die aktuelle Sitzung fort."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Break"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start, pause, or resume the current session."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Descanso"
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia, pausa o reanuda la sesión actual."
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pause"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarre, suspend ou reprend la session en cours."
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pauze"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start, pauzeer of hervat de huidige sessie."
           }
         },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Nghỉ"
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bắt đầu, tạm dừng hoặc tiếp tục phiên hiện tại."
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "休息"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始、暂停或继续当前专注。"
           }
         }
       }
     },
-    "Profil": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Profil"
+    "Démarrer · %lld min" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starten · %lld Min."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Profile"
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Start · %lld min"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Perfil"
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Iniciar · %lld min"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Profil"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrer · %lld min"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Profiel"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start · %lld min"
           }
         },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Cấu hình"
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Bắt đầu · %lld phút"
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "方案"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始 · %lld 分钟"
           }
         }
       }
     },
-    "Profil de concentration": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fokusprofil"
+    "Démarrer le profil" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil starten"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Focus Profile"
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Start Profile"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Perfil de concentración"
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Iniciar el perfil"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Profil de concentration"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrer le profil"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Focusprofiel"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profiel starten"
           }
         },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Cấu hình tập trung"
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Bắt đầu cấu hình"
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "专注方案"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动方案"
           }
         }
       }
     },
-    "Prêt pour une pause": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bereit für eine Pause"
+    "Démarrer ou suspendre la concentration" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fokus starten oder pausieren"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Ready for a Break"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start or Pause Focus"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Listo para un descanso"
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciar o pausar la concentración"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prêt pour une pause"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrer ou suspendre la concentration"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Klaar voor een pauze"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus starten of pauzeren"
           }
         },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Sẵn sàng nghỉ"
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bắt đầu hoặc tạm dừng tập trung"
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "准备休息"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始或暂停专注"
           }
         }
       }
     },
-    "Prêt à se concentrer": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bereit zum Fokussieren"
+    "Durée en minutes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dauer in Minuten"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Ready to Focus"
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Duration in Minutes"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Listo para concentrarse"
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Duración en minutos"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prêt à se concentrer"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durée en minutes"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Klaar om te focussen"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duur in minuten"
           }
         },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Sẵn sàng tập trung"
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Thời lượng tính bằng phút"
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "准备专注"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时长（分钟）"
           }
         }
       }
     },
-    "Reprendre": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fortsetzen"
+    "En pause" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausiert"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Resume"
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Paused"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Reanudar"
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "En pausa"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reprendre"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En pause"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hervat"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gepauzeerd"
           }
         },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Tiếp tục"
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Đã tạm dừng"
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "继续"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已暂停"
           }
         }
       }
     },
-    "Suivi partagé indisponible": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Geteilte Nachverfolgung nicht verfügbar"
+    "Identifiant" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kennung"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Shared Tracking Unavailable"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identifier"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Seguimiento compartido no disponible"
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identificador"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Suivi partagé indisponible"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identifiant"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gedeelde tracking niet beschikbaar"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ID"
           }
         },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Không thể theo dõi dùng chung"
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mã định danh"
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "共享追踪不可用"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标识符"
           }
         }
       }
     },
-    "Suspendre": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pausieren"
+    "Intervalle terminé" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intervall beendet"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Pause"
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Interval Finished"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Pausar"
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Intervalo terminado"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Suspendre"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intervalle terminé"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pauzeer"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interval voltooid"
           }
         },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Tạm dừng"
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Đã hết giờ"
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "暂停"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时段已结束"
           }
         }
       }
     },
-    "Temps restant": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verbleibende Zeit"
+    "Minuteur Aevora" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora-Timer"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Time Remaining"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora Timer"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Tiempo restante"
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temporizador Aevora"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Temps restant"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minuteur Aevora"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Resterende tijd"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora-timer"
           }
         },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Thời gian còn lại"
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bộ hẹn giờ Aevora"
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "剩余时间"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora 计时器"
+          }
+        }
+      }
+    },
+    "Nom" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Name"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Nombre"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naam"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Tên"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名称"
+          }
+        }
+      }
+    },
+    "Ouvrir Aevora" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Open Aevora"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Abrir Aevora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir Aevora"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Aevora"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Mở Aevora"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 Aevora"
+          }
+        }
+      }
+    },
+    "Ouvrir le minuteur" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timer öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Open Timer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Abrir el temporizador"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir le minuteur"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open timer"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Mở bộ hẹn giờ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开计时器"
+          }
+        }
+      }
+    },
+    "Ouvrir pour actualiser" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Aktualisieren öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Open to Refresh"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Abrir para actualizar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir pour actualiser"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open om te vernieuwen"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Mở để cập nhật"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开以刷新"
+          }
+        }
+      }
+    },
+    "Pause" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Break"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Descanso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pauze"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Nghỉ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "休息"
+          }
+        }
+      }
+    },
+    "Prêt à se concentrer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereit zum Fokussieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ready to Focus"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Listo para concentrarse"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prêt à se concentrer"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klaar om te focussen"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Sẵn sàng tập trung"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "准备专注"
+          }
+        }
+      }
+    },
+    "Prêt pour une pause" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereit für eine Pause"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ready for a Break"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Listo para un descanso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prêt pour une pause"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klaar voor een pauze"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Sẵn sàng nghỉ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "准备休息"
+          }
+        }
+      }
+    },
+    "Profil" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Profile"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Perfil"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profiel"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Cấu hình"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "方案"
+          }
+        }
+      }
+    },
+    "Profil de concentration" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fokusprofil"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Focus Profile"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Perfil de concentración"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil de concentration"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focusprofiel"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Cấu hình tập trung"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "专注方案"
+          }
+        }
+      }
+    },
+    "Reprendre" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fortsetzen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Resume"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Reanudar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hervat"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Tiếp tục"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续"
+          }
+        }
+      }
+    },
+    "Suivi partagé indisponible" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geteilte Nachverfolgung nicht verfügbar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Shared Tracking Unavailable"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Seguimiento compartido no disponible"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suivi partagé indisponible"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gedeelde tracking niet beschikbaar"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Không thể theo dõi dùng chung"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共享追踪不可用"
+          }
+        }
+      }
+    },
+    "Suspendre" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Pause"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Pausar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suspendre"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pauzeer"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Tạm dừng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂停"
+          }
+        }
+      }
+    },
+    "Temps restant" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbleibende Zeit"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Time Remaining"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Tiempo restante"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temps restant"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resterende tijd"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Thời gian còn lại"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剩余时间"
           }
         }
       }
     }
   },
-  "version": "1.3"
+  "version" : "1.3"
 }

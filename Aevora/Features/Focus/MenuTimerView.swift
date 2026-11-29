@@ -2,16 +2,109 @@
 import SwiftUI
 import AppKit
 
-/// Live menu bar status label: icon-only when ready (zero timer wakeups), tabular countdown while active or paused.
+@MainActor
+enum MacTimerActions {
+    static func toggle() {
+        guard let container = AppPersistence.shared.container else { return }
+        let coordinator = CalendarCoordinator.shared
+        coordinator.configureRuntime(container: container)
+        let timer = coordinator.timerSession
+        if timer.pendingCompletion != nil {
+            coordinator.runtime?.finishPending()
+        } else {
+            coordinator.toggleTimer(taskName: timer.hasStarted ? timer.sessionTitle : "")
+        }
+    }
+
+    static func addFiveMinutes() {
+        let coordinator = CalendarCoordinator.shared
+        let calendarEnabled = UserDefaults.standard.bool(forKey: "calendarEnabled")
+        guard coordinator.timerSession.addFiveMinutes(updateCalendar: calendarEnabled) else { return }
+        if calendarEnabled {
+            Task { await coordinator.processPendingCalendarUpdates() }
+        }
+    }
+
+    static func showMainWindow(using openWindow: OpenWindowAction) {
+        let miniTitle = String(localized: "Mini-minuteur")
+        if let window = NSApplication.shared.windows.first(where: {
+            $0.canBecomeMain && !$0.isSheet && $0.identifier?.rawValue != "mini-timer" && $0.title != miniTitle
+        }) {
+            window.makeKeyAndOrderFront(nil)
+        } else {
+            openWindow(id: "main")
+        }
+        NSApplication.shared.activate()
+        CalendarCoordinator.shared.focusRequest = UUID()
+    }
+}
+
+struct MacTimerCommands: Commands {
+    let isStorageAvailable: Bool
+    @Binding var showsMenuBarTimer: Bool
+    @Environment(\.openWindow) private var openWindow
+    private var timer: TimerSessionModel { CalendarCoordinator.shared.timerSession }
+
+    private var primaryTitle: LocalizedStringKey {
+        if timer.pendingCompletion != nil { return "Réessayer l’enregistrement" }
+        if timer.isRunning { return "Suspendre" }
+        if timer.state == .ready { return "Démarrer" }
+        return timer.state == .breakReady ? "Commencer la pause" : "Reprendre"
+    }
+
+    private var canAddTime: Bool {
+        timer.pendingCompletion == nil && !timer.isBreak && timer.hasStarted
+            && timer.remainingSeconds > 0 && timer.remainingSeconds <= 175 * 60
+            && (timer.deadline.map { $0 > .now } ?? true)
+    }
+
+    var body: some Commands {
+        CommandMenu("Minuteur") {
+            Button(primaryTitle, systemImage: timer.pendingCompletion != nil ? "arrow.clockwise" : timer.isRunning ? "pause.fill" : "play.fill") {
+                MacTimerActions.toggle()
+            }
+            .keyboardShortcut(.return, modifiers: [.command, .shift])
+            .disabled(!isStorageAvailable)
+
+            Button("Ajouter 5 minutes", systemImage: "plus") { MacTimerActions.addFiveMinutes() }
+                .keyboardShortcut("5", modifiers: [.command, .option])
+                .disabled(!isStorageAvailable || !canAddTime)
+
+            Divider()
+            Button("Ouvrir le minuteur", systemImage: "timer") {
+                MacTimerActions.showMainWindow(using: openWindow)
+            }
+            .keyboardShortcut("1")
+
+            Button("Mini-minuteur", systemImage: "macwindow.on.rectangle") {
+                openWindow(id: "mini-timer")
+                NSApplication.shared.activate()
+            }
+            .keyboardShortcut("m", modifiers: [.command, .option])
+            .disabled(!isStorageAvailable)
+
+            Divider()
+            Toggle("Afficher dans la barre des menus", isOn: $showsMenuBarTimer)
+        }
+    }
+}
+
+/// Identifiable even at rest, without periodic updates until an interval is active.
 struct MenuBarTimerLabel: View {
     let isTestHost: Bool
     private var timer: TimerSessionModel { CalendarCoordinator.shared.timerSession }
 
     var body: some View {
         if isTestHost || timer.state == .ready {
-            Label("Aevora", systemImage: "timer")
+            HStack(spacing: 4) {
+                Image(systemName: "timer")
+                Text("Aevora")
+            }
         } else if timer.pendingCompletion != nil {
-            Label("Aevora", systemImage: "exclamationmark.triangle.fill")
+            HStack(spacing: 4) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                Text("Aevora")
+            }
         } else if timer.isRunning {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let seconds = timer.deadline.map { max(0, Int(ceil($0.timeIntervalSince(context.date)))) } ?? timer.remainingSeconds
@@ -33,7 +126,6 @@ struct MenuBarTimerLabel: View {
 
 struct MenuTimerView: View {
     @AppStorage("breakMinutes") private var breakMinutes = 5
-    @AppStorage("calendarEnabled") private var calendarEnabled = false
     let timer: TimerSessionModel
     let onOpen: () -> Void
     let onOpenMiniTimer: () -> Void
@@ -166,7 +258,6 @@ struct MenuTimerView: View {
 
 struct MenuTimerAccess: View {
     @Environment(\.openWindow) private var openWindow
-    @AppStorage("calendarEnabled") private var calendarEnabled = false
 
     var body: some View {
         MenuTimerView(
@@ -177,29 +268,16 @@ struct MenuTimerAccess: View {
                 NSApplication.shared.activate()
             },
             onToggle: {
-                let coordinator = CalendarCoordinator.shared
-                let timer = coordinator.timerSession
-                guard timer.pendingCompletion == nil else { return }
-                coordinator.toggleTimer(taskName: timer.hasStarted ? timer.sessionTitle : "")
+                MacTimerActions.toggle()
             },
             onAddFiveMinutes: {
-                let coordinator = CalendarCoordinator.shared
-                guard coordinator.timerSession.addFiveMinutes(updateCalendar: calendarEnabled) else { return }
-                if calendarEnabled {
-                    Task { await coordinator.processPendingCalendarUpdates() }
-                }
+                MacTimerActions.addFiveMinutes()
             }
         )
     }
 
     private func showWindow() {
-        if let window = NSApplication.shared.windows.first(where: { $0.canBecomeMain && !$0.isSheet && $0.identifier?.rawValue != "mini-timer" }) {
-            window.makeKeyAndOrderFront(nil)
-        } else {
-            openWindow(id: "main")
-        }
-        NSApplication.shared.activate()
-        CalendarCoordinator.shared.focusRequest = UUID()
+        MacTimerActions.showMainWindow(using: openWindow)
     }
 }
 
@@ -363,13 +441,7 @@ struct MiniTimerView: View {
     }
 
     private func showMainWindow() {
-        if let window = NSApplication.shared.windows.first(where: { $0.canBecomeMain && !$0.isSheet && $0.identifier?.rawValue != "mini-timer" }) {
-            window.makeKeyAndOrderFront(nil)
-        } else {
-            openWindow(id: "main")
-        }
-        NSApplication.shared.activate()
-        CalendarCoordinator.shared.focusRequest = UUID()
+        MacTimerActions.showMainWindow(using: openWindow)
     }
 }
 #endif

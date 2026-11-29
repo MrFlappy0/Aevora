@@ -1,147 +1,147 @@
 {
-  "sourceLanguage": "fr",
-  "strings": {
-    "CFBundleDisplayName": {
-      "comment": "Bundle display name",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aevora"
+  "sourceLanguage" : "fr",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "comment" : "Bundle display name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Aevora"
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aevora"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Aevora"
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aevora"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aevora"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aevora"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora"
           }
         },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Aevora"
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aevora"
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aevora"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora"
           }
         }
       }
     },
-    "CFBundleName": {
-      "comment": "Bundle name",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AevoraWidgets"
+    "CFBundleName" : {
+      "comment" : "Bundle name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AevoraWidgets"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "AevoraWidgets"
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "AevoraWidgets"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "AevoraWidgets"
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "AevoraWidgets"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AevoraWidgets"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AevoraWidgets"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AevoraWidgets"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AevoraWidgets"
           }
         },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "AevoraWidgets"
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "AevoraWidgets"
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AevoraWidgets"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AevoraWidgets"
           }
         }
       }
     },
-    "NSHumanReadableCopyright": {
-      "comment": "Copyright (human-readable)",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": ""
+    "NSHumanReadableCopyright" : {
+      "comment" : "Copyright (human-readable)",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": ""
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : ""
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": ""
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : ""
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": ""
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": ""
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
           }
         },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": ""
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : ""
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": ""
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
           }
         }
       }
     }
   },
-  "version": "1.3"
+  "version" : "1.3"
 }

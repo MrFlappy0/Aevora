@@ -31,7 +31,7 @@
 - **Pause longue & Profils (`BreakRecommendationScreen.swift`, `SessionPreparationViews.swift`)** : médaillon vert `leaf.fill` + boutons pleine largeur 10/15 min ; profils favoris avec symbole SF `star.fill` ambre et badges capsule de durée.
 
 ### Expérience macOS dédiée (`F-02`)
-- **Barre de menus vivante (`MenuTimerView.swift`, `AevoraApp.swift`)** : `MenuBarTimerLabel` affiche l’icône seule au repos (aucun réveil périodique), le décompte tabulaire en direct pendant un intervalle actif (`TimelineView(.periodic)`), et un temps figé en pause / fin de cycle. Popover repensé avec jauge, heure de fin et actions directes.
+- **Barre de menus vivante (`MenuTimerView.swift`, `AevoraApp.swift`)** : `MenuBarTimerLabel` affiche l’icône et Aevora au repos (aucun réveil périodique), le décompte tabulaire en direct pendant un intervalle actif (`TimelineView(.periodic)`), et un temps figé en pause / fin de cycle. Popover repensé avec jauge, heure de fin et actions directes.
 - **Fenêtre Mini-minuteur flottante opt-in (`MiniTimerView`)** : fenêtre utilitaire flottante `Window("Mini-minuteur", id: "mini-timer")` (`248 pt`, `.windowLevel(.floating)`, `.ultraThinMaterial`, déplaçable par `WindowDragGesture()`, anneau de progression, décompte, Suspendre/Reprendre, `+5 min`, retour fenêtre principale), adossée au moteur unique.
 
 ### File de tâches & Projets
@@ -139,3 +139,6 @@ Ce que fait `git release` : vérifie branche `main` + dépôt propre + parité `
 | **`AUDIT_PROGRESS.md`** | Constats, corrections, mesures et limites de l’audit production. |
 | **`VALIDATION.md`** | Journal chronologique factuel de tous les builds, tests, QA simulateur et limites constatées. |
 | **`LOCAL_DEVELOPMENT.md`** | Signature, capacités, environnements de test, procédures Organizer et Xcode Cloud. |
+
+### Complément menu Mac / iCloud Production — 29 novembre
+Menu natif Minuteur, raccourcis et visibilité persistante ajoutés ; 127/127 tests Mac et simulateur. Voir AUDIT_PROGRESS.md pour les limites visuelles. La capture confirme le type PomodoroArchive absent de Production : suivre ICLOUD_PRODUCTION.md, sans déploiement avant autorisation explicite. Livraison interne build 3 préparée pour ce complément visible ; résultat du déclenchement consigné après exécution.

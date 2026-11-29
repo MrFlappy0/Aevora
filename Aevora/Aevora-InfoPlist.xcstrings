@@ -1,194 +1,194 @@
 {
-  "sourceLanguage": "fr",
-  "strings": {
-    "CFBundleDisplayName": {
-      "comment": "Bundle display name",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aevora"
+  "sourceLanguage" : "fr",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "comment" : "Bundle display name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Aevora"
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aevora"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Aevora"
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aevora"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aevora"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aevora"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora"
           }
         },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Aevora"
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aevora"
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aevora"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora"
           }
         }
       }
     },
-    "CFBundleName": {
-      "comment": "Bundle name",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aevora"
+    "CFBundleName" : {
+      "comment" : "Bundle name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Aevora"
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aevora"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Aevora"
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aevora"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aevora"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aevora"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora"
           }
         },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Aevora"
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aevora"
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aevora"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora"
           }
         }
       }
     },
-    "NSCalendarsFullAccessUsageDescription": {
-      "comment": "Privacy - Calendars Full Access Usage Description",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zeigt deine Kalender an, lässt dich auswählen, wo Pomodoro-Sitzungen gesichert werden, und fügt ausgewählte Pausen hinzu."
+    "NSCalendarsFullAccessUsageDescription" : {
+      "comment" : "Privacy - Calendars Full Access Usage Description",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt deine Kalender an, lässt dich auswählen, wo Pomodoro-Sitzungen gesichert werden, und fügt ausgewählte Pausen hinzu."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Display your calendars, let you choose where to save Pomodoro sessions, and add the breaks you select."
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Display your calendars, let you choose where to save Pomodoro sessions, and add the breaks you select."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Mostrar los calendarios para que puedas elegir dónde guardar las sesiones Pomodoro y añadir los descansos que elijas."
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Mostrar los calendarios para que puedas elegir dónde guardar las sesiones Pomodoro y añadir los descansos que elijas."
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pour afficher vos calendriers, vous laisser choisir où enregistrer les sessions Pomodoro et y ajouter les pauses choisies."
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour afficher vos calendriers, vous laisser choisir où enregistrer les sessions Pomodoro et y ajouter les pauses choisies."
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Om je agenda’s weer te geven, je te laten kiezen waar Pomodoro-sessies worden bewaard en gekozen pauzes toe te voegen."
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Om je agenda’s weer te geven, je te laten kiezen waar Pomodoro-sessies worden bewaard en gekozen pauzes toe te voegen."
           }
         },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Để hiển thị lịch của bạn, cho phép bạn chọn nơi lưu các phiên Pomodoro và thêm những khoảng nghỉ đã chọn."
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Để hiển thị lịch của bạn, cho phép bạn chọn nơi lưu các phiên Pomodoro và thêm những khoảng nghỉ đã chọn."
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用于显示你的日历，让你选择保存番茄钟专注记录的位置，并添加所选的休息时段。"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用于显示你的日历，让你选择保存番茄钟专注记录的位置，并添加所选的休息时段。"
           }
         }
       }
     },
-    "NSCalendarsWriteOnlyAccessUsageDescription": {
-      "comment": "Privacy - Calendars Write Only Usage Description",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fügt deine abgeschlossenen Pomodoro-Sitzungen zu deinem Kalender hinzu."
+    "NSCalendarsWriteOnlyAccessUsageDescription" : {
+      "comment" : "Privacy - Calendars Write Only Usage Description",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fügt deine abgeschlossenen Pomodoro-Sitzungen zu deinem Kalender hinzu."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Add your completed Pomodoro sessions to your calendar."
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Add your completed Pomodoro sessions to your calendar."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Añadir las sesiones Pomodoro terminadas al calendario."
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Añadir las sesiones Pomodoro terminadas al calendario."
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pour ajouter vos sessions Pomodoro terminées à votre calendrier."
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour ajouter vos sessions Pomodoro terminées à votre calendrier."
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Om je voltooide Pomodoro-sessies aan je agenda toe te voegen."
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Om je voltooide Pomodoro-sessies aan je agenda toe te voegen."
           }
         },
-        "vi": {
-          "stringUnit": {
-            "state": "machine_translated",
-            "value": "Để thêm các phiên Pomodoro đã hoàn thành vào lịch của bạn."
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Để thêm các phiên Pomodoro đã hoàn thành vào lịch của bạn."
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用于将已完成的番茄钟专注记录添加到你的日历。"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用于将已完成的番茄钟专注记录添加到你的日历。"
           }
         }
       }
     }
   },
-  "version": "1.3"
+  "version" : "1.3"
 }

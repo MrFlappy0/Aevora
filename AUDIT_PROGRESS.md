@@ -63,3 +63,12 @@ Tests : CloudSyncServiceTests ; HistorySummaryTests ; HistoryPerformanceTests ; 
 Documentation : ce fichier, VALIDATION, CURRENT_STATE, LOCAL_DEVELOPMENT et ROADMAP. Aucun changement architectural.
 
 Lot correctif ciblé : commit et push main requis ; pas de tag TestFlight pour ce lot sans implémentation majeure ni refonte du produit. Version conservée 2.0 (2).
+
+
+## Suivi du 29 novembre — menu Mac et diagnostic Production
+
+- Capture utilisateur : erreur serveur explicite « Cannot create new type PomodoroArchive in production schema », identique iPhone/Mac. Cause confirmée : schéma Production non publié. Procédure exacte et périmètre dans [ICLOUD_PRODUCTION.md](ICLOUD_PRODUCTION.md). Aucun déploiement effectué : autorisation explicite et accès administrateur requis ; export cktool impossible sans jeton de gestion.
+- Mac : nouveau menu natif Minuteur (démarrer/suspendre/reprendre/réessayer, +5 minutes, fenêtre principale, mini-minuteur), raccourcis et réglage persistant de visibilité en barre de menus. Libellé Aevora visible au repos ; actions partagées avec le popover existant, sans second moteur. Retour à la fenêtre principale excluant aussi le titre de la mini-fenêtre.
+- Déclaration des sept langues alignée avec les catalogues existants ; deux nouveaux libellés traduits dans les sept langues, aucun libellé nouveau non traduit. Xcode a réordonné automatiquement les catalogues lors des builds.
+- Validation : BuildProject Mac réussi (23:09:24), 127/127 tests Mac ; BuildProject simulateur iPhone 18 Pro réussi (23:08:57), 127/127 tests (CAFAA761-09A8-4B33-B56F-EF24B0930FAC). Zéro erreur de compilation. Lancement Mac sans débogueur réussi ; capture/inspection visuelle Mac indisponible (outil limité à iOS, capture écran hôte impossible, attachement débogueur échoué). Les interactions visuelles du nouveau menu restent à vérifier manuellement.
+- Contrats de données, minuteur et archive inchangés. Production et convergence réelle entre deux appareils restent non validées ; aucune réussite iCloud revendiquée.
