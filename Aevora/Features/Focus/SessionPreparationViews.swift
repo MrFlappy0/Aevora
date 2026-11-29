@@ -12,17 +12,37 @@ struct FocusProfilesSettings: View {
         Form {
             Section {
                 ForEach(profiles) { profile in
-                    HStack {
+                    let isPreferred = profile.id == preferredProfileID
+                    HStack(spacing: 10) {
                         Button {
                             editingProfile = profile
                         } label: {
-                            LabeledContent(profile.id == preferredProfileID ? "★ " + profile.name : profile.name,
-                                           value: String(localized: "\(profile.focusMinutes) min · pause \(profile.breakMinutes) min"))
+                            HStack(spacing: 8) {
+                                if isPreferred {
+                                    Image(systemName: "star.fill")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(.orange)
+                                        .accessibilityHidden(true)
+                                }
+                                Text(profile.name)
+                                    .font(.body.weight(isPreferred ? .semibold : .regular))
+                                    .foregroundStyle(.primary)
+                                Spacer(minLength: 8)
+                                Text("\(profile.focusMinutes) min · pause \(profile.breakMinutes) min")
+                                    .font(.caption.weight(.medium).monospacedDigit())
+                                    .foregroundStyle(.secondary)
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 4)
+                                    .background(.quaternary.opacity(0.65), in: Capsule())
+                            }
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityLabel(profile.name)
-                        .accessibilityValue(profile.id == preferredProfileID ? "Profil préféré" : "")
+                        .accessibilityValue(isPreferred
+                                            ? String(localized: "Profil préféré") + ", " + String(localized: "\(profile.focusMinutes) min · pause \(profile.breakMinutes) min")
+                                            : String(localized: "\(profile.focusMinutes) min · pause \(profile.breakMinutes) min"))
                         Menu {
                             profileActions(profile)
                         } label: {

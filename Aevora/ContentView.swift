@@ -1,12 +1,19 @@
 import SwiftUI
 import SwiftData
 import EventKit
+#if canImport(CoreSpotlight)
+import CoreSpotlight
+#endif
+#if canImport(AppIntents)
+import AppIntents
+#endif
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("liveActivitiesEnabled") private var liveActivitiesEnabled = true
     @AppStorage("surfaceTaskTitleEnabled") private var surfaceTaskTitleEnabled = false
+    @AppStorage("spotlightIndexingEnabled") private var spotlightIndexingEnabled = false
     @AppStorage("focusProfiles.v1") private var storedProfiles = Data()
     @AppStorage("focusMinutes") private var focusMinutes = 25
     @AppStorage("breakMinutes") private var breakMinutes = 5
@@ -36,6 +43,8 @@ struct ContentView: View {
     @State private var selectedTab = 0
     @State private var showBreakRecommendation = false
     @State private var showInterruptionChoices = false
+    @State private var activeFocusFilter = FocusFilterState.load()
+    @State private var lastAppliedFocusFilterProfileID: String?
     private var appMessage: String? {
         get { calendarCoordinator.appMessage }
         nonmutating set { calendarCoordinator.appMessage = newValue }
@@ -61,6 +70,7 @@ struct ContentView: View {
                 isBreak: isBreak,
                 isPaused: timerSession.state == .focusPaused || timerSession.state == .breakPaused,
                 hasPendingCompletion: timerSession.pendingCompletion != nil,
+                activeProgress: timerSession.intervalProgress(breakMinutes: breakMinutes),
                 cycle: timerSession.cycle,
                 completedFocusCount: timerSession.completedFocusCount,
                 completion: timerSession.lastCompletion,
@@ -91,7 +101,7 @@ struct ContentView: View {
     }
 
     private var taskQueueScreen: some View {
-        TaskQueueScreen(canPrepare: canPrepareTask) { task in
+        TaskQueueScreen(canPrepare: canPrepareTask, activeFocusProjectID: activeFocusFilter.projectID) { task in
             guard canPrepareTask else { return }
             if timerSession.state == .breakReady {
                 guard timerSession.prepareFocusAfterBreak(focusMinutes: focusMinutes) else { return }
@@ -149,16 +159,34 @@ struct ContentView: View {
 
     @ViewBuilder private var sessionBar: some View {
         if selectedTab != 0 && isIntervalStarted {
+            #if os(iOS)
             ActiveSessionBar(
                 title: isBreak ? "Pause" : (timerSession.sessionTitle.isEmpty ? "Concentration" : timerSession.sessionTitle),
                 remainingSeconds: remainingSeconds,
+                progress: timerSession.intervalProgress(breakMinutes: breakMinutes),
                 isRunning: isRunning,
+                isBreak: isBreak,
                 needsSaving: timerSession.pendingCompletion != nil,
                 isBreakReady: timerSession.state == .breakReady,
+                isTabAccessory: true,
+                onOpen: { selectedTab = 0 },
+                onToggle: toggleTimer
+            )
+            #else
+            ActiveSessionBar(
+                title: isBreak ? "Pause" : (timerSession.sessionTitle.isEmpty ? "Concentration" : timerSession.sessionTitle),
+                remainingSeconds: remainingSeconds,
+                progress: timerSession.intervalProgress(breakMinutes: breakMinutes),
+                isRunning: isRunning,
+                isBreak: isBreak,
+                needsSaving: timerSession.pendingCompletion != nil,
+                isBreakReady: timerSession.state == .breakReady,
+                isTabAccessory: false,
                 onOpen: { selectedTab = 0 },
                 onToggle: toggleTimer
             )
             .padding(.horizontal, 16).padding(.vertical, 10)
+            #endif
         }
     }
 
@@ -215,12 +243,35 @@ struct ContentView: View {
                 Task { await finishInterval(completedFocus: completed) }
             }
         }
-        .onChange(of: storedProfiles) { _, _ in TimerSurfaces.shared.publishProfiles() }
+        .onChange(of: storedProfiles) { _, _ in
+            TimerSurfaces.shared.publishProfiles()
+            syncSpotlight()
+        }
+        .onChange(of: spotlightIndexingEnabled) { _, _ in syncSpotlight() }
+        .onChange(of: selectedTab) { previous, _ in
+            if previous == 3 { syncSpotlight() }
+        }
+        #if canImport(CoreSpotlight)
+        .onContinueUserActivity(CSSearchableItemActionType) { activity in
+            handleSpotlightActivity(activity)
+        }
+        #endif
+        .userActivity(FocusHandoffPayload.activityType, isActive: selectedTab == 0 || selectedTab == 3) { activity in
+            configureHandoffActivity(activity)
+        }
+        .onContinueUserActivity(FocusHandoffPayload.activityType) { activity in
+            handleHandoffActivity(activity)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: FocusFilterState.didChangeNotification)) { _ in
+            Task { await refreshFocusFilter() }
+        }
         .onChange(of: liveActivitiesEnabled) { _, _ in TimerSurfaces.shared.reconcile(timerSession) }
         .onChange(of: surfaceTaskTitleEnabled) { _, _ in TimerSurfaces.shared.reconcile(timerSession) }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             calendarCoordinator.runtime?.process()
+            syncSpotlight()
+            Task { await refreshFocusFilter() }
             Task { await CloudSyncService.shared.synchronize() }
             if timerSession.shouldRecommendBreak() { showBreakRecommendation = true }
             TimerSurfaces.shared.reconcile(timerSession, force: true)
@@ -416,7 +467,113 @@ struct ContentView: View {
 
     private func configureSurfaces() {
         TimerSurfaces.shared.reconcile(timerSession, force: true)
+        syncSpotlight()
+        Task { await refreshFocusFilter() }
     }
+
+    private func syncSpotlight() {
+        let enabled = spotlightIndexingEnabled
+        let profiles = storedProfiles
+        Task {
+            await SpotlightIndexer.sync(enabled: enabled, profilesData: profiles, modelContext: modelContext)
+        }
+    }
+
+    private func refreshFocusFilter() async {
+        var resolved = FocusFilterState.load()
+        #if canImport(AppIntents)
+        if let current = try? await AevoraFocusFilterIntent.current {
+            resolved = FocusFilterState(profileID: current.profile?.id, projectID: current.project?.id)
+            FocusFilterState.store(resolved)
+        }
+        #endif
+        activeFocusFilter = resolved
+        guard let profileID = resolved.profileID else {
+            lastAppliedFocusFilterProfileID = nil
+            return
+        }
+        guard profileID != lastAppliedFocusFilterProfileID,
+              timerSession.state == .ready,
+              timerSession.pendingCompletion == nil else { return }
+        if let profile = FocusProfile.read(storedProfiles).first(where: { $0.id == profileID }) {
+            focusMinutes = profile.focusMinutes
+            breakMinutes = profile.breakMinutes
+            timerSession.setFocusDuration(profile.focusMinutes)
+            lastAppliedFocusFilterProfileID = profileID
+        }
+    }
+
+    private func configureHandoffActivity(_ activity: NSUserActivity) {
+        activity.isEligibleForHandoff = true
+        let displayTask = surfaceTaskTitleEnabled && !taskName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? taskName.trimmingCharacters(in: .whitespacesAndNewlines)
+            : nil
+        activity.title = displayTask ?? (selectedTab == 3 ? String(localized: "Tâches") : String(localized: "Concentration"))
+        let payload = FocusHandoffPayload(
+            tab: selectedTab,
+            focusMinutes: timerSession.state == .ready ? focusMinutes : nil,
+            profileID: activeFocusFilter.profileID,
+            taskID: UUID(uuidString: selectedTaskID),
+            projectID: activeFocusFilter.projectID,
+            updatedAt: .now
+        )
+        activity.userInfo = payload.userInfo()
+        activity.needsSave = true
+    }
+
+    private func handleHandoffActivity(_ activity: NSUserActivity) {
+        guard let payload = FocusHandoffPayload(userInfo: activity.userInfo) else { return }
+        selectedTab = payload.tab
+        guard canPrepareTask else { return }
+        if timerSession.state == .breakReady {
+            guard timerSession.prepareFocusAfterBreak(focusMinutes: focusMinutes) else { return }
+        }
+        if let profileID = payload.profileID,
+           let profile = FocusProfile.read(storedProfiles).first(where: { $0.id == profileID }) {
+            focusMinutes = profile.focusMinutes
+            breakMinutes = profile.breakMinutes
+            timerSession.setFocusDuration(profile.focusMinutes)
+        } else if let minutes = payload.focusMinutes {
+            focusMinutes = minutes
+            timerSession.setFocusDuration(minutes)
+        }
+        if let taskID = payload.taskID {
+            let tasks = (try? modelContext.fetch(FetchDescriptor<FocusTask>())) ?? []
+            if let task = tasks.first(where: { $0.id == taskID && $0.completedAt == nil }) {
+                selectedTaskID = task.id.uuidString
+                taskName = task.title
+            }
+        }
+    }
+
+    #if canImport(CoreSpotlight)
+    private func handleSpotlightActivity(_ activity: NSUserActivity) {
+        guard let target = SpotlightTarget(userActivity: activity) else { return }
+        selectedTab = 0
+        guard canPrepareTask else { return }
+        if timerSession.state == .breakReady {
+            guard timerSession.prepareFocusAfterBreak(focusMinutes: focusMinutes) else { return }
+        }
+        switch target {
+        case .profile(let id):
+            guard let profile = FocusProfile.read(storedProfiles).first(where: { $0.id == id }) else {
+                appMessage = String(localized: "Ce profil n’existe plus. Choisis un autre profil dans Aevora.")
+                return
+            }
+            focusMinutes = profile.focusMinutes
+            breakMinutes = profile.breakMinutes
+            timerSession.setFocusDuration(profile.focusMinutes)
+        case .task(let taskID):
+            let tasks = (try? modelContext.fetch(FetchDescriptor<FocusTask>())) ?? []
+            guard let task = tasks.first(where: { $0.id == taskID && $0.completedAt == nil }) else {
+                appMessage = String(localized: "Cette tâche n’est plus ouverte. Choisis-en une autre dans ta file.")
+                return
+            }
+            selectedTaskID = task.id.uuidString
+            taskName = task.title
+        }
+    }
+    #endif
 
     private func reconcileNotifications(force: Bool = false) {
         notificationManager.reconcile(
@@ -516,6 +673,7 @@ struct ContentView: View {
         if timerSession.acknowledgeCompletion(id: completedFocus.id) {
             showBreakRecommendation = true
         }
+        CloudSyncService.shared.scheduleSync()
         if timerSession.shouldAutomaticallyStartCurrentInterval {
             toggleTimer()
         }
@@ -538,54 +696,113 @@ private struct ActiveSessionBar: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let title: String
     let remainingSeconds: Int
+    var progress: Double = 1
     let isRunning: Bool
+    var isBreak: Bool = false
     let needsSaving: Bool
     let isBreakReady: Bool
+    var isTabAccessory: Bool = false
     let onOpen: () -> Void
     let onToggle: () -> Void
 
+    private var stateTint: Color {
+        if needsSaving { return .orange }
+        if !isRunning && !isBreakReady { return .orange }
+        if isBreak { return .green }
+        return .accentColor
+    }
+
+    private var stateSymbol: String {
+        if needsSaving { return "exclamationmark.triangle.fill" }
+        if !isRunning && !isBreakReady { return "pause.fill" }
+        if isBreak { return "leaf.fill" }
+        return "timer"
+    }
+
     var body: some View {
-        HStack(spacing: 12) {
-            Button(action: onOpen) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.subheadline.weight(.semibold))
-                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-                    Text(needsSaving ? "Enregistrement à réessayer" : isRunning ? "En cours" : isBreakReady ? "Pause prête" : "En pause")
-                        .font(.caption).foregroundStyle(.secondary)
+        let content = VStack(spacing: isTabAccessory ? 2 : 0) {
+            HStack(spacing: isTabAccessory ? 10 : 12) {
+                Button(action: onOpen) {
+                    HStack(spacing: isTabAccessory ? 8 : 10) {
+                        Image(systemName: stateSymbol)
+                            .font((isTabAccessory ? Font.caption : Font.subheadline).weight(.semibold))
+                            .foregroundStyle(stateTint)
+                            .frame(width: isTabAccessory ? 28 : 34, height: isTabAccessory ? 28 : 34)
+                            .background(stateTint.opacity(0.14), in: Circle())
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: isTabAccessory ? 1 : 3) {
+                            Text(title)
+                                .font((isTabAccessory ? Font.footnote : Font.subheadline).weight(.semibold))
+                                .lineLimit(dynamicTypeSize.isAccessibilitySize && !isTabAccessory ? nil : 1)
+                            Text(needsSaving ? "Enregistrement à réessayer" : isRunning ? "En cours" : isBreakReady ? "Pause prête" : "En pause")
+                                .font(isTabAccessory ? .caption2 : .caption)
+                                .foregroundStyle(needsSaving ? .orange : .secondary)
+                                .lineLimit(1)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .accessibilityHint("Revenir au minuteur")
+                if !dynamicTypeSize.isAccessibilitySize && !needsSaving {
+                    Text(Duration.seconds(remainingSeconds).formatted(.time(pattern: .minuteSecond)))
+                        .font((isTabAccessory ? Font.subheadline : Font.title3).weight(.medium).monospacedDigit())
+                        .contentTransition(.numericText())
+                        .accessibilityLabel("Temps restant")
+                        .accessibilityValue("\(remainingSeconds / 60) minutes et \(remainingSeconds % 60) secondes")
+                }
+                Button(action: onToggle) {
+                    Image(systemName: needsSaving ? "arrow.clockwise" : isRunning ? "pause.fill" : "play.fill")
+                        .font((isTabAccessory ? Font.caption : Font.subheadline).weight(.semibold))
+                        .foregroundStyle(stateTint)
+                        .frame(width: isTabAccessory ? 32 : 36, height: isTabAccessory ? 32 : 36)
+                        .background(stateTint.opacity(0.14), in: Circle())
+                        .frame(minWidth: isTabAccessory ? 34 : 44, minHeight: isTabAccessory ? 34 : 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(needsSaving ? "Réessayer l’enregistrement" : isRunning ? "Suspendre" : isBreakReady ? "Commencer la pause" : "Reprendre")
             }
-            .buttonStyle(.plain)
-            .accessibilityHint("Revenir au minuteur")
-            if !dynamicTypeSize.isAccessibilitySize && !needsSaving {
-                Text(Duration.seconds(remainingSeconds).formatted(.time(pattern: .minuteSecond)))
-                    .font(.title3.monospacedDigit())
-                    .accessibilityLabel("Temps restant")
-                    .accessibilityValue("\(remainingSeconds / 60) minutes et \(remainingSeconds % 60) secondes")
+            .padding(.leading, isTabAccessory ? 12 : 12)
+            .padding(.trailing, isTabAccessory ? 8 : 8)
+            .padding(.top, isTabAccessory ? 4 : 8)
+            .padding(.bottom, isTabAccessory ? (needsSaving ? 4 : 1) : 8)
+            if !needsSaving {
+                GeometryReader { proxy in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(stateTint.opacity(0.15))
+                        Capsule()
+                            .fill(stateTint.opacity(0.85))
+                            .frame(width: proxy.size.width * min(max(progress, 0), 1))
+                    }
+                }
+                .frame(height: isTabAccessory ? 2 : 3)
+                .padding(.horizontal, isTabAccessory ? 20 : 16)
+                .padding(.bottom, isTabAccessory ? 3 : 6)
+                .accessibilityHidden(true)
             }
-            Button(action: onToggle) {
-                Image(systemName: needsSaving ? "arrow.clockwise" : isRunning ? "pause.fill" : "play.fill")
-                    .frame(minWidth: 44, minHeight: 44)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(needsSaving ? "Réessayer l’enregistrement" : isRunning ? "Suspendre" : isBreakReady ? "Commencer la pause" : "Reprendre")
         }
-        .padding(.leading, 18).padding(.trailing, 8).padding(.vertical, 8)
-        .background {
-            if reduceTransparency {
-                RoundedRectangle(cornerRadius: 22).fill(.background)
-            }
+
+        if isTabAccessory {
+            content
+        } else {
+            content
+                .background {
+                    if reduceTransparency {
+                        RoundedRectangle(cornerRadius: 22).fill(.background)
+                    }
+                }
+                .glassEffect(reduceTransparency ? .identity : .regular, in: RoundedRectangle(cornerRadius: 22))
+                .frame(maxWidth: 600)
+                .frame(maxWidth: .infinity)
         }
-        .glassEffect(reduceTransparency ? .identity : .regular, in: RoundedRectangle(cornerRadius: 22))
-        .frame(maxWidth: 600)
-        .frame(maxWidth: .infinity)
     }
 }
 
 #Preview("Commandes de session") {
-    ActiveSessionBar(title: "Préparer la présentation", remainingSeconds: 1125,
-                     isRunning: true, needsSaving: false, isBreakReady: false,
+    ActiveSessionBar(title: "Préparer la présentation", remainingSeconds: 1125, progress: 0.75,
+                     isRunning: true, isBreak: false, needsSaving: false, isBreakReady: false,
                      onOpen: {}, onToggle: {})
         .padding(20)
         .frame(width: 420, height: 130)

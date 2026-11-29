@@ -38,6 +38,7 @@ final class CalendarCoordinator {
         }, reportError: { [weak self] message in
             if let message { self?.appMessage = message }
         }, didComplete: { [weak self] in
+            CloudSyncService.shared.scheduleSync()
             Task { await self?.processPendingCalendarFinalizations() }
         })
         TimerSurfaces.shared.publishProfiles()
@@ -134,7 +135,7 @@ final class CalendarCoordinator {
             if await updateCalendarEvent(
                 identifier: identifier,
                 endDate: completed.completedAt,
-                finalTitle: "Concentration · \(completed.title)"
+                finalTitle: String(localized: "Concentration · \(completed.title)")
             ) {
                 timerSession.acknowledgeCalendarFinalization(sessionID: completed.id)
             }
@@ -188,7 +189,7 @@ final class CalendarCoordinator {
             focusMinutes: focusMinutes,
             breakMinutes: breakMinutes,
             taskTitle: taskName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                ? "Session de concentration"
+                ? String(localized: "Session de concentration")
                 : taskName.trimmingCharacters(in: .whitespacesAndNewlines),
             calendarIdentifier: selectedCalendarIdentifier,
             now: now

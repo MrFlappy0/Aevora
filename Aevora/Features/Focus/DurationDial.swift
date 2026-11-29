@@ -7,40 +7,95 @@ struct DurationDial: View {
     let displayedSeconds: Int
     let isAdjustable: Bool
     let isBreak: Bool
+    var isIntervalStarted: Bool = false
+    var isPaused: Bool = false
+    var hasPendingCompletion: Bool = false
+    var activeProgress: Double = 1
     @State private var lastGestureAngle: Double?
     @State private var accumulatedGestureAngle = 0.0
     @State private var gestureStartMinutes = 25
+    @State private var isDragging = false
+
+    private var ringTint: Color {
+        if hasPendingCompletion || isPaused { return .orange }
+        if isBreak { return .green }
+        return .accentColor
+    }
+
+    private var showsLiveProgress: Bool {
+        isIntervalStarted && !isDragging
+    }
+
+    private var arcFraction: Double {
+        if showsLiveProgress {
+            return min(max(activeProgress, 0), 1)
+        }
+        return Double(minutes) / 180
+    }
 
     var body: some View {
         GeometryReader { geometry in
             let size = min(geometry.size.width, geometry.size.height)
             let center = CGPoint(x: geometry.size.width / 2, y: geometry.size.height / 2)
             let radius = size * 0.46
+            let ringInset: CGFloat = 14
+            let trackRadius = max(0, size / 2 - ringInset)
+            let ringAnimation: Animation? = reduceMotion || isDragging ? nil : .snappy(duration: 0.24)
+            let progressAnimation: Animation? = reduceMotion || isDragging ? nil : .easeInOut(duration: 0.35)
             ZStack {
                 Circle()
-                    .stroke(.primary.opacity(0.06), lineWidth: 6)
-                    .padding(14)
+                    .stroke(ringTint.opacity(0.11), lineWidth: 8)
+                    .padding(ringInset)
                 Circle()
-                    .trim(from: 0, to: isAdjustable ? Double(minutes) / 180 : 1)
-                    .stroke(Color.accentColor.opacity(isAdjustable ? 0.85 : 0.3), style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                    .trim(from: 0, to: arcFraction)
+                    .stroke(
+                        ringTint.opacity(isPaused ? 0.65 : 0.92),
+                        style: StrokeStyle(lineWidth: 8, lineCap: .round)
+                    )
                     .rotationEffect(.degrees(-90))
-                    .padding(14)
-                if isAdjustable {
-                    let angle = Double(minutes) / 180 * 2 * .pi - .pi / 2
+                    .padding(ringInset)
+                    .animation(showsLiveProgress ? progressAnimation : ringAnimation, value: arcFraction)
+                    .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: ringTint)
+                if isAdjustable && (!isIntervalStarted || isDragging) {
+                    let angle = arcFraction * 2 * .pi - .pi / 2
+                    let xOffset = cos(angle) * trackRadius
+                    let yOffset = sin(angle) * trackRadius
+                    ZStack {
+                        Circle()
+                            .fill(ringTint.opacity(isDragging ? 0.22 : 0))
+                            .frame(width: isDragging ? 30 : 14, height: isDragging ? 30 : 14)
+                        Circle()
+                            .fill(ringTint)
+                            .overlay {
+                                Circle().strokeBorder(.background, lineWidth: 2)
+                            }
+                            .frame(width: isDragging ? 16 : 13, height: isDragging ? 16 : 13)
+                    }
+                    .offset(x: xOffset, y: yOffset)
+                    .animation(ringAnimation, value: arcFraction)
+                    .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: isDragging)
+                    .accessibilityHidden(true)
+                } else if showsLiveProgress && arcFraction > 0.015 {
+                    let angle = arcFraction * 2 * .pi - .pi / 2
                     Circle()
-                        .fill(Color.accentColor)
-                        .frame(width: 12, height: 12)
-                        .offset(x: cos(angle) * (size / 2 - 14), y: sin(angle) * (size / 2 - 14))
+                        .fill(ringTint)
+                        .overlay {
+                            Circle().strokeBorder(.background, lineWidth: 1.5)
+                        }
+                        .frame(width: 10, height: 10)
+                        .offset(x: cos(angle) * trackRadius, y: sin(angle) * trackRadius)
+                        .animation(progressAnimation, value: arcFraction)
                         .accessibilityHidden(true)
                 }
                 ForEach(0..<60, id: \.self) { tick in
+                    let isMajor = tick.isMultiple(of: 5)
                     Capsule()
-                        .fill(.primary.opacity(tick.isMultiple(of: 5) ? 0.22 : 0.08))
-                        .frame(width: 1, height: tick.isMultiple(of: 5) ? 8 : 3)
-                        .offset(y: -radius + 24)
+                        .fill(isMajor ? ringTint.opacity(0.28) : .primary.opacity(0.08))
+                        .frame(width: isMajor ? 1.5 : 1, height: isMajor ? 8 : 3.5)
+                        .offset(y: -radius + 25)
                         .rotationEffect(.degrees(Double(tick) * 6))
                 }
-                VStack(spacing: 10) {
+                VStack(spacing: 8) {
                     Text(timeString)
                         .font(.system(size: min(timeFontSize, size * 0.23), weight: .light).monospacedDigit())
                         .contentTransition(reduceMotion ? .identity : .numericText())
@@ -55,10 +110,16 @@ struct DurationDial: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(Circle())
+            #if os(iOS)
+            .sensoryFeedback(.selection, trigger: minutes) { oldValue, newValue in
+                isDragging && oldValue != newValue
+            }
+            #endif
             .gesture(
                 DragGesture(minimumDistance: 12)
                     .onChanged { value in
                         guard isAdjustable else { return }
+                        isDragging = true
                         let dx = value.location.x - center.x
                         let dy = center.y - value.location.y
                         let angle = atan2(dx, dy) * 180 / .pi
@@ -77,12 +138,14 @@ struct DurationDial: View {
                         lastGestureAngle = angle
                     }
                     .onEnded { _ in
+                        isDragging = false
                         lastGestureAngle = nil
                         accumulatedGestureAngle = 0
                     },
                 including: isAdjustable ? .all : .none
             )
             .onChange(of: isAdjustable) { _, _ in
+                isDragging = false
                 lastGestureAngle = nil
                 accumulatedGestureAngle = 0
             }

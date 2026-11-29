@@ -3,6 +3,10 @@ import SwiftData
 
 struct FocusScreen: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    #if os(macOS)
+    @Environment(\.openWindow) private var openWindow
+    #endif
     @AppStorage("showFocusTips") private var showFocusTips = true
     @AppStorage("showDurationPresets") private var showDurationPresets = true
     @AppStorage("immersionAutomatically") private var immersionAutomatically = false
@@ -23,6 +27,7 @@ struct FocusScreen: View {
     let isBreak: Bool
     let isPaused: Bool
     let hasPendingCompletion: Bool
+    var activeProgress: Double = 1
     let cycle: TimerCycle?
     let completedFocusCount: Int
     let completion: CompletedFocusInterval?
@@ -37,6 +42,15 @@ struct FocusScreen: View {
 
     private var displayedSeconds: Int { isIntervalStarted ? remainingSeconds : focusMinutes * 60 }
     private var isImmersed: Bool { isIntervalStarted && !hasPendingCompletion && (immersionOverride ?? immersionAutomatically) }
+    private var stateAnimation: Animation? { reduceMotion ? nil : .snappy(duration: 0.24) }
+    private var transitionToken: String {
+        "\(isIntervalStarted)-\(isRunning)-\(isPaused)-\(isBreak)-\(hasPendingCompletion)-\(isImmersed)"
+    }
+    private var stateTint: Color {
+        if hasPendingCompletion || isPaused { return .orange }
+        if isBreak { return .green }
+        return .accentColor
+    }
     private var actionTitle: LocalizedStringKey {
         if hasPendingCompletion { return "Réessayer l’enregistrement" }
         if isRunning { return "Suspendre" }
@@ -48,36 +62,53 @@ struct FocusScreen: View {
         NavigationStack {
             GeometryReader { geometry in
                 let usesCompactTimer = dynamicTypeSize >= .xxxLarge || geometry.size.height < 430
-                let dialSize = max(0, min(isIntervalStarted ? 280 : 240, geometry.size.width - 48))
+                let maxDialWidth: CGFloat = isImmersed ? 310 : (isIntervalStarted ? 280 : 240)
+                let dialSize = max(0, min(maxDialWidth, geometry.size.width - 48))
                 ScrollViewReader { scrollProxy in
                     ScrollView {
-                        VStack(spacing: 24) {
+                        VStack(spacing: isImmersed ? 28 : 24) {
+                            if isImmersed { Spacer(minLength: 8) }
                             header
                             if usesCompactTimer { compactTimer }
                             if !isImmersed, isBreak, !hasPendingCompletion, let completion {
                                 completionCard(completion)
                             }
                             if !usesCompactTimer {
-                                DurationDial(minutes: $focusMinutes, displayedSeconds: displayedSeconds,
-                                             isAdjustable: !isRunning && !isBreak && !hasPendingCompletion, isBreak: isBreak)
+                                ZStack {
+                                    Circle()
+                                        .fill(
+                                            RadialGradient(
+                                                colors: [
+                                                    stateTint.opacity(isRunning ? 0.13 : isPaused ? 0.09 : 0.06),
+                                                    stateTint.opacity(0.02),
+                                                    .clear
+                                                ],
+                                                center: .center,
+                                                startRadius: dialSize * 0.12,
+                                                endRadius: dialSize * 0.68
+                                            )
+                                        )
+                                        .frame(width: dialSize + 56, height: dialSize + 56)
+                                        .allowsHitTesting(false)
+                                        .accessibilityHidden(true)
+                                    DurationDial(
+                                        minutes: $focusMinutes,
+                                        displayedSeconds: displayedSeconds,
+                                        isAdjustable: !isRunning && !isBreak && !hasPendingCompletion,
+                                        isBreak: isBreak,
+                                        isIntervalStarted: isIntervalStarted,
+                                        isPaused: isPaused,
+                                        hasPendingCompletion: hasPendingCompletion,
+                                        activeProgress: activeProgress
+                                    )
                                     .frame(width: dialSize, height: dialSize)
-                                    .padding(16)
-                                    .background(Color.accentColor.opacity(0.035), in: Circle())
-                            }
-                            if isIntervalStarted && !isBreak && !hasPendingCompletion {
-                                Button("+5 min", action: onAddTime)
-                                    .buttonStyle(.bordered)
-                                    .buttonBorderShape(.capsule)
-                                    .disabled(displayedSeconds <= 0 || displayedSeconds > 175 * 60)
-                                    .accessibilityHint("Ajoute cinq minutes restantes, sans changer le temps déjà concentré. Limite : 180 minutes restantes.")
-                            }
-                            if !isImmersed {
-                                if let deadline, isRunning {
-                                    Label("Fin à \(deadline.formatted(date: .omitted, time: .shortened))", systemImage: "clock")
-                                        .font(.subheadline).foregroundStyle(.secondary)
-                                } else if isPaused {
-                                    Text("Le temps reprendra avec toi.").font(.subheadline).foregroundStyle(.secondary)
+                                    .padding(14)
+                                    .background(stateTint.opacity(0.035), in: Circle())
                                 }
+                                .frame(height: dialSize + 28)
+                            }
+                            if isIntervalStarted && !hasPendingCompletion {
+                                activeMetaRow
                             }
                             if !isIntervalStarted {
                                 preparation
@@ -85,9 +116,13 @@ struct FocusScreen: View {
                             if !isImmersed, let cycle {
                                 cycleProgress(cycle)
                             }
+                            if isImmersed { Spacer(minLength: 8) }
                         }
                         .padding(.horizontal, 20).padding(.vertical, 20)
-                        .frame(maxWidth: 460).frame(maxWidth: .infinity)
+                        .frame(maxWidth: 460)
+                        .frame(minHeight: isImmersed ? max(0, geometry.size.height - 40) : 0)
+                        .frame(maxWidth: .infinity)
+                        .animation(stateAnimation, value: transitionToken)
                     }
                     .clipped()
                     .scrollDismissesKeyboard(.interactively)
@@ -99,19 +134,43 @@ struct FocusScreen: View {
                     }
                 }
             }
-            .background(Color.primary.opacity(0.025))
+            .background {
+                ZStack {
+                    Color.primary.opacity(0.025)
+                    RadialGradient(
+                        colors: [stateTint.opacity(isIntervalStarted ? 0.07 : 0.03), .clear],
+                        center: .top,
+                        startRadius: 20,
+                        endRadius: 420
+                    )
+                    .animation(stateAnimation, value: transitionToken)
+                }
+                .ignoresSafeArea()
+            }
             .safeAreaInset(edge: .bottom) {
                 controls
                     .padding(.horizontal, 24).padding(.vertical, 12)
                     .frame(maxWidth: 460).frame(maxWidth: .infinity)
                     .background(.bar)
                     .buttonBorderShape(.capsule)
+                    .animation(stateAnimation, value: transitionToken)
             }
             .navigationTitle(isBreak ? String(localized: "Pause") : String(localized: "Concentration"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
+                #if os(macOS)
+                ToolbarItem(placement: .automatic) {
+                    Button {
+                        openWindow(id: "mini-timer")
+                    } label: {
+                        Image(systemName: "macwindow.on.rectangle")
+                    }
+                    .help("Mini-minuteur")
+                    .accessibilityLabel("Mini-minuteur")
+                }
+                #endif
                 if isIntervalStarted {
                     ToolbarItem(placement: .automatic) {
                         Button {
@@ -156,37 +215,93 @@ struct FocusScreen: View {
         }
     }
 
-    private var header: some View {
-        VStack(spacing: 8) {
-            if hasPendingCompletion {
-                Label("Enregistrement à réessayer", systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(.orange)
-            } else if isPaused {
-                Text("En pause")
-            } else if isBreak {
-                Text("Un moment pour souffler")
-            } else if isIntervalStarted {
-                if taskName.isEmpty {
-                    Text("Concentration")
-                } else {
-                    Text(verbatim: taskName)
+    @ViewBuilder
+    private var activeMetaRow: some View {
+        VStack(spacing: 10) {
+            if !isBreak {
+                HStack(spacing: 10) {
+                    if !isImmersed, let deadline, isRunning {
+                        Label("Fin à \(deadline.formatted(date: .omitted, time: .shortened))", systemImage: "clock")
+                            .font(.subheadline.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 7)
+                            .background(.quaternary.opacity(0.6), in: Capsule())
+                    }
+                    Button("+5 min", action: onAddTime)
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                        .disabled(displayedSeconds <= 0 || displayedSeconds > 175 * 60)
+                        .accessibilityHint("Ajoute cinq minutes restantes, sans changer le temps déjà concentré. Limite : 180 minutes restantes.")
                 }
-            } else if !taskName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                Text(verbatim: taskName)
-            } else {
-                Text("À ton rythme.")
+            } else if !isImmersed, let deadline, isRunning {
+                Label("Fin à \(deadline.formatted(date: .omitted, time: .shortened))", systemImage: "clock")
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .background(.quaternary.opacity(0.6), in: Capsule())
             }
-            if isPaused && !taskName.isEmpty {
-                Text(verbatim: taskName)
+            if !isImmersed && isPaused {
+                Text("Le temps reprendra avec toi.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
         }
-        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-        .font(.title2.weight(.semibold))
-        .multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
-        .accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder
+    private var statusPill: some View {
+        if hasPendingCompletion {
+            Label("Enregistrement à réessayer", systemImage: "exclamationmark.triangle.fill")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.orange)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 5)
+                .background(Color.orange.opacity(0.14), in: Capsule())
+        } else if isIntervalStarted {
+            let label: LocalizedStringKey = isPaused ? "En pause" : isBreak ? "Pause" : "Concentration"
+            let symbol = isPaused ? "pause.fill" : isBreak ? "leaf.fill" : "timer"
+            Label(label, systemImage: symbol)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(stateTint)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 5)
+                .background(stateTint.opacity(0.12), in: Capsule())
+        }
+    }
+
+    private var header: some View {
+        VStack(spacing: 10) {
+            statusPill
+            Group {
+                if hasPendingCompletion {
+                    if !taskName.isEmpty {
+                        Text(verbatim: taskName)
+                    } else {
+                        Text("Concentration")
+                    }
+                } else if isBreak {
+                    Text("Un moment pour souffler")
+                } else if isIntervalStarted {
+                    if taskName.isEmpty {
+                        Text("À ton rythme.")
+                    } else {
+                        Text(verbatim: taskName)
+                    }
+                } else if !taskName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Text(verbatim: taskName)
+                } else {
+                    Text("À ton rythme.")
+                }
+            }
+            .font(.title2.weight(.semibold))
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+        }
+        .contentTransition(reduceMotion ? .identity : .opacity)
     }
 
     private var preparation: some View {
@@ -206,6 +321,7 @@ struct FocusScreen: View {
                         .accessibilityAddTraits(focusMinutes == value ? .isSelected : [])
                     }
                 }
+                .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: focusMinutes)
             }
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
@@ -295,7 +411,9 @@ struct FocusScreen: View {
                 Label(actionTitle, systemImage: hasPendingCompletion ? "arrow.clockwise" : isRunning ? "pause.fill" : "play.fill")
                     .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8)
             }
-            .buttonStyle(.borderedProminent).controlSize(.large)
+            .buttonStyle(.borderedProminent)
+            .tint(stateTint)
+            .controlSize(.large)
             .keyboardShortcut(.return, modifiers: .command)
             if isIntervalStarted {
                 Button(action: onReset) {
@@ -313,22 +431,50 @@ struct FocusScreen: View {
     }
 
     private func cycleProgress(_ cycle: TimerCycle) -> some View {
-        let current = isBreak && !hasPendingCompletion ? (completedFocusCount == 0 ? cycle.sessionsBeforeLongBreak : completedFocusCount) : completedFocusCount + 1
-        let isLongPauseNext = current == cycle.sessionsBeforeLongBreak
-        return HStack(spacing: 12) {
-            Image(systemName: isBreak ? "leaf" : "circle.grid.2x2")
-                .font(.subheadline)
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 36, height: 36)
-                .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Session \(current) sur \(cycle.sessionsBeforeLongBreak)")
-                    .font(.caption.weight(.semibold))
-                Text(hasPendingCompletion ? "Enregistrement en attente" : isBreak ? "Concentration enregistrée" : isLongPauseNext ? "Une pause longue suivra cette session." : "Une pause courte suivra cette session.")
-                    .font(.caption).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+        let total = cycle.sessionsBeforeLongBreak
+        let current = isBreak && !hasPendingCompletion
+            ? (completedFocusCount == 0 ? total : completedFocusCount)
+            : completedFocusCount + 1
+        let completedSteps = isBreak && !hasPendingCompletion
+            ? (completedFocusCount == 0 ? total : completedFocusCount)
+            : completedFocusCount
+        let isLongPauseNext = current == total
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                Image(systemName: isBreak ? "leaf.fill" : "circle.grid.2x2")
+                    .font(.subheadline)
+                    .foregroundStyle(stateTint)
+                    .frame(width: 36, height: 36)
+                    .background(stateTint.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Session \(current) sur \(total)")
+                        .font(.caption.weight(.semibold))
+                    Text(hasPendingCompletion ? "Enregistrement en attente" : isBreak ? "Concentration enregistrée" : isLongPauseNext ? "Une pause longue suivra cette session." : "Une pause courte suivra cette session.")
+                        .font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
+            HStack(spacing: 6) {
+                ForEach(1...total, id: \.self) { step in
+                    let isDone = step <= completedSteps
+                    let isActive = !isBreak && step == current
+                    Capsule()
+                        .fill(isDone || isActive ? stateTint.opacity(isDone ? 1 : 0.65) : Color.primary.opacity(0.14))
+                        .frame(width: isActive ? 20 : 8, height: 8)
+                }
+                Spacer(minLength: 0)
+            }
+            .accessibilityHidden(true)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(.background, in: RoundedRectangle(cornerRadius: 18))
+        .overlay {
+            RoundedRectangle(cornerRadius: 18)
+                .strokeBorder(Color.primary.opacity(0.06), lineWidth: 1)
+                .allowsHitTesting(false)
         }
         .accessibilityElement(children: .combine)
     }

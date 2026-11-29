@@ -185,3 +185,38 @@ struct StartProjectFocusIntent: AppIntent {
         return .result()
     }
 }
+
+struct AevoraFocusFilterIntent: SetFocusFilterIntent {
+    static let title: LocalizedStringResource = "Filtre de concentration Aevora"
+    static let description: IntentDescription? = IntentDescription(
+        "Prépare un profil et filtre un projet dans Aevora lorsque ce mode de concentration est actif, sans démarrer le minuteur automatiquement."
+    )
+
+    @Parameter(title: "Profil")
+    var profile: FocusProfileEntity?
+
+    @Parameter(title: "Projet")
+    var project: FocusProjectEntity?
+
+    var displayRepresentation: DisplayRepresentation {
+        if let profile, let project {
+            return DisplayRepresentation(title: "\(profile.name)", subtitle: "\(project.name)")
+        }
+        if let profile {
+            return DisplayRepresentation(title: "\(profile.name)")
+        }
+        if let project {
+            return DisplayRepresentation(title: "\(project.name)")
+        }
+        return DisplayRepresentation(title: "Aucun filtre Aevora")
+    }
+
+    func perform() async throws -> some IntentResult {
+        let state = FocusFilterState(profileID: profile?.id, projectID: project?.id)
+        await MainActor.run {
+            FocusFilterState.store(state)
+            NotificationCenter.default.post(name: FocusFilterState.didChangeNotification, object: nil)
+        }
+        return .result()
+    }
+}

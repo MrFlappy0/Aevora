@@ -137,6 +137,7 @@ final class TimerSessionModel {
     private(set) var completedFocusCount = 0
     private(set) var lastCompletion: CompletedFocusInterval?
     private(set) var recommendationDeferredUntil: Date?
+    private var currentBreakTotalSeconds: Int?
 
     @ObservationIgnored var onTransition: (() -> Void)?
 
@@ -146,6 +147,26 @@ final class TimerSessionModel {
     var isRunning: Bool { state.isRunning }
     var isBreak: Bool { state.isBreak }
     var hasStarted: Bool { state.hasStarted }
+
+    /// Remaining fraction (0...1) for the active focus or break interval, used purely for visual progress indicators.
+    func intervalProgress(breakMinutes: Int, now: Date = .now) -> Double {
+        guard hasStarted else { return 1 }
+        if isBreak {
+            let fallbackBreakMinutes = (cycle != nil && completedFocusCount == 0)
+                ? (cycle?.longBreakMinutes ?? breakMinutes)
+                : breakMinutes
+            let total = Double(max(remainingSeconds, currentBreakTotalSeconds ?? (Self.clampedBreakMinutes(fallbackBreakMinutes) * 60)))
+            guard total > 0 else { return 0 }
+            return min(max(Double(remainingSeconds) / total, 0), 1)
+        }
+        let liveSegment: TimeInterval = (state == .focusing)
+            ? max(0, now.timeIntervalSince(activeSegmentStartedAt ?? now))
+            : 0
+        let elapsed = accumulatedFocusSeconds + liveSegment
+        let total = max(Double(remainingSeconds), elapsed + Double(remainingSeconds))
+        guard total > 0 else { return 0 }
+        return min(max(Double(remainingSeconds) / total, 0), 1)
+    }
 
     var shouldAutomaticallyStartCurrentInterval: Bool {
         guard pendingCompletion == nil, let cycle else { return false }
@@ -203,6 +224,7 @@ final class TimerSessionModel {
         let isNewFocusSession = state == .ready
         if isNewFocusSession {
             lastCompletion = nil
+            currentBreakTotalSeconds = nil
             remainingSeconds = Self.clampedMinutes(focusMinutes) * 60
             sessionStartedAt = now
             accumulatedFocusSeconds = 0
@@ -215,6 +237,7 @@ final class TimerSessionModel {
             if cycle == nil {
                 remainingSeconds = Self.clampedBreakMinutes(breakMinutes) * 60
             }
+            currentBreakTotalSeconds = remainingSeconds
             state = .breakPaused
         }
 
@@ -231,6 +254,7 @@ final class TimerSessionModel {
     func startRecommendedBreak(minutes: Int, now: Date = .now) -> Bool {
         guard (state == .ready || state == .breakReady), pendingCompletion == nil else { return false }
         remainingSeconds = Self.clampedBreakMinutes(minutes) * 60
+        currentBreakTotalSeconds = remainingSeconds
         state = .takingBreak
         deadline = now.addingTimeInterval(TimeInterval(remainingSeconds))
         activeSegmentStartedAt = nil
@@ -243,6 +267,7 @@ final class TimerSessionModel {
     func prepareFocusAfterBreak(focusMinutes: Int) -> Bool {
         guard state == .breakReady, pendingCompletion == nil else { return false }
         state = .ready
+        currentBreakTotalSeconds = nil
         remainingSeconds = Self.clampedMinutes(focusMinutes) * 60
         persistSnapshot()
         return true

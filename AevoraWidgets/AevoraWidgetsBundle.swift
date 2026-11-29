@@ -14,6 +14,7 @@ struct AevoraWidgetsBundle: WidgetBundle {
         AevoraWidgets()
         #if os(iOS)
         AevoraLiveActivity()
+        AevoraFocusControl()
         #endif
     }
 }

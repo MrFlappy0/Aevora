@@ -140,6 +140,7 @@ struct BackupScreen: View {
             undoAfter = merged
             refreshID = UUID()
             clearPreview()
+            CloudSyncService.shared.scheduleSync()
             message = String(localized: "Fusion terminée. Tu peux annuler cette fusion tant qu’aucune donnée n’a changé.")
         } catch { message = String(localized: "Fusion impossible : ") + error.localizedDescription }
     }
@@ -154,6 +155,7 @@ struct BackupScreen: View {
             }
             try BackupStore.apply(before, container: context.container, preferences: true, removeAbsent: true)
             undoBefore = nil; undoAfter = nil; refreshID = UUID()
+            CloudSyncService.shared.scheduleSync()
             message = String(localized: "La fusion a été annulée.")
         } catch { message = String(localized: "Annulation impossible : ") + error.localizedDescription }
     }

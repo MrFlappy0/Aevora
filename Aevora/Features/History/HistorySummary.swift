@@ -191,3 +191,281 @@ struct HistoryDaySummary: Identifiable {
         return days.map { Self(date: $0, minutes: totals[$0, default: 0]) }
     }
 }
+
+/// Transparent averages with explicit denominators for sessions, active days and bounded calendar periods.
+struct HistoryAverageSummary: Equatable {
+    let sessionCount: Int
+    let totalMinutes: Int
+    let activeDayCount: Int
+    /// Total local calendar days covered by the period interval, or nil when unbounded (.all).
+    let periodDayCount: Int?
+
+    var averageSessionMinutes: Double? {
+        guard sessionCount > 0 else { return nil }
+        return Double(totalMinutes) / Double(sessionCount)
+    }
+
+    var averageActiveDayMinutes: Double? {
+        guard activeDayCount > 0 else { return nil }
+        return Double(totalMinutes) / Double(activeDayCount)
+    }
+
+    var averagePeriodDayMinutes: Double? {
+        guard let periodDayCount, periodDayCount > 0 else { return nil }
+        return Double(totalMinutes) / Double(periodDayCount)
+    }
+
+    @MainActor
+    init(sessions: [PomodoroSession], interval: DateInterval? = nil, calendar: Calendar = .current) {
+        var total = 0
+        var activeDays = Set<Date>()
+        for session in sessions {
+            total += session.durationMinutes
+            activeDays.insert(calendar.startOfDay(for: session.startedAt))
+        }
+        sessionCount = sessions.count
+        totalMinutes = total
+        activeDayCount = activeDays.count
+        if let interval {
+            let days = calendar.dateComponents([.day], from: interval.start, to: interval.end).day ?? 0
+            periodDayCount = days > 0 ? days : nil
+        } else {
+            periodDayCount = nil
+        }
+    }
+}
+
+/// Weekly rhythm aggregated by local weekday of startedAt, ordered from calendar.firstWeekday.
+struct HistoryWeekdaySummary: Identifiable, Equatable {
+    let weekday: Int
+    let shortSymbol: String
+    let fullName: String
+    let count: Int
+    let minutes: Int
+    var id: Int { weekday }
+
+    @MainActor
+    static func breakdown(sessions: [PomodoroSession], calendar: Calendar = .current) -> [Self] {
+        var counts: [Int: Int] = [:]
+        var totals: [Int: Int] = [:]
+        for session in sessions {
+            let day = calendar.component(.weekday, from: session.startedAt)
+            counts[day, default: 0] += 1
+            totals[day, default: 0] += session.durationMinutes
+        }
+        let shortSymbols = calendar.shortWeekdaySymbols
+        let fullSymbols = calendar.weekdaySymbols
+        let first = min(max(calendar.firstWeekday, 1), 7)
+        let orderedDays = (0..<7).map { ((first - 1 + $0) % 7) + 1 }
+        return orderedDays.map { day in
+            let index = day - 1
+            let short = index < shortSymbols.count ? shortSymbols[index] : String(day)
+            let full = index < fullSymbols.count ? fullSymbols[index] : short
+            return Self(weekday: day, shortSymbol: short, fullName: full,
+                        count: counts[day, default: 0], minutes: totals[day, default: 0])
+        }
+    }
+}
+
+/// Hourly rhythm aggregated by local start hour (0...23) of startedAt.
+/// Historical sessions have no stored active segments and are never split across hour boundaries.
+struct HistoryHourSummary: Identifiable, Equatable {
+    let hour: Int
+    let count: Int
+    let minutes: Int
+    var id: Int { hour }
+
+    @MainActor
+    static func breakdown(sessions: [PomodoroSession], calendar: Calendar = .current) -> [Self] {
+        var counts: [Int: Int] = [:]
+        var totals: [Int: Int] = [:]
+        for session in sessions {
+            let hour = calendar.component(.hour, from: session.startedAt)
+            counts[hour, default: 0] += 1
+            totals[hour, default: 0] += session.durationMinutes
+        }
+        return (0..<24).map { hour in
+            Self(hour: hour, count: counts[hour, default: 0], minutes: totals[hour, default: 0])
+        }
+    }
+}
+
+/// Annual local-calendar heatmap cell with explicit minutes, session count and deterministic intensity level.
+struct HistoryHeatmapDay: Identifiable, Equatable {
+    let date: Date
+    let count: Int
+    let minutes: Int
+    /// Intensity level 0...4: 0 (0 min), 1 (1–29), 2 (30–59), 3 (60–119), 4 (120+).
+    let level: Int
+    var id: Date { date }
+
+    static func intensityLevel(for minutes: Int) -> Int {
+        switch minutes {
+        case ...0: 0
+        case 1..<30: 1
+        case 30..<60: 2
+        case 60..<120: 3
+        default: 4
+        }
+    }
+}
+
+enum HistoryHeatmap {
+    /// Builds every local calendar day of the year containing `referenceDate` (365 or 366 days).
+    @MainActor
+    static func year(sessions: [PomodoroSession], referenceDate: Date = .now, calendar: Calendar = .current) -> [HistoryHeatmapDay] {
+        guard let yearInterval = calendar.dateInterval(of: .year, for: referenceDate) else { return [] }
+        var counts: [Date: Int] = [:]
+        var totals: [Date: Int] = [:]
+        for session in sessions where session.startedAt >= yearInterval.start && session.startedAt < yearInterval.end {
+            let day = calendar.startOfDay(for: session.startedAt)
+            counts[day, default: 0] += 1
+            totals[day, default: 0] += session.durationMinutes
+        }
+        var result: [HistoryHeatmapDay] = []
+        var cursor = yearInterval.start
+        while cursor < yearInterval.end {
+            let minutes = totals[cursor, default: 0]
+            result.append(HistoryHeatmapDay(
+                date: cursor,
+                count: counts[cursor, default: 0],
+                minutes: minutes,
+                level: HistoryHeatmapDay.intensityLevel(for: minutes)
+            ))
+            guard let next = calendar.date(byAdding: .day, value: 1, to: cursor) else { break }
+            cursor = next
+        }
+        return result
+    }
+
+    /// Arranges calendar days into 7-row week columns ordered from `calendar.firstWeekday`.
+    static func weekColumns(from days: [HistoryHeatmapDay], calendar: Calendar = .current) -> [[HistoryHeatmapDay?]] {
+        guard let firstDay = days.first else { return [] }
+        let firstWeekday = min(max(calendar.firstWeekday, 1), 7)
+        let leadingOffset = (calendar.component(.weekday, from: firstDay.date) - firstWeekday + 7) % 7
+        var padded: [HistoryHeatmapDay?] = Array(repeating: nil, count: leadingOffset) + days.map { Optional($0) }
+        let remainder = padded.count % 7
+        if remainder != 0 {
+            padded.append(contentsOf: Array(repeating: nil, count: 7 - remainder))
+        }
+        var columns: [[HistoryHeatmapDay?]] = []
+        var index = 0
+        while index < padded.count {
+            columns.append(Array(padded[index..<min(index + 7, padded.count)]))
+            index += 7
+        }
+        return columns
+    }
+}
+
+/// Optional rest weekdays encoded as comma-separated Calendar weekday integers (1 = Sunday ... 7 = Saturday).
+enum RestWeekdays {
+    static func parse(_ raw: String) -> Set<Int> {
+        Set(raw.split(separator: ",").compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }.filter { (1...7).contains($0) })
+    }
+
+    static func encode(_ weekdays: Set<Int>) -> String {
+        weekdays.filter { (1...7).contains($0) }.sorted().map(String.init).joined(separator: ",")
+    }
+}
+
+/// Calm weekly goal progress supporting optional rest days without streaks or penalties.
+struct HistoryWeeklyGoalSummary: Equatable {
+    let weeklyGoalMinutes: Int
+    let recordedMinutes: Int
+    let activeDays: Int
+    let plannedWorkDays: Int
+    let isTodayRestDay: Bool
+
+    var remainingMinutes: Int { max(0, weeklyGoalMinutes - recordedMinutes) }
+    var progress: Double {
+        guard weeklyGoalMinutes > 0 else { return 0 }
+        return min(1, Double(recordedMinutes) / Double(weeklyGoalMinutes))
+    }
+
+    @MainActor
+    init?(sessions: [PomodoroSession], weeklyGoalMinutes: Int, restWeekdays: Set<Int>, now: Date = .now, calendar: Calendar = .current) {
+        guard weeklyGoalMinutes > 0,
+              let weekInterval = calendar.dateInterval(of: .weekOfYear, for: now) else { return nil }
+        var total = 0
+        var days = Set<Date>()
+        for session in sessions where session.startedAt >= weekInterval.start && session.startedAt < weekInterval.end {
+            total += session.durationMinutes
+            days.insert(calendar.startOfDay(for: session.startedAt))
+        }
+        let validRest = restWeekdays.filter { (1...7).contains($0) }
+        self.weeklyGoalMinutes = weeklyGoalMinutes
+        self.recordedMinutes = total
+        self.activeDays = days.count
+        self.plannedWorkDays = max(0, 7 - validRest.count)
+        self.isTodayRestDay = validRest.contains(calendar.component(.weekday, from: now))
+    }
+}
+
+extension HistoryExport {
+    /// Generates a shareable plain-text summary report using the exact same aggregates shown in the UI.
+    @MainActor
+    static func reportText(
+        periodTitle: String,
+        interval: DateInterval?,
+        calendar: Calendar = .current,
+        projectFilterName: String? = nil,
+        searchQuery: String = "",
+        averages: HistoryAverageSummary,
+        projects: [HistoryProjectSummary] = [],
+        taskEstimates: [HistoryTaskEstimateSummary] = []
+    ) -> String {
+        func formatMinutes(_ value: Int) -> String {
+            if value < 60 { return String(localized: "\(value) min") }
+            return value % 60 == 0 ? String(localized: "\(value / 60) h") : String(localized: "\(value / 60) h \(value % 60) min")
+        }
+
+        var lines: [String] = []
+        lines.append(String(localized: "Bilan Aevora · \(periodTitle)"))
+        if let interval {
+            let startText = interval.start.formatted(date: .abbreviated, time: .omitted)
+            let endText = interval.end.addingTimeInterval(-1).formatted(date: .abbreviated, time: .omitted)
+            lines.append(String(localized: "Période : \(startText) – \(endText) (\(calendar.timeZone.identifier))"))
+        } else {
+            lines.append(String(localized: "Fuseau horaire : \(calendar.timeZone.identifier)"))
+        }
+        if let projectFilterName, !projectFilterName.isEmpty {
+            lines.append(String(localized: "Filtre projet : \(projectFilterName)"))
+        }
+        let trimmedQuery = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmedQuery.isEmpty {
+            lines.append(String(localized: "Filtre recherche : \(trimmedQuery)"))
+        }
+        lines.append("")
+        lines.append(String(localized: "Total : \(averages.sessionCount) sessions · \(formatMinutes(averages.totalMinutes))"))
+        if let avgSession = averages.averageSessionMinutes {
+            lines.append(String(localized: "Durée moyenne : \(formatMinutes(Int(avgSession.rounded())))"))
+        }
+        if let periodDays = averages.periodDayCount {
+            lines.append(String(localized: "Jours actifs : \(averages.activeDayCount) sur \(periodDays)"))
+        } else {
+            lines.append(String(localized: "Jours actifs : \(averages.activeDayCount)"))
+        }
+        if !projects.isEmpty {
+            lines.append("")
+            lines.append(String(localized: "Répartition par projet :"))
+            for project in projects {
+                lines.append("• \(project.name) : \(String(localized: "\(project.count) sessions · \(formatMinutes(project.minutes))"))")
+            }
+        }
+        if !taskEstimates.isEmpty {
+            lines.append("")
+            lines.append(String(localized: "Estimations et réalisé :"))
+            for item in taskEstimates {
+                let sessionsText: String
+                if let estimated = item.estimatedSessions {
+                    sessionsText = String(localized: "\(item.completedSessions) / \(estimated) sessions")
+                } else {
+                    sessionsText = String(localized: "\(item.completedSessions) sessions · Sans estimation")
+                }
+                lines.append("• \(item.title) : \(sessionsText) (\(formatMinutes(item.recordedMinutes)))")
+            }
+        }
+        return lines.joined(separator: "\n")
+    }
+}

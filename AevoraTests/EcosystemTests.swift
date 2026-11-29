@@ -89,6 +89,9 @@ struct EcosystemTests {
         remote.sessions[0].title = "Correction distante"
         let conflict = try CloudMerge.merge(local: local, remote: remote, baseline: base)
         #expect(conflict.conflicts.count == 1)
+        #expect(conflict.conflictDetails.count == 1)
+        #expect(conflict.conflictDetails[0].localSummary.contains("Correction locale"))
+        #expect(conflict.conflictDetails[0].remoteSummary.contains("Correction distante"))
         #expect(conflict.archive.sessions[0].title == "Correction locale")
         let resolved = try CloudMerge.merge(local: local, remote: remote, baseline: base, preferRemote: true)
         #expect(resolved.archive.sessions[0].title == "Correction distante")
@@ -127,5 +130,59 @@ struct EcosystemTests {
                       "pomodoro://start?minutes=abc", "https://start?minutes=25"] {
             #expect(FocusLaunchRequest(url: try #require(URL(string: value))) == nil)
         }
+    }
+
+    @Test func focusFilterStatePersistsAndClearsCleanly() throws {
+        let name = "FocusFilterTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+
+        #expect(FocusFilterState.load(from: defaults) == FocusFilterState())
+        let projectID = UUID()
+        let saved = FocusFilterState(profileID: "  deep-work  ", projectID: projectID)
+        #expect(saved.profileID == "deep-work")
+        #expect(saved.isActive)
+        FocusFilterState.store(saved, in: defaults)
+        #expect(FocusFilterState.load(from: defaults) == saved)
+
+        FocusFilterState.store(FocusFilterState(profileID: "   ", projectID: nil), in: defaults)
+        let cleared = FocusFilterState.load(from: defaults)
+        #expect(!cleared.isActive)
+        #expect(cleared.profileID == nil)
+        #expect(cleared.projectID == nil)
+    }
+
+    @Test func handoffPayloadValidatesFreshnessAndBoundsWithoutPrivateText() throws {
+        let now = Date(timeIntervalSince1970: 1_750_000_000)
+        let taskID = UUID()
+        let projectID = UUID()
+        let payload = FocusHandoffPayload(
+            tab: 3,
+            focusMinutes: 45,
+            profileID: "lecture",
+            taskID: taskID,
+            projectID: projectID,
+            updatedAt: now
+        )
+        let userInfo = payload.userInfo()
+        let restored = try #require(FocusHandoffPayload(userInfo: userInfo, now: now.addingTimeInterval(120)))
+        #expect(restored == payload)
+
+        // Stale handoff (> 1 hour) must be rejected.
+        #expect(FocusHandoffPayload(userInfo: userInfo, now: now.addingTimeInterval(3601)) == nil)
+
+        // Out-of-bounds focus duration or bad UUID must be rejected.
+        var badMinutes = userInfo
+        badMinutes["focusMinutes"] = 240
+        #expect(FocusHandoffPayload(userInfo: badMinutes, now: now) == nil)
+
+        var badTask = userInfo
+        badTask["taskID"] = "not-a-uuid"
+        #expect(FocusHandoffPayload(userInfo: badTask, now: now) == nil)
+
+        // Unknown tab values normalize safely to Focus tab (0).
+        let normalized = FocusHandoffPayload(tab: 99, focusMinutes: 0, updatedAt: now)
+        #expect(normalized.tab == 0)
+        #expect(normalized.focusMinutes == nil)
     }
 }

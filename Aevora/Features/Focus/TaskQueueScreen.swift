@@ -12,12 +12,26 @@ struct TaskQueueScreen: View {
     @State private var addingTask = false
     @State private var showProjects = false
     @State private var showFinished = false
+    @State private var selectedProjectFilter: UUID?
     @State private var errorMessage: String?
     var canPrepare: Bool
+    var activeFocusProjectID: UUID? = nil
     var onSelect: (FocusTask) -> Void
 
     private var pending: [FocusTask] { tasks.filter { $0.completedAt == nil } }
     private var finished: [FocusTask] { tasks.filter { $0.completedAt != nil } }
+    private var activeProjectFilter: UUID? {
+        guard let id = selectedProjectFilter, projects.contains(where: { $0.id == id }) else { return nil }
+        return id
+    }
+    private var displayedPending: [FocusTask] {
+        guard let filter = activeProjectFilter else { return pending }
+        return pending.filter { $0.projectID == filter }
+    }
+    private var displayedFinished: [FocusTask] {
+        guard let filter = activeProjectFilter else { return finished }
+        return finished.filter { $0.projectID == filter }
+    }
 
     private var completedCounts: [UUID: Int] {
         let deleted = Set(organization.filter { $0.deletedAt != nil }.map(\.sessionID))
@@ -32,40 +46,70 @@ struct TaskQueueScreen: View {
     var body: some View {
         let counts = completedCounts
         return NavigationStack {
-            List {
-                if pending.isEmpty {
-                    ContentUnavailableView {
-                        Label("Ta file est prête", systemImage: "checklist")
-                    } description: {
-                        Text("Ajoute une tâche pour organiser ta prochaine concentration.")
-                    } actions: {
-                        Button("Ajouter une tâche", systemImage: "plus") { addingTask = true }
-                            .buttonStyle(.borderedProminent)
-                    }
-                    .listRowBackground(Color.clear)
+            Group {
+                if pending.isEmpty && finished.isEmpty {
+                    emptyQueueView
                 } else {
-                    Section {
-                        ForEach(pending) { task in
-                            taskRow(task, completed: counts[task.id, default: 0])
+                    List {
+                        if pending.isEmpty {
+                            emptyQueueView
+                                .listRowBackground(Color.clear)
+                        } else if displayedPending.isEmpty {
+                            ContentUnavailableView {
+                                Label("Aucune tâche dans ce projet", systemImage: "folder")
+                            } description: {
+                                Text("Ajoute une tâche ou affiche toute ta file pour continuer.")
+                            } actions: {
+                                Button("Voir toutes les tâches") { selectedProjectFilter = nil }
+                                    .buttonStyle(.bordered)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .listRowBackground(Color.clear)
+                        } else {
+                            Section {
+                                ForEach(displayedPending) { task in
+                                    taskRow(task, completed: counts[task.id, default: 0])
+                                        .moveDisabled(activeProjectFilter != nil)
+                                }
+                                .onMove { source, destination in
+                                    guard activeProjectFilter == nil else { return }
+                                    move(source: source, destination: destination)
+                                }
+                            } header: {
+                                Text("À faire")
+                            } footer: {
+                                Text("Choisir prépare la tâche sans démarrer le minuteur.")
+                            }
                         }
-                        .onMove { source, destination in move(source: source, destination: destination) }
-                    } header: {
-                        Text("À faire")
-                    } footer: {
-                        Text("Choisir prépare la tâche sans démarrer le minuteur.")
-                    }
-                }
-                if !finished.isEmpty {
-                    Section {
-                        DisclosureGroup("Terminées", isExpanded: $showFinished) {
-                            ForEach(finished) { task in
-                                taskRow(task, completed: counts[task.id, default: 0])
+                        if !displayedFinished.isEmpty {
+                            Section {
+                                DisclosureGroup("Terminées", isExpanded: $showFinished) {
+                                    ForEach(displayedFinished) { task in
+                                        taskRow(task, completed: counts[task.id, default: 0])
+                                    }
+                                }
                             }
                         }
                     }
+                    #if os(iOS)
+                    .listStyle(.insetGrouped)
+                    #else
+                    .listStyle(.inset)
+                    #endif
                 }
             }
-            .listStyle(.inset)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if !projects.isEmpty {
+                    projectFilterBar
+                }
+            }
+            .onChange(of: activeFocusProjectID, initial: true) { _, newProjectID in
+                if let newProjectID, projects.contains(where: { $0.id == newProjectID }) {
+                    selectedProjectFilter = newProjectID
+                } else if newProjectID == nil {
+                    selectedProjectFilter = nil
+                }
+            }
             .navigationTitle("Tâches")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
@@ -93,6 +137,55 @@ struct TaskQueueScreen: View {
         }
     }
 
+    private var emptyQueueView: some View {
+        ContentUnavailableView {
+            Label("Ta file est prête", systemImage: "checklist")
+        } description: {
+            Text("Ajoute une tâche pour organiser ta prochaine concentration.")
+        } actions: {
+            Button {
+                addingTask = true
+            } label: {
+                Label("Ajouter une tâche", systemImage: "plus")
+            }
+            .buttonStyle(.borderedProminent)
+            .fixedSize()
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var projectFilterBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                filterChip(title: String(localized: "Tous"), selected: activeProjectFilter == nil) {
+                    selectedProjectFilter = nil
+                }
+                ForEach(projects) { project in
+                    filterChip(title: project.name, selected: activeProjectFilter == project.id) {
+                        selectedProjectFilter = activeProjectFilter == project.id ? nil : project.id
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+        }
+        .background(.bar)
+    }
+
+    private func filterChip(title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline.weight(selected ? .semibold : .regular))
+                .foregroundStyle(selected ? .white : .primary)
+                .padding(.horizontal, 13)
+                .padding(.vertical, 7)
+                .background(selected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary.opacity(0.65)),
+                            in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
     private func taskRow(_ task: FocusTask, completed: Int) -> some View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: task.completedAt != nil ? "checkmark.circle.fill"
@@ -108,10 +201,19 @@ struct TaskQueueScreen: View {
                     .fixedSize(horizontal: false, vertical: true)
                 if let project = projects.first(where: { $0.id == task.projectID }) {
                     Label(project.name, systemImage: "folder")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(.quaternary.opacity(0.65), in: Capsule())
                 }
                 Text("\(completed) réalisée(s) / \(task.estimatedSessions) prévue(s)")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                if task.estimatedSessions > 0 {
+                    ProgressView(value: Double(min(completed, task.estimatedSessions)), total: Double(task.estimatedSessions))
+                        .tint(task.completedAt != nil ? .secondary : .accentColor)
+                        .accessibilityHidden(true)
+                }
                 if task.completedAt == nil {
                     Button(selectedTaskID == task.id.uuidString ? "Préparer à nouveau" : "Préparer") { onSelect(task) }
                         .font(.subheadline.weight(.semibold))
@@ -125,7 +227,7 @@ struct TaskQueueScreen: View {
             Menu {
                 Button("Modifier") { editingTask = task }
                 Button(task.completedAt == nil ? "Terminer" : "Rouvrir") { toggleCompleted(task) }
-                if let index = pending.firstIndex(where: { $0.id == task.id }) {
+                if activeProjectFilter == nil, let index = pending.firstIndex(where: { $0.id == task.id }) {
                     Divider()
                     Button("Monter", systemImage: "arrow.up") {
                         move(source: IndexSet(integer: index), destination: index - 1)
@@ -144,6 +246,21 @@ struct TaskQueueScreen: View {
             .accessibilityLabel("Modifier \(task.title)")
         }
         .padding(.vertical, 12)
+        #if os(iOS)
+        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+            if task.completedAt == nil && canPrepare {
+                Button("Préparer", systemImage: "scope") { onSelect(task) }
+                    .tint(.blue)
+            }
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+            Button(task.completedAt == nil ? "Terminer" : "Rouvrir",
+                   systemImage: task.completedAt == nil ? "checkmark.circle" : "arrow.uturn.backward") {
+                toggleCompleted(task)
+            }
+            .tint(task.completedAt == nil ? .green : .orange)
+        }
+        #endif
     }
 
     private func toggleCompleted(_ task: FocusTask) {
@@ -154,6 +271,7 @@ struct TaskQueueScreen: View {
         do {
             try context.save()
             if task.completedAt != nil && selectedTaskID == task.id.uuidString { selectedTaskID = "" }
+            CloudSyncService.shared.scheduleSync()
         } catch {
             task.completedAt = previous
             task.position = previousPosition
@@ -166,7 +284,10 @@ struct TaskQueueScreen: View {
         let old = ordered.map { ($0, $0.position) }
         ordered.move(fromOffsets: source, toOffset: destination)
         for (index, task) in ordered.enumerated() { task.position = index }
-        do { try context.save() } catch {
+        do {
+            try context.save()
+            CloudSyncService.shared.scheduleSync()
+        } catch {
             for (task, position) in old { task.position = position }
             errorMessage = error.localizedDescription
         }
@@ -256,7 +377,11 @@ private struct TaskEditor: View {
         item.projectID = projectID
         item.estimatedSessions = estimate
         if task == nil { context.insert(item) }
-        do { try context.save(); dismiss() } catch {
+        do {
+            try context.save()
+            CloudSyncService.shared.scheduleSync()
+            dismiss()
+        } catch {
             if task == nil { context.delete(item) }
             else { item.title = previous.0; item.projectID = previous.1; item.estimatedSessions = previous.2 }
             errorMessage = error.localizedDescription
@@ -306,7 +431,12 @@ private struct ProjectEditorScreen: View {
         let previous = project.name
         project.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         if editing == nil { context.insert(project) }
-        do { try context.save(); editing = nil; name = "" } catch {
+        do {
+            try context.save()
+            CloudSyncService.shared.scheduleSync()
+            editing = nil
+            name = ""
+        } catch {
             if editing == nil { context.delete(project) } else { project.name = previous }
             errorMessage = error.localizedDescription
         }

@@ -1,5 +1,6 @@
 import SwiftUI
 #if os(iOS)
+import ActivityKit
 import UIKit
 import CoreHaptics
 #elseif os(macOS)
@@ -7,7 +8,6 @@ import AppKit
 #endif
 import EventKit
 import UserNotifications
-
 
 struct SettingsScreen: View {
     @State private var searchText = ""
@@ -38,17 +38,30 @@ struct SettingsScreen: View {
     @Environment(\.openURL) private var openURL
     @AppStorage("notificationSoundEnabled") private var notificationSoundEnabled = true
     @AppStorage("dailyFocusGoalMinutes") private var dailyGoalMinutes = 0
+    @AppStorage("weeklyFocusGoalMinutes") private var weeklyGoalMinutes = 0
+    @AppStorage("restWeekdays.v1") private var restWeekdaysRaw = ""
+    @AppStorage("spotlightIndexingEnabled") private var spotlightIndexingEnabled = false
 
     @AppStorage("showFocusTips") private var showFocusTips = true
     @AppStorage("showDurationPresets") private var showDurationPresets = true
     @AppStorage("historyDisplayLimit") private var historyDisplayLimit = 30
     @AppStorage("historyDefaultPeriod") private var historyDefaultPeriod = "Tout"
 
+    private var cloudSync: CloudSyncService { .shared }
+
     private var filteredCategories: [SettingsCategory] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         return SettingsCategory.allCases.filter {
             query.isEmpty || ($0.title + " " + $0.keywords).localizedStandardContains(query)
         }
+    }
+
+    private var currentLanguageName: String {
+        if let code = Locale.current.language.languageCode?.identifier,
+           let localized = Locale.current.localizedString(forLanguageCode: code) {
+            return localized.localizedCapitalized
+        }
+        return Locale.current.identifier
     }
 
     var body: some View {
@@ -86,7 +99,13 @@ struct SettingsScreen: View {
                                 NavigationLink {
                                     destination(for: category)
                                 } label: {
-                                    settingsLabel(category.title, subtitle: subtitle(for: category), symbol: category.symbol, tint: category.tint)
+                                    settingsLabel(
+                                        category.title,
+                                        subtitle: subtitle(for: category),
+                                        symbol: category.symbol,
+                                        tint: tint(for: category),
+                                        highlightSubtitle: category == .icloud && cloudSync.syncState.hasAttention
+                                    )
                                 }
                             }
                         }
@@ -96,7 +115,7 @@ struct SettingsScreen: View {
                     ContentUnavailableView {
                         Label("Aucun réglage trouvé", systemImage: "magnifyingglass")
                     } description: {
-                        Text("Essaie « minuteur », « alerte » ou « données ».")
+                        Text("Essaie « minuteur », « iCloud » ou « alerte ».")
                     } actions: {
                         Button("Effacer la recherche") { searchText = "" }
                     }
@@ -117,10 +136,19 @@ struct SettingsScreen: View {
         case .notifications: notificationSettings
         case .calendar: calendarSettings
         case .surfaces: surfaceSettings
+        case .icloud: CloudSyncScreen()
         case .information: informationSettings
         case .help: helpSettings
         case .data: dataSettings
         }
+    }
+
+    private func tint(for category: SettingsCategory) -> Color {
+        if category == .icloud {
+            if cloudSync.syncState.hasAttention { return .orange }
+            return cloudSync.isEnabled ? .blue : .secondary
+        }
+        return category.tint
     }
 
     private func subtitle(for category: SettingsCategory) -> String {
@@ -128,17 +156,33 @@ struct SettingsScreen: View {
         case .timer: String(localized: "\(focusMinutes) min de concentration · \(breakMinutes) min de pause")
         case .profiles: String(localized: "Lecture, travail profond et tes propres durées")
         case .appearance: appearanceMode == 1 ? String(localized: "Clair") : appearanceMode == 2 ? String(localized: "Sombre") : String(localized: "Suit l’apparence du système")
-        case .history: dailyGoalMinutes > 0 ? String(localized: "Objectif quotidien : \(dailyGoalMinutes) min") : String(localized: "Objectif quotidien désactivé")
+        case .history:
+            if dailyGoalMinutes > 0 && weeklyGoalMinutes > 0 {
+                String(localized: "\(dailyGoalMinutes) min/jour · \(weeklyGoalMinutes) min/sem.")
+            } else if dailyGoalMinutes > 0 {
+                String(localized: "Objectif quotidien : \(dailyGoalMinutes) min")
+            } else if weeklyGoalMinutes > 0 {
+                String(localized: "Objectif hebdomadaire : \(weeklyGoalMinutes) min")
+            } else {
+                String(localized: "Objectif quotidien désactivé")
+            }
         case .notifications: notificationsEnabled ? String(localized: "Alertes activées") : String(localized: "Alertes désactivées")
         case .calendar: calendarEnabled ? String(localized: "Ajout des sessions activé") : String(localized: "Ajout des sessions désactivé")
-        case .surfaces: String(localized: "Accède rapidement à ton minuteur")
+        case .surfaces: String(localized: "Dynamic Island, widgets et Raccourcis")
+        case .icloud: cloudSync.syncState.shortStatus
         case .information: String(localized: "Stockage et version")
         case .help: String(localized: "Démarrer, reprendre et comprendre les autorisations")
         case .data: String(localized: "Consulter et exporter les sessions locales")
         }
     }
 
-    private func settingsLabel(_ title: String, subtitle: String, symbol: String, tint: Color) -> some View {
+    private func settingsLabel(
+        _ title: String,
+        subtitle: String,
+        symbol: String,
+        tint: Color,
+        highlightSubtitle: Bool = false
+    ) -> some View {
         HStack(alignment: .center, spacing: 14) {
             Image(systemName: symbol)
                 .font(.body.weight(.semibold))
@@ -150,7 +194,7 @@ struct SettingsScreen: View {
                 Text(title).font(.body.weight(.medium))
                 Text(subtitle)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(highlightSubtitle ? .orange : .secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.vertical, 8)
@@ -159,27 +203,27 @@ struct SettingsScreen: View {
 
     private var timerSettings: some View {
         Form {
-Section("Minuteur") {
-                    Stepper("Concentration : \(focusMinutes) min", value: $focusMinutes, in: 1...180)
-                    Stepper("Pause : \(breakMinutes) min", value: $breakMinutes, in: 1...30)
-                    Text("Après 1 h 30 de concentration cumulée, une pause de 10 ou 15 minutes sera suggérée.")
+            Section("Minuteur") {
+                Stepper("Concentration : \(focusMinutes) min", value: $focusMinutes, in: 1...180)
+                Stepper("Pause : \(breakMinutes) min", value: $breakMinutes, in: 1...30)
+                Text("Après 1 h 30 de concentration cumulée, une pause de 10 ou 15 minutes sera suggérée.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section("Cycles") {
+                Toggle("Cycles personnalisés", isOn: $cyclesEnabled)
+                if cyclesEnabled {
+                    Stepper("Pause longue toutes les \(sessionsBeforeLongBreak) sessions", value: $sessionsBeforeLongBreak, in: 1...12)
+                    Stepper("Pause longue : \(longBreakMinutes) min", value: $longBreakMinutes, in: 1...60)
+                    Toggle("Démarrer la pause automatiquement", isOn: $autoStartBreak)
+                    Toggle("Démarrer la concentration suivante automatiquement", isOn: $autoStartFocus)
+                }
+                Text("Les nouveaux réglages prennent effet à la prochaine concentration. La pause courte utilise la durée de pause du minuteur. Abandonner remet le cycle à zéro. Sans cycle personnalisé, la suggestion après 90 minutes reste active.")
+                    .font(.caption).foregroundStyle(.secondary)
+                if cyclesEnabled && (autoStartBreak || autoStartFocus) {
+                    Text("L’intervalle suivant démarre lorsque l’app traite la fin. Après une suspension, il démarre au retour dans l’app, sans rattraper les intervalles manqués.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                Section("Cycles") {
-                    Toggle("Cycles personnalisés", isOn: $cyclesEnabled)
-                    if cyclesEnabled {
-                        Stepper("Pause longue toutes les \(sessionsBeforeLongBreak) sessions", value: $sessionsBeforeLongBreak, in: 1...12)
-                        Stepper("Pause longue : \(longBreakMinutes) min", value: $longBreakMinutes, in: 1...60)
-                        Toggle("Démarrer la pause automatiquement", isOn: $autoStartBreak)
-                        Toggle("Démarrer la concentration suivante automatiquement", isOn: $autoStartFocus)
-                    }
-                    Text("Les nouveaux réglages prennent effet à la prochaine concentration. La pause courte utilise la durée de pause du minuteur. Abandonner remet le cycle à zéro. Sans cycle personnalisé, la suggestion après 90 minutes reste active.")
-                        .font(.caption).foregroundStyle(.secondary)
-                    if cyclesEnabled && (autoStartBreak || autoStartFocus) {
-                        Text("L’intervalle suivant démarre lorsque l’app traite la fin. Après une suspension, il démarre au retour dans l’app, sans rattraper les intervalles manqués.")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                }
+            }
             Section("Prochaine séquence") {
                 Text("\(focusMinutes) min de concentration → \(breakMinutes) min de pause")
                 if cyclesEnabled {
@@ -191,12 +235,33 @@ Section("Minuteur") {
             }
             Section("Durées rapides") {
                 TextField("Minutes séparées par des virgules", text: $presetDraft)
+                    #if os(iOS)
+                    .keyboardType(.numbersAndPunctuation)
+                    #endif
                 Button("Enregistrer les durées rapides") {
                     if let values = DurationPresets.parse(presetDraft) {
-                        durationPresets = values.map(String.init).joined(separator: ",")
+                        let normalized = values.map(String.init).joined(separator: ",")
+                        durationPresets = normalized
+                        presetDraft = normalized
                     }
                 }
                 .disabled(DurationPresets.parse(presetDraft) == nil || presetDraft == durationPresets)
+
+                if !presetDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    && DurationPresets.parse(presetDraft) == nil {
+                    Text("Format invalide : saisis de 1 à 8 durées uniques entre 1 et 180 min, séparées par des virgules.")
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
+
+                if durationPresets != DurationPresets.defaultValue || presetDraft != durationPresets {
+                    Button("Réinitialiser les durées par défaut") {
+                        durationPresets = DurationPresets.defaultValue
+                        presetDraft = DurationPresets.defaultValue
+                    }
+                    .font(.subheadline)
+                }
+
                 Text("De 1 à 8 durées distinctes, entre 1 et 180 minutes. Exemple : 25,45,60,90. L’ordre saisi est conservé.")
                     .font(.caption).foregroundStyle(.secondary)
             }
@@ -208,25 +273,31 @@ Section("Minuteur") {
 
     private var appearanceSettings: some View {
         Form {
-Section("Apparence") {
-                    Picker("Thème", selection: $appearanceMode) {
-                        Text("Automatique").tag(0)
-                        Text("Clair").tag(1)
-                        Text("Sombre").tag(2)
-                    }
-                    .pickerStyle(.segmented)
-                    Text("Automatique suit le réglage de ton appareil.")
-                        .font(.caption).foregroundStyle(.secondary)
+            Section("Apparence") {
+                Picker("Thème", selection: $appearanceMode) {
+                    Text("Automatique").tag(0)
+                    Text("Clair").tag(1)
+                    Text("Sombre").tag(2)
                 }
+                .pickerStyle(.segmented)
+                Text("Automatique suit le réglage de ton appareil.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             Section("Écran de concentration") {
                 Toggle("Immersion automatique pendant les sessions", isOn: $immersionAutomatically)
-                Text("Masque les informations secondaires. Les commandes et le bouton pour quitter l’immersion restent accessibles.").font(.caption).foregroundStyle(.secondary)
+                Text("Masque les informations secondaires. Les commandes et le bouton pour quitter l’immersion restent accessibles.")
+                    .font(.caption).foregroundStyle(.secondary)
                 Toggle("Durées rapides", isOn: $showDurationPresets)
                 Toggle("Conseils de concentration", isOn: $showFocusTips)
                 Text("Masque ces éléments pour garder uniquement le minuteur, ta tâche et les commandes.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-
+            Section("Langue") {
+                LabeledContent("Langue active", value: currentLanguageName)
+                systemSettingsButton
+                Text("Choisis la langue préférée d’Aevora dans les réglages système.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
         .formStyle(.grouped)
         .navigationTitle("Apparence et affichage")
@@ -234,42 +305,48 @@ Section("Apparence") {
 
     private var notificationSettings: some View {
         Form {
-Section("Notifications") {
-                    NotificationPermissionStatus(refreshID: notificationManager.authorizationRevision)
-                    Toggle("Alertes de fin de minuteur", isOn: $notificationsEnabled)
-                    Picker("Son de l’alerte", selection: $notificationSoundEnabled) {
-                        Text("Son système").tag(true)
-                        Text("Silencieux").tag(false)
-                    }
-                    if notificationSoundEnabled {
-                        Picker("Timbre", selection: $notificationTone) {
-                            ForEach(NotificationTone.allCases) { Text($0.title).tag($0.rawValue) }
-                        }
-                    }
-                    Button("Essayer l’alerte") {
-                        Task { await notificationManager.previewAlert(sound: notificationSoundEnabled) }
+            Section("Notifications") {
+                NotificationPermissionStatus(refreshID: notificationManager.authorizationRevision)
+                Toggle("Alertes de fin de minuteur", isOn: $notificationsEnabled)
+                Picker("Son de l’alerte", selection: $notificationSoundEnabled) {
+                    Text("Son système").tag(true)
+                    Text("Silencieux").tag(false)
+                }
+                .disabled(!notificationsEnabled)
+                if notificationSoundEnabled {
+                    Picker("Timbre", selection: $notificationTone) {
+                        ForEach(NotificationTone.allCases) { Text($0.title).tag($0.rawValue) }
                     }
                     .disabled(!notificationsEnabled)
-                    .accessibilityAddTraits(.startsMediaSession)
-                    Text("Les deux sons Aevora sont disponibles localement. L’essai utilise le timbre choisi dans une alerte distincte, sans changer le minuteur.")
-                        .font(.caption).foregroundStyle(.secondary)
-                    #if os(iOS)
-                    let supportsHaptics = CHHapticEngine.capabilitiesForHardware().supportsHaptics
-                    Toggle("Retour tactile après enregistrement", isOn: $hapticFeedbackEnabled)
-                        .disabled(!supportsHaptics)
-                    Button("Essayer le retour tactile") { hapticPreview += 1 }
-                        .disabled(!hapticFeedbackEnabled || !supportsHaptics)
-                        .sensoryFeedback(.success, trigger: hapticPreview)
-                    Text(supportsHaptics ? "Sur les iPhone compatibles, lorsque l’app est au premier plan." : "Le matériel actuel ne propose pas de retour tactile compatible.")
-                        .font(.caption).foregroundStyle(.secondary)
-                    #endif
-                    systemSettingsButton
-                    Text("Les alertes apparaissent aussi au premier plan. Le son suit les réglages du système et le mode silencieux.")
-                        .font(.caption).foregroundStyle(.secondary)
-                    if let errorMessage = notificationManager.errorMessage {
-                        Text(errorMessage).font(.caption).foregroundStyle(.red)
-                    }
                 }
+                Button("Essayer l’alerte") {
+                    Task { await notificationManager.previewAlert(sound: notificationSoundEnabled) }
+                }
+                .disabled(!notificationsEnabled)
+                .accessibilityAddTraits(.startsMediaSession)
+                Text("Les deux sons Aevora sont disponibles localement. L’essai utilise le timbre choisi dans une alerte distincte, sans changer le minuteur.")
+                    .font(.caption).foregroundStyle(.secondary)
+                systemSettingsButton
+                Text("Les alertes apparaissent aussi au premier plan. Le son suit les réglages du système et le mode silencieux.")
+                    .font(.caption).foregroundStyle(.secondary)
+                if let errorMessage = notificationManager.errorMessage {
+                    Text(errorMessage).font(.caption).foregroundStyle(.red)
+                }
+            }
+            #if os(iOS)
+            Section("Retour tactile") {
+                let supportsHaptics = CHHapticEngine.capabilitiesForHardware().supportsHaptics
+                Toggle("Retour tactile après enregistrement", isOn: $hapticFeedbackEnabled)
+                    .disabled(!supportsHaptics)
+                Button("Essayer le retour tactile") { hapticPreview += 1 }
+                    .disabled(!hapticFeedbackEnabled || !supportsHaptics)
+                    .sensoryFeedback(.success, trigger: hapticPreview)
+                Text(supportsHaptics
+                     ? "Fonctionne au premier plan lorsque l’app enregistre une session, même sans notifications."
+                     : "Le matériel actuel ne propose pas de retour tactile compatible.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            #endif
         }
         .formStyle(.grouped)
         .navigationTitle("Notifications")
@@ -277,66 +354,102 @@ Section("Notifications") {
 
     private var calendarSettings: some View {
         Form {
-Section("Calendrier") {
-                    LabeledContent("Accès système", value: calendarManager.accessDescription)
-                    systemSettingsButton
-                    Toggle("Ajouter les sessions au calendrier", isOn: $calendarEnabled)
-                    Toggle("Proposer l’ajout des pauses", isOn: $calendarBreaksEnabled)
-                        .disabled(!calendarEnabled)
+            Section("Calendrier") {
+                LabeledContent("Accès système", value: calendarManager.accessDescription)
+                systemSettingsButton
+                Toggle("Ajouter les sessions au calendrier", isOn: $calendarEnabled)
+                Toggle("Proposer l’ajout des pauses", isOn: $calendarBreaksEnabled)
+                    .disabled(!calendarEnabled)
 
-                    if calendarManager.hasFullAccess {
-                        if calendarManager.calendars.isEmpty {
-                            Text("Aucun calendrier modifiable n’a été trouvé.")
-                                .foregroundStyle(.secondary)
-                        } else {
-                            Picker("Calendrier", selection: $selectedCalendarIdentifier) {
-                                ForEach(calendarManager.calendars) { calendar in
-                                    Text(calendar.source.isEmpty ? calendar.title : "\(calendar.title) · \(calendar.source)")
-                                        .tag(calendar.id)
-                                }
-                            }
-                            Button("Actualiser la liste") {
-                                calendarManager.refreshCalendars()
-                            }
-                        }
+                if calendarManager.hasFullAccess {
+                    if calendarManager.calendars.isEmpty {
+                        Text("Aucun calendrier modifiable n’a été trouvé.")
+                            .foregroundStyle(.secondary)
                     } else {
-                        Button {
-                            Task {
-                                await calendarManager.requestAccessAndLoadCalendars()
-                                if selectedCalendarIdentifier.isEmpty,
-                                   let defaultCalendar = calendarManager.store.defaultCalendarForNewEvents {
-                                    selectedCalendarIdentifier = defaultCalendar.calendarIdentifier
-                                }
+                        Picker("Calendrier", selection: $selectedCalendarIdentifier) {
+                            ForEach(calendarManager.calendars) { calendar in
+                                Text(calendar.source.isEmpty ? calendar.title : "\(calendar.title) · \(calendar.source)")
+                                    .tag(calendar.id)
                             }
-                        } label: {
-                            Label("Choisir un calendrier", systemImage: "calendar")
                         }
-                        Text("Autorise l’accès pour afficher tes calendriers et choisir où enregistrer tes sessions.")
-                            .font(.caption).foregroundStyle(.secondary)
+                        Button("Actualiser la liste") {
+                            calendarManager.refreshCalendars()
+                        }
                     }
-
-                    if let errorMessage = calendarManager.errorMessage {
-                        Text(errorMessage).font(.caption).foregroundStyle(.red)
+                } else {
+                    Button {
+                        Task {
+                            await calendarManager.requestAccessAndLoadCalendars()
+                            if selectedCalendarIdentifier.isEmpty,
+                               let defaultCalendar = calendarManager.store.defaultCalendarForNewEvents {
+                                selectedCalendarIdentifier = defaultCalendar.calendarIdentifier
+                            }
+                        }
+                    } label: {
+                        Label("Choisir un calendrier", systemImage: "calendar")
                     }
+                    Text("Autorise l’accès pour afficher tes calendriers et choisir où enregistrer tes sessions.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
+
+                if let errorMessage = calendarManager.errorMessage {
+                    Text(errorMessage).font(.caption).foregroundStyle(.red)
+                }
+            }
         }
         .formStyle(.grouped)
         .navigationTitle("Calendrier")
     }
 
+    private var orderedWeekdays: [(weekday: Int, title: String)] {
+        let calendar = Calendar.current
+        let first = min(max(calendar.firstWeekday, 1), 7)
+        let symbols = calendar.standaloneWeekdaySymbols
+        return (0..<7).map { offset in
+            let weekday = ((first - 1 + offset) % 7) + 1
+            let title = symbols.indices.contains(weekday - 1) ? symbols[weekday - 1].localizedCapitalized : "\(weekday)"
+            return (weekday, title)
+        }
+    }
+
+    private func restWeekdayBinding(_ weekday: Int) -> Binding<Bool> {
+        Binding(
+            get: { RestWeekdays.parse(restWeekdaysRaw).contains(weekday) },
+            set: { isRest in
+                var current = RestWeekdays.parse(restWeekdaysRaw)
+                if isRest { current.insert(weekday) } else { current.remove(weekday) }
+                restWeekdaysRaw = RestWeekdays.encode(current)
+            }
+        )
+    }
+
     private var historySettings: some View {
         Form {
-Section("Historique et progression") {
-                    Toggle("Objectif quotidien", isOn: Binding(
-                        get: { dailyGoalMinutes > 0 },
-                        set: { dailyGoalMinutes = $0 ? 90 : 0 }
-                    ))
-                    if dailyGoalMinutes > 0 {
-                        Stepper("Objectif : \(dailyGoalMinutes) min", value: $dailyGoalMinutes, in: 15...720, step: 15)
-                    }
-                    Text("L’objectif indique ta progression sans modifier les sessions enregistrées. Recherche, filtres et export CSV sont disponibles dans Historique.")
-                        .font(.caption).foregroundStyle(.secondary)
+            Section("Historique et progression") {
+                Toggle("Objectif quotidien", isOn: Binding(
+                    get: { dailyGoalMinutes > 0 },
+                    set: { dailyGoalMinutes = $0 ? 90 : 0 }
+                ))
+                if dailyGoalMinutes > 0 {
+                    Stepper("Objectif : \(dailyGoalMinutes) min", value: $dailyGoalMinutes, in: 15...720, step: 15)
                 }
+                Toggle("Objectif hebdomadaire", isOn: Binding(
+                    get: { weeklyGoalMinutes > 0 },
+                    set: { weeklyGoalMinutes = $0 ? 300 : 0 }
+                ))
+                if weeklyGoalMinutes > 0 {
+                    Stepper("Objectif hebdomadaire : \(weeklyGoalMinutes) min", value: $weeklyGoalMinutes, in: 30...3600, step: 30)
+                }
+                Text("L’objectif indique ta progression sans modifier les sessions enregistrées. Recherche, filtres, bilan et export CSV sont disponibles dans Historique.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section("Jours de repos") {
+                ForEach(orderedWeekdays, id: \.weekday) { day in
+                    Toggle(day.title, isOn: restWeekdayBinding(day.weekday))
+                }
+                Text("Les jours de repos s’affichent dans l’historique sans série obligatoire ni pénalité.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             Section("Affichage") {
                 Picker("Sessions affichées", selection: $historyDisplayLimit) {
                     ForEach([10, 30, 50, 100], id: \.self) { Text("\($0)").tag($0) }
@@ -347,7 +460,6 @@ Section("Historique et progression") {
                 Text("Les totaux et l’export incluent toujours tous les résultats de la période choisie.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-
         }
         .formStyle(.grouped)
         .navigationTitle("Historique et objectifs")
@@ -355,28 +467,37 @@ Section("Historique et progression") {
 
     private var surfaceSettings: some View {
         Form {
-Section("Widgets et activités en direct") {
-                    #if os(iOS)
-                    Toggle("Activité en direct", isOn: $liveActivitiesEnabled)
-                    Text("Retrouve ton minuteur sur l’écran verrouillé et dans la Dynamic Island des iPhone compatibles.")
-                        .font(.caption).foregroundStyle(.secondary)
-                    if let error = TimerSurfaces.shared.errorMessage {
-                        Text(error).font(.caption).foregroundStyle(.red)
-                    }
-                    #endif
-                    Toggle("Afficher le titre de la tâche", isOn: $surfaceTaskTitleEnabled)
-                    Text("Le titre est masqué par défaut sur les widgets et l’écran verrouillé.")
-                        .font(.caption).foregroundStyle(.secondary)
-                    Text(TimerSurfaceSnapshot.sharedStorageAvailable
-                         ? "Ajoute le widget Concentration depuis la galerie. Modifie-le pour choisir un profil ou une durée et autoriser le titre. Ses commandes ouvrent Aevora."
-                         : "Sur cette installation, le widget sert de raccourci pour ouvrir Aevora. Le suivi partagé du minuteur est indisponible.")
-                        .font(.caption).foregroundStyle(.secondary)
+            Section("Widgets et activités en direct") {
+                #if os(iOS)
+                LiveActivityPermissionStatus()
+                Toggle("Activité en direct", isOn: $liveActivitiesEnabled)
+                Text("Contrôle ta session en cours (suspendre, reprendre, +5 min) directement depuis la Dynamic Island et l’écran verrouillé, sans ouvrir Aevora.")
+                    .font(.caption).foregroundStyle(.secondary)
+                if !ActivityAuthorizationInfo().areActivitiesEnabled {
+                    systemSettingsButton
                 }
-                Section("Siri et Raccourcis") {
-                    Label("Démarrer, suspendre et reprendre", systemImage: "square.stack.3d.up")
-                    Text("Retrouve ces actions dans Raccourcis, avec le choix d’un profil, d’une tâche ou d’un projet. Elles ouvrent Aevora et contrôlent la même session que l’app.")
-                        .font(.caption).foregroundStyle(.secondary)
+                if let error = TimerSurfaces.shared.errorMessage {
+                    Text(error).font(.caption).foregroundStyle(.red)
                 }
+                #endif
+                Toggle("Afficher le titre de la tâche", isOn: $surfaceTaskTitleEnabled)
+                Text("Le titre est masqué par défaut sur les widgets et l’écran verrouillé.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Text(TimerSurfaceSnapshot.sharedStorageAvailable
+                     ? "Ajoute le widget Concentration depuis la galerie. Modifie-le pour choisir un profil ou une durée et autoriser le titre. Ses commandes ouvrent Aevora."
+                     : "Sur cette installation, le widget sert de raccourci pour ouvrir Aevora. Le suivi partagé du minuteur est indisponible.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section("Siri et Raccourcis") {
+                Label("Démarrer, suspendre et reprendre", systemImage: "square.stack.3d.up")
+                Text("Retrouve ces actions dans Raccourcis, avec le choix d’un profil, d’une tâche ou d’un projet. Elles ouvrent Aevora et contrôlent la même session que l’app.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section("Spotlight") {
+                Toggle("Indexer les profils et tâches dans Spotlight", isOn: $spotlightIndexingEnabled)
+                Text("Facultatif. Seuls les profils et les tâches ouvertes sont indexés ; l’historique ne l’est jamais. Ouvrir un résultat prépare la session sans démarrer le minuteur.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
         .formStyle(.grouped)
         .navigationTitle("Widgets et Raccourcis")
@@ -402,9 +523,6 @@ Section("Widgets et activités en direct") {
                 Text("L’export suit les filtres de l’historique et inclut tous leurs résultats, au-delà de la limite d’affichage. Il contient les titres des tâches.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
-            Section("iCloud") {
-                NavigationLink("Synchronisation facultative") { CloudSyncScreen() }
-            }
             Section("Sauvegarde et restauration") {
                 NavigationLink("Sauvegarder, restaurer et récupérer") { BackupScreen(canRestoreData: canRestoreData) }
                 Text("Le CSV reste un relevé de consultation. La sauvegarde JSON permet une restauration par fusion avec prévisualisation et gestion des conflits.")
@@ -415,8 +533,35 @@ Section("Widgets et activités en direct") {
         .navigationTitle("Données et export")
     }
 
+    private var diagnosticSyncColor: Color {
+        if cloudSync.syncState.hasAttention { return .orange }
+        if case .synced = cloudSync.syncState { return .green }
+        return .secondary
+    }
+
     private var helpSettings: some View {
         Form {
+            Section("Diagnostic local et capacités") {
+                LabeledContent("Stockage local") {
+                    Text(AppPersistence.shared.container != nil ? "Disponible hors ligne" : "Erreur de stockage")
+                        .foregroundStyle(AppPersistence.shared.container != nil ? .green : .orange)
+                }
+                LabeledContent("iCloud") {
+                    Text(cloudSync.syncState.shortStatus)
+                        .foregroundStyle(diagnosticSyncColor)
+                }
+                NotificationPermissionStatus(title: "Notifications", refreshID: notificationManager.authorizationRevision)
+                LabeledContent("Calendrier", value: calendarManager.accessDescription)
+                LabeledContent("Partage widgets") {
+                    Text(TimerSurfaceSnapshot.sharedStorageAvailable ? "Disponible" : "App Group requis")
+                        .foregroundStyle(TimerSurfaceSnapshot.sharedStorageAvailable ? .green : .secondary)
+                }
+                #if os(iOS)
+                LiveActivityPermissionStatus(title: "Activités en direct")
+                #endif
+                Text("Tes sessions, tâches et projets restent enregistrés localement et accessibles hors ligne, même si iCloud est désactivé ou indisponible.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
             Section("1. Préparer") {
                 Text("Choisis une durée ou applique un profil, nomme ta tâche puis touche Démarrer. Tu peux aussi préparer une tâche depuis la file, avec un projet et une estimation. Un profil préféré reste un choix explicite.")
             }
@@ -442,21 +587,15 @@ Section("Widgets et activités en direct") {
 
     private var informationSettings: some View {
         Form {
-Section("À propos") {
-                    LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—")
-                    Text("Les tâches et l’historique sont enregistrés localement. Les sessions ajoutées à Calendrier suivent les règles de synchronisation du calendrier choisi. L’export CSV contient les titres de tes tâches.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                Section("Confort et accessibilité") {
-                    Text("L’app suit la taille du texte et les préférences d’accessibilité du système. Sur Mac : ⌘ Retour pour démarrer ou suspendre, ⌘ R pour terminer ou abandonner.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                Section("Synchronisation") {
-                    Label("iCloud", systemImage: "icloud")
-                    NavigationLink("Configurer la synchronisation iCloud") { CloudSyncScreen() }
-                Text("Facultatif, après configuration de la signature et du conteneur. Le minuteur actif reste local.")
+            Section("À propos") {
+                LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—")
+                Text("Les tâches et l’historique sont enregistrés localement. Les sessions ajoutées à Calendrier suivent les règles de synchronisation du calendrier choisi. L’export CSV contient les titres de tes tâches.")
                     .font(.caption).foregroundStyle(.secondary)
-                }
+            }
+            Section("Confort et accessibilité") {
+                Text("L’app suit la taille du texte et les préférences d’accessibilité du système. Sur Mac : ⌘ Retour pour démarrer ou suspendre, ⌘ R pour terminer ou abandonner.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
         .formStyle(.grouped)
         .navigationTitle("À propos")
@@ -476,13 +615,24 @@ Section("À propos") {
 private struct NotificationPermissionStatus: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var status: LocalizedStringKey = "Vérification…"
+    @State private var authorizationStatus: UNAuthorizationStatus = .notDetermined
+    var title: LocalizedStringKey = "Autorisation système"
     let refreshID: Int
 
+    private var statusColor: Color {
+        switch authorizationStatus {
+        case .authorized, .provisional, .ephemeral: .green
+        case .denied: .orange
+        case .notDetermined: .secondary
+        @unknown default: .secondary
+        }
+    }
+
     var body: some View {
-        LabeledContent("Autorisation système") {
+        LabeledContent(title) {
             Button(status) { Task { await refresh() } }
                 .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(statusColor)
                 .accessibilityHint("Actualiser l’état de l’autorisation")
         }
         .task(id: refreshID) { await refresh() }
@@ -493,6 +643,7 @@ private struct NotificationPermissionStatus: View {
 
     private func refresh() async {
         let settings = await UNUserNotificationCenter.current().notificationSettings()
+        authorizationStatus = settings.authorizationStatus
         switch settings.authorizationStatus {
         case .authorized: status = "Autorisée"
         case .provisional, .ephemeral: status = "Autorisée provisoirement"
@@ -503,13 +654,34 @@ private struct NotificationPermissionStatus: View {
     }
 }
 
+#if os(iOS)
+private struct LiveActivityPermissionStatus: View {
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var allowed = ActivityAuthorizationInfo().areActivitiesEnabled
+    var title: LocalizedStringKey = "Autorisation système"
+
+    var body: some View {
+        LabeledContent(title) {
+            Text(allowed ? "Autorisée" : "Désactivée dans les réglages système")
+                .foregroundStyle(allowed ? .green : .orange)
+        }
+        .onAppear { allowed = ActivityAuthorizationInfo().areActivitiesEnabled }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                allowed = ActivityAuthorizationInfo().areActivitiesEnabled
+            }
+        }
+    }
+}
+#endif
+
 private enum SettingsCategory: String, CaseIterable, Identifiable {
-    case timer, profiles, appearance, history, notifications, calendar, surfaces, information, data, help
+    case timer, profiles, appearance, history, notifications, calendar, surfaces, icloud, information, data, help
     var id: Self { self }
     var group: String {
         switch self {
         case .timer, .profiles, .appearance, .history: String(localized: "Personnalisation")
-        case .notifications, .calendar, .surfaces: String(localized: "Intégrations")
+        case .notifications, .calendar, .surfaces, .icloud: String(localized: "Intégrations")
         case .information, .data, .help: String(localized: "Informations")
         }
     }
@@ -522,6 +694,7 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
         case .notifications: String(localized: "Notifications")
         case .calendar: String(localized: "Calendrier")
         case .surfaces: String(localized: "Widgets et Raccourcis")
+        case .icloud: String(localized: "iCloud")
         case .information: String(localized: "À propos et confidentialité")
         case .data: String(localized: "Données et export")
         case .help: String(localized: "Bien démarrer")
@@ -529,7 +702,7 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
     }
     var tint: Color {
         switch self {
-        case .timer, .profiles, .surfaces: .blue
+        case .timer, .profiles, .surfaces, .icloud: .blue
         case .appearance, .history: .indigo
         case .notifications, .calendar: .secondary
         case .information, .data, .help: .secondary
@@ -545,6 +718,7 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
         case .notifications: "bell"
         case .calendar: "calendar"
         case .surfaces: "square.grid.2x2"
+        case .icloud: "icloud"
         case .information: "info.circle"
         case .data: "externaldrive"
         case .help: "questionmark.circle"
@@ -552,14 +726,15 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
     }
     var keywords: String {
         switch self {
-        case .timer: String(localized: "durée concentration pause longue courte automatique enchaîner")
+        case .timer: String(localized: "durée concentration pause longue courte automatique enchaîner préréglages")
         case .profiles: String(localized: "lecture travail profond révision ajouter modifier supprimer")
-        case .appearance: String(localized: "thème clair sombre système immersion conseils durées rapides texte")
-        case .history: String(localized: "objectif quotidien sessions affichées période progression export")
+        case .appearance: String(localized: "thème clair sombre système immersion conseils durées rapides texte langue")
+        case .history: String(localized: "objectif quotidien hebdomadaire repos sessions affichées période progression bilan export")
         case .notifications: String(localized: "alerte fin son autorisation carillon cloche tactile haptique")
         case .calendar: String(localized: "accès événements calendrier pauses")
-        case .surfaces: String(localized: "Siri activité direct Dynamic Island titre tâche confidentialité")
-        case .information: String(localized: "version données stockage iCloud synchronisation accessibilité clavier")
+        case .surfaces: String(localized: "Siri activité direct Dynamic Island widget titre tâche confidentialité +5 min Spotlight")
+        case .icloud: String(localized: "iCloud synchronisation multi appareils conflit nuage")
+        case .information: String(localized: "version données stockage accessibilité clavier")
         case .data: String(localized: "export CSV JSON données sauvegarde restauration historique fusion corbeille suppression récupération")
         case .help: String(localized: "aide démarrer minuteur pause abandon autorisation diagnostic")
         }

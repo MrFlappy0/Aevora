@@ -1,5 +1,6 @@
 #if os(iOS)
 import ActivityKit
+import AppIntents
 import WidgetKit
 import SwiftUI
 
@@ -7,33 +8,46 @@ struct AevoraLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: AevoraActivityAttributes.self) { context in
             let snapshot = context.state.snapshot
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
-                    ActivityStateMark(snapshot: snapshot, isStale: context.isStale)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(context.isStale ? String(localized: "Intervalle terminé") : snapshot.label)
+                    ActivityStateMark(snapshot: snapshot, isStale: context.isStale, size: 40)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(headerTitle(for: snapshot, stale: context.isStale))
                             .font(.headline)
+                            .lineLimit(1)
                         if snapshot.isActive && !snapshot.isRunning && !context.isStale {
-                            Text("En pause").font(.caption).foregroundStyle(.secondary)
-                        }
-                        if !snapshot.title.isEmpty {
+                            Text("En pause")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        } else if !snapshot.title.isEmpty {
                             Text(snapshot.title)
-                                .font(.subheadline).foregroundStyle(.secondary)
-                                .lineLimit(1).privacySensitive()
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .privacySensitive()
                         }
                     }
                     Spacer(minLength: 8)
                     SurfaceCountdown(snapshot: snapshot)
                         .font(.system(.title, design: .rounded, weight: .semibold))
                         .foregroundStyle(activityTint(snapshot, stale: context.isStale))
-                        .monospacedDigit()
-                        .lineLimit(1).minimumScaleFactor(0.65)
-                        .frame(maxWidth: 130)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: lockScreenCountdownWidth(for: snapshot), alignment: .trailing)
+                        .contentTransition(.numericText(countsDown: true))
+                }
+                if snapshot.isActive && !snapshot.isRunning && !context.isStale && !snapshot.title.isEmpty {
+                    Text(snapshot.title)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .privacySensitive()
                 }
                 ActivityRemainingTrack(snapshot: snapshot, isStale: context.isStale)
-                ActivityControls(snapshot: snapshot, isStale: context.isStale)
+                ActivityControls(snapshot: snapshot, isStale: context.isStale, isExpandedIsland: false)
             }
-            .padding(20)
+            .padding(16)
             .activityBackgroundTint(Color(.secondarySystemBackground))
             .activitySystemActionForegroundColor(.primary)
             .widgetURL(URL(string: "aevora://focus"))
@@ -42,56 +56,112 @@ struct AevoraLiveActivity: Widget {
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     HStack(spacing: 8) {
-                        ActivityStateMark(snapshot: snapshot, isStale: context.isStale)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(context.isStale ? String(localized: "Intervalle terminé") : snapshot.label)
-                                .font(.caption.weight(.semibold))
-                                .lineLimit(2)
-                            if snapshot.isActive && !snapshot.isRunning && !context.isStale {
-                                Text("En pause").font(.caption2).foregroundStyle(.secondary)
-                            }
-                        }
+                        ActivityStateMark(snapshot: snapshot, isStale: context.isStale, size: 30)
+                        Text(expandedHeaderTitle(for: snapshot, stale: context.isStale))
+                            .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                     }
+                    .frame(height: 32, alignment: .leading)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     SurfaceCountdown(snapshot: snapshot)
-                        .font(.system(.title2, design: .rounded, weight: .semibold))
+                        .font(.system(size: 24, weight: .semibold, design: .rounded))
                         .foregroundStyle(activityTint(snapshot, stale: context.isStale))
-                        .lineLimit(1).minimumScaleFactor(0.65)
-                        .frame(maxWidth: 120)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: expandedCountdownWidth(for: snapshot), height: 32, alignment: .trailing)
                         .contentTransition(.numericText(countsDown: true))
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 10) {
                         if !snapshot.title.isEmpty {
                             Text(snapshot.title)
                                 .font(.subheadline.weight(.medium))
-                                .lineLimit(1).privacySensitive()
+                                .foregroundStyle(.white.opacity(0.85))
+                                .lineLimit(1)
+                                .privacySensitive()
                         }
                         ActivityRemainingTrack(snapshot: snapshot, isStale: context.isStale)
-                        ActivityControls(snapshot: snapshot, isStale: context.isStale)
+                        ActivityControls(snapshot: snapshot, isStale: context.isStale, isExpandedIsland: true)
                     }
-                    .padding(.top, 8)
+                    .padding(.top, 4)
                 }
             } compactLeading: {
-                Image(systemName: activitySymbol(snapshot, stale: context.isStale))
-                    .foregroundStyle(activityTint(snapshot, stale: context.isStale))
-                    .symbolRenderingMode(.hierarchical)
+                CompactLeadingView(snapshot: snapshot, isStale: context.isStale)
             } compactTrailing: {
-                SurfaceCountdown(snapshot: snapshot)
-                    .font(.caption.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(activityTint(snapshot, stale: context.isStale))
-                    .frame(width: 62)
-                    .minimumScaleFactor(0.65)
+                CompactTrailingView(snapshot: snapshot, isStale: context.isStale)
             } minimal: {
                 Image(systemName: activitySymbol(snapshot, stale: context.isStale))
+                    .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(activityTint(snapshot, stale: context.isStale))
                     .symbolRenderingMode(.hierarchical)
+                    .frame(width: 22, height: 22)
             }
             .widgetURL(URL(string: "aevora://focus"))
             .keylineTint(activityTint(snapshot, stale: context.isStale))
         }
     }
+}
+
+private struct CompactLeadingView: View {
+    let snapshot: TimerSurfaceSnapshot
+    let isStale: Bool
+
+    var body: some View {
+        Image(systemName: activitySymbol(snapshot, stale: isStale))
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(activityTint(snapshot, stale: isStale))
+            .symbolRenderingMode(.hierarchical)
+            .frame(width: 22, height: 22)
+    }
+}
+
+private struct CompactTrailingView: View {
+    @Environment(\.isDynamicIslandLimitedInWidth) private var isLimitedInWidth
+    let snapshot: TimerSurfaceSnapshot
+    let isStale: Bool
+
+    private var targetWidth: CGFloat {
+        if isLimitedInWidth { return 36 }
+        if snapshot.remainingSeconds >= 6000 { return 48 }
+        if snapshot.remainingSeconds >= 600 { return 41 }
+        return 35
+    }
+
+    var body: some View {
+        SurfaceCountdown(snapshot: snapshot)
+            .font(.system(size: isLimitedInWidth ? 11 : 13, weight: .semibold, design: .rounded))
+            .foregroundStyle(activityTint(snapshot, stale: isStale))
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
+            .multilineTextAlignment(.trailing)
+            .frame(width: targetWidth, alignment: .trailing)
+            .contentTransition(.numericText(countsDown: true))
+    }
+}
+
+private func headerTitle(for snapshot: TimerSurfaceSnapshot, stale: Bool) -> String {
+    stale ? String(localized: "Intervalle terminé") : snapshot.label
+}
+
+private func expandedHeaderTitle(for snapshot: TimerSurfaceSnapshot, stale: Bool) -> String {
+    if stale || snapshot.isExpired {
+        return String(localized: "Intervalle terminé")
+    }
+    if snapshot.isActive && !snapshot.isRunning {
+        return String(localized: "En pause")
+    }
+    return snapshot.label
+}
+
+private func expandedCountdownWidth(for snapshot: TimerSurfaceSnapshot) -> CGFloat {
+    snapshot.remainingSeconds >= 6000 ? 88 : 72
+}
+
+private func lockScreenCountdownWidth(for snapshot: TimerSurfaceSnapshot) -> CGFloat {
+    snapshot.remainingSeconds >= 6000 ? 110 : 90
 }
 
 private func activityTint(_ snapshot: TimerSurfaceSnapshot, stale: Bool) -> Color {
@@ -108,13 +178,15 @@ private func activitySymbol(_ snapshot: TimerSurfaceSnapshot, stale: Bool) -> St
 private struct ActivityStateMark: View {
     let snapshot: TimerSurfaceSnapshot
     let isStale: Bool
+    var size: CGFloat = 32
 
     var body: some View {
+        let tint = activityTint(snapshot, stale: isStale)
         Image(systemName: activitySymbol(snapshot, stale: isStale))
-            .font(.title3.weight(.semibold))
-            .foregroundStyle(activityTint(snapshot, stale: isStale))
-            .frame(width: 40, height: 40)
-            .background(activityTint(snapshot, stale: isStale).opacity(0.15), in: RoundedRectangle(cornerRadius: 14))
+            .font(.system(size: size * 0.48, weight: .semibold))
+            .foregroundStyle(tint)
+            .frame(width: size, height: size)
+            .background(tint.opacity(0.18), in: Circle())
             .accessibilityHidden(true)
     }
 }
@@ -133,7 +205,7 @@ private struct ActivityRemainingTrack: View {
             } currentValueLabel: {
                 EmptyView()
             }
-            .tint(.blue)
+            .tint(activityTint(snapshot, stale: isStale))
             .accessibilityLabel("Temps restant")
         }
     }
@@ -142,46 +214,68 @@ private struct ActivityRemainingTrack: View {
 private struct ActivityControls: View {
     let snapshot: TimerSurfaceSnapshot
     let isStale: Bool
+    let isExpandedIsland: Bool
 
-    // Commands are links into the owning app, never a second timer in the widget.
-    // Focus has a durable UUID; break snapshots use "break" and only offer opening.
-    private var commandURL: URL? {
-        guard !isStale, !snapshot.isExpired, !snapshot.isBreak,
-              snapshot.isActive, UUID(uuidString: snapshot.intervalID) != nil else { return nil }
-        var components = URLComponents()
-        components.scheme = "aevora"
-        components.host = "focus"
-        components.queryItems = [
-            URLQueryItem(name: "action", value: snapshot.isRunning ? "pause" : "resume"),
-            URLQueryItem(name: "interval", value: snapshot.intervalID),
-            URLQueryItem(name: "remaining", value: String(snapshot.remainingSeconds))
-        ]
-        if let deadline = snapshot.deadline {
-            components.queryItems?.append(URLQueryItem(name: "deadline", value: String(deadline.timeIntervalSince1970)))
-        }
-        return components.url
+    private var canControlFocusInPlace: Bool {
+        !isStale && !snapshot.isExpired && !snapshot.isBreak
+            && snapshot.isActive && UUID(uuidString: snapshot.intervalID) != nil
+    }
+
+    private var canAddFiveMinutes: Bool {
+        canControlFocusInPlace && snapshot.remainingSeconds > 0 && snapshot.remainingSeconds <= 175 * 60
     }
 
     var body: some View {
-        HStack(spacing: 12) {
-            if let commandURL {
-                Link(destination: commandURL) {
+        let tint = activityTint(snapshot, stale: isStale)
+        let controlHeight: CGFloat = isExpandedIsland ? 38 : 40
+        HStack(spacing: 8) {
+            if canControlFocusInPlace {
+                Button(intent: LiveActivityTimerIntent(
+                    action: snapshot.isRunning ? "pause" : "resume",
+                    intervalID: snapshot.intervalID
+                )) {
                     Label(snapshot.isRunning ? "Suspendre" : "Reprendre",
                           systemImage: snapshot.isRunning ? "pause.fill" : "play.fill")
                         .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity, minHeight: 40)
-                        .background(Color.blue, in: Capsule())
-                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                        .frame(maxWidth: .infinity, minHeight: controlHeight)
+                        .background(isExpandedIsland ? tint.opacity(0.24) : tint, in: Capsule())
+                        .foregroundStyle(isExpandedIsland ? tint : .white)
                 }
-                .accessibilityHint("Ouvrir Aevora")
-            }
-            if let url = URL(string: "aevora://focus") {
+                .buttonStyle(.plain)
+                .accessibilityHint("Contrôle la session en cours sans ouvrir Aevora")
+
+                if canAddFiveMinutes {
+                    Button(intent: LiveActivityTimerIntent(
+                        action: "addFive",
+                        intervalID: snapshot.intervalID
+                    )) {
+                        Text("+5 min")
+                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                            .lineLimit(1)
+                            .padding(.horizontal, 16)
+                            .frame(minWidth: 82, minHeight: controlHeight)
+                            .background(
+                                isExpandedIsland ? Color.white.opacity(0.14) : Color.primary.opacity(0.1),
+                                in: Capsule()
+                            )
+                            .foregroundStyle(isExpandedIsland ? .white : .primary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Ajouter 5 minutes")
+                }
+            } else if let url = URL(string: "aevora://focus") {
                 Link(destination: url) {
                     Label(isStale || snapshot.isExpired ? "Ouvrir pour actualiser" : "Ouvrir Aevora",
                           systemImage: "arrow.up.forward")
-                        .font(.caption.weight(.medium))
-                        .frame(maxWidth: .infinity, minHeight: 40)
-                        .background(Color.primary.opacity(0.08), in: Capsule())
+                        .font(.subheadline.weight(.medium))
+                        .frame(maxWidth: .infinity, minHeight: controlHeight)
+                        .background(
+                            isExpandedIsland ? Color.white.opacity(0.12) : Color.primary.opacity(0.08),
+                            in: Capsule()
+                        )
+                        .foregroundStyle(isExpandedIsland ? .white : .primary)
                 }
             }
         }

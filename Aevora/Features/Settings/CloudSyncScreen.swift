@@ -1,31 +1,131 @@
 import SwiftUI
 import SwiftData
+#if os(iOS)
+import UIKit
+#elseif os(macOS)
+import AppKit
+#endif
 
 struct CloudSyncScreen: View {
     @Environment(\.modelContext) private var context
+    @Environment(\.openURL) private var openURL
+    @Query private var sessions: [PomodoroSession]
+    @Query private var tasks: [FocusTask]
+    @Query private var projects: [FocusProject]
+    @Query private var organization: [SessionOrganization]
     private var sync: CloudSyncService { .shared }
+
+    private var activeSessionCount: Int {
+        let deleted = Set(organization.filter { $0.deletedAt != nil }.map(\.sessionID))
+        return sessions.filter { $0.sessionID.map { !deleted.contains($0) } ?? true }.count
+    }
+
+    private var trashedSessionCount: Int {
+        let deleted = Set(organization.filter { $0.deletedAt != nil }.map(\.sessionID))
+        return sessions.filter { $0.sessionID.map { deleted.contains($0) } ?? false }.count
+    }
+
+    private var stateSymbol: String {
+        switch sync.syncState {
+        case .disabled, .unavailable: "icloud.slash"
+        case .syncing: "arrow.triangle.2.circlepath.icloud"
+        case .pausedForTimer: "pause.circle"
+        case .waitingForAccount, .accountChanged, .quotaExceeded, .conflict, .error: "exclamationmark.icloud"
+        case .offline: "wifi.slash"
+        case .pending, .rateLimited: "icloud"
+        case .synced: "checkmark.icloud"
+        }
+    }
+
+    private var stateTint: Color {
+        switch sync.syncState {
+        case .synced: .green
+        case .syncing, .pending: .blue
+        case .waitingForAccount, .quotaExceeded, .conflict, .accountChanged, .error: .orange
+        case .disabled, .unavailable, .pausedForTimer, .offline, .rateLimited: .secondary
+        }
+    }
+
+    private var needsSystemSettings: Bool {
+        switch sync.syncState {
+        case .waitingForAccount, .quotaExceeded, .accountChanged: true
+        default: false
+        }
+    }
 
     var body: some View {
         Form {
             Section("Synchronisation facultative") {
                 Toggle("Synchroniser avec iCloud", isOn: Binding(get: { sync.isEnabled }, set: { sync.setEnabled($0) }))
                     .disabled(!sync.isAvailable)
+
                 if !sync.isAvailable {
                     Text("iCloud est indisponible. Vérifie le compte iCloud et les capacités de cette installation. Les données restent accessibles hors ligne.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
-                Text("Historique, corbeille, tâches et projets uniquement. Le minuteur actif, les profils, les préférences et les autorisations restent sur cet appareil.")
-                    .font(.footnote).foregroundStyle(.secondary)
-                Text("Lorsque l’app s’exécute, une vérification est proposée chaque minute. Hors ligne, les modifications restent locales et sont réessayées. Quitter l’app suspend cette vérification.")
-                    .font(.footnote).foregroundStyle(.secondary)
-                Text(sync.status).textSelection(.enabled)
-                Button("Synchroniser maintenant") { Task { await sync.synchronize() } }
-                    .disabled(!sync.isEnabled || sync.isSyncing || !sync.conflicts.isEmpty)
+
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: stateSymbol)
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(stateTint)
+                        .frame(width: 28)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(sync.syncState.shortStatus)
+                            .font(.subheadline.weight(.semibold))
+                        Text(sync.status)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                    }
+                }
+                .padding(.vertical, 4)
+
+                if let lastSyncedAt = sync.lastSyncedAt {
+                    LabeledContent("Dernière synchronisation",
+                                   value: lastSyncedAt.formatted(date: .abbreviated, time: .shortened))
+                }
+
+                Button(sync.syncState.hasAttention ? "Réessayer" : "Synchroniser maintenant") {
+                    Task { await sync.synchronize() }
+                }
+                .disabled(!sync.isEnabled || sync.isSyncing || !sync.conflicts.isEmpty)
+
+                if needsSystemSettings {
+                    Button("Ouvrir les réglages système") {
+                        #if os(iOS)
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                        #elseif os(macOS)
+                        NSWorkspace.shared.open(URL(filePath: "/System/Applications/System Settings.app"))
+                        #endif
+                    }
+                    .font(.subheadline)
+                }
+
                 if sync.isSyncing { ProgressView("Synchronisation…") }
             }
+
             if !sync.conflicts.isEmpty {
                 Section("Conflits à résoudre") {
-                    ForEach(Array(sync.conflicts.enumerated()), id: \.offset) { _, title in Text(title) }
+                    if sync.conflictDetails.isEmpty {
+                        ForEach(Array(sync.conflicts.enumerated()), id: \.offset) { _, title in
+                            Text(title)
+                        }
+                    } else {
+                        ForEach(sync.conflictDetails) { detail in
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(detail.title)
+                                    .font(.subheadline.weight(.semibold))
+                                Text("Cet appareil : \(detail.localSummary)")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                Text("iCloud : \(detail.remoteSummary)")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .padding(.vertical, 2)
+                        }
+                    }
                     Text("Ces éléments ont changé sur les deux appareils depuis leur dernière version commune. Choisis la version à conserver ; aucun conflit n’est remplacé automatiquement.")
                         .font(.footnote).foregroundStyle(.secondary)
                     Button("Conserver mes versions pour ces conflits") { Task { await sync.synchronize(preferRemote: false) } }
@@ -34,13 +134,27 @@ struct CloudSyncScreen: View {
                         .disabled(sync.isSyncing)
                 }
             }
+
+            Section("Données synchronisées") {
+                LabeledContent("Sessions enregistrées", value: activeSessionCount.formatted())
+                LabeledContent("Corbeille", value: trashedSessionCount.formatted())
+                LabeledContent("Tâches", value: tasks.count.formatted())
+                LabeledContent("Projets", value: projects.count.formatted())
+                Text("Historique, corbeille, tâches et projets uniquement. Le minuteur actif, les profils, les préférences et les autorisations restent sur cet appareil.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                Text("Lorsque l’app s’exécute, les modifications sont envoyées automatiquement et une vérification a lieu chaque minute. Hors ligne, elles restent locales et sont réessayées.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+
             Section("Maîtrise des données") {
                 Text("Désactiver iCloud conserve les données locales. Déplacer une session dans la corbeille est synchronisé ; elle reste récupérable. L’absence d’un élément dans une archive ne supprime jamais silencieusement sa copie.")
                     .font(.footnote).foregroundStyle(.secondary)
-                NavigationLink("Sauvegarder avant synchronisation") { BackupScreen(canRestoreData: {
-                    let timer = CalendarCoordinator.shared.timerSession
-                    return timer.state == .ready && timer.pendingCompletion == nil
-                }) }
+                NavigationLink("Sauvegarder avant synchronisation") {
+                    BackupScreen(canRestoreData: {
+                        let timer = CalendarCoordinator.shared.timerSession
+                        return timer.state == .ready && timer.pendingCompletion == nil
+                    })
+                }
             }
         }
         .formStyle(.grouped)

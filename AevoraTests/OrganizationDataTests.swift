@@ -235,4 +235,57 @@ struct OrganizationDataTests {
         #expect(throws: (any Error).self) { try value.validate() }
         #expect(throws: (any Error).self) { try LocalBackup.decode(Data("{".utf8)) }
     }
+
+    @Test func taskEstimateSummariesPreserveHistoryExcludeTrashAndKeepUnitsSeparate() throws {
+        let container = try container()
+        let context = container.mainContext
+        let project = FocusProject(name: "Architecture")
+        let estimatedTask = FocusTask(title: "Plan initial", projectID: project.id, estimatedSessions: 4)
+        let unestimatedTask = FocusTask(title: "Relecture", projectID: nil, estimatedSessions: 0)
+        let s1 = PomodoroSession(title: estimatedTask.title, startedAt: .now, durationMinutes: 25, sessionID: UUID())
+        let s2 = PomodoroSession(title: estimatedTask.title, startedAt: .now.addingTimeInterval(60), durationMinutes: 30, sessionID: UUID())
+        let s3 = PomodoroSession(title: unestimatedTask.title, startedAt: .now.addingTimeInterval(120), durationMinutes: 15, sessionID: UUID())
+        context.insert(project); context.insert(estimatedTask); context.insert(unestimatedTask)
+        context.insert(s1); context.insert(s2); context.insert(s3)
+        try context.save()
+        try OrganizationStore.capture(sessionID: #require(s1.sessionID), task: estimatedTask, in: context)
+        try OrganizationStore.capture(sessionID: #require(s2.sessionID), task: estimatedTask, in: context)
+        try OrganizationStore.capture(sessionID: #require(s3.sessionID), task: unestimatedTask, in: context)
+
+        // Renaming task and project must never rewrite historical titles or captured project names.
+        estimatedTask.title = "Plan renommé"
+        project.name = "Architecture v2"
+        try context.save()
+
+        let entries = try context.fetch(FetchDescriptor<SessionOrganization>())
+        let summaries = HistoryTaskEstimateSummary.summaries(
+            sessions: [s1, s2, s3],
+            organization: entries,
+            tasks: [estimatedTask, unestimatedTask]
+        )
+        #expect(summaries.count == 2)
+        let first = try #require(summaries.first { $0.id == estimatedTask.id })
+        #expect(first.title == "Plan initial")
+        #expect(first.projectName == "Architecture")
+        #expect(first.completedSessions == 2)
+        #expect(first.recordedMinutes == 55)
+        #expect(first.estimatedSessions == 4)
+
+        let second = try #require(summaries.first { $0.id == unestimatedTask.id })
+        #expect(second.completedSessions == 1)
+        #expect(second.recordedMinutes == 15)
+        #expect(second.estimatedSessions == nil)
+
+        // Trashed sessions are excluded from task estimate totals.
+        try OrganizationStore.setDeleted(true, session: s2, in: context)
+        let updatedEntries = try context.fetch(FetchDescriptor<SessionOrganization>())
+        let afterTrash = HistoryTaskEstimateSummary.summaries(
+            sessions: [s1, s2, s3],
+            organization: updatedEntries,
+            tasks: [estimatedTask, unestimatedTask]
+        )
+        let updatedFirst = try #require(afterTrash.first { $0.id == estimatedTask.id })
+        #expect(updatedFirst.completedSessions == 1)
+        #expect(updatedFirst.recordedMinutes == 25)
+    }
 }

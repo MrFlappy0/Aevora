@@ -26,5 +26,9 @@
 	<string>public.app-category.productivity</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>com.theonoel.Aevora.focus-context</string>
+	</array>
 </dict>
 </plist>

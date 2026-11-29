@@ -1,265 +1,468 @@
 {
-  "sourceLanguage" : "fr",
-  "strings" : {
-    "Choisir un projet avec ${applicationName}" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringSet" : {
-            "state" : "machine_translated",
-            "values" : [
+  "sourceLanguage": "fr",
+  "strings": {
+    "Choisir un projet avec ${applicationName}": {
+      "localizations": {
+        "de": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Projekt mit ${applicationName} auswählen",
+              "Wähle ein Projekt in ${applicationName}",
+              "Fokus-Projekt mit ${applicationName} wählen"
+            ]
+          }
+        },
+        "en": {
+          "stringSet": {
+            "state": "machine_translated",
+            "values": [
               "Choose a project with ${applicationName}"
             ]
           }
         },
-        "es" : {
-          "stringSet" : {
-            "state" : "machine_translated",
-            "values" : [
+        "es": {
+          "stringSet": {
+            "state": "machine_translated",
+            "values": [
               "Elegir un proyecto con ${applicationName}"
             ]
           }
         },
-        "fr" : {
-          "stringSet" : {
-            "state" : "new",
-            "values" : [
+        "fr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "Choisir un projet avec ${applicationName}"
             ]
           }
         },
-        "vi" : {
-          "stringSet" : {
-            "state" : "machine_translated",
-            "values" : [
+        "nl": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Kies een project met ${applicationName}",
+              "Selecteer een project in ${applicationName}",
+              "Project kiezen met ${applicationName}"
+            ]
+          }
+        },
+        "vi": {
+          "stringSet": {
+            "state": "machine_translated",
+            "values": [
               "Chọn dự án với ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "在 ${applicationName} 中选择项目",
+              "用 ${applicationName} 选择一个项目",
+              "使用 ${applicationName} 切换项目"
             ]
           }
         }
       }
     },
-    "Choisir une tâche avec ${applicationName}" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringSet" : {
-            "state" : "machine_translated",
-            "values" : [
+    "Choisir une tâche avec ${applicationName}": {
+      "localizations": {
+        "de": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Aufgabe mit ${applicationName} auswählen",
+              "Wähle eine Aufgabe in ${applicationName}",
+              "Fokus-Aufgabe mit ${applicationName} wählen"
+            ]
+          }
+        },
+        "en": {
+          "stringSet": {
+            "state": "machine_translated",
+            "values": [
               "Choose a task with ${applicationName}"
             ]
           }
         },
-        "es" : {
-          "stringSet" : {
-            "state" : "machine_translated",
-            "values" : [
+        "es": {
+          "stringSet": {
+            "state": "machine_translated",
+            "values": [
               "Elegir una tarea con ${applicationName}"
             ]
           }
         },
-        "fr" : {
-          "stringSet" : {
-            "state" : "new",
-            "values" : [
+        "fr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "Choisir une tâche avec ${applicationName}"
             ]
           }
         },
-        "vi" : {
-          "stringSet" : {
-            "state" : "machine_translated",
-            "values" : [
+        "nl": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Kies een taak met ${applicationName}",
+              "Selecteer een taak in ${applicationName}",
+              "Taak kiezen met ${applicationName}"
+            ]
+          }
+        },
+        "vi": {
+          "stringSet": {
+            "state": "machine_translated",
+            "values": [
               "Chọn công việc với ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "在 ${applicationName} 中选择任务",
+              "用 ${applicationName} 选择一个任务",
+              "使用 ${applicationName} 切换任务"
             ]
           }
         }
       }
     },
-    "Consulter le minuteur dans ${applicationName}" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringSet" : {
-            "state" : "machine_translated",
-            "values" : [
+    "Consulter le minuteur dans ${applicationName}": {
+      "localizations": {
+        "de": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Timer in ${applicationName} prüfen",
+              "Zeige den Timer in ${applicationName}",
+              "Wie steht der Timer in ${applicationName}"
+            ]
+          }
+        },
+        "en": {
+          "stringSet": {
+            "state": "machine_translated",
+            "values": [
               "Check the timer in ${applicationName}"
             ]
           }
         },
-        "es" : {
-          "stringSet" : {
-            "state" : "machine_translated",
-            "values" : [
+        "es": {
+          "stringSet": {
+            "state": "machine_translated",
+            "values": [
               "Consultar el temporizador en ${applicationName}"
             ]
           }
         },
-        "fr" : {
-          "stringSet" : {
-            "state" : "new",
-            "values" : [
+        "fr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "Consulter le minuteur dans ${applicationName}"
             ]
           }
         },
-        "vi" : {
-          "stringSet" : {
-            "state" : "machine_translated",
-            "values" : [
+        "nl": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Bekijk de timer in ${applicationName}",
+              "Controleer de timer in ${applicationName}",
+              "Timer bekijken in ${applicationName}"
+            ]
+          }
+        },
+        "vi": {
+          "stringSet": {
+            "state": "machine_translated",
+            "values": [
               "Xem bộ hẹn giờ trong ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "查看 ${applicationName} 计时器",
+              "在 ${applicationName} 中查看计时器",
+              "${applicationName} 计时器状态"
             ]
           }
         }
       }
     },
-    "Démarrer un profil avec ${applicationName}" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringSet" : {
-            "state" : "machine_translated",
-            "values" : [
+    "Démarrer un profil avec ${applicationName}": {
+      "localizations": {
+        "de": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Profil mit ${applicationName} starten",
+              "Starte ein Fokusprofil in ${applicationName}",
+              "Fokusprofil mit ${applicationName} starten"
+            ]
+          }
+        },
+        "en": {
+          "stringSet": {
+            "state": "machine_translated",
+            "values": [
               "Start a profile with ${applicationName}"
             ]
           }
         },
-        "es" : {
-          "stringSet" : {
-            "state" : "machine_translated",
-            "values" : [
+        "es": {
+          "stringSet": {
+            "state": "machine_translated",
+            "values": [
               "Iniciar un perfil con ${applicationName}"
             ]
           }
         },
-        "fr" : {
-          "stringSet" : {
-            "state" : "new",
-            "values" : [
+        "fr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "Démarrer un profil avec ${applicationName}"
             ]
           }
         },
-        "vi" : {
-          "stringSet" : {
-            "state" : "machine_translated",
-            "values" : [
+        "nl": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Start een profiel met ${applicationName}",
+              "Start een focusprofiel in ${applicationName}",
+              "Profiel starten met ${applicationName}"
+            ]
+          }
+        },
+        "vi": {
+          "stringSet": {
+            "state": "machine_translated",
+            "values": [
               "Bắt đầu cấu hình với ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "用 ${applicationName} 开始专注方案",
+              "在 ${applicationName} 中启动专注方案",
+              "使用 ${applicationName} 开始方案"
             ]
           }
         }
       }
     },
-    "Démarrer une concentration avec ${applicationName}" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringSet" : {
-            "state" : "machine_translated",
-            "values" : [
+    "Démarrer une concentration avec ${applicationName}": {
+      "localizations": {
+        "de": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Fokus mit ${applicationName} starten",
+              "Starte eine Fokussitzung in ${applicationName}",
+              "Fokussitzung mit ${applicationName} beginnen"
+            ]
+          }
+        },
+        "en": {
+          "stringSet": {
+            "state": "machine_translated",
+            "values": [
               "Start a focus session with ${applicationName}"
             ]
           }
         },
-        "es" : {
-          "stringSet" : {
-            "state" : "machine_translated",
-            "values" : [
+        "es": {
+          "stringSet": {
+            "state": "machine_translated",
+            "values": [
               "Iniciar una concentración con ${applicationName}"
             ]
           }
         },
-        "fr" : {
-          "stringSet" : {
-            "state" : "new",
-            "values" : [
+        "fr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "Démarrer une concentration avec ${applicationName}"
             ]
           }
         },
-        "vi" : {
-          "stringSet" : {
-            "state" : "machine_translated",
-            "values" : [
+        "nl": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Start een focussessie met ${applicationName}",
+              "Begin met focussen in ${applicationName}",
+              "Focussessie starten met ${applicationName}"
+            ]
+          }
+        },
+        "vi": {
+          "stringSet": {
+            "state": "machine_translated",
+            "values": [
               "Bắt đầu tập trung với ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "用 ${applicationName} 开始专注",
+              "在 ${applicationName} 中开始专注",
+              "打开 ${applicationName} 专注"
             ]
           }
         }
       }
     },
-    "Reprendre le minuteur dans ${applicationName}" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringSet" : {
-            "state" : "machine_translated",
-            "values" : [
+    "Reprendre le minuteur dans ${applicationName}": {
+      "localizations": {
+        "de": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Timer in ${applicationName} fortsetzen",
+              "Setze den Timer in ${applicationName} fort",
+              "Timer mit ${applicationName} weiterlaufen lassen"
+            ]
+          }
+        },
+        "en": {
+          "stringSet": {
+            "state": "machine_translated",
+            "values": [
               "Resume the timer in ${applicationName}"
             ]
           }
         },
-        "es" : {
-          "stringSet" : {
-            "state" : "machine_translated",
-            "values" : [
+        "es": {
+          "stringSet": {
+            "state": "machine_translated",
+            "values": [
               "Reanudar el temporizador en ${applicationName}"
             ]
           }
         },
-        "fr" : {
-          "stringSet" : {
-            "state" : "new",
-            "values" : [
+        "fr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "Reprendre le minuteur dans ${applicationName}"
             ]
           }
         },
-        "vi" : {
-          "stringSet" : {
-            "state" : "machine_translated",
-            "values" : [
+        "nl": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Hervat de timer in ${applicationName}",
+              "Ga verder met de timer in ${applicationName}",
+              "Timer hervatten in ${applicationName}"
+            ]
+          }
+        },
+        "vi": {
+          "stringSet": {
+            "state": "machine_translated",
+            "values": [
               "Tiếp tục bộ hẹn giờ trong ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "继续 ${applicationName} 计时器",
+              "在 ${applicationName} 中继续计时",
+              "恢复 ${applicationName} 计时器"
             ]
           }
         }
       }
     },
-    "Suspendre le minuteur dans ${applicationName}" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringSet" : {
-            "state" : "machine_translated",
-            "values" : [
+    "Suspendre le minuteur dans ${applicationName}": {
+      "localizations": {
+        "de": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Timer in ${applicationName} pausieren",
+              "Pausiere den Timer in ${applicationName}",
+              "Timer mit ${applicationName} anhalten"
+            ]
+          }
+        },
+        "en": {
+          "stringSet": {
+            "state": "machine_translated",
+            "values": [
               "Pause the timer in ${applicationName}"
             ]
           }
         },
-        "es" : {
-          "stringSet" : {
-            "state" : "machine_translated",
-            "values" : [
+        "es": {
+          "stringSet": {
+            "state": "machine_translated",
+            "values": [
               "Pausar el temporizador en ${applicationName}"
             ]
           }
         },
-        "fr" : {
-          "stringSet" : {
-            "state" : "new",
-            "values" : [
+        "fr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "Suspendre le minuteur dans ${applicationName}"
             ]
           }
         },
-        "vi" : {
-          "stringSet" : {
-            "state" : "machine_translated",
-            "values" : [
+        "nl": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Pauzeer de timer in ${applicationName}",
+              "Zet de timer op pauze in ${applicationName}",
+              "Timer pauzeren in ${applicationName}"
+            ]
+          }
+        },
+        "vi": {
+          "stringSet": {
+            "state": "machine_translated",
+            "values": [
               "Tạm dừng bộ hẹn giờ trong ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "暂停 ${applicationName} 计时器",
+              "在 ${applicationName} 中暂停计时",
+              "暂停 ${applicationName} 专注"
             ]
           }
         }
       }
     }
   },
-  "version" : "1.3"
+  "version": "1.3"
 }

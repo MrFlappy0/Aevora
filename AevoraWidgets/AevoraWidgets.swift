@@ -71,17 +71,37 @@ struct TimerProvider: AppIntentTimelineProvider {
 
 struct SurfaceCountdown: View {
     let snapshot: TimerSurfaceSnapshot
+    var showsHours = false
+
     var body: some View {
         if let deadline = snapshot.deadline, snapshot.isRunning, deadline > .now {
-            Text(timerInterval: Date.now...deadline, countsDown: true).monospacedDigit()
+            Text(timerInterval: Date.now...deadline, countsDown: true, showsHours: showsHours)
+                .monospacedDigit()
         } else {
-            Text(Duration.seconds(snapshot.isExpired ? 0 : snapshot.remainingSeconds).formatted(.time(pattern: .minuteSecond))).monospacedDigit()
+            Text(Duration.seconds(snapshot.isExpired ? 0 : snapshot.remainingSeconds).formatted(.time(pattern: .minuteSecond)))
+                .monospacedDigit()
         }
     }
 }
 
 struct AevoraWidgetView: View {
+    @Environment(\.widgetFamily) private var family
     let entry: TimerEntry
+
+    private var canControlFocusInPlace: Bool {
+        TimerSurfaceSnapshot.sharedStorageAvailable
+            && !entry.snapshot.isExpired
+            && !entry.snapshot.isBreak
+            && entry.snapshot.isActive
+            && UUID(uuidString: entry.snapshot.intervalID) != nil
+    }
+
+    private var canAddFiveMinutes: Bool {
+        canControlFocusInPlace
+            && entry.snapshot.remainingSeconds > 0
+            && entry.snapshot.remainingSeconds <= 175 * 60
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Label(TimerSurfaceSnapshot.sharedStorageAvailable ? entry.snapshot.label : "Ouvrir Aevora", systemImage: entry.snapshot.isBreak ? "leaf.fill" : "timer")
@@ -95,6 +115,40 @@ struct AevoraWidgetView: View {
             if entry.showTitle && !entry.snapshot.title.isEmpty {
                 Text(entry.snapshot.title).font(.caption).lineLimit(2).privacySensitive()
             }
+            #if os(iOS)
+            if canControlFocusInPlace {
+                HStack(spacing: 8) {
+                    Button(intent: LiveActivityTimerIntent(
+                        action: entry.snapshot.isRunning ? "pause" : "resume",
+                        intervalID: entry.snapshot.intervalID
+                    )) {
+                        Label(entry.snapshot.isRunning ? "Suspendre" : "Reprendre",
+                              systemImage: entry.snapshot.isRunning ? "pause.fill" : "play.fill")
+                            .font(.caption.weight(.semibold))
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+                    .tint(entry.snapshot.isRunning ? .blue : .orange)
+                    if family == .systemMedium && canAddFiveMinutes {
+                        Button(intent: LiveActivityTimerIntent(
+                            action: "addFive",
+                            intervalID: entry.snapshot.intervalID
+                        )) {
+                            Text("+5 min")
+                                .font(.caption.weight(.semibold).monospacedDigit())
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    }
+                }
+            } else if !entry.snapshot.isActive && entry.snapshot.state == "ready", let startURL = entry.startURL {
+                Link(entry.profileID == nil ? "Démarrer · \(entry.minutes) min" : "Démarrer le profil", destination: startURL)
+                    .font(.caption.weight(.semibold))
+            } else if let focusURL = URL(string: "aevora://focus") {
+                Link(entry.snapshot.isExpired ? "Ouvrir pour actualiser" : "Ouvrir le minuteur", destination: focusURL)
+                    .font(.caption.weight(.semibold))
+            }
+            #else
             if !entry.snapshot.isActive && entry.snapshot.state == "ready", let startURL = entry.startURL {
                 Link(entry.profileID == nil ? "Démarrer · \(entry.minutes) min" : "Démarrer le profil", destination: startURL)
                     .font(.caption.weight(.semibold))
@@ -102,11 +156,76 @@ struct AevoraWidgetView: View {
                 Link(entry.snapshot.isExpired ? "Ouvrir pour actualiser" : "Ouvrir le minuteur", destination: focusURL)
                     .font(.caption.weight(.semibold))
             }
+            #endif
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .widgetURL(entry.snapshot.state == "ready" ? entry.startURL : URL(string: "aevora://focus"))
     }
 }
+
+#if os(iOS)
+struct FocusControlState: Sendable {
+    let isRunning: Bool
+    let isPaused: Bool
+    let isBreak: Bool
+    let isExpired: Bool
+    let available: Bool
+
+    static var preview: Self {
+        Self(isRunning: false, isPaused: false, isBreak: false, isExpired: false, available: true)
+    }
+
+    static func current() -> Self {
+        guard TimerSurfaceSnapshot.sharedStorageAvailable else {
+            return Self(isRunning: false, isPaused: false, isBreak: false, isExpired: false, available: false)
+        }
+        let snapshot = TimerSurfaceSnapshot.read()
+        return Self(
+            isRunning: snapshot.isRunning && !snapshot.isExpired,
+            isPaused: snapshot.isActive && !snapshot.isRunning,
+            isBreak: snapshot.isBreak,
+            isExpired: snapshot.isExpired,
+            available: true
+        )
+    }
+
+    var title: LocalizedStringKey {
+        if !available || isExpired { return "Aevora" }
+        if isRunning { return "Suspendre" }
+        if isPaused { return "Reprendre" }
+        return isBreak ? "Pause" : "Concentration"
+    }
+
+    var symbol: String {
+        if !available || isExpired { return "timer" }
+        if isRunning { return "pause.fill" }
+        if isPaused { return "play.fill" }
+        return isBreak ? "leaf.fill" : "timer"
+    }
+}
+
+struct FocusControlValueProvider: ControlValueProvider {
+    var previewValue: FocusControlState { .preview }
+
+    func currentValue() async throws -> FocusControlState {
+        FocusControlState.current()
+    }
+}
+
+struct AevoraFocusControl: ControlWidget {
+    static let kind = "com.theonoel.Aevora.FocusControl"
+
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: Self.kind, provider: FocusControlValueProvider()) { state in
+            ControlWidgetButton(action: FocusControlToggleIntent()) {
+                Label(state.title, systemImage: state.symbol)
+            }
+        }
+        .displayName("Minuteur Aevora")
+        .description("Démarre, suspend ou reprend la session en cours.")
+    }
+}
+#endif
 
 struct AevoraWidgets: Widget {
     let kind = "PomodoroTimer"

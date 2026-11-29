@@ -319,4 +319,30 @@ struct TimerSessionTests {
             #expect(TimerSessionModel(defaults: defaults).completedFocusCount == 0)
         }
     }
+
+    @Test func intervalProgressTracksFocusPauseAddTimeAndBreaks() throws {
+        try withModel { model, _ in
+            let start = Date(timeIntervalSince1970: 200_000)
+            #expect(model.intervalProgress(breakMinutes: 5, now: start) == 1)
+
+            model.startOrPause(focusMinutes: 20, breakMinutes: 5, taskTitle: "Travail", calendarIdentifier: "", now: start)
+            let quarter = start.addingTimeInterval(300) // 5 min elapsed, 15 min remaining
+            _ = model.advance(to: quarter, focusMinutes: 20, breakMinutes: 5)
+            #expect(abs(model.intervalProgress(breakMinutes: 5, now: quarter) - 0.75) < 0.001)
+
+            // Pause preserves exact progress without jumping.
+            model.startOrPause(focusMinutes: 20, breakMinutes: 5, taskTitle: "Travail", calendarIdentifier: "", now: quarter)
+            #expect(abs(model.intervalProgress(breakMinutes: 5, now: quarter.addingTimeInterval(600)) - 0.75) < 0.001)
+
+            // Adding 5 min updates total from 20 to 25 min -> 20/25 = 0.80.
+            #expect(model.addFiveMinutes(at: quarter.addingTimeInterval(600), updateCalendar: false))
+            #expect(abs(model.intervalProgress(breakMinutes: 5, now: quarter.addingTimeInterval(600)) - 0.8) < 0.001)
+
+            model.reset(focusMinutes: 20, breakMinutes: 5)
+            #expect(model.startRecommendedBreak(minutes: 10, now: start))
+            let midBreak = start.addingTimeInterval(300) // 5 min into 10 min break
+            _ = model.advance(to: midBreak, focusMinutes: 20, breakMinutes: 5)
+            #expect(abs(model.intervalProgress(breakMinutes: 5, now: midBreak) - 0.5) < 0.001)
+        }
+    }
 }

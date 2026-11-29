@@ -3,6 +3,9 @@ import Foundation
 #if os(iOS)
 import ActivityKit
 #endif
+#if os(iOS) && canImport(AppIntents)
+import AppIntents
+#endif
 
 nonisolated struct TimerSurfaceSnapshot: Codable, Hashable, Sendable {
     static let appGroup = "group.com.theonoel.Aevora"
@@ -61,3 +64,55 @@ nonisolated struct AevoraActivityAttributes: ActivityAttributes {
     let intervalID: String
 }
 #endif
+
+#if os(iOS) && canImport(AppIntents)
+@MainActor
+enum TimerSurfaceLiveActivityBridge {
+    static var performHandler: (@MainActor @Sendable (_ action: String, _ intervalID: String) async -> Void)?
+}
+
+nonisolated struct LiveActivityTimerIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Contrôler le minuteur"
+    static var isDiscoverable: Bool { false }
+    static var supportedModes: IntentModes { .background }
+    static var allowedExecutionTargets: IntentExecutionTargets { .main }
+
+    @Parameter(title: "Action")
+    var action: String
+
+    @Parameter(title: "Identifiant")
+    var intervalID: String
+
+    init() {
+        action = ""
+        intervalID = ""
+    }
+
+    init(action: String, intervalID: String) {
+        self.action = action
+        self.intervalID = intervalID
+    }
+
+    func perform() async throws -> some IntentResult {
+        if let handler = await MainActor.run(body: { TimerSurfaceLiveActivityBridge.performHandler }) {
+            await handler(action, intervalID)
+        }
+        return .result()
+    }
+}
+
+nonisolated struct FocusControlToggleIntent: AppIntent {
+    static let title: LocalizedStringResource = "Démarrer ou suspendre la concentration"
+    static var isDiscoverable: Bool { false }
+    static var supportedModes: IntentModes { .background }
+    static var allowedExecutionTargets: IntentExecutionTargets { .main }
+
+    func perform() async throws -> some IntentResult {
+        if let handler = await MainActor.run(body: { TimerSurfaceLiveActivityBridge.performHandler }) {
+            await handler("toggleControl", "")
+        }
+        return .result()
+    }
+}
+#endif
+

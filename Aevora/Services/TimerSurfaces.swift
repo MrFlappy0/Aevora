@@ -53,6 +53,9 @@ final class TimerSurfaces {
            let data = try? JSONEncoder().encode(snapshot) {
             sharedDefaults.set(data, forKey: TimerSurfaceSnapshot.storageKey)
             WidgetCenter.shared.reloadTimelines(ofKind: "PomodoroTimer")
+            #if os(iOS)
+            ControlCenter.shared.reloadControls(ofKind: "com.theonoel.Aevora.FocusControl")
+            #endif
         }
         #if os(iOS)
         let previous = pendingUpdate
@@ -64,6 +67,10 @@ final class TimerSurfaces {
             await reconcileActivity(snapshot, enabled: enabled, revision: revision)
         }
         #endif
+    }
+
+    func waitForPendingUpdate() async {
+        await pendingUpdate?.value
     }
 
     #if os(iOS)

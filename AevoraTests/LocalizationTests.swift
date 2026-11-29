@@ -8,12 +8,15 @@ import Testing
 struct LocalizationTests {
     @Test
     func shippedLanguagesAreAvailableInTheAppBundle() {
-        for language in ["fr", "en", "vi", "es"] {
+        for language in ["fr", "en", "vi", "es", "nl", "de", "zh-Hans"] {
             #expect(Bundle.main.localizations.contains(language))
+            #expect(Bundle.main.path(forResource: "Localizable", ofType: "strings", inDirectory: nil, forLocalization: language) != nil)
+            #expect(Bundle.main.path(forResource: "InfoPlist", ofType: "strings", inDirectory: nil, forLocalization: language) != nil)
+            #expect(Bundle.main.path(forResource: "AppShortcuts", ofType: "strings", inDirectory: nil, forLocalization: language) != nil)
         }
     }
 
-    @Test(arguments: ["en", "vi", "es"])
+    @Test(arguments: ["en", "vi", "es", "nl", "de", "zh-Hans"])
     func coreActionsResolveWithoutFrenchFallback(language: String) {
         let locale = Locale(identifier: language)
         let start = String(localized: "Démarrer", locale: locale)
@@ -24,7 +27,7 @@ struct LocalizationTests {
         #expect(!profiles.isEmpty && profiles != "Profils et pause")
     }
 
-    @Test(arguments: ["fr", "en", "vi", "es"])
+    @Test(arguments: ["fr", "en", "vi", "es", "nl", "de", "zh-Hans"])
     func preparationSubtitlePreservesBothDurations(language: String) {
         let focusMinutes = 45
         let breakMinutes = 10
@@ -36,6 +39,16 @@ struct LocalizationTests {
         if language != "fr" {
             #expect(!result.contains("concentration ·"))
         }
+    }
+
+    @Test
+    func spotlightTargetParsesProfileAndTaskIdentifiers() {
+        let taskID = UUID()
+        #expect(SpotlightTarget(uniqueIdentifier: "aevora.profile.deep-work") == .profile("deep-work"))
+        #expect(SpotlightTarget(uniqueIdentifier: "aevora.task.\(taskID.uuidString)") == .task(taskID))
+        #expect(SpotlightTarget(uniqueIdentifier: "aevora.profile.") == nil)
+        #expect(SpotlightTarget(uniqueIdentifier: "aevora.task.invalid") == nil)
+        #expect(SpotlightTarget(uniqueIdentifier: "other.item") == nil)
     }
 
     @Test

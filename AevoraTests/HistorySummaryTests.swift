@@ -258,4 +258,172 @@ struct HistorySummaryTests {
         #expect(HistoryDaySummary.days(sessions: [], interval: interval, calendar: calendar).count == 7)
     }
 
+    @Test func averageSummaryComputesSessionActiveDayAndPeriodDenominators() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "Europe/Paris"))
+        let start = try referenceDate("2026-03-02T09:00:00Z")
+        let sameDay = try referenceDate("2026-03-02T14:00:00Z")
+        let nextDay = try referenceDate("2026-03-04T09:00:00Z")
+        let periodEnd = try #require(calendar.date(byAdding: .day, value: 7, to: calendar.startOfDay(for: start)))
+        let interval = DateInterval(start: calendar.startOfDay(for: start), end: periodEnd)
+
+        let empty = HistoryAverageSummary(sessions: [], interval: interval, calendar: calendar)
+        #expect(empty.sessionCount == 0)
+        #expect(empty.activeDayCount == 0)
+        #expect(empty.periodDayCount == 7)
+        #expect(empty.averageSessionMinutes == nil)
+        #expect(empty.averageActiveDayMinutes == nil)
+        #expect(empty.averagePeriodDayMinutes == 0)
+
+        let sessions = [
+            PomodoroSession(title: "A", startedAt: start, durationMinutes: 30),
+            PomodoroSession(title: "B", startedAt: sameDay, durationMinutes: 40),
+            PomodoroSession(title: "C", startedAt: nextDay, durationMinutes: 70)
+        ]
+        let bounded = HistoryAverageSummary(sessions: sessions, interval: interval, calendar: calendar)
+        #expect(bounded.sessionCount == 3)
+        #expect(bounded.totalMinutes == 140)
+        #expect(bounded.activeDayCount == 2)
+        #expect(bounded.periodDayCount == 7)
+        #expect(bounded.averageActiveDayMinutes == 70)
+        #expect(bounded.averagePeriodDayMinutes == 20)
+        #expect(abs((bounded.averageSessionMinutes ?? 0) - (140.0 / 3.0)) < 0.001)
+
+        let unbounded = HistoryAverageSummary(sessions: sessions, interval: nil, calendar: calendar)
+        #expect(unbounded.periodDayCount == nil)
+        #expect(unbounded.averagePeriodDayMinutes == nil)
+        #expect(unbounded.averageActiveDayMinutes == 70)
+    }
+
+    @Test func weekdayAndHourBreakdownsFollowFirstWeekdayAndStartTimeZone() throws {
+        var mondayFirst = Calendar(identifier: .gregorian)
+        mondayFirst.timeZone = try #require(TimeZone(identifier: "Europe/Paris"))
+        mondayFirst.firstWeekday = 2
+
+        var sundayFirst = mondayFirst
+        sundayFirst.firstWeekday = 1
+
+        // 2026-03-02T22:50:00Z is Monday 23:50 in Europe/Paris (UTC+1).
+        let lateMonday = try referenceDate("2026-03-02T22:50:00Z")
+        // 2026-03-08T08:15:00Z is Sunday 09:15 in Europe/Paris (UTC+1).
+        let sundayMorning = try referenceDate("2026-03-08T08:15:00Z")
+        let sessions = [
+            PomodoroSession(title: "Lundi soir", startedAt: lateMonday, durationMinutes: 45),
+            PomodoroSession(title: "Dimanche matin", startedAt: sundayMorning, durationMinutes: 25)
+        ]
+
+        let mondayOrdered = HistoryWeekdaySummary.breakdown(sessions: sessions, calendar: mondayFirst)
+        #expect(mondayOrdered.map(\.weekday) == [2, 3, 4, 5, 6, 7, 1])
+        #expect(mondayOrdered.first?.minutes == 45)
+        #expect(mondayOrdered.first?.count == 1)
+        #expect(mondayOrdered.last?.minutes == 25)
+        #expect(mondayOrdered.reduce(0) { $0 + $1.minutes } == 70)
+
+        let sundayOrdered = HistoryWeekdaySummary.breakdown(sessions: sessions, calendar: sundayFirst)
+        #expect(sundayOrdered.map(\.weekday) == [1, 2, 3, 4, 5, 6, 7])
+        #expect(sundayOrdered.first?.minutes == 25)
+
+        let hours = HistoryHourSummary.breakdown(sessions: sessions, calendar: mondayFirst)
+        #expect(hours.count == 24)
+        #expect(hours[23].minutes == 45)
+        #expect(hours[23].count == 1)
+        #expect(hours[0].minutes == 0)
+        #expect(hours[9].minutes == 25)
+        #expect(hours.reduce(0) { $0 + $1.minutes } == 70)
+    }
+
+    @Test func annualHeatmapBuildsAllCalendarDaysAndIntensityLevels() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "Europe/Paris"))
+        calendar.firstWeekday = 2
+
+        let reference = try referenceDate("2026-06-15T10:00:00Z")
+        let dayA = try referenceDate("2026-01-10T09:00:00Z")
+        let dayB = try referenceDate("2026-03-20T14:00:00Z")
+        let dayC = try referenceDate("2026-07-04T10:00:00Z")
+        let previousYear = try referenceDate("2025-12-30T10:00:00Z")
+        let sessions = [
+            PomodoroSession(title: "A1", startedAt: dayA, durationMinutes: 20),
+            PomodoroSession(title: "B1", startedAt: dayB, durationMinutes: 45),
+            PomodoroSession(title: "B2", startedAt: dayB, durationMinutes: 35),
+            PomodoroSession(title: "C1", startedAt: dayC, durationMinutes: 130),
+            PomodoroSession(title: "Old", startedAt: previousYear, durationMinutes: 60)
+        ]
+
+        let days = HistoryHeatmap.year(sessions: sessions, referenceDate: reference, calendar: calendar)
+        #expect(days.count == 365)
+        #expect(days.first(where: { calendar.isDate($0.date, inSameDayAs: dayA) })?.level == 1)
+        let summaryB = try #require(days.first(where: { calendar.isDate($0.date, inSameDayAs: dayB) }))
+        #expect(summaryB.count == 2)
+        #expect(summaryB.minutes == 80)
+        #expect(summaryB.level == 3)
+        #expect(days.first(where: { calendar.isDate($0.date, inSameDayAs: dayC) })?.level == 4)
+        #expect(days.reduce(0) { $0 + $1.minutes } == 230)
+
+        let columns = HistoryHeatmap.weekColumns(from: days, calendar: calendar)
+        #expect(columns.allSatisfy { $0.count == 7 })
+        #expect(columns.flatMap { $0 }.compactMap { $0 }.count == 365)
+    }
+
+    @Test func weeklyGoalSummarySupportsRestWeekdaysWithoutPenalties() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "Europe/Paris"))
+        calendar.firstWeekday = 2
+
+        // 2026-03-08 is Sunday (weekday 1), end of ISO week starting Monday 2026-03-02.
+        let sunday = try referenceDate("2026-03-08T10:00:00Z")
+        let monday = try referenceDate("2026-03-02T09:00:00Z")
+        let wednesday = try referenceDate("2026-03-04T15:00:00Z")
+        let lastWeek = try referenceDate("2026-02-27T10:00:00Z")
+
+        let rest = RestWeekdays.parse("1, 7, 99, 0")
+        #expect(rest == [1, 7])
+        #expect(RestWeekdays.encode(rest) == "1,7")
+
+        let sessions = [
+            PomodoroSession(title: "Lundi", startedAt: monday, durationMinutes: 90),
+            PomodoroSession(title: "Mercredi", startedAt: wednesday, durationMinutes: 60),
+            PomodoroSession(title: "Semaine passée", startedAt: lastWeek, durationMinutes: 120)
+        ]
+
+        #expect(HistoryWeeklyGoalSummary(sessions: sessions, weeklyGoalMinutes: 0, restWeekdays: rest, now: sunday, calendar: calendar) == nil)
+        let goal = try #require(HistoryWeeklyGoalSummary(sessions: sessions, weeklyGoalMinutes: 300, restWeekdays: rest, now: sunday, calendar: calendar))
+        #expect(goal.recordedMinutes == 150)
+        #expect(goal.remainingMinutes == 150)
+        #expect(abs(goal.progress - 0.5) < 0.001)
+        #expect(goal.activeDays == 2)
+        #expect(goal.plannedWorkDays == 5)
+        #expect(goal.isTodayRestDay == true)
+    }
+
+    @Test func summaryReportUsesAggregatedTotalsAndFilters() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "Europe/Paris"))
+        let start = try referenceDate("2026-03-02T09:00:00Z")
+        let end = try #require(calendar.date(byAdding: .day, value: 7, to: calendar.startOfDay(for: start)))
+        let interval = DateInterval(start: calendar.startOfDay(for: start), end: end)
+        let sessions = [
+            PomodoroSession(title: "Rapport", startedAt: start, durationMinutes: 50)
+        ]
+        let averages = HistoryAverageSummary(sessions: sessions, interval: interval, calendar: calendar)
+        let projects = [HistoryProjectSummary(id: "p1", name: "Produit", count: 1, minutes: 50)]
+        let estimates = [HistoryTaskEstimateSummary(id: UUID(), title: "Rapport", projectName: "Produit", completedSessions: 1, recordedMinutes: 50, estimatedSessions: 3, isTaskCompleted: false)]
+
+        let report = HistoryExport.reportText(
+            periodTitle: "Cette semaine",
+            interval: interval,
+            calendar: calendar,
+            projectFilterName: "Produit",
+            searchQuery: "Rapport",
+            averages: averages,
+            projects: projects,
+            taskEstimates: estimates
+        )
+        #expect(report.contains("Cette semaine"))
+        #expect(report.contains("Europe/Paris"))
+        #expect(report.contains("Produit"))
+        #expect(report.contains("Rapport"))
+        #expect(report.contains("50 min"))
+    }
+
 }

@@ -2,60 +2,368 @@
 import SwiftUI
 import AppKit
 
+/// Live menu bar status label: icon-only when ready (zero timer wakeups), tabular countdown while active or paused.
+struct MenuBarTimerLabel: View {
+    let isTestHost: Bool
+    private var timer: TimerSessionModel { CalendarCoordinator.shared.timerSession }
+
+    var body: some View {
+        if isTestHost || timer.state == .ready {
+            Label("Aevora", systemImage: "timer")
+        } else if timer.pendingCompletion != nil {
+            Label("Aevora", systemImage: "exclamationmark.triangle.fill")
+        } else if timer.isRunning {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                let seconds = timer.deadline.map { max(0, Int(ceil($0.timeIntervalSince(context.date)))) } ?? timer.remainingSeconds
+                HStack(spacing: 4) {
+                    Image(systemName: timer.isBreak ? "leaf.fill" : "timer")
+                    Text(Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond)))
+                        .monospacedDigit()
+                }
+            }
+        } else {
+            HStack(spacing: 4) {
+                Image(systemName: timer.isBreak ? "leaf.fill" : "pause.fill")
+                Text(Duration.seconds(timer.remainingSeconds).formatted(.time(pattern: .minuteSecond)))
+                    .monospacedDigit()
+            }
+        }
+    }
+}
+
 struct MenuTimerView: View {
+    @AppStorage("breakMinutes") private var breakMinutes = 5
+    @AppStorage("calendarEnabled") private var calendarEnabled = false
     let timer: TimerSessionModel
     let onOpen: () -> Void
+    let onOpenMiniTimer: () -> Void
     let onToggle: () -> Void
+    let onAddFiveMinutes: () -> Void
+
+    private var stateTint: Color {
+        if timer.pendingCompletion != nil || timer.state == .focusPaused || timer.state == .breakPaused {
+            return .orange
+        }
+        if timer.isBreak { return .green }
+        return .accentColor
+    }
+
+    private var stateSymbol: String {
+        if timer.pendingCompletion != nil { return "exclamationmark.triangle.fill" }
+        if timer.state == .focusPaused || timer.state == .breakPaused { return "pause.fill" }
+        if timer.isBreak { return "leaf.fill" }
+        return "timer"
+    }
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let expired = timer.deadline.map { $0 <= context.date } ?? false
             let seconds = timer.deadline.map { max(0, Int(ceil($0.timeIntervalSince(context.date)))) } ?? timer.remainingSeconds
-            VStack(alignment: .leading, spacing: 16) {
-                Text(timer.isBreak ? "Pause" : "Concentration")
-                    .font(.headline)
-                    .accessibilityAddTraits(.isHeader)
-                Text(Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond)))
-                    .font(.largeTitle.monospacedDigit())
-                    .accessibilityLabel("Temps restant")
-                    .accessibilityValue("\(seconds / 60) minutes et \(seconds % 60) secondes")
-                Text(timer.pendingCompletion != nil ? "Enregistrement à réessayer."
-                     : expired ? "Intervalle terminé. Finalisation en cours."
-                     : timer.isRunning ? "En cours"
-                     : timer.state == .ready ? "Prêt à démarrer"
-                     : timer.state == .breakReady ? "Pause prête" : "En pause")
-                    .font(.subheadline).foregroundStyle(.secondary)
+            let progress = timer.intervalProgress(breakMinutes: breakMinutes, now: context.date)
+            let canAddFive = timer.hasStarted && !timer.isBreak && !expired && timer.pendingCompletion == nil
+                && seconds > 0 && seconds <= 175 * 60
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 8) {
+                    Label(timer.isBreak ? "Pause" : "Concentration", systemImage: stateSymbol)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(stateTint)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(stateTint.opacity(0.12), in: Capsule())
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 4)
+                    Text(timer.pendingCompletion != nil ? "Enregistrement à réessayer"
+                         : expired ? "Intervalle terminé. Finalisation en cours."
+                         : timer.isRunning ? "En cours"
+                         : timer.state == .ready ? "Prêt à démarrer"
+                         : timer.state == .breakReady ? "Pause prête" : "En pause")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+
+                if timer.hasStarted && !timer.isBreak && !timer.sessionTitle.isEmpty {
+                    Text(verbatim: timer.sessionTitle)
+                        .font(.subheadline.weight(.medium))
+                        .lineLimit(2)
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond)))
+                            .font(.system(size: 38, weight: .light).monospacedDigit())
+                            .contentTransition(.numericText())
+                            .accessibilityLabel("Temps restant")
+                            .accessibilityValue("\(seconds / 60) minutes et \(seconds % 60) secondes")
+                        Spacer(minLength: 8)
+                        if let deadline = timer.deadline, timer.isRunning, !expired {
+                            Label("Fin à \(deadline.formatted(date: .omitted, time: .shortened))", systemImage: "clock")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    if timer.hasStarted && timer.pendingCompletion == nil {
+                        ProgressView(value: progress)
+                            .tint(stateTint)
+                            .accessibilityHidden(true)
+                    }
+                }
+
                 if timer.pendingCompletion != nil {
-                    Button("Réessayer l’enregistrement") { CalendarCoordinator.shared.runtime?.finishPending() }
+                    Button {
+                        CalendarCoordinator.shared.runtime?.finishPending()
+                    } label: {
+                        Label("Réessayer l’enregistrement", systemImage: "arrow.clockwise")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                } else if !expired {
+                    Button(action: onToggle) {
+                        Label(
+                            timer.isRunning ? "Suspendre"
+                            : timer.state == .breakReady ? "Commencer la pause"
+                            : timer.state == .ready ? "Démarrer" : "Reprendre",
+                            systemImage: timer.isRunning ? "pause.fill" : "play.fill"
+                        )
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(stateTint)
+                    .controlSize(.large)
                 }
-                if timer.hasStarted && !expired && timer.pendingCompletion == nil {
-                    Button(timer.isRunning ? "Suspendre" : timer.state == .breakReady ? "Commencer la pause" : "Reprendre",
-                           systemImage: timer.isRunning ? "pause.fill" : "play.fill", action: onToggle)
+
+                HStack(spacing: 8) {
+                    if canAddFive {
+                        Button("+5 min", action: onAddFiveMinutes)
+                            .buttonStyle(.bordered)
+                    }
+                    Button(action: onOpenMiniTimer) {
+                        Label("Mini-minuteur", systemImage: "macwindow.on.rectangle")
+                            .labelStyle(.iconOnly)
+                    }
+                    .buttonStyle(.bordered)
+                    .help("Mini-minuteur")
+                    .accessibilityLabel("Mini-minuteur")
+                    Button(action: onOpen) {
+                        Label("Ouvrir le minuteur", systemImage: "arrow.up.forward.app")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
                 }
+
+                Divider()
                 Text("Fermer la fenêtre laisse le minuteur actif. Quitter Aevora arrête son exécution jusqu’à la prochaine ouverture.")
-                    .font(.caption).foregroundStyle(.secondary)
-                Button("Ouvrir le minuteur", systemImage: "arrow.up.forward.app", action: onOpen)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(20)
-            .frame(width: 280, alignment: .leading)
+            .padding(18)
+            .frame(width: 300, alignment: .leading)
         }
     }
 }
 
 struct MenuTimerAccess: View {
     @Environment(\.openWindow) private var openWindow
+    @AppStorage("calendarEnabled") private var calendarEnabled = false
 
     var body: some View {
-        MenuTimerView(timer: CalendarCoordinator.shared.timerSession, onOpen: showWindow) {
-            let coordinator = CalendarCoordinator.shared
-            let timer = coordinator.timerSession
-            guard timer.hasStarted, timer.pendingCompletion == nil else { return }
-            coordinator.toggleTimer(taskName: timer.sessionTitle)
-        }
+        MenuTimerView(
+            timer: CalendarCoordinator.shared.timerSession,
+            onOpen: showWindow,
+            onOpenMiniTimer: {
+                openWindow(id: "mini-timer")
+                NSApplication.shared.activate()
+            },
+            onToggle: {
+                let coordinator = CalendarCoordinator.shared
+                let timer = coordinator.timerSession
+                guard timer.pendingCompletion == nil else { return }
+                coordinator.toggleTimer(taskName: timer.hasStarted ? timer.sessionTitle : "")
+            },
+            onAddFiveMinutes: {
+                let coordinator = CalendarCoordinator.shared
+                guard coordinator.timerSession.addFiveMinutes(updateCalendar: calendarEnabled) else { return }
+                if calendarEnabled {
+                    Task { await coordinator.processPendingCalendarUpdates() }
+                }
+            }
+        )
     }
 
     private func showWindow() {
-        if let window = NSApplication.shared.windows.first(where: { $0.canBecomeMain && !$0.isSheet }) {
+        if let window = NSApplication.shared.windows.first(where: { $0.canBecomeMain && !$0.isSheet && $0.identifier?.rawValue != "mini-timer" }) {
+            window.makeKeyAndOrderFront(nil)
+        } else {
+            openWindow(id: "main")
+        }
+        NSApplication.shared.activate()
+        CalendarCoordinator.shared.focusRequest = UUID()
+    }
+}
+
+/// Opt-in floating compact timer window on macOS sharing the single coordinator engine.
+struct MiniTimerView: View {
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("breakMinutes") private var breakMinutes = 5
+    @AppStorage("calendarEnabled") private var calendarEnabled = false
+    private var timer: TimerSessionModel { CalendarCoordinator.shared.timerSession }
+
+    private var stateTint: Color {
+        if timer.pendingCompletion != nil || timer.state == .focusPaused || timer.state == .breakPaused {
+            return .orange
+        }
+        if timer.isBreak { return .green }
+        return .accentColor
+    }
+
+    private var stateSymbol: String {
+        if timer.pendingCompletion != nil { return "exclamationmark.triangle.fill" }
+        if timer.state == .focusPaused || timer.state == .breakPaused { return "pause.fill" }
+        if timer.isBreak { return "leaf.fill" }
+        return "timer"
+    }
+
+    var body: some View {
+        Group {
+            if timer.isRunning {
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    content(now: context.date)
+                }
+            } else {
+                content(now: .now)
+            }
+        }
+        .frame(width: 248)
+        .background(.ultraThinMaterial)
+        .gesture(WindowDragGesture())
+        .allowsWindowActivationEvents(true)
+    }
+
+    private func content(now: Date) -> some View {
+        let expired = timer.deadline.map { $0 <= now } ?? false
+        let seconds = timer.deadline.map { max(0, Int(ceil($0.timeIntervalSince(now)))) } ?? timer.remainingSeconds
+        let progress = timer.intervalProgress(breakMinutes: breakMinutes, now: now)
+        let canAddFive = timer.hasStarted && !timer.isBreak && !expired && timer.pendingCompletion == nil
+            && seconds > 0 && seconds <= 175 * 60
+
+        return VStack(spacing: 12) {
+            HStack(spacing: 6) {
+                Label(timer.isBreak ? "Pause" : "Concentration", systemImage: stateSymbol)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(stateTint)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(stateTint.opacity(0.14), in: Capsule())
+                Spacer(minLength: 4)
+                Button {
+                    showMainWindow()
+                } label: {
+                    Image(systemName: "arrow.up.forward.app")
+                        .font(.caption.weight(.semibold))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .help("Ouvrir le minuteur")
+                .accessibilityLabel("Ouvrir le minuteur")
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.caption.weight(.semibold))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel("Fermer")
+            }
+
+            HStack(spacing: 14) {
+                ZStack {
+                    Circle()
+                        .stroke(stateTint.opacity(0.18), lineWidth: 5)
+                    Circle()
+                        .trim(from: 0, to: timer.hasStarted ? progress : 1)
+                        .stroke(stateTint, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    Image(systemName: stateSymbol)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(stateTint)
+                }
+                .frame(width: 44, height: 44)
+                .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond)))
+                        .font(.system(size: 32, weight: .light).monospacedDigit())
+                        .contentTransition(.numericText())
+                        .accessibilityLabel("Temps restant")
+                        .accessibilityValue("\(seconds / 60) minutes et \(seconds % 60) secondes")
+                    if timer.hasStarted && !timer.isBreak && !timer.sessionTitle.isEmpty {
+                        Text(verbatim: timer.sessionTitle)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    } else {
+                        Text(timer.pendingCompletion != nil ? "Enregistrement à réessayer"
+                             : timer.isRunning ? "En cours"
+                             : timer.state == .ready ? "Prêt à démarrer"
+                             : timer.state == .breakReady ? "Pause prête" : "En pause")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+
+            HStack(spacing: 8) {
+                if timer.pendingCompletion != nil {
+                    Button {
+                        CalendarCoordinator.shared.runtime?.finishPending()
+                    } label: {
+                        Label("Réessayer", systemImage: "arrow.clockwise")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.orange)
+                } else if !expired {
+                    Button {
+                        let coordinator = CalendarCoordinator.shared
+                        guard coordinator.timerSession.pendingCompletion == nil else { return }
+                        coordinator.toggleTimer(taskName: timer.hasStarted ? timer.sessionTitle : "")
+                    } label: {
+                        Label(
+                            timer.isRunning ? "Suspendre"
+                            : timer.state == .breakReady ? "Commencer la pause"
+                            : timer.state == .ready ? "Démarrer" : "Reprendre",
+                            systemImage: timer.isRunning ? "pause.fill" : "play.fill"
+                        )
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(stateTint)
+                }
+                if canAddFive {
+                    Button("+5 min") {
+                        let coordinator = CalendarCoordinator.shared
+                        guard coordinator.timerSession.addFiveMinutes(updateCalendar: calendarEnabled) else { return }
+                        if calendarEnabled {
+                            Task { await coordinator.processPendingCalendarUpdates() }
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                }
+            }
+            .controlSize(.regular)
+            .buttonBorderShape(.capsule)
+        }
+        .padding(14)
+    }
+
+    private func showMainWindow() {
+        if let window = NSApplication.shared.windows.first(where: { $0.canBecomeMain && !$0.isSheet && $0.identifier?.rawValue != "mini-timer" }) {
             window.makeKeyAndOrderFront(nil)
         } else {
             openWindow(id: "main")
