@@ -345,4 +345,123 @@ struct TimerSessionTests {
             #expect(abs(model.intervalProgress(breakMinutes: 5, now: midBreak) - 0.5) < 0.001)
         }
     }
+
+    @Test func recommendedBreakProgressSurvivesRelaunchAndPreferenceChanges() throws {
+        try withModel { model, defaults in
+            let start = Date(timeIntervalSince1970: 300_000)
+            #expect(model.startRecommendedBreak(minutes: 10, now: start))
+
+            let twoMinutes = start.addingTimeInterval(120)
+            _ = model.advance(to: twoMinutes, focusMinutes: 25, breakMinutes: 5)
+            #expect(model.remainingSeconds == 480)
+            #expect(abs(model.intervalProgress(breakMinutes: 5, now: twoMinutes) - 0.8) < 0.001)
+
+            // Relaunch while running, even when the short-break preference differs (5 or 20 min).
+            let restoredRunning = TimerSessionModel(defaults: defaults, now: twoMinutes)
+            #expect(restoredRunning.state == .takingBreak)
+            #expect(restoredRunning.remainingSeconds == 480)
+            #expect(restoredRunning.currentBreakTotalSeconds == 600)
+            #expect(abs(restoredRunning.intervalProgress(breakMinutes: 5, now: twoMinutes) - 0.8) < 0.001)
+            #expect(abs(restoredRunning.intervalProgress(breakMinutes: 20, now: twoMinutes) - 0.8) < 0.001)
+
+            // Pause and relaunch later: paused break keeps the exact 0.8 progress and 480s remaining.
+            restoredRunning.startOrPause(focusMinutes: 25, breakMinutes: 5, taskTitle: "", calendarIdentifier: "", now: twoMinutes)
+            let later = start.addingTimeInterval(500)
+            let restoredPaused = TimerSessionModel(defaults: defaults, now: later)
+            #expect(restoredPaused.state == .breakPaused)
+            #expect(restoredPaused.remainingSeconds == 480)
+            #expect(restoredPaused.currentBreakTotalSeconds == 600)
+            #expect(abs(restoredPaused.intervalProgress(breakMinutes: 5, now: later) - 0.8) < 0.001)
+            #expect(abs(restoredPaused.intervalProgress(breakMinutes: 20, now: later) - 0.8) < 0.001)
+
+            // Resume and check live progress before an advance tick, then relaunch at 6 minutes left.
+            restoredPaused.startOrPause(focusMinutes: 25, breakMinutes: 5, taskTitle: "", calendarIdentifier: "", now: later)
+            let fourMinutesActive = later.addingTimeInterval(120)
+            #expect(abs(restoredPaused.intervalProgress(breakMinutes: 5, now: fourMinutesActive) - 0.6) < 0.001)
+            let restoredResumed = TimerSessionModel(defaults: defaults, now: fourMinutesActive)
+            #expect(abs(restoredResumed.intervalProgress(breakMinutes: 5, now: fourMinutesActive) - 0.6) < 0.001)
+
+            guard case .breakCompleted = restoredResumed.advance(to: later.addingTimeInterval(480), focusMinutes: 25, breakMinutes: 5) else {
+                Issue.record("Break completion expected"); return
+            }
+            #expect(restoredResumed.currentBreakTotalSeconds == nil)
+        }
+    }
+
+    @Test func cycleShortAndLongBreakProgressSurviveRelaunch() throws {
+        try withModel { model, defaults in
+            let cycle = TimerCycle(sessionsBeforeLongBreak: 2, longBreakMinutes: 15, autoStart: false)
+            model.configureCycle(cycle)
+            let t0 = Date(timeIntervalSince1970: 400_000)
+
+            // Focus 1 -> short break ready (5 min)
+            model.startOrPause(focusMinutes: 1, breakMinutes: 5, taskTitle: "", calendarIdentifier: "", now: t0)
+            _ = model.advance(to: t0.addingTimeInterval(60), focusMinutes: 1, breakMinutes: 5)
+            model.acknowledgeCompletion(id: try #require(model.pendingCompletion).id)
+            #expect(model.state == .breakReady)
+            #expect(model.intervalProgress(breakMinutes: 20, now: t0.addingTimeInterval(60)) == 1)
+
+            // Start 5 min short break, run 1 min (4/5 = 0.8), relaunch with modified break preference (15 min)
+            let shortStart = t0.addingTimeInterval(60)
+            model.startOrPause(focusMinutes: 1, breakMinutes: 5, taskTitle: "", calendarIdentifier: "", now: shortStart)
+            let shortCheck = shortStart.addingTimeInterval(60)
+            let restoredShort = TimerSessionModel(defaults: defaults, now: shortCheck)
+            #expect(restoredShort.remainingSeconds == 240)
+            #expect(abs(restoredShort.intervalProgress(breakMinutes: 15, now: shortCheck) - 0.8) < 0.001)
+
+            _ = restoredShort.advance(to: shortStart.addingTimeInterval(300), focusMinutes: 1, breakMinutes: 5)
+            #expect(restoredShort.state == .ready)
+
+            // Focus 2 -> long break ready (15 min = 900s)
+            let focus2Start = shortStart.addingTimeInterval(300)
+            restoredShort.startOrPause(focusMinutes: 1, breakMinutes: 5, taskTitle: "", calendarIdentifier: "", now: focus2Start)
+            _ = restoredShort.advance(to: focus2Start.addingTimeInterval(60), focusMinutes: 1, breakMinutes: 5)
+            restoredShort.acknowledgeCompletion(id: try #require(restoredShort.pendingCompletion).id)
+            #expect(restoredShort.completedFocusCount == 0)
+
+            let longStart = focus2Start.addingTimeInterval(60)
+            restoredShort.startOrPause(focusMinutes: 1, breakMinutes: 5, taskTitle: "", calendarIdentifier: "", now: longStart)
+            let longCheck = longStart.addingTimeInterval(180) // 3 min into 15 min break -> 12/15 = 0.8
+            let restoredLong = TimerSessionModel(defaults: defaults, now: longCheck)
+            #expect(restoredLong.remainingSeconds == 720)
+            #expect(abs(restoredLong.intervalProgress(breakMinutes: 5, now: longCheck) - 0.8) < 0.001)
+            #expect(abs(restoredLong.intervalProgress(breakMinutes: 30, now: longCheck) - 0.8) < 0.001)
+
+            restoredLong.reset(focusMinutes: 25, breakMinutes: 5)
+            #expect(restoredLong.currentBreakTotalSeconds == nil)
+        }
+    }
+
+    @Test func restoresBreakSnapshotsAcrossFormatsOneThroughFour() throws {
+        try withModel { _, defaults in
+            let now = Date(timeIntervalSince1970: 500_000)
+            let deadlineInterval = now.addingTimeInterval(180).timeIntervalSinceReferenceDate
+
+            // Format 1 (no formatVersion key) paused break
+            let v1: [String: Any] = ["state": "breakPaused", "remainingSeconds": 180]
+            defaults.set(try JSONSerialization.data(withJSONObject: v1), forKey: "pomodoro.activeTimer.v1")
+            let restoredV1 = TimerSessionModel(defaults: defaults, now: now)
+            #expect(restoredV1.recoveryMessage == nil)
+            #expect(restoredV1.state == .breakPaused)
+            #expect(restoredV1.remainingSeconds == 180)
+            #expect(abs(restoredV1.intervalProgress(breakMinutes: 5, now: now) - 0.6) < 0.001)
+
+            // Formats 2, 3, and legacy 4 (without breakTotalSeconds) running break
+            for version in [2, 3, 4] {
+                let payload: [String: Any] = [
+                    "formatVersion": version,
+                    "state": "takingBreak",
+                    "remainingSeconds": 180,
+                    "deadline": deadlineInterval
+                ]
+                defaults.set(try JSONSerialization.data(withJSONObject: payload), forKey: "pomodoro.activeTimer.v1")
+                let restored = TimerSessionModel(defaults: defaults, now: now)
+                #expect(restored.recoveryMessage == nil)
+                #expect(restored.state == .takingBreak)
+                #expect(restored.remainingSeconds == 180)
+                #expect(restored.currentBreakTotalSeconds == nil)
+                #expect(abs(restored.intervalProgress(breakMinutes: 5, now: now) - 0.6) < 0.001)
+            }
+        }
+    }
 }

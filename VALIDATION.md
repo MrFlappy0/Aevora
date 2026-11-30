@@ -912,3 +912,15 @@ Les deux commits documentaires `5cb00bb` et `da47ee2` vérifiés, main distante 
 
 - **Confirmation propriétaire (30/11/2026)** : workflow Xcode Cloud `Default` enregistré avec déclencheurs `Tag Changes: testflight-*` et `Manual Start: main` uniquement, sans déclencheur branche/PR ni autre workflow actif ; Actions Build/Test/Archive iOS+macOS, Tests `Aevora` `Required To Pass`, Distribution TestFlight Internal Testing iOS+macOS groupe `Test`. **Non vérifié directement sur les serveurs Apple** (aucune API/CLI ASC locale) ; aucune livraison TestFlight prouvée.
 - **Git (`GIT-001` — Validé)** : `Archives/RELEASE_WORKFLOW.md` (doublon indexé/supprimé) désindexé ; `ICLOUD_PRODUCTION.md` restauré (`CloudKit Console`) ; `audit-2026-11-30.md` + `Aevora.xcodeproj/project.pbxproj` committés séparément en **`8a88003`** ; documentation Phase 01 committée en **`cbc0e70`** (`cbc0e70d63a003d6c0f3653e327f2f0b7ecf81fe`) et poussée sur `origin/main` (SHA local = SHA distant, aucun tag créé) ; branche **`transform/quiet-sophistication`** créée depuis `main` propre et synchronisée ; 16 documents Markdown vérifiés visibles à la racine Xcode (`XcodeGlob`).
+
+## Phase 02 — Fondations techniques et architecture (30 novembre 2026)
+
+### CORE-001 — Progression des pauses restaurées (Validé)
+
+- **Changement** (`TimerSessionModel.swift`) : ajout additif de `breakTotalSeconds: Int?` dans `TimerSnapshot` (format `4` conservé, rétrocompatible avec décodage des formats `1…4` ; validation `(1...10_800)`), remise à zéro sur `.breakReady` / `.breakCompleted` / `reset`, calcul `intervalProgress(breakMinutes:now:)` aligné sur `deadline` en direct et retournant `1` en `.breakReady`.
+- **Tests ajoutés** (`TimerSessionTests.swift`) : `recommendedBreakProgressSurvivesRelaunchAndPreferenceChanges`, `cycleShortAndLongBreakProgressSurviveRelaunch`, `restoresBreakSnapshotsAcrossFormatsOneThroughFour`.
+- **Preuves exécutées** :
+  - `swift test` (`AevoraCore`) : **100/100 tests réussis** (12 suites, 0 échec), dont **23/23** dans `TimerSessionTests` (`0,040 s`).
+  - Parité `./ci_scripts/ci_post_clone.sh` : exit `0`.
+  - `BuildProject(buildForTesting: true)` `iPhone 18 Pro` (`6,484 s`, `BuildProject-Log-20261130-195334.txt`) + `RunSomeTests` (`TimerSessionTests` + `SessionLifecycleTests`) : **26/26 réussis**.
+  - `BuildProject(buildForTesting: true)` `My Mac` (`4,662 s`, `BuildProject-Log-20261130-195411.txt`) + `RunSomeTests` (`TimerSessionTests` + `SessionLifecycleTests`) : **26/26 réussis**.

@@ -12,7 +12,8 @@
 | GIT-001 | **Validé** (périmètre Git/push sans tag) : `8a88003` + `cbc0e70` poussés sur `main` (`cbc0e70d63a003d6c0f3653e327f2f0b7ecf81fe`), branche `transform/quiet-sophistication` créée proprement ; `CI-001` serveur reste En cours |
 | VERSION-001 | **À faire** : `2.0 (4)` local vérifié ; compteurs Cloud/Apple à relever sur prochaine release autorisée |
 | DS-004 | **Prêt à implémenter** : planches haute fidélité isolées et approbation artistique obligatoire avant DS-001/propagation |
-| CORE-001/002/003, A11Y-001 | **Prêt à implémenter**, baseline acquise ; choisir un lot ciblé, préserver snapshots/données et ne pas attendre CloudKit |
+| CORE-001 | **Validé** (30/11/2026) : `breakTotalSeconds: Int?` additif dans `TimerSnapshot` (format 4, décodage 1…4 conservé), `intervalProgress` stabilisé ; 100/100 SwiftPM, 26/26 iOS & macOS |
+| CORE-002, CORE-003, A11Y-001 | **Prêt à implémenter**, baseline acquise ; choisir un lot ciblé, préserver snapshots/données et ne pas attendre CloudKit |
 | TEST-003 / SYS-001 | Ouverts, preuve physique CloudKit distincte ; pas un blocage de DS-004 ni des correctifs locaux |
 
 Résultats : Mac arm64 (`Mac17,9`, Apple M5 Pro, 24 Go, macOS 27.2.1), simulateur `iPhone 18 Pro` / `iPad Pro 13-inch (M5)` (iOS 27.2), code `96946e3` / `8a88003` (documents utilisateur seuls ajoutés). Captures TEST-002 copiées hors Git dans l’espace de travail temporaire de session (`/Users/theo/Library/.../scratch/test002/`) et traces `xctrace` dans `/private/tmp/aevora-perf-baseline/`. Aucun test sur appareil physique, transport CloudKit ou livraison TestFlight revendiqué.

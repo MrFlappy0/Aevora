@@ -91,7 +91,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### CORE-001 — Stabiliser la progression des pauses restaurées
 
-- Statut : Prêt à implémenter — baseline TEST-001 validée ; relire les cas ciblés avant code.
+- Statut : Validé (30/11/2026) — `breakTotalSeconds: Int?` ajouté de façon additive dans `TimerSnapshot` (`formatVersion` 4 conservé, formats 1…4 préservés), calcul `intervalProgress` basé sur le restant vivant et remise à zéro propre sur fin/reset. Tests SwiftPM (100/100) + Xcode iOS & macOS (26/26 ciblés) verts ; builds Mac & iOS verts (0 erreur).
 - Priorité : P1. Plateforme : Toutes.
 - Objectif / contexte : B01/W01 : dénominateur de pause volatile ; préserver une progression cohérente sans altérer le décompte.
 - Dépendances : TEST-001. Fichiers concernés : F/TimerSessionModel.swift ; TimerSessionTests (symboles exacts à relire au début du lot).
