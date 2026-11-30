@@ -8,7 +8,7 @@ Source de vérité du futur. Présent : [CURRENT_STATE](CURRENT_STATE.md), règl
 
 Priorités : **P0** critique/sécurité/risque majeur de données démontré ; **P1** fondation ou défaut important ; **P2** amélioration substantielle ; **P3** facultatif/futur. Aucun P0 démontré actuellement ; requalifier si les reproductions découvrent un risque réel. Phase = regroupement, pas obligation d’attendre toutes les phases précédentes : les dépendances explicites gouvernent. Accessibilité/localisation et mesures s’appliquent à chaque lot, même si une phase finale consolide leur recette.
 
-Statuts : **À étudier**, **À faire**, **Prêt à implémenter** (contexte et dépendances satisfaits), **En cours**, **Implémenté** (code présent), **Validé** (critères et preuves exécutées), **Bloqué** (condition externe identifiée), **Reporté**, **Abandonné** (raison conservée). Statuts actualisés au kickoff : DOC-001 et TEST-001 validés sur leur périmètre ; TEST-002/PERF-001 partiels, tâches ciblées prêtes ; le Future Backlog reste Reporté. Aucun développement de refonte n’est déclaré achevé. Les composants déjà implémentés restent identifiés dans CURRENT_STATE : les tâches les perfectionnent ou les valident.
+Statuts : **À étudier**, **À faire**, **Prêt à implémenter** (contexte et dépendances satisfaits), **En cours**, **Implémenté** (code présent), **Validé** (critères et preuves exécutées), **Bloqué** (condition externe identifiée), **Reporté**, **Abandonné** (raison conservée). Statuts actualisés Phase 01 (30/11/2026) : DOC-001 et TEST-001 validés sur leur périmètre ; TEST-002, PERF-001 et CI-001 en cours ; GIT-001 en cours de finalisation (push main et création branche) ; tâches ciblées prêtes ; le Future Backlog reste Reporté. Aucun développement de refonte n’est déclaré achevé. Les composants déjà implémentés restent identifiés dans CURRENT_STATE : les tâches les perfectionnent ou les valident.
 
 Chemins abrégés : F/ = Aevora/Features/Focus/ ; H/ = Aevora/Features/History/ ; R/ = Aevora/Features/Settings/ ; S/ = Aevora/Services/ ; M/ = Aevora/Models/ ; W/ = AevoraWidgets/. Nom sans chemin : retrouver via l’index PROJECT_CONTEXT. Aucun dossier futur n’est présenté comme existant. Complexité/risque/impact/maintenance : faible, moyen, élevé ; estimations qualitatives à confirmer au cadrage, sans calendrier artificiel.
 
@@ -32,7 +32,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### TEST-001 — Établir la baseline reproductible
 
-- Statut : Validé — kickoff du 30/11/2026 : builds Mac/iOS, 145/145 sur chaque destination, 97 SwiftPM, parité ; preuves dans VALIDATION.
+- Statut : Validé — kickoff du 30/11/2026 re-exécuté sous Antigravity (`96946e3` + modifications doc utilisateur, code identique à `8a88003`) : builds Mac/iOS (0 warning), 145/145 sur chaque destination, 97 SwiftPM, parité, 7 langues ; preuves dans VALIDATION.
 - Priorité : P1. Plateforme : Mac/iOS/iPadOS.
 - Objectif / contexte : Les 145/145/97 sont historiques : produire une référence du checkout réellement utilisé avant développement.
 - Dépendances : DOC-001. Fichiers concernés : AevoraTests ; Package.swift ; VALIDATION.md (symboles exacts à relire au début du lot).
@@ -42,7 +42,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### TEST-002 — Capturer les parcours et fixer les budgets
 
-- Statut : En cours — captures de previews fictives et benchmark accessibles exécutés ; matrice complète, mesures UI et matérielles restantes.
+- Statut : En cours - parcours iPhone 18 Pro interactif exécuté (prêt/1-action/actif/suspendu/Terminer-Abandonner/Tâches/Historique/Réglages/mode sombre) + previews iPhone/iPad ; timeout `RenderPreview` Mac (>5 s), échec preview History (B14), Mac live et matériel restants.
 - Priorité : P1. Plateforme : Mac/iOS/iPadOS.
 - Objectif / contexte : L’audit ne fournit pas une matrice visuelle complète ni des budgets de fluidité : établir avant/après comparables.
 - Dépendances : TEST-001. Fichiers concernés : ContentView ; FocusScreen ; MenuTimerView ; HistoryScreen (symboles exacts à relire au début du lot).
@@ -62,7 +62,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### GIT-001 — Éprouver Development et Milestone sans distribution
 
-- Statut : À faire. Priorité : P2. Plateforme : macOS/iOS, infrastructure partagée.
+- Statut : En cours — index utilisateur sauvegardé (`8a88003`), prêt pour push `main` sans tag et création de `transform/quiet-sophistication`. Priorité : P2. Plateforme : macOS/iOS, infrastructure partagée.
 - Objectif / contexte : Règles écrites mais stratégie de branche/points stables à exercer sur le prochain lot.
 - Dépendances : DOC-001, CI-001. Fichiers concernés : RELEASE_WORKFLOW ; AGENTS ; suivi.
 - Complexité : moyenne. Risque : moyen. Impact : élevé. Coût de maintenance : faible.
@@ -71,8 +71,8 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### CI-001 — Vérifier et sécuriser les conditions Xcode Cloud
 
-- Statut : À faire (accès serveur requis). Priorité : P1. Plateforme : macOS/iOS, infrastructure partagée.
-- Objectif / contexte : Tag-only documenté historiquement, serveur actuel non observé ; un push ne doit pas déclencher une release non autorisée.
+- Statut : En cours (confirmation utilisateur enregistrée ; vérification directe serveur et premier run restants). Priorité : P1. Plateforme : macOS/iOS, infrastructure partagée.
+- Objectif / contexte : Workflow `Default` confirmé manuellement par le propriétaire le 30/11/2026 (`testflight-*`, manuel `main`, aucun déclencheur branche/PR, Build/Test/Archive iOS+macOS, `Aevora` `Required To Pass`, Internal TestFlight iOS+macOS groupe `Test`, aucun autre workflow actif branche/PR).
 - Dépendances : DOC-001. Fichiers concernés : Workflow serveur existant ; manifest en lecture ; RELEASE_WORKFLOW.
 - Complexité : moyenne. Risque : moyen. Impact : élevé. Coût de maintenance : faible.
 - Critères d’acceptation : Tous workflows/conditions inspectés ; absence distribution branche/PR confirmée ; filtre testflight- recommandé au lieu Any Tag ; tests Required To Pass et post-action/groupe vérifiés ; aucun deuxième pipeline.
@@ -364,13 +364,13 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### PERF-001 — Mesurer lancement, historique, repos et énergie
 
-- Statut : En cours — baseline synthétique exécutée ; accès Instruments bloqué Cocoa 513, mesures UI/CPU/RAM/énergie non acquises.
+- Statut : En cours — `xcrun xctrace` opérationnel sous Antigravity (Cocoa 513 levé) ; SwiftPM 50k sessions Debug (483,20 ms) et Release (497,93 ms) ainsi que traces simulateur `Time Profiler` (hang main thread 1,32 s) et `Allocations` acquis ; traces Release symboliquées Mac/iPhone et énergie physique restantes.
 - Priorité : P1. Plateforme : Mac/iOS/iPadOS.
-- Objectif / contexte : W05 : ~474 ms synthétiques ne localisent pas le coût UI ; établir goulots avant refonte coûteuse.
+- Objectif / contexte : W05 : ~483–498 ms synthétiques ne localisent pas le coût UI ; établir goulots avant refonte coûteuse.
 - Dépendances : TEST-001 (références accessibles TEST-002 utilisées en parallèle). Fichiers concernés : HistoryScreen ; résumés ; TaskQueueScreen ; CloudSyncService ; ActiveSessionSync ; TimerRuntime (symboles exacts à relire au début du lot).
 - Complexité : moyen. Risque : faible. Impact utilisateur : élevé. Coût de maintenance : moyen.
-- Critères d’acceptation : Trace Instruments exploitable (ancien Cocoa 513 à résoudre), charges 0/1k/50k sessions, Release signé représentatif ; CPU/RAM/allocations/hitches/réveils/réseau ; repos/actif/menu ouvert/projection suspendue.
-- Validation : Protocole matériel/OS/build, répétitions et médianes/p95 ; budgets justifiés avant optimisations ; aucune mesure inventée si outil bloqué.
+- Critères d’acceptation : Traces Instruments exploitables (lancement, repos, actif, menu, projection), charges 0/1k/50k sessions, Release signé représentatif ; CPU/RAM/allocations/hitches/réveils/réseau ; énergie sur appareil physique.
+- Validation : Protocole matériel/OS/build, répétitions et médianes/p95 ; budgets justifiés avant optimisations ; aucune mesure inventée si outil ou appareil indisponible.
 
 ### PERF-002 — Supprimer les réveils inutiles sans perdre les transitions
 

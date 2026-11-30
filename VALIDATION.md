@@ -868,3 +868,47 @@ CloudKit physique indisponible ne bloque ni baseline locale, ni corrections CORE
 ### Git et traçabilité du kickoff
 
 Les deux commits documentaires `5cb00bb` et `da47ee2` vérifiés, main distante relue à ff89b4f. Audit original : contenu indexé identique au fichier, référence Xcode résout au fichier local ; original exclu des commits précédents, aucune preuve distante inventée. L’arbre reste volontairement non propre tant que les trois changements utilisateur ne sont pas autorisés à être sauvegardés. Deux questions ciblées présentées au propriétaire (triggers de distribution et sauvegarde inchangée de ces fichiers), sans réponse à ce stade. Aucun push ni branche de transformation tant que ces prérequis manquent ; aucun stash/reset/suppression/tag/version/distribution.
+
+## Reprise Antigravity & Phase 01 — 30 novembre 2026
+
+> Périmètre exécuté sous Antigravity sur `main` (`96946e3` + modifications utilisateur pour `TEST-001` ; `8a88003` pour la suite Git). Aucun code applicatif, moteur, modèle SwiftData ou version `2.0 (4)` modifié.
+
+### TEST-001 — Re-validation complète (Validé)
+
+| Vérification exécutée | Résultat | Preuve / référence |
+| --- | --- | --- |
+| BuildProject (`iPhone 18 Pro`, iOS 27.2, `buildForTesting: true`) | Succès, 4,025 s, 0 erreur, 0 warning (`GetBuildLog`) | `BuildProject-Log-20261130-192857.txt` |
+| RunAllTests (`iPhone 18 Pro`) | **145/145 réussis**, 0 échec/ignoré | `Test-Aevora-2026.11.30_19-29-43-+0100.xcresult` ; `A622CB4D-BDA4-412D-83F7-7E0F563EFCE3.txt` |
+| BuildProject (`My Mac`, macOS 27.2.1 arm64, `buildForTesting: true`) | Succès, 1,364 s, 0 erreur, 0 warning (`GetBuildLog`) | `BuildProject-Log-20261130-193004.txt` |
+| RunAllTests (`My Mac`) | **145/145 réussis**, 0 échec/ignoré | `Test-Aevora-2026.11.30_19-30-09-+0100.xcresult` ; `432CC262-B158-41DF-9791-EC080D629F78.txt` |
+| SwiftPM `AevoraCore` (`swift test --scratch-path /private/tmp/aevora-validation/build`) | **97 tests / 12 suites réussis**, 0 échec (1,147 s) | Sortie console directe |
+| Parité snapshots (`./ci_scripts/ci_post_clone.sh`) | Exit 0 (`TimerSurfaceSnapshot.swift` parity verified) | Sortie script |
+| Audit 5 catalogues `.xcstrings` × 7 langues (`fr, en, vi, es, nl, de, zh-Hans`) | 0 clé manquante, 0 état `new` / `needs_review` (664 app, 4 InfoPlist app, 7 Shortcuts, 35 widgets, 3 InfoPlist widgets) | Contrôle JSON direct |
+
+### TEST-002 — Références visuelles et parcours live (En cours)
+
+- **Session simulateur interactive `Test002 Baseline iPhone` (`iPhone 18 Pro`, iOS 27.2, session fermée proprement via `DeviceInteractionEndSession`, apparence restaurée à `light`) :**
+  - **Prêt → Actif (1 action sans tâche ni permission)** : appui sur `Start` (`3:00:00`) → état `Focus Session` actif (`Ends at 22:33`, `+5 min` désactivé à 180 min, `Pause`, `Finish`).
+  - **Suspendu → Décision Fin** : appui `Pause` (`Paused`, `2:59:36`, `Time will resume with you.`, `Resume`, `Finish`) → appui `Finish` (dialogue `Finish this focus session?` : `Finish and Save`, `Discard Without Saving`, `Continue`) → abandon sans enregistrer restauré à `At your own pace.`.
+  - **Onglets & Modes** : `Tasks` (état vide `Your Queue Is Ready`), `History` (`Today`, `Last 7 Days`, `Annual activity · 2026`, écran réel fonctionnel malgré B14), `Settings` (`Follows system appearance`), et passage en **mode sombre** (`simctl ui appearance dark`, capturé sur `Focus`, puis restauré à `light`).
+- **Previews SwiftUI (`RenderPreview`) :**
+  - Rendus réussis `iPhone 18 Pro` : `BreakRecommendationScreen`, `RemoteSessionView`, `FocusScreen` (standard, `Petite fenêtre — grands textes` AX5, `Session en cours`, `zh-Hans`), `ContentView`, `TaskQueueScreen` (`File — petite fenêtre` AX5 `de`, B02), `SettingsScreen`, `AevoraWidgets`.
+  - Rendus réussis `iPad Pro 13-inch (M5)` : `ContentView`, `TaskQueueScreen`, `SettingsScreen`, `FocusScreen` (`de`).
+  - Limites reproduites : `RenderPreview` sur `My Mac` échoue en timeout (`UpdateTimedOutError > 5 s`) sur `FocusScreen`, `ContentView` et `SettingsScreen` ; `HistoryScreen` preview index 0 échoue au type-checking à `HistoryScreen.swift:69:52` (**B14**).
+  - Captures/hiérarchies hors Git dans `/Users/theo/.../scratch/test002/` (8 captures simulateur live + 12 PNG previews).
+
+### PERF-001 — Mesures initiales sous Antigravity (En cours)
+
+- **Matériel & OS** : `MacBook Pro` (`Mac17,9`), puce **Apple M5 Pro** (15 cœurs : 5 Super + 10 Performance), **24 Go** RAM, **macOS 27.2.1** (26B131).
+- **Benchmark SwiftPM `POMODORO_BENCHMARK=1 --filter HistoryPerformanceTests` (50 000 sessions synthétiques, 7 itérations) :**
+  - **Debug** : médiane **483,20 ms** (min 466,46 / max 504,63), 11 000 résultats recherche, CSV **335,17 ms** (4 140 044 octets, 50 001 lignes), 1/1 test en 3,979 s.
+  - **Release (`swift test -c release`)** : médiane **497,93 ms** (min 474,52 / max 586,41), CSV **313,24 ms** (4 140 044 octets), 1/1 test en 4,115 s (`swiftpm-release-benchmark.log`). Confirme que les allocations/calculs `Date`/`Calendar`/agrégats dominent plutôt que `-Onone`.
+- **Premières traces `xcrun xctrace` (outil désormais fonctionnel sous Antigravity, Cocoa 513 levé) sur `iPhone 18 Pro` Simulator (`Aevora.app` Debug, données simulateur isolées) :**
+  - `sim-launch-idle.trace` (`Time Profiler`, 6 s) : `ProcessCPUUsage` 0–2 s (lancement) max **100,0 %** / moyenne **53,67 %** (128 échantillons) ; 2–6 s (repos) max 130,0 % / moyenne **40,73 %** / médiane **30,00 %** (474 échantillons) ; `potential-hangs` : **1 hang main thread de 1,32 s** détecté à 00:05.333 (`Main Thread`).
+  - `sim-allocations.trace` (`Allocations`, 5 s) : enregistré avec succès (statistiques tas consultables dans Instruments GUI, non exposées comme table plate en export XML CLI).
+  - Traces hors Git dans `/private/tmp/aevora-perf-baseline/`. **Restant `PERF-001`** : traces Release symboliquées Mac et iPhone (0/1k/50k sessions, repos/actif/menu/projection) et énergie appareil physique (`TEST-006`).
+
+### Xcode Cloud (`CI-001`) & Git (`GIT-001`)
+
+- **Confirmation propriétaire (30/11/2026)** : workflow Xcode Cloud `Default` enregistré avec déclencheurs `Tag Changes: testflight-*` et `Manual Start: main` uniquement, sans déclencheur branche/PR ni autre workflow actif ; Actions Build/Test/Archive iOS+macOS, Tests `Aevora` `Required To Pass`, Distribution TestFlight Internal Testing iOS+macOS groupe `Test`. **Non vérifié directement sur les serveurs Apple** (aucune API/CLI ASC locale) ; aucune livraison TestFlight prouvée.
+- **Git** : `Archives/RELEASE_WORKFLOW.md` (doublon indexé/supprimé) désindexé ; `ICLOUD_PRODUCTION.md` restauré (`CloudKit Console`) ; `audit-2026-11-30.md` + `Aevora.xcodeproj/project.pbxproj` committés séparément en **`8a88003`** ; 16 documents Markdown vérifiés visibles à la racine Xcode (`XcodeGlob`).

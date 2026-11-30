@@ -26,11 +26,17 @@ Infrastructure locale pertinente conservée sans nouveau script, hook ou pipelin
 
 ## Déclencheurs : historique, cible et contrôle serveur
 
-**Historique documenté** dans VALIDATION/CURRENT_STATE précédents : workflow `Default`, Start Conditions **Tag Changes → Any Tag**, archive iOS **TestFlight Internal Testing Only**, post-action **TestFlight Internal Testing**. Les documents divergent sur la présence d’une action Test : à vérifier, avec **Required To Pass**. Sous cette configuration seulement, un push de branche main sans tag ne livre pas sur TestFlight. Ni le manifeste ni `git ls-remote` ne suffisent à confirmer cet état aujourd’hui.
+**Historique documenté** dans VALIDATION/CURRENT_STATE précédents : ancien workflow `Default` avec Start Conditions **Tag Changes → Any Tag**, archive iOS **TestFlight Internal Testing Only**, post-action **TestFlight Internal Testing**.
 
-**Non vérifié par outils serveur Apple pendant cette mission** : workflows actifs, filtres de branche/PR/tags, schedule/manual, tests bloquants, groupe TestFlight, compteurs CI, résultats des builds b3/b4 et disponibilité aux testeurs. GitHub connecté fournit métadonnées et refs ; il ne remplace pas App Store Connect. Une demande de confirmation des triggers a été présentée au propriétaire avant tout push.
+**Confirmation utilisateur (30 novembre 2026 — non vérifiée directement sur le serveur Apple)** : le propriétaire a configuré manuellement le workflow `Default` dans Xcode Cloud et confirmé que les modifications sont enregistrées sur App Store Connect sans autre workflow actif écoutant les changements de branche ou PR :
+- **Déclencheurs (`Default`)** : `Tag Changes` (tags commençant par `testflight-` uniquement) et `Manual Start` (branche `main` uniquement) ; **aucun** déclencheur automatique par changement de branche (`main`, `transform/*`) ou pull request.
+- **Actions (`Default`)** : Build iOS, Build macOS, Test iOS, Test macOS, Archive iOS, Archive macOS.
+- **Configuration des tests** : Scheme `Aevora`, `Required To Pass`, `Use Scheme Settings`.
+- **Distribution** : TestFlight Internal Testing iOS et TestFlight Internal Testing macOS, groupe de testeurs `Test`.
 
-**Cible retenue** : conserver le workflow de livraison existant ; déclencheur contrôlé par tags `testflight-` exclusivement. Si le serveur est encore `Any Tag`, aucun tag de milestone/version technique ne doit être poussé ; durcir le filtre dans ce même workflow après inspection, sans créer de pipeline concurrent. Un éventuel workflow CI sans distribution se justifie uniquement si un besoin de vérification continue apparaît ; il ne fait pas partie des changements de cette mission.
+**Non vérifié directement par outils serveur Apple** : lecture API/Xcode Cloud directe des workflows actifs, compteurs `CI_BUILD_NUMBER`, résultats des builds b3/b4 et disponibilité réelle sur TestFlight iOS/macOS. GitHub connecté fournit métadonnées et refs ; il ne remplace pas App Store Connect. Aucune livraison TestFlight iOS ni macOS n’est déclarée validée tant qu’un run réel n’a pas téléversé, traité et rendu disponible un build pour le groupe `Test`.
+
+**Cible retenue** : conserver ce seul workflow `Default` sans créer de pipeline concurrent ; déclenchement limité aux tags `testflight-` ou au lancement manuel autorisé sur `main`. Un éventuel workflow CI sans distribution se justifie uniquement si un besoin de vérification continue apparaît ; il ne fait pas partie des changements de cette mission.
 
 Contrôle manuel avant premier push sans preuve récente :
 
@@ -151,9 +157,9 @@ Le script actuel pousse main et un tag ensemble sans `--atomic` ; une réussite 
 
 ### macOS et alternative Organizer
 
-Le code, les versions et la validation locale couvrent Mac et iOS. L’historique du workflow décrit **Archive iOS**, pas une livraison TestFlight Mac. Ni build Mac réussi ni option app-store-connect ne prouvent une archive Mac distribuable/notarisée. Ajouter une action/archive Mac seulement après décision de canal, configuration vérifiée et autorisation, pas un second pipeline par défaut.
+Le code, les versions et la validation locale couvrent Mac et iOS. Selon la **confirmation utilisateur du 30/11/2026** (non vérifiée directement sur serveur), le workflow `Default` inclut désormais **Build macOS**, **Test macOS**, **Archive macOS** et **TestFlight Internal Testing macOS** (groupe `Test`). Toutefois, ni un build Mac local réussi, ni l’option `app-store-connect`, ni une confirmation de réglage workflow ne prouvent une archive Mac distribuée ou une livraison TestFlight effective : tant qu’aucun run réel n’a été uploadé, traité par Apple et installé via TestFlight sur Mac et iOS, la distribution sur les deux plateformes reste **configurée côté utilisateur, non prouvée en livraison**.
 
-Organizer reste le secours existant : archive iOS Release signée → Distribute App → TestFlight Internal Testing Only → vérifier profils/entitlements Production et version unique → upload → traitement/groupe/installation. `Configuration/ExportOptions-TestFlight.plist` prépare un export, pas un téléversement à lui seul. Les erreurs shell `No Accounts`/trousseau historiques n’annulent pas l’upload Organizer 1.0 (1) confirmé par utilisateur le 29/11 à 16:19 ; il ne prouve pas le build 4.
+Organizer reste le secours existant : archive iOS/macOS Release signée → Distribute App → TestFlight Internal Testing Only → vérifier profils/entitlements Production et version unique → upload → traitement/groupe/installation. `Configuration/ExportOptions-TestFlight.plist` prépare un export, pas un téléversement à lui seul. Les erreurs shell `No Accounts`/trousseau historiques n’annulent pas l’upload Organizer 1.0 (1) confirmé par utilisateur le 29/11 à 16:19 ; il ne prouve pas le build 4.
 
 ## Récupération après échec
 
@@ -174,4 +180,4 @@ Organizer reste le secours existant : archive iOS Release signée → Distribute
 
 À chaque fin de lot, noter branche/SHA, fichiers sélectionnés/exclus, checks, éventuelle preuve de sécurité des triggers et résultat du push ; à chaque release ajouter tag, version/build local, numéro Cloud, URL/run et état Apple réel. Ne pas inscrire « livré » sans preuve de disponibilité. Source des états courants : CURRENT_STATE ; journal : VALIDATION ; reprise : TRANSFORMATION_PROGRESS.
 
-Restent ouverts : **GIT-001** pratique de branche/milestone éprouvée ; **CI-001** inspection serveur et filtre testflight ; **CI-002** durcissement ciblé du script hérité (Conventional Commit, refs distantes et stratégie de push partiel) ; **VERSION-001** correspondance compteur local/Cloud/Apple ; **TESTFLIGHT-001** recette bout en bout autorisée, y compris incident. Ces tâches ne sont pas Validé parce que la procédure est écrite.
+Restent ouverts : **GIT-001** finalisation Phase 01 (index utilisateur `8a88003` préservé, synchronisation `main` sans tag puis création `transform/quiet-sophistication`) ; **CI-001** confirmation utilisateur enregistrée (`Default` `testflight-*` + manuel `main`, sans déclencheur branche/PR), inspection serveur directe et premier run restants ; **CI-002** durcissement ciblé du script hérité (Conventional Commit, refs distantes et stratégie de push partiel) ; **VERSION-001** correspondance compteur local/Cloud/Apple ; **TESTFLIGHT-001** recette bout en bout autorisée (iOS et macOS), y compris incident. Ces tâches ne sont pas Validé parce que la procédure est écrite ou confirmée manuellement.
