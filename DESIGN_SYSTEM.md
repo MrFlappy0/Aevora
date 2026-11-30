@@ -160,3 +160,34 @@ Réglages : inventorier toutes les clés existantes avant recomposition. Catégo
 Pour chaque domaine livré : capture réelle datée avec build/destination, petit et grand format, état principal et erreur, clair/sombre, allemand/chinois, AX5 là où applicable ; pointer ce qui est preview seulement. Revoir temps dominant, action unique identifiable, espace utile, calme et cohérence intersurfaces. Tester Reduce Motion/Transparency, contraste augmenté, VoiceOver vocal et clavier sur matériel pour les parcours concernés.
 
 Critères qualitatifs vérifiables : démarrage sans préparation en une action ; préparation avancée trouvable sans masquer Démarrer ; menu autonome pour une journée ; aucune commande essentielle coupée à petite taille ; aucune couleur seule pour l’état ; aucune transition qui perd sélection, brouillon, attribution ou fin ; pas de scintillement de chiffres ; pas d’effet qui nécessite des réveils au repos. Les budgets numériques de fluidité/énergie viennent de PERF-001, pas d’une promesse esthétique. Une validation de design n’est acquise qu’après comparaison au cahier des charges et recette, pas par compilation.
+
+## Jalon de conception haute fidélité — DS-004
+
+**Obligatoire avant toute généralisation des nouvelles interfaces.** La conformité SwiftUI, un build vert ou une grille de tokens ne prouvent pas l’excellence graphique. La cible doit être immédiatement perceptible : proportions plus justes, hiérarchie du temps plus nette, densité réellement native et anneau distinctif, avec une sobriété qui conserve la richesse des fonctions. Une simple recoloration de l’existant ne satisfait pas ce jalon.
+
+Créer dans un futur lot DS-004 des previews SwiftUI isolées, composées avec données fictives déterministes et actions sans effets. Aucune lecture des magasins personnels, accès CloudKit/EventKit/notifications, runtime partagé ou tick réseau ; SwiftData mémoire explicitement local si indispensable. Les variantes sont des compositions exécutables, pas du code de production inaccessible à la revue. Privilégier un petit jeu de fixtures réutilisable plutôt qu’une architecture parallèle. Préviews et fixtures restent en compilation de développement ; aucun point d’entrée utilisateur fictif ajouté.
+
+| Planche haute fidélité | Variantes à présenter côte à côte |
+| --- | --- |
+| Focus macOS | Compact 480×440, standard 900×700, étendu avec contexte utile ; prêt, actif, suspendu et pause de récupération |
+| Tasks macOS | File peu/fortement remplie, recherche, sélection/détail ; titres longs et AX5 reflué |
+| History Overview | Bilan jour/période, rythme, objectif, heatmap et répartition projet ; données identiques aux Sessions |
+| History Sessions | Table/liste, filtres, recherche, détail/correction et corbeille ; vide filtré distinct |
+| Réglages macOS | Scène native, catégories et détail ; états permission refusée, sync indisponible et sauvegarde |
+| Menu Bar Command Center | Préparation complète, actif/suspendu, récupération, fin sauvegardée, save en attente, bilan/objectif ; popover compact crédible |
+| Mini Player | Compact et développé facultatif, actif/suspendu/récupération/erreur ; contrôles lisibles sur fond opaque alternatif |
+| Focus iPhone | Petit/grand iPhone, prêt/actif/suspendu/pause/fin, clavier et immersion ; safe areas et accessoire |
+| Tasks iPhone | Recherche, filtres, détail/édition et grands textes ; toucher prioritaire |
+| History iPhone | Overview et Sessions, période, graphiques et alternatives accessibles |
+| Réglages iPhone | Catégories/détail, préférences avancées accessibles et guide facultatif |
+| iPad adaptatif | Étroit/moyen/large, colonnes et panneau contextuel ; redimensionnement préservant sélection et hiérarchie |
+| Dynamic Island | Compacte/minimale/développée ; concentration, suspension, récupération, stale/expiration |
+| Live Activities | Verrouillage, titre masqué/autorisé, temps dominant et commandes par état |
+| Widgets | Small/Medium, prêt/actif/suspendu/expiré/profil supprimé/App Group absent ; confidentialité |
+| Apparences transversales | Clair/sombre sur toutes planches ; contrastes augmentés, Reduce Transparency/Reduce Motion sur composants concernés |
+
+Chaque planche doit rendre évaluables composition, proportions, marges/alignements, niveaux de surfaces, matériaux, typographie, précision des commandes et différenciation Mac/iPhone/iPad. Présenter au minimum un contenu court et long, puis allemand/chinois et AX5 sur les parcours à risque. Les limites des surfaces système ne sont pas un prétexte pour réduire les écrans ordinaires aux mêmes contraintes.
+
+**Point de validation artistique du propriétaire** : dossier de captures/rendus identifiés par variante et SHA, comparaison avec baseline TEST-002, démonstration des transitions brèves et liste des arbitrages. Évaluer explicitement « immédiatement différent », « distinctif Aevora », « calme », « Apple natif par plateforme » et « finition premium ». Chaque critère reçoit une observation concrète, pas un score arbitraire. Corriger la direction avant propagation si les compositions ne convainquent pas.
+
+Statuts DS-004 : Implémenté quand les previews et leur matrice sont réellement rendues ; Validé seulement après revue graphique explicite du propriétaire et contrôles d’accessibilité applicables. Aucune approbation artistique n’est déduite d’un timeout, d’une compilation ou du silence. DS-001 et la propagation des composants/écrans dépendent de ce point de validation. Les corrections métier/AX ciblées restent indépendantes.

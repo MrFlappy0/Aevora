@@ -1,6 +1,6 @@
 # Aevora — état actuel
 
-État documentaire consolidé le **30 novembre 2026**. Produit présent : **2.0 (4)**, vérifié dans `Aevora.xcodeproj/project.pbxproj`. La transformation « Quiet Sophistication » est planifiée, aucun développement de transformation effectué. Reprise : [TRANSFORMATION_PROGRESS.md](TRANSFORMATION_PROGRESS.md).
+État documentaire consolidé le **30 novembre 2026**. Produit présent : **2.0 (4)**, vérifié dans `Aevora.xcodeproj/project.pbxproj`. La transformation « Quiet Sophistication » est engagée en préparation technique : TEST-001 validé au kickoff, TEST-002/PERF-001 partiels ; aucun code de refonte modifié. Reprise : [TRANSFORMATION_PROGRESS.md](TRANSFORMATION_PROGRESS.md).
 
 ## Implémentation et maturité
 
@@ -55,3 +55,11 @@ Dernier tag documenté : `testflight-2.0-b4`, release `d979e34`, après fonction
 [RELEASE_WORKFLOW.md](RELEASE_WORKFLOW.md) centralise Git/versionnement/distribution. Development et Milestone autorisent commits et push contrôlés, pas TestFlight ; release uniquement pour jalon explicitement autorisé. main actuelle, transformation future sur branche dédiée après arbre propre. Script et infrastructure existants conservés ; version **2.0 (4)** inchangée. Compteur Cloud distinct du build local à vérifier. Triggers tag-only historiquement documentés, **configuration serveur actuelle à confirmer avant push** ; aucune livraison dans cette mission. Suivi du commit/push dans TRANSFORMATION_PROGRESS et VALIDATION.
 
 Sauvegarde du complément : commit local `5cb00bb` (consolidation/design/roadmap/workflow), puis relevé documentaire de suivi. main distante lue à `ff89b4f` avant commit ; **aucun push effectué tant que les conditions de distribution serveur ne sont pas confirmées**. Les trois changements utilisateur initiaux restent séparés et préservés. Les anciennes phrases de non-commit dans les rapports datés décrivent la mission initiale, remplacées ensuite par cette autorisation Git complémentaire.
+
+## Baseline kickoff — 30/11/2026, 19:10–19:20 Paris
+
+Résultats **nouvellement exécutés**, code da47ee2 avec changements documentaires utilisateur connus : BuildProject My Mac 1,501 s et simulateur iPhone 18 Pro 2,519 s réussis ; 145/145 tests Xcode sur chaque destination ; SwiftPM 97/97 (12 suites) ; parité et catalogues sept langues réussis. Aucun warning/error trouvé dans les deux logs de build. Durées incrémentales, pas lancement utilisateur.
+
+Benchmark synthétique Debug activé, 50 000 sessions/7 itérations : médiane 465,74 ms, CSV 335,60 ms, 11 000 résultats et 50 001 lignes. Quatre captures de previews fictives inspectées ; Mac/iPad sans rendu exploitable, History type-checking de preview en échec. Instruments bloqué Cocoa 513/EPERM y compris réessai élargi. Aucun CPU/RAM/énergie/latence UI mesuré ; pas de recette CloudKit physique. Détail et artefacts : dernière entrée VALIDATION, copie temporaire `/private/tmp/aevora-kickoff-baseline-20261130/`.
+
+Direction artistique : DS-004 prêt, planches haute fidélité et approbation explicite du propriétaire avant DS-001/propagation. CORE-001/002/003 et A11Y-001 prêts pour corrections ciblées, sans attendre CloudKit. Git : main reste utilisée tant que les triggers serveur et la sauvegarde des trois modifications utilisateur ne sont pas confirmés ; aucune branche forcée, aucun tag/version/distribution.

@@ -59,14 +59,14 @@ Anneau signature, bleu, neutralité et typographie système ; états explicites,
 
 | P0 | P1 | P2 | P3 | Total |
 | --- | --- | --- | --- | --- |
-| 0 | 23 | 25 | 11 | 59 |
+| 0 | 24 | 25 | 11 | 60 |
 
 | Phase | P0 | P1 | P2 | P3 | Total |
 | --- | --- | --- | --- | --- | --- |
 | 00 — Préparation et consolidation documentaire | 0 | 1 | 0 | 0 | 1 |
 | 01 — Baseline et sécurisation | 0 | 5 | 1 | 0 | 6 |
 | 02 — Fondations métier et architecture | 0 | 3 | 2 | 0 | 5 |
-| 03 — Design System et identité graphique | 0 | 1 | 2 | 0 | 3 |
+| 03 — Design System et identité graphique | 0 | 2 | 2 | 0 | 4 |
 | 04 — macOS Menu Bar Command Center | 0 | 2 | 1 | 0 | 3 |
 | 05 — macOS Workspace | 0 | 2 | 2 | 1 | 5 |
 | 06 — iOS Experience | 0 | 1 | 2 | 0 | 3 |
@@ -143,3 +143,7 @@ Après la consolidation, instruction utilisateur complémentaire : ajout ciblé 
 ## Complément workflow Git et distribution
 
 RELEASE_WORKFLOW devient la source unique des règles détaillées. L’autorisation permanente de commit/push ordinaire remplace l’interdiction initiale ; aucune release dans cette mission. Stratégie main stable + branche temporaire de transformation, Conventional Commits et jalons sans tags tant que Any Tag reste possible. Cinq tâches supplémentaires ouvertes : GIT-001, CI-001/002, VERSION-001, TESTFLIGHT-001 ; comptages ci-dessus actualisés, les 54 tâches/87 dépendances de la consolidation initiale restent une preuve historique. Un document racine Xcode ajouté, aucune version/signature modifiée. La configuration serveur Apple reste à confirmer ; état effectif du commit/push dans VALIDATION et réponse de fin de mission. Aucun sujet distant déclaré validé par la rédaction d’une procédure.
+
+## Renvoi kickoff — baseline et validation artistique
+
+La consolidation ne recommence pas : résultats du lancement dans VALIDATION et statuts dans TRANSFORMATION_PROGRESS. TEST-001 désormais validé, TEST-002/PERF-001 partiels ; DS-004 ajouté avant propagation avec approbation artistique explicite et fixtures isolées. Comptages actualisés à 60 tâches ; les constats de non-test/non-commit du rapport initial sont historiques, pas l’état du kickoff. Aucun moteur/interface de production modifié.

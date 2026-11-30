@@ -8,7 +8,7 @@ Source de vérité du futur. Présent : [CURRENT_STATE](CURRENT_STATE.md), règl
 
 Priorités : **P0** critique/sécurité/risque majeur de données démontré ; **P1** fondation ou défaut important ; **P2** amélioration substantielle ; **P3** facultatif/futur. Aucun P0 démontré actuellement ; requalifier si les reproductions découvrent un risque réel. Phase = regroupement, pas obligation d’attendre toutes les phases précédentes : les dépendances explicites gouvernent. Accessibilité/localisation et mesures s’appliquent à chaque lot, même si une phase finale consolide leur recette.
 
-Statuts : **À étudier**, **À faire**, **Prêt à implémenter** (contexte et dépendances satisfaits), **En cours**, **Implémenté** (code présent), **Validé** (critères et preuves exécutées), **Bloqué** (condition externe identifiée), **Reporté**, **Abandonné** (raison conservée). Les travaux du programme principal ci-dessous sont À faire ou À étudier ; le Future Backlog reste Reporté ; aucun n’est achevé par la mission documentaire. DOC-001 seule est Validé après contrôle documentaire. Les composants déjà implémentés restent identifiés dans CURRENT_STATE : les tâches les perfectionnent ou les valident.
+Statuts : **À étudier**, **À faire**, **Prêt à implémenter** (contexte et dépendances satisfaits), **En cours**, **Implémenté** (code présent), **Validé** (critères et preuves exécutées), **Bloqué** (condition externe identifiée), **Reporté**, **Abandonné** (raison conservée). Statuts actualisés au kickoff : DOC-001 et TEST-001 validés sur leur périmètre ; TEST-002/PERF-001 partiels, tâches ciblées prêtes ; le Future Backlog reste Reporté. Aucun développement de refonte n’est déclaré achevé. Les composants déjà implémentés restent identifiés dans CURRENT_STATE : les tâches les perfectionnent ou les valident.
 
 Chemins abrégés : F/ = Aevora/Features/Focus/ ; H/ = Aevora/Features/History/ ; R/ = Aevora/Features/Settings/ ; S/ = Aevora/Services/ ; M/ = Aevora/Models/ ; W/ = AevoraWidgets/. Nom sans chemin : retrouver via l’index PROJECT_CONTEXT. Aucun dossier futur n’est présenté comme existant. Complexité/risque/impact/maintenance : faible, moyen, élevé ; estimations qualitatives à confirmer au cadrage, sans calendrier artificiel.
 
@@ -32,7 +32,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### TEST-001 — Établir la baseline reproductible
 
-- Statut : À faire.
+- Statut : Validé — kickoff du 30/11/2026 : builds Mac/iOS, 145/145 sur chaque destination, 97 SwiftPM, parité ; preuves dans VALIDATION.
 - Priorité : P1. Plateforme : Mac/iOS/iPadOS.
 - Objectif / contexte : Les 145/145/97 sont historiques : produire une référence du checkout réellement utilisé avant développement.
 - Dépendances : DOC-001. Fichiers concernés : AevoraTests ; Package.swift ; VALIDATION.md (symboles exacts à relire au début du lot).
@@ -42,7 +42,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### TEST-002 — Capturer les parcours et fixer les budgets
 
-- Statut : À faire.
+- Statut : En cours — captures de previews fictives et benchmark accessibles exécutés ; matrice complète, mesures UI et matérielles restantes.
 - Priorité : P1. Plateforme : Mac/iOS/iPadOS.
 - Objectif / contexte : L’audit ne fournit pas une matrice visuelle complète ni des budgets de fluidité : établir avant/après comparables.
 - Dépendances : TEST-001. Fichiers concernés : ContentView ; FocusScreen ; MenuTimerView ; HistoryScreen (symboles exacts à relire au début du lot).
@@ -91,7 +91,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### CORE-001 — Stabiliser la progression des pauses restaurées
 
-- Statut : À faire.
+- Statut : Prêt à implémenter — baseline TEST-001 validée ; relire les cas ciblés avant code.
 - Priorité : P1. Plateforme : Toutes.
 - Objectif / contexte : B01/W01 : dénominateur de pause volatile ; préserver une progression cohérente sans altérer le décompte.
 - Dépendances : TEST-001. Fichiers concernés : F/TimerSessionModel.swift ; TimerSessionTests (symboles exacts à relire au début du lot).
@@ -101,7 +101,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### CORE-002 — Rendre durable l’attribution au départ
 
-- Statut : À faire.
+- Statut : Prêt à implémenter — baseline TEST-001 validée ; relire les cas ciblés avant code.
 - Priorité : P1. Plateforme : Toutes.
 - Objectif / contexte : B10/W03 : le moteur démarre avant la sauvegarde d’attribution ; risque de session incomplète après échec.
 - Dépendances : TEST-001. Fichiers concernés : ContentView ; S/FocusSelectionIntents.swift ; CalendarCoordinator ; M/OrganizationModels.swift (symboles exacts à relire au début du lot).
@@ -131,7 +131,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### CORE-003 — Harmoniser la validation des titres
 
-- Statut : À faire.
+- Statut : Prêt à implémenter — baseline TEST-001 validée ; relire les cas ciblés avant code.
 - Priorité : P2. Plateforme : Toutes.
 - Objectif / contexte : B17 : des titres acceptés en UI peuvent dépasser la borne archive de 32 768 octets UTF-8 ; éviter l’échec tardif de sauvegarde/export.
 - Dépendances : TEST-001. Fichiers concernés : F/TaskQueueScreen.swift ; SessionPreparation ; S/LocalBackup.swift ; Intents (symboles exacts à relire au début du lot).
@@ -141,12 +141,21 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ## Phase 03 — Design System et identité graphique
 
+### DS-004 — Concevoir et valider les previews haute fidélité
+
+- Statut : Prêt à implémenter. Priorité : P1. Plateforme : macOS/iOS/iPadOS et surfaces système.
+- Objectif / contexte : rendre l’ambition Quiet Sophistication perceptible et valider la direction artistique avant généralisation ; conformité technique distincte de qualité graphique.
+- Dépendances : TEST-001 ; références accessibles de TEST-002, sans attendre CloudKit physique. Fichiers concernés : DESIGN_SYSTEM, futures previews SwiftUI isolées/fixtures de développement dans les domaines concernés.
+- Complexité : élevée. Risque : moyen. Impact : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : matrice DESIGN_SYSTEM rendue avec données fictives déterministes ; Mac Focus compact/standard/étendu et états actif/suspendu/récupération, Tasks, Overview/Sessions, Settings, menu/Mini ; quatre domaines iPhone, iPad adaptatif, Island/Activity/widgets ; clair/sombre et cas accessibles. Composition/proportions/hiérarchie/matériaux/finition/différenciation évalués. Aucun service réel ni moteur concurrent. Point de validation artistique explicite du propriétaire avant propagation ; ni build vert ni silence ne valent approbation.
+- Validation : previews rendues et captures nommées/SHA comparées à TEST-002 ; revue des interactions/motion et des variantes longues/AX5 ; statut Implémenté avant approbation, Validé après revue et corrections. Aucune preview haute fidélité créée pendant le présent kickoff de baseline.
+
 ### DS-001 — Implémenter les tokens et états sémantiques
 
 - Statut : À faire.
 - Priorité : P1. Plateforme : Toutes.
 - Objectif / contexte : U01/U07/B03/B08/B18 : styles d’état dispersés ; appliquer DESIGN_SYSTEM sans changer l’icône ni le bleu identitaire.
-- Dépendances : ARCH-002. Fichiers concernés : F/FocusScreen.swift ; ContentView ; MenuTimerView ; AevoraLiveActivity ; futur dossier DesignSystem (symboles exacts à relire au début du lot).
+- Dépendances : ARCH-002, DS-004 (direction artistique validée). Fichiers concernés : F/FocusScreen.swift ; ContentView ; MenuTimerView ; AevoraLiveActivity ; futur dossier DesignSystem (symboles exacts à relire au début du lot).
 - Complexité : moyen. Risque : moyen. Impact utilisateur : élevé. Coût de maintenance : faible.
 - Critères d’acceptation : Tokens partagés app/extension adaptés aux capacités ; états couleur+symbole+texte ; contraste mesuré ; thème système/clair/sombre propagé à toutes scènes ; surfaces de contenu opaques lisibles.
 - Validation : Captures et contrastes clair/sombre/augmenté, toutes scènes ; B03 mesuré, B08 pause verte ; builds et parité snapshots.
@@ -355,10 +364,10 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### PERF-001 — Mesurer lancement, historique, repos et énergie
 
-- Statut : À faire.
+- Statut : En cours — baseline synthétique exécutée ; accès Instruments bloqué Cocoa 513, mesures UI/CPU/RAM/énergie non acquises.
 - Priorité : P1. Plateforme : Mac/iOS/iPadOS.
 - Objectif / contexte : W05 : ~474 ms synthétiques ne localisent pas le coût UI ; établir goulots avant refonte coûteuse.
-- Dépendances : TEST-002. Fichiers concernés : HistoryScreen ; résumés ; TaskQueueScreen ; CloudSyncService ; ActiveSessionSync ; TimerRuntime (symboles exacts à relire au début du lot).
+- Dépendances : TEST-001 (références accessibles TEST-002 utilisées en parallèle). Fichiers concernés : HistoryScreen ; résumés ; TaskQueueScreen ; CloudSyncService ; ActiveSessionSync ; TimerRuntime (symboles exacts à relire au début du lot).
 - Complexité : moyen. Risque : faible. Impact utilisateur : élevé. Coût de maintenance : moyen.
 - Critères d’acceptation : Trace Instruments exploitable (ancien Cocoa 513 à résoudre), charges 0/1k/50k sessions, Release signé représentatif ; CPU/RAM/allocations/hitches/réveils/réseau ; repos/actif/menu ouvert/projection suspendue.
 - Validation : Protocole matériel/OS/build, répétitions et médianes/p95 ; budgets justifiés avant optimisations ; aucune mesure inventée si outil bloqué.
@@ -407,7 +416,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### A11Y-001 — Fermer AX5, contraste et navigation assistée
 
-- Statut : À faire.
+- Statut : Prêt à implémenter — baseline TEST-001 validée ; relire les cas ciblés avant code.
 - Priorité : P1. Plateforme : Toutes.
 - Objectif / contexte : B02/B03/B16 : défauts établis, à corriger dès les lots concernés puis vérifier transversalement.
 - Dépendances : TEST-001 (corrections minimales B02/B03/B16 immédiatement possibles ; revue transversale après les lots concernés). Fichiers concernés : TaskQueueScreen ; FocusScreen ; MenuTimerView ; HistoryScreen ; LiveActivity (symboles exacts à relire au début du lot).
@@ -731,7 +740,7 @@ Conserver sans reconstruction : moteur/machine à états, runtime, migrations, f
 - TEST-001 → CORE-002 → ARCH-001 → MENU-001 → MENU-002 : attribution sûre avant multiplication des départs.
 - ARCH-002 → DS-001 → DS-002/003 → refontes : vocabulaire et états stables avant propagation graphique.
 - TEST-003 → SYS-001 : capacité signée/convergence avant promesse distante ; les refontes locales peuvent continuer sans schéma Production.
-- TEST-002 → PERF-001 → PERF-003/004 : mesures avant calculs/requêtes/JSON ; PERF-002 protège tombstones et changements d’état.
+- TEST-001 → mesures initiales PERF-001 dès la baseline, avec TEST-002 en parallèle → PERF-003/004 : mesures avant calculs/requêtes/JSON ; PERF-002 protège tombstones et changements d’état.
 - TEST-004/005/006 + accessibilité/localisation → POLISH → RELEASE : critères par périmètre, puis autorisation explicite de livraison.
 
 Risques majeurs : attribution non atomique, rejeu d’effet, changement accidentel d’un contrat v4/v1/V1/V2, fausse preuve de vie distante, suppression de tombstone, fuite de titre, perte de brouillon/fin entre fenêtres, cache statistique périmé après import/fuseau, capacité Production supposée d’après Development. Mesures et tests ciblés précèdent chaque changement ; aucun nettoyage de données pour réparer un environnement.
@@ -819,3 +828,7 @@ Les statuts historiques ne sont pas réutilisés automatiquement. Cette table co
 | Q-03 | RELEASE-001/002, TEST-004 et L10N-001 : support effectif, mise à jour et préparation distribution sans autorisation implicite. |
 | Q-05 | RELEASE-001/002, TEST-004 et L10N-001 : support effectif, mise à jour et préparation distribution sans autorisation implicite. |
 | Q-06 | RELEASE-001/002, TEST-004 et L10N-001 : support effectif, mise à jour et préparation distribution sans autorisation implicite. |
+
+## Jalon de lancement — 30 novembre 2026
+
+TEST-001 est exécuté et validé, pas simplement demandé. TEST-002 et PERF-001 ont une première preuve locale, sans clôture globale ; les défauts de preview/mesure sont documentés dans VALIDATION. DS-004 crée le point d’approbation artistique avant DS-001 et propagation. CloudKit physique ne bloque ni ces prototypes fictifs ni les corrections locales prêtes. Aucun tag/version/distribution pendant le kickoff ; Git et branche restent conditionnés par confirmation des triggers et préservation de l’arbre utilisateur.

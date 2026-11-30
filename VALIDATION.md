@@ -812,3 +812,59 @@ Commit documentaire créé : `5cb00bb6ecd7aff5d2adfd65cb9c9a8e628ac28c` — `doc
 État après commit : ` M Aevora.xcodeproj/project.pbxproj`, ` M ICLOUD_PRODUCTION.md`, `A  audit-2026-11-30.md`, soit les trois changements utilisateur initiaux préservés ; contenu indexé de l’audit identique. Aucun autre fichier de code/script/signature/version changé. XcodeGlob confirme 16 Markdown visibles, RELEASE_WORKFLOW à la racine ; projet parsé, seul ajout documentaire autorisé au complément.
 
 **Push non effectué à ce stade** : pas d’accès aux conditions des workflows Apple ; confirmation propriétaire demandée et non encore reçue. main distante lue à ff89b4f avant commit. L’autorisation de push ordinaire reste permanente mais ne lève pas la condition de ne pas risquer une distribution non autorisée. Prochaine action : confirmer tous les triggers distribuant, puis `git push origin HEAD:refs/heads/main` et comparer SHA distante/locale ; aucun tag. Ce relevé sera lui-même sauvegardé dans un commit documentaire de suivi, dont le SHA se retrouve dans `git log`, sans auto-référence artificielle.
+
+## Kickoff Quiet Sophistication — baseline exécutée le 30 novembre 2026
+
+Référence de code : HEAD `da47ee23c12a610940c0c0c5b862ff5c62d28368`, arbre avec les trois changements documentaires utilisateur connus (audit indexé, sa référence projet, ICLOUD_PRODUCTION). Aucun Swift, modèle, ressource ou réglage de build/signature/version modifié par le kickoff. Produit **2.0 (4)**, scheme Aevora. Mac hôte arm64, macOS 27.2.1 (26B131), SDK macOS/iOS 27.2 ; modèle/RAM non récupérés (sysctl refusé). Destinations sélectionnées explicitement via Xcode : My Mac puis iPhone 18 Pro simulateur iOS 27.2.
+
+### TEST-001 — Validé sur le périmètre de baseline locale
+
+| Vérification réellement exécutée | Résultat | Preuve |
+| --- | --- | --- |
+| BuildProject avec tests, My Mac | Succès, 1,501 s, aucune erreur rapportée | BuildProject-Log-20261130-191031.txt |
+| RunAllTests My Mac | 145/145, 0 échec/ignoré/non exécuté | Test-Aevora-2026.11.30_19-10-37-+0100.xcresult ; résumé 63F574D0-F5B9-44BF-AEC5-FB59E50FE48E.txt |
+| BuildProject avec tests, iPhone 18 Pro simulateur | Succès, 2,519 s, aucune erreur rapportée | BuildProject-Log-20261130-191410.txt |
+| RunAllTests simulateur | 145/145, 0 échec/ignoré/non exécuté | Test-Aevora-2026.11.30_19-14-15-+0100.xcresult ; résumé EC07575C-4F3D-46EB-970E-CF33AD6D7C78.txt |
+| SwiftPM AevoraCore, commande LOCAL_DEVELOPMENT | 97 tests / 12 suites, succès ; 1,065 s annoncé par Swift Testing | aevora-kickoff-swiftpm.log |
+| ci_post_clone.sh | Succès, copies de TimerSurfaceSnapshot identiques | Sortie « parity verified » |
+| Recherche warning:/error: dans les deux logs BuildProject | Aucun résultat | Logs ci-dessus ; les erreurs de previews ultérieures sont distinctes |
+| Catalogues et sept langues | 0 entrée de langue manquante, 0 état new/needs_review | JSON : 664 clés app, 7 Shortcuts, 4 InfoPlist app, 35 widgets, 3 InfoPlist widgets ; fr source implicite accepté |
+
+Les tests Xcode comprennent LocalizationTests : présence ressources/chaînes testées, pas relecture linguistique ni tous pluriels/rendus. Les 145 tests par plateforme ne représentent pas 290 scénarios différents. Aucun test iPhone physique, transport CloudKit, permission EventKit ou livraison système revendiqué. Les durées BuildProject sont des builds incrémentaux de l’outil, pas une mesure de lancement à froid.
+
+### TEST-002 — Références visuelles accessibles, statut En cours
+
+Quatre previews existantes, données fictives, effectivement rendues et images inspectées :
+
+| Capture | Conditions / constat | Fichier PNG |
+| --- | --- | --- |
+| Focus prêt | iPhone 18 Pro, clair, contenu anglais ; cadran/temps dominant, principal visible, préparation partiellement cadrée | FocusScreen - line 513 - 2026-11-30 at 19.15.01.png |
+| Focus actif | Même simulateur, sombre, titre fictif français et UI anglaise ; temps/commandes visibles ; valeurs de démonstration, pas preuve de progression réelle | Session en cours - 2026-11-30 at 19.15.12.png |
+| Tasks AX5 | Allemand, preview grands textes 360 pt ; titre fictif fortement morcelé, B02 reproduit visuellement | File — grands textes - 2026-11-30 at 19.15.36.png |
+| Settings | Même simulateur, clair ; preview existante largeur forcée, rendu rogné ; référence de limite de preview, pas preuve d’un bug sur écran réel | SettingsScreen - line 605 - 2026-11-30 at 19.16.50.png |
+
+Focus Mac et iPad tentés : aucun snapshot exploitable, timeout de preview ; Mac signale UpdateTimedOutError (>5 s). Historique complet, preview index 1 : échec instrumenté de type-checking à HistoryScreen.history/body (ligne signalée 69/75), B14 reproduit côté pipeline de preview, distinct des builds app réussis. Une tentative Mac antérieure n’a pas pu être journalisée complètement par l’orchestrateur, répétition finale documentée ; aucune réussite Mac revendiquée. Le premier rendu iPhone a utilisé un fallback automatique de destination, confirmé iPhone 18 Pro ; suivants utilisent l’identifiant retourné par Xcode.
+
+Racine des artefacts Xcode : `/var/folders/nn/d8b6264x38l1tx7x8bnghnhr0000gn/T/ActionArtifacts/595EFD07-F030-4CDA-86BC-76FBDF73764C/`. Captures/logs copiés hors Git dans `/private/tmp/aevora-kickoff-baseline-20261130/`, sous RenderPreview/BuildProject/RunAllTests, avec SHA256.json (16 fichiers, 4 PNG) ; les xcresult complets restent dans ActionArtifacts. Les noms de capture ci-dessus y sont conservés. Aucun PNG ajouté aux assets ni au dépôt. Copie vers Library/Developer tentée sans résultat exploitable ; la copie temporaire vérifiée est la référence, à conserver ailleurs avant nettoyage de /private/tmp. Ce sont des rendus de référence, pas une nouvelle direction graphique validée ni une recette interactive complète.
+
+Matrice TEST-002 encore ouverte : suspension/pause/fin/erreur/distante dans l’ensemble des tailles, Mac et iPad réels, langues et interactions. DS-004 prévoit les planches haute fidélité isolées et le point de validation artistique du propriétaire ; elles ne sont pas créées par cette mission de baseline.
+
+### PERF-001 — Mesures initiales et protocole, statut En cours
+
+Benchmark réellement activé par `POMODORO_BENCHMARK=1`, SwiftPM Debug même hôte, filtre HistoryPerformanceTests ; 50 000 sessions synthétiques, 50 titres, sept itérations : **médiane 465,74025 ms**, min 462,200083, max 474,497792 ; recherche 11 000 résultats. CSV **335,597625 ms**, **4 140 044 octets**, **50 001 lignes** vérifiées. 1/1 test benchmark passé en 3,841 s. Journal : aevora-kickoff-benchmark.log. Aucun gain avant/après revendiqué : variabilité et environnement doivent être contrôlés. Le test standard précédent garde le benchmark désactivé ; sa réussite n’était pas une mesure.
+
+Skill xctrace et overview consultés ; help et help record disponibles. `xcrun xctrace list templates` échoue avant enregistrement : Instruments Analysis Core ne peut créer `com.apple.dt.InstrumentsCLI/path_manager`, Cocoa 513 / EPERM. Réessai en exécution élargie : même erreur. Journaux templates et templates-escalated conservés ; la sortie imprimée a code shell 0 car suivie de head, mais le contenu prouve l’échec du processus xctrace. Aucune trace exploitable, CPU/RAM/réveils/énergie/lancement/hitches non mesurés. Pas de profilage global de processus personnels ni d’application Mac personnelle lancée pour contourner ce refus.
+
+Protocole préparé avant refonte coûteuse, à exécuter dès accès Instruments rétabli et UI isolée disponible :
+
+1. Même hôte/OS/Xcode, build Release signé représentatif, données fictives locales 0/1 000/50 000 sessions et mêmes filtres ; relever modèle/RAM/état alimentation/charge avant comparaison.
+2. Trois lancements froids et cinq chauds : temps premier contenu utilisable, médiane et dispersion ; séparer ouverture stockage/services et rendu. Aucun seuil arbitraire fixé avant mesure.
+3. Séquences 30 s chacune : Focus prêt, actif, suspendu ; menu fermé/ouvert au repos ; projection suspendue ; navigation/défilement Historique et resize. Mesurer CPU/allocations/RSS/hitches/réveils et invalidations SwiftUI avec Time Profiler/Allocations/SwiftUI selon templates réellement listés.
+4. Snapshot des agrégats, requêtes complètes, export/import JSON proche 20 Mo et CSV ; comparer résultats exacts et latence/mémoire, générations après mutation. Cloud désactivé pour isoler UI, puis mesure réseau dédiée sous consentement signé.
+5. Répéter trois fois, comparer médiane/p95 selon nombre d’échantillons et dispersion ; budget par destination ensuite inscrit dans VALIDATION. Endurance plusieurs heures et énergie appareil physique restent TEST-006/PERF-001, jamais déduites du benchmark.
+
+CloudKit physique indisponible ne bloque ni baseline locale, ni corrections CORE-001/002/003/A11Y-001, ni conception fictive DS-004. TEST-003 et les mesures système non réalisées restent ouvertes.
+
+### Git et traçabilité du kickoff
+
+Les deux commits documentaires `5cb00bb` et `da47ee2` vérifiés, main distante relue à ff89b4f. Audit original : contenu indexé identique au fichier, référence Xcode résout au fichier local ; original exclu des commits précédents, aucune preuve distante inventée. L’arbre reste volontairement non propre tant que les trois changements utilisateur ne sont pas autorisés à être sauvegardés. Deux questions ciblées présentées au propriétaire (triggers de distribution et sauvegarde inchangée de ces fichiers), sans réponse à ce stade. Aucun push ni branche de transformation tant que ces prérequis manquent ; aucun stash/reset/suppression/tag/version/distribution.

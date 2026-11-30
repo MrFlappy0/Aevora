@@ -1,28 +1,24 @@
 # Transformation Aevora — point de reprise
 
-Mise à jour : **30/11/2026**. Phase actuelle : **00 consolidée**, phase 01 prochaine. **Aucun développement de transformation commencé.** La roadmap décrit le futur ; les fonctions déjà existantes sont recensées dans CURRENT_STATE.
+**Kickoff du 30/11/2026. Phase 01 en cours.** La roadmap Quiet Sophistication est la référence validée dans son principe ; aucun code de refonte, moteur, modèle ou version changé. Lire AGENTS → CURRENT_STATE → tâche ROADMAP ; RELEASE_WORKFLOW avant Git et DESIGN_SYSTEM pour UI.
 
-- Terminée : DOC-001, consolidation documentaire, après vérification des liens/IDs/dépendances et empreintes ; preuve dans VALIDATION, entrée « Consolidation documentaire ».
-- En cours : aucune tâche de développement.
-- Prochaines : TEST-001 baseline du checkout, puis TEST-002 références visuelles et TEST-003 capacités signées/convergence. Première correction ciblée ensuite : CORE-001 ; première fondation à risque : CORE-002 avant ARCH-001 et le menu.
-- Décisions : noyau/moteur/runtime conservés ; séparation logique avant déplacement physique ; Design System partagé, présentations natives différenciées ; menu Mac priorité majeure ; aucune nouvelle target/package d’architecture ; sept langues ; sujets Flow/Watch/distant/transfert hors chemin critique.
-- Fichiers de consolidation : AGENTS, CURRENT_STATE, PROJECT_CONTEXT, ROADMAP, LOCAL_DEVELOPMENT, VALIDATION, bannières AUDIT_PROGRESS/Delivery README ; nouveaux DESIGN_SYSTEM, ce suivi, CONSOLIDATION_REPORT, archive des anciennes ROADMAP/CURRENT_STATE/LOCAL_DEVELOPMENT. Aucun déplacement des documents référencés par Xcode.
-- Tests : aucun build/test applicatif relancé (documentation seule). Référence historique audit 30/11 : 145 Mac, 145 simulateur iOS, 97 SwiftPM ; builds Mac/iOS et parité réussis à cette date. Ne pas les attribuer à cette mission.
-- Blocages/limites : recette physique de projection active et schéma non validés, convergence historique complète non prouvée malgré témoignage utilisateur positif ; accès/autorisation de schéma distincts. Outils Instruments historiquement bloqués Cocoa 513 à réexaminer. Pas de validation actuelle des previews/macOS/VoiceOver vocal.
-- Matériel restant : Mac+iPhone signés même compte/environnement, EventKit permissions/reprise, notifications/sons/haptique, widgets/Controls/Live Activities verrouillées/Siri, Handoff/filtre Concentration ; iPad multitâche/clavier ; Spaces/multi-écrans et endurance.
+| Tâche | État réel / prochaine action |
+| --- | --- |
+| DOC-001 | Validé, consolidation conservée ; ne pas recommencer |
+| TEST-001 | **Validé** : builds Mac/iOS, 145/145 chaque destination, 97 SwiftPM, parité, sept langues ; preuves VALIDATION kickoff |
+| TEST-002 | **En cours** : 4 previews fictives rendues/inspectées ; autres états/formats et parcours réels manquants |
+| PERF-001 | **En cours** : benchmark synthétique exécuté et protocole prêt ; Instruments Cocoa 513 bloque traces, pas toute la préparation locale |
+| DS-004 | **Prêt à implémenter** : planches haute fidélité isolées et approbation artistique obligatoire avant DS-001/propagation ; aucune planche cible codée au kickoff |
+| CORE-001/002/003, A11Y-001 | **Prêt à implémenter**, baseline acquise ; choisir un lot ciblé, préserver snapshots/données et ne pas attendre CloudKit |
+| TEST-003 / SYS-001 | Ouverts, preuve physique CloudKit distincte ; pas un blocage de la conception fictive/corrections locales |
+| GIT-001 / CI-001 | Prérequis Git non confirmés : triggers serveur et décision de sauvegarde utilisateur demandés, aucune réponse à ce stade |
 
-## Reprendre sans recharger tout l’audit
+Résultats : Mac arm64/macOS 27.2.1, simulateur iPhone 18 Pro/iOS 27.2, code da47ee2 avec seulement les trois changements documentaires utilisateur. Benchmark Debug 50 000 sessions : médiane 465,74025 ms, CSV 335,597625 ms ; aucune mesure énergie/fluidité. Captures/logs et SHA256.json dans `/private/tmp/aevora-kickoff-baseline-20261130/`, temporaires hors Git ; copie durable à prévoir. Racine Xcode et limites dans VALIDATION.
 
-1. Lire AGENTS → CURRENT_STATE → ce fichier → tâche ROADMAP et dépendances ; DESIGN_SYSTEM pour UI ; PROJECT_CONTEXT pour propriétaires et fichiers.
-2. Inspecter Git **avant toute modification**. État initial de cette mission : project.pbxproj et ICLOUD_PRODUCTION modifiés ; audit ajouté/indexé. Ne jamais rétablir ces fichiers depuis HEAD ni inclure ces changements dans un lot sans instruction.
-3. Consulter CONSOLIDATION_REPORT pour preuves/tri, puis seulement l’entrée B/U/V/W/T concernée et les documents spécialisés. Les copies Archives et anciens IDs avec tiret sont historiques.
-4. Cadrer un lot, relire symboles/tests, vérifier dépendances et passer son statut à En cours. À la fin distinguer Implémenté de Validé ; consigner cas réellement exécutés, destination, résultat, limites et prochaine action dans VALIDATION puis actualiser ce suivi.
-5. Mandat préparatoire : pas de Swift ni livraison ; le complément workflow autorise désormais commits/push ordinaires contrôlés. Lire RELEASE_WORKFLOW avant opération Git et vérifier les triggers serveur. Une future mission doit autoriser son périmètre de code ; TestFlight attend un jalon explicitement autorisé.
+Constats visuels : Focus prêt clair/actif sombre inspectés ; Tasks AX5 allemand reproduit B02 ; Settings preview rognée par largeur forcée. History preview échoue type-checking B14 ; Mac/iPad timeout. Aucun test appareil/permission système ni VoiceOver vocal effectué.
 
-Complément Xcode du 30/11 : références des trois nouveaux documents racines ajoutées, groupe Archives pour copie historique et README Delivery, sans déplacement physique ni target membership. XcodeGlob confirme 15 Markdown visibles ; seuls les objets de référencement de project.pbxproj changent sur autorisation complémentaire. AGENTS contient la règle pour les prochains documents. Preuve : dernière entrée VALIDATION ; les interdictions de code/livraison restent applicables ; l’interdiction Git ordinaire a ensuite été remplacée par le complément workflow.
+Git : branche actuelle main. Commits de consolidation `5cb00bb` et `da47ee2` vérifiés, origin/main relu à ff89b4f. Audit original indexé, sa référence projet et ICLOUD_PRODUCTION « CloudKtesit » conservés tels quels, hors lot agent. Sauvegarder ces trois fichiers ensemble seulement si propriétaire l’autorise ; ne pas corriger le texte ni masquer l’arbre par stash/reset. Le kickoff sauvegarde ses seuls documents avec auto-push neutralisé ; retrouver SHA réel dans git log.
 
-## Complément workflow — 30/11
+Reprise : si confirmation tag-only reçue, vérifier tous les workflows distribuant puis pousser main sans tag et comparer SHA serveur. Si sauvegarde inchangée des trois fichiers autorisée, commit séparé des éléments utilisateur après revue ; arbre propre ensuite, main synchronisée puis `git switch -c transform/quiet-sophistication`. Sinon conserver la branche main et le travail intact. Aucun tag, TestFlight, version ou CloudKit Production autorisé par le kickoff.
 
-RELEASE_WORKFLOW créé et référencé à la racine Xcode ; AGENTS et renvois alignés sur autorisation Git permanente. Branches/tags/remote/hooks/scripts/scheme/signature/version inspectés, GitHub connecté et refs distantes lus. Aucun script/hook/numéro modifié. GIT-001/CI-001/CI-002/VERSION-001/TESTFLIGHT-001 ajoutés ; validation distante du workflow reste ouverte. Vérification manuelle demandée des triggers avant push ; commit documentaire contrôlé avec auto-push neutralisé. Le SHA et le résultat effectif de synchronisation sont à relever après exécution, sans les confondre avec une livraison. Travail utilisateur ICLOUD_PRODUCTION et audit indexé exclus du commit ; références Xcode utilisateur conservées séparément si index partiel.
-
-Sauvegarde documentaire créée : `5cb00bb6ecd7aff5d2adfd65cb9c9a8e628ac28c` (`docs: consolidate Aevora roadmap, design system and release workflow`). Push en attente de confirmation des triggers serveur Apple ; ne pas déduire tag-only du manifeste ou du statut GitHub vide. Un commit de suivi conserve ce relevé. Restent hors commit les trois changements utilisateur initiaux : audit indexé, référence Xcode de cet audit et ICLOUD_PRODUCTION. Reprise Git : lire les deux derniers commits, vérifier remote/main et confirmer absence de distribution sur push de branche, puis pousser sans tag et relever le SHA serveur. Ne pas refaire la consolidation ni lancer la transformation avant son mandat.
+Prochaine mission recommandée : DS-004 pour la conception ambitieuse et/ou CORE-001 pour un premier correctif limité (indépendants) ; sécuriser CORE-002 avant ARCH-001 et multiplication des départs. Statut Implémenté ≠ Validé : approbation artistique explicite requise pour DS-004 ; preuves de cas exécutés dans VALIDATION à chaque lot.
