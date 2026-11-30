@@ -143,16 +143,16 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### DS-004 — Concevoir et valider les previews haute fidélité
 
-- Statut : **Implémenté** (30/11/2026 — **en attente de validation artistique explicite du propriétaire** ; DS-001 bloqué jusqu'à approbation). Priorité : P1. Plateforme : macOS/iOS/iPadOS et surfaces système.
+- Statut : **Validé** (30/11/2026 — **direction artistique explicitement approuvée par le propriétaire** après revue des 244 captures `Visual Review V2` : `Quiet Intelligence` pour l’organisation des interfaces, `Pure Precision` pour le cadran et la typographie, `Refined Atmosphere` pour les matériaux et interactions ; cette approbation porte sur l’identité générale et les principes de conception sans figer tous les détails des prototypes). Priorité : P1. Plateforme : macOS/iOS/iPadOS et surfaces système.
 - Objectif / contexte : rendre l’ambition Quiet Sophistication perceptible et valider la direction artistique avant généralisation ; conformité technique distincte de qualité graphique.
 - Dépendances : TEST-001 ; références accessibles de TEST-002, sans attendre CloudKit physique. Fichiers concernés : `DESIGN_SYSTEM.md`, prototypes SwiftUI isolés dans `Aevora/DesignLab/` (`#if DEBUG` uniquement).
 - Complexité : élevée. Risque : moyen. Impact : élevé. Coût de maintenance : moyen.
-- Critères d’acceptation : matrice DESIGN_SYSTEM rendue avec données fictives déterministes ; Mac Focus compact/standard/étendu et états actif/suspendu/récupération, Tasks, Overview/Sessions, Settings, menu/Mini ; quatre domaines iPhone, iPad adaptatif, Island/Activity/widgets ; clair/sombre et cas accessibles. Composition/proportions/hiérarchie/matériaux/finition/différenciation évalués. Aucun service réel ni moteur concurrent. Point de validation artistique explicite du propriétaire avant propagation ; ni build vert ni silence ne valent approbation.
-- Validation : 3 explorations comparatives (`DirA`/`DirB`/`DirC`) + synthèse retenue rendues et inspectées (`RenderPreview` iPhone/iPad + moteur macOS isolé `DesignLabRenderSupport` suite au timeout >5 s de `RenderPreview` sur `My Mac`) ; captures classées hors Git (`scratch/ds004/`) ; aucune régression `AevoraCore`/Xcode et stripping `Release` vérifiés (`VALIDATION.md`). Statut maintenu à **Implémenté** en attente de validation du propriétaire.
+- Critères d’acceptation : matrice DESIGN_SYSTEM rendue avec données fictives déterministes ; Mac Focus compact/standard/étendu et états actif/suspendu/récupération, Tasks, Overview/Sessions, Settings, menu/Mini ; quatre domaines iPhone, iPad adaptatif, Island/Activity/widgets ; clair/sombre et cas accessibles. Composition/proportions/hiérarchie/matériaux/finition/différenciation évalués. Aucun service réel ni moteur concurrent. Point de validation artistique explicite du propriétaire avant propagation ; défauts résiduels V2 obligatoires corrigés avant clôture (`AX5`, Menu Bar, Mini Player, français) et critères résiduels rattachés aux lots d’implémentation (`DS-001`..`DS-003`, `MENU-002`, `MAC-001`, `IOS-001`, `IPAD-001`/`002`, `A11Y-001`, `L10N-001`).
+- Validation : 3 explorations comparatives (`DirA`/`DirB`/`DirC`), 244 captures `Visual Review V2` approuvées dans leur direction générale par le propriétaire, puis corrections résiduelles obligatoires vérifiées visuellement et par OCR (`ds004_verify` + `RenderPreview` iPhone `AX5` + rendu offscreen Mac) sur `LabStatusPill`/`LabPrimaryActionPill`/`LabSecondaryActionPill`/`accessibleLinearDial` (`AX5` sans `Concentratio…`/`CY…`), `LabMenuBarCommandCenter` (exclusivité de confirmation + messages critiques intégraux) et `LabMiniPlayerView` (« Enregistrement en attente » / « À enregistrer », interdiction de `+5 min` en `pendingCompletion`, icône `arrow.clockwise`) ; builds Mac/iOS, `AevoraCore` (`116/116`), parité et stripping `Release` verts (`VALIDATION.md`).
 
 ### DS-001 — Implémenter les tokens et états sémantiques
 
-- Statut : À faire.
+- Statut : **Prêt à implémenter** (dépendance `DS-004` validée).
 - Priorité : P1. Plateforme : Toutes.
 - Objectif / contexte : U01/U07/B03/B08/B18 : styles d’état dispersés ; appliquer DESIGN_SYSTEM sans changer l’icône ni le bleu identitaire.
 - Dépendances : ARCH-002, DS-004 (direction artistique validée). Fichiers concernés : F/FocusScreen.swift ; ContentView ; MenuTimerView ; AevoraLiveActivity ; futur dossier DesignSystem (symboles exacts à relire au début du lot).
@@ -199,7 +199,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 - Objectif / contexte : Menu incomplet après départ : permettre de conserver, abandonner et enchaîner sans ouvrir le workspace.
 - Dépendances : MENU-001. Fichiers concernés : MenuTimerView ; commandes communes ; HistorySummary (symboles exacts à relire au début du lot).
 - Complexité : élevé. Risque : moyen. Impact utilisateur : élevé. Coût de maintenance : moyen.
-- Critères d’acceptation : Suspendre/reprendre/+5/conserver/abandon confirmé ; pauses/recommandation/report ; fin sauvegardée vs attente/réessai ; prochaine tâche ; bilan du jour et objectif indépendants des filtres ; accès Mini/fenêtre.
+- Critères d’acceptation : Suspendre/reprendre/+5/conserver/abandon confirmé (exclusivité modale : supprimer ou désactiver les commandes concurrentes quand la confirmation est ouverte) ; pauses/recommandation/report ; fin sauvegardée vs attente/réessai avec messages critiques d'échec et de verrouillage intégralement lisibles ; prochaine tâche ; bilan du jour et objectif indépendants des filtres ; accès Mini/fenêtre.
 - Validation : Journée synthétique complète, échec disque/réessai unique, recommandations, cycle et auto-start ; pas de timeline au repos B15.
 
 ### MAC-001 — Raffiner le mini-minuteur et les fenêtres discrètes
@@ -209,7 +209,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 - Objectif / contexte : Mini existant limité : rendre commandes/fenêtres prévisibles et accessibles.
 - Dépendances : MENU-002, DS-003. Fichiers concernés : MiniTimerView dans MenuTimerView ; AevoraApp (symboles exacts à relire au début du lot).
 - Complexité : moyen. Risque : moyen. Impact utilisateur : élevé. Coût de maintenance : moyen.
-- Critères d’acceptation : Compact temps+principal, développé facultatif avec contexte et fin ; flottement opt-in ; fermer ne termine pas ; position récupérable, écrans/Spaces/plein écran, focus clavier ; thème cohérent ; Reduce Transparency opaque.
+- Critères d’acceptation : Compact temps+principal, développé facultatif avec contexte et fin ; flottement opt-in ; fermer ne termine pas ; position récupérable, écrans/Spaces/plein écran, focus clavier ; thème cohérent ; Reduce Transparency opaque ; aucun libellé hybride (« Enregistrement en attente » / « À enregistrer » localisés), interdiction de `+5 min` en `pendingCompletion` et iconographie dédiée au réessai (`arrow.clockwise`).
 - Validation : Fenêtre principale fermée, veille/quitter/relance, écrans débranchés, Spaces, VoiceOver et clavier ; trace réveils.
 
 ## Phase 05 — macOS Workspace
@@ -273,7 +273,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 - Objectif / contexte : Renforcer mobile-first au-dessus des onglets et de l’accessoire existants.
 - Dépendances : DS-003, ARCH-001. Fichiers concernés : ContentView ; FocusScreen ; SessionPreparationViews (symboles exacts à relire au début du lot).
 - Complexité : élevé. Risque : moyen. Impact utilisateur : élevé. Coût de maintenance : moyen.
-- Critères d’acceptation : Onglets natifs, démarrage immédiat, préparation progressive, safe areas/clavier ; focus actif/suspendu/pause/fin/immersion ; cibles 44 pt dans app ; accessoire lisible sans verre double.
+- Critères d’acceptation : Onglets natifs, démarrage immédiat, préparation progressive, safe areas/clavier ; focus actif/suspendu/pause/fin/immersion ; cibles 44 pt dans app ; accessoire lisible sans verre double ; reflow AX5 sans badges ni libellés tronqués (`Concentratio…`, `CY…`).
 - Validation : Petits/grands iPhone portrait/paysage, AX5, clavier, retour premier plan et lien système ; départ une action sans permission.
 
 ### IOS-002 — Adapter Tasks, History et Settings au tactile
@@ -305,7 +305,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 - Objectif / contexte : Branche iPhone actuelle : exploiter largeur et fenêtres par contenu.
 - Dépendances : IOS-002. Fichiers concernés : ContentView ; FocusScreen ; TaskQueueScreen ; HistoryScreen (symboles exacts à relire au début du lot).
 - Complexité : élevé. Risque : moyen. Impact utilisateur : élevé. Coût de maintenance : moyen.
-- Critères d’acceptation : Colonnes sidebar/contenu/détail conditionnelles ; Focus préparation latérale, Tasks détail, History graphiques lisibles ; narrow une colonne ; panneaux facultatifs ; aucun moteur supplémentaire.
+- Critères d’acceptation : Véritable adaptation iPadOS portrait/paysage, tactile prioritaire, multitâche (Split View, Slide Over, Stage Manager) et fenêtre redimensionnable — ne pas reprendre le workspace macOS transposé tel quel comme expérience iPadOS définitive ; colonnes sidebar/contenu/détail conditionnelles ; Focus préparation latérale, Tasks détail, History graphiques lisibles ; narrow une colonne ; panneaux facultatifs ; aucun moteur supplémentaire.
 - Validation : Split View/Stage Manager selon capacités, fenêtre étroite/large, rotation, deux fenêtres ; sélection stable et aucun chevauchement.
 
 ### IPAD-002 — Achever clavier, pointeur et multitâche iPad
@@ -421,7 +421,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 - Objectif / contexte : B02/B03/B16 : défauts établis, à corriger dès les lots concernés puis vérifier transversalement.
 - Dépendances : TEST-001 (corrections minimales B02/B03/B16 immédiatement possibles ; revue transversale après les lots concernés). Fichiers concernés : TaskQueueScreen ; FocusScreen ; MenuTimerView ; HistoryScreen ; LiveActivity (symboles exacts à relire au début du lot).
 - Complexité : élevé. Risque : moyen. Impact utilisateur : élevé. Coût de maintenance : moyen.
-- Critères d’acceptation : Reflow AX5 sans titres morcelés ; contraste ≥4,5:1 texte courant/3:1 grand et composants ; heatmap avec sélection liste/calendrier accessible, trait sélectionné et cible suffisante ; Island labels ; clavier complet.
+- Critères d’acceptation : Reflow AX5 sans titres morcelés ni badges d'état/cycle tronqués (compositions multilignes/verticales préservant libellés et actions complètes) ; contraste ≥4,5:1 texte courant/3:1 grand et composants ; heatmap avec sélection liste/calendrier accessible, trait sélectionné et cible suffisante ; Island labels ; clavier complet.
 - Validation : Ratios mesurés ; VoiceOver vocal physique, AX5 et fenêtre étroite ; pas de certification à partir d’une preview seule.
 
 ### A11Y-002 — Valider mouvement, transparence et préférences de présentation
@@ -441,7 +441,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 - Objectif / contexte : Anciennes phases limitées à quatre langues et traduction machine ; préserver sept langues réelles.
 - Dépendances : IOS-002, IPAD-002, SYS-003. Fichiers concernés : Cinq catalogues xcstrings ; toutes chaînes et accessibilité (symboles exacts à relire au début du lot).
 - Complexité : élevé. Risque : faible. Impact utilisateur : élevé. Coût de maintenance : moyen.
-- Critères d’acceptation : fr source ; en/vi/es/nl/de/zh-Hans complets ; pluriels, durées/dates/heures et recherche ; glossaire suspendre/conserver/abandonner ; relecture humaine distinguée de compilation.
+- Critères d’acceptation : fr source ; en/vi/es/nl/de/zh-Hans complets ; aucun mélange involontaire de langues (zéro libellé hybride fr/en) et utilisation systématique des mécanismes `.xcstrings` en production ; pluriels, durées/dates/heures et recherche ; glossaire suspendre/conserver/abandonner ; relecture humaine distinguée de compilation.
 - Validation : LocalizationTests, ressources dans app/extension ; parcours allemand/chinois/vietnamien et chaînes longues ; inventaire aucune clé nouvelle non traduite.
 
 ## Phase 11 — Qualité et intégrations réelles

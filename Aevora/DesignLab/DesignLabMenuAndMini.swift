@@ -14,20 +14,22 @@ struct LabMenuBarCommandCenter: View {
         .target(colorScheme: colorScheme, increasedContrast: increasedContrast, reduceTransparency: reduceTransparency)
     }
 
+    private var role: LabSemanticRole { palette.role(for: state) }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             // Top Header: Status + Daily Goal Progress (independent of exploration filters)
             HStack(spacing: 8) {
-                LabStatusPill(text: statusTitle, symbol: statusSymbol, tint: palette.tint(for: state), palette: palette)
+                LabStatusPill(text: statusTitle, symbol: statusSymbol, role: role, palette: palette)
                 Spacer()
                 HStack(spacing: 6) {
                     Text("1 h 40 / 2 h")
                         .font(.caption.weight(.medium).monospacedDigit())
                         .foregroundStyle(palette.textSecondary)
                     ZStack {
-                        Circle().stroke(palette.border, lineWidth: 2.5)
+                        Circle().stroke(palette.surfaceSecondary, lineWidth: 2.5)
                         Circle().trim(from: 0, to: 0.83)
-                            .stroke(palette.identityBlue, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                            .stroke(palette.ringFocus, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
                             .rotationEffect(.degrees(-90))
                     }
                     .frame(width: 14, height: 14)
@@ -45,7 +47,7 @@ struct LabMenuBarCommandCenter: View {
                         VStack(alignment: .trailing, spacing: 2) {
                             Text(metaTopText)
                                 .font(.caption.weight(.medium).monospacedDigit())
-                                .foregroundStyle(state == .focusPaused || state == .pendingSave ? palette.tint(for: state) : palette.textSecondary)
+                                .foregroundStyle((state == .focusPaused || state == .pendingSave) ? palette.statusText(for: .attention) : palette.textSecondary)
                             Text("Travail profond · 50/10")
                                 .font(.caption2)
                                 .foregroundStyle(palette.textTertiary)
@@ -55,9 +57,9 @@ struct LabMenuBarCommandCenter: View {
                     if state == .focusing || state == .focusPaused || state == .takingBreak {
                         GeometryReader { geo in
                             ZStack(alignment: .leading) {
-                                Capsule().fill(palette.textPrimary.opacity(0.09))
+                                Capsule().fill(palette.surfaceSecondary)
                                 Capsule()
-                                    .fill(palette.tint(for: state))
+                                    .fill(palette.ringColor(for: state))
                                     .frame(width: geo.size.width * progressFraction)
                             }
                         }
@@ -68,7 +70,7 @@ struct LabMenuBarCommandCenter: View {
                         if state == .breakReady {
                             Image(systemName: "checkmark.circle.fill")
                                 .font(.caption)
-                                .foregroundStyle(palette.recoveryGreen)
+                                .foregroundStyle(palette.symbolColor(for: .recovery))
                         }
                         Text(contextTitle)
                             .font(.subheadline.weight(.medium))
@@ -87,49 +89,53 @@ struct LabMenuBarCommandCenter: View {
                 pendingSaveSection
             }
 
-            // Inline 2-step Abandon Confirmation (never silent or single-click destructive)
-            if showAbandonConfirm && (state == .focusing || state == .focusPaused) {
+            // Inline 2-step Abandon Confirmation (never silent, never concurrent with competing primary/secondary controls)
+            let isAbandonConfirmVisible = showAbandonConfirm && (state == .focusing || state == .focusPaused)
+            if isAbandonConfirmVisible {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Terminer cette session ?")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(palette.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text("10 min peuvent être enregistrées. Abandonner remet le cycle à zéro sans entrée.")
                         .font(.caption2)
                         .foregroundStyle(palette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 6) {
-                        menuPill("Conserver 10 min", fill: palette.actionPrimaryFill, text: .white)
-                        menuPill("Abandonner", fill: palette.errorRed.opacity(0.14), text: palette.errorRed)
+                        menuPill("Conserver 10 min", fill: palette.buttonFillPrimary, text: palette.buttonLabelOnFilled)
+                        menuPill("Abandonner", fill: palette.buttonFillDestructive, text: palette.buttonLabelOnFilled)
                         menuPill("Continuer", fill: palette.surfaceSecondary, text: palette.textPrimary)
                     }
                 }
                 .padding(10)
-                .background(palette.attentionAmber.opacity(0.09), in: RoundedRectangle(cornerRadius: 10))
+                .background(palette.badgeFill(for: .attention), in: RoundedRectangle(cornerRadius: 10))
                 .overlay {
                     RoundedRectangle(cornerRadius: 10)
-                        .strokeBorder(palette.attentionAmber.opacity(0.35), lineWidth: 0.75)
+                        .strokeBorder(palette.badgeBorder(for: .attention), lineWidth: 0.75)
                 }
-            }
+            } else {
+                // Primary + Contextual Secondary Controls (strictly suppressed when finish/abandon confirmation is open)
+                VStack(spacing: 8) {
+                    LabPrimaryActionPill(
+                        title: primaryTitle,
+                        symbol: primarySymbol,
+                        fill: palette.buttonFill(for: state),
+                        minHeight: 38,
+                        fullWidth: true,
+                        increasedContrast: increasedContrast
+                    )
 
-            // Primary + Contextual Secondary Controls
-            VStack(spacing: 8) {
-                LabPrimaryActionPill(
-                    title: primaryTitle,
-                    symbol: primarySymbol,
-                    fill: palette.actionFill(for: state),
-                    minHeight: 38,
-                    fullWidth: true
-                )
-
-                if state == .focusing || state == .focusPaused {
-                    HStack(spacing: 8) {
-                        secondaryButton("+5 min")
-                        secondaryButton("Conserver")
-                        secondaryButton("Abandonner", destructive: true)
-                    }
-                } else if state == .takingBreak {
-                    HStack(spacing: 8) {
-                        secondaryButton("Passer la pause")
-                        secondaryButton("Prochaine tâche")
+                    if state == .focusing || state == .focusPaused {
+                        HStack(spacing: 8) {
+                            secondaryButton("+5 min")
+                            secondaryButton("Conserver")
+                            secondaryButton("Abandonner", destructive: true)
+                        }
+                    } else if state == .takingBreak {
+                        HStack(spacing: 8) {
+                            secondaryButton("Passer la pause")
+                            secondaryButton("Prochaine tâche")
+                        }
                     }
                 }
             }
@@ -144,7 +150,7 @@ struct LabMenuBarCommandCenter: View {
                 Spacer()
                 Label("Fenêtre principale", systemImage: "arrow.up.forward.app")
                     .font(.caption.weight(.medium))
-                    .foregroundStyle(palette.identityBlue)
+                    .foregroundStyle(palette.statusText(for: .focus))
             }
         }
         .padding(16)
@@ -154,15 +160,14 @@ struct LabMenuBarCommandCenter: View {
 
     private var readyPreparationSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            // Presets + Custom Duration trigger
             HStack(spacing: 6) {
                 ForEach(LabFixtures.presets, id: \.self) { m in
                     let sel = m == 25
                     Text("\(m)m")
                         .font(.caption.weight(sel ? .semibold : .medium).monospacedDigit())
-                        .foregroundStyle(sel ? .white : palette.textPrimary)
+                        .foregroundStyle(sel ? palette.buttonLabelOnFilled : palette.textPrimary)
                         .frame(maxWidth: .infinity, minHeight: 28)
-                        .background(sel ? palette.actionPrimaryFill : palette.surfacePrimary, in: RoundedRectangle(cornerRadius: 7))
+                        .background(sel ? palette.buttonFillPrimary : palette.surfacePrimary, in: RoundedRectangle(cornerRadius: 7))
                         .overlay {
                             if !sel {
                                 RoundedRectangle(cornerRadius: 7).strokeBorder(palette.border, lineWidth: 0.75)
@@ -177,11 +182,10 @@ struct LabMenuBarCommandCenter: View {
                     .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: 7))
             }
 
-            // Profile selector row
             HStack(spacing: 6) {
                 Image(systemName: "slider.horizontal.3")
                     .font(.caption)
-                    .foregroundStyle(palette.identityBlue)
+                    .foregroundStyle(palette.symbolColor(for: .focus))
                 Text("Profil : Travail profond (50/10)")
                     .font(.caption.weight(.medium))
                     .foregroundStyle(palette.textPrimary)
@@ -195,7 +199,6 @@ struct LabMenuBarCommandCenter: View {
             .background(palette.surfacePrimary, in: RoundedRectangle(cornerRadius: 8))
             .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(palette.border, lineWidth: 0.75) }
 
-            // Inline Task Search & Free Title Input
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass")
                     .font(.caption)
@@ -208,13 +211,12 @@ struct LabMenuBarCommandCenter: View {
             .padding(8)
             .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: 8))
 
-            // Pinned & Recent Pills (concise, scannable)
             VStack(alignment: .leading, spacing: 5) {
                 ForEach(LabFixtures.pinnedTitles, id: \.self) { item in
                     HStack(spacing: 6) {
                         Image(systemName: "pin.fill")
                             .font(.system(size: 9))
-                            .foregroundStyle(palette.identityBlue)
+                            .foregroundStyle(palette.symbolColor(for: .focus))
                         Text(item)
                             .font(.caption)
                             .foregroundStyle(palette.textPrimary)
@@ -246,9 +248,9 @@ struct LabMenuBarCommandCenter: View {
                     let sel = m == 5
                     Text("\(m) min")
                         .font(.caption.weight(sel ? .semibold : .medium).monospacedDigit())
-                        .foregroundStyle(sel ? .white : palette.textPrimary)
+                        .foregroundStyle(sel ? palette.buttonLabelOnFilled : palette.textPrimary)
                         .frame(maxWidth: .infinity, minHeight: 30)
-                        .background(sel ? palette.recoveryGreen : palette.surfacePrimary, in: RoundedRectangle(cornerRadius: 8))
+                        .background(sel ? palette.buttonFillRecovery : palette.surfacePrimary, in: RoundedRectangle(cornerRadius: 8))
                         .overlay {
                             if !sel {
                                 RoundedRectangle(cornerRadius: 8).strokeBorder(palette.border, lineWidth: 0.75)
@@ -263,7 +265,7 @@ struct LabMenuBarCommandCenter: View {
                 Spacer()
                 Text("Prochaine tâche →")
                     .font(.caption.weight(.medium))
-                    .foregroundStyle(palette.identityBlue)
+                    .foregroundStyle(palette.statusText(for: .focus))
             }
             .padding(.top, 2)
         }
@@ -271,29 +273,32 @@ struct LabMenuBarCommandCenter: View {
 
     private var pendingSaveSection: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
+            HStack(alignment: .top, spacing: 6) {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.caption)
-                    .foregroundStyle(palette.attentionAmber)
+                    .foregroundStyle(palette.symbolColor(for: .attention))
+                    .padding(.top, 2)
                 Text("25 min conservées en mémoire · Nouvelle session verrouillée")
                     .font(.caption.weight(.medium))
                     .foregroundStyle(palette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Text("L’écriture disque a échoué. Réessayez sans perdre l’attribution.")
                 .font(.caption2)
                 .foregroundStyle(palette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(10)
-        .background(palette.attentionAmber.opacity(0.10), in: RoundedRectangle(cornerRadius: 10))
+        .background(palette.badgeFill(for: .attention), in: RoundedRectangle(cornerRadius: 10))
         .overlay {
-            RoundedRectangle(cornerRadius: 10).strokeBorder(palette.attentionAmber.opacity(0.4), lineWidth: 0.75)
+            RoundedRectangle(cornerRadius: 10).strokeBorder(palette.badgeBorder(for: .attention), lineWidth: 0.75)
         }
     }
 
     private func secondaryButton(_ title: String, destructive: Bool = false) -> some View {
         Text(title)
             .font(.caption.weight(.medium))
-            .foregroundStyle(destructive ? palette.errorRed : palette.textPrimary)
+            .foregroundStyle(destructive ? palette.statusText(for: .destructive) : palette.textPrimary)
             .frame(maxWidth: .infinity, minHeight: 30)
             .background(palette.surfacePrimary, in: RoundedRectangle(cornerRadius: 8))
             .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(palette.border, lineWidth: 0.75) }
@@ -401,6 +406,8 @@ struct LabMiniPlayerView: View {
         .target(colorScheme: colorScheme, reduceTransparency: reduceTransparency)
     }
 
+    private var role: LabSemanticRole { palette.role(for: state) }
+
     var body: some View {
         ZStack {
             palette.canvas
@@ -421,26 +428,27 @@ struct LabMiniPlayerView: View {
         HStack(spacing: 10) {
             Image(systemName: stateSymbol)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(palette.tint(for: state))
+                .foregroundStyle(palette.symbolColor(for: role))
                 .frame(width: 28, height: 28)
-                .background(palette.tint(for: state).opacity(0.14), in: Circle())
+                .background(palette.badgeFill(for: role), in: Circle())
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(timeText)
                     .font(.title3.weight(.medium).monospacedDigit())
                     .foregroundStyle(palette.textPrimary)
-                Text(shortState)
+                Text(compactState)
                     .font(.caption2.weight(.medium))
-                    .foregroundStyle(palette.textSecondary)
+                    .foregroundStyle(state == .pendingSave ? palette.statusText(for: .attention) : palette.textSecondary)
+                    .lineLimit(1)
             }
 
             Spacer(minLength: 4)
 
-            Image(systemName: state == .focusing || state == .takingBreak ? "pause.fill" : "play.fill")
+            Image(systemName: primarySymbol)
                 .font(.caption.weight(.bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(palette.buttonLabelOnFilled)
                 .frame(width: 30, height: 30)
-                .background(palette.actionFill(for: state), in: Circle())
+                .background(palette.buttonFill(for: state), in: Circle())
 
             Image(systemName: "arrow.up.left.and.arrow.down.right")
                 .font(.caption2.weight(.semibold))
@@ -452,11 +460,13 @@ struct LabMiniPlayerView: View {
     private var expandedBody: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                LabStatusPill(text: shortState, symbol: stateSymbol, tint: palette.tint(for: state), palette: palette)
+                LabStatusPill(text: shortState, symbol: stateSymbol, role: role, palette: palette)
                 Spacer()
-                Text(state == .focusPaused ? "Temps figé" : "Fin 15:11")
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(palette.textSecondary)
+                if state != .pendingSave {
+                    Text(expandedMetaText)
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(palette.textSecondary)
+                }
                 Image(systemName: "xmark")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(palette.textTertiary)
@@ -474,38 +484,79 @@ struct LabMiniPlayerView: View {
                     .lineLimit(1)
             }
 
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(palette.textPrimary.opacity(0.10))
-                    Capsule().fill(palette.tint(for: state)).frame(width: geo.size.width * 0.72)
+            if state != .pendingSave {
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(palette.surfaceSecondary)
+                        Capsule().fill(palette.ringColor(for: state)).frame(width: geo.size.width * 0.72)
+                    }
                 }
+                .frame(height: 3.5)
+            } else {
+                Text("Réessai d’enregistrement requis")
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(palette.statusText(for: .attention))
             }
-            .frame(height: 3.5)
 
             HStack(spacing: 8) {
                 HStack(spacing: 5) {
-                    Image(systemName: state == .focusing ? "pause.fill" : "play.fill")
-                    Text(state == .focusing ? "Suspendre" : (state == .pendingSave ? "Réessayer" : "Reprendre"))
+                    Image(systemName: primarySymbol)
+                    Text(primaryTitle)
                 }
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(palette.buttonLabelOnFilled)
                 .frame(maxWidth: .infinity, minHeight: 30)
-                .background(palette.actionFill(for: state), in: Capsule())
+                .background(palette.buttonFill(for: state), in: Capsule())
 
-                Text("+5")
-                    .font(.caption.weight(.medium).monospacedDigit())
-                    .foregroundStyle(palette.textPrimary)
-                    .padding(.horizontal, 10)
-                    .frame(minHeight: 30)
-                    .background(palette.surfaceSecondary, in: Capsule())
+                if canExtendByFiveMinutes {
+                    Text("+5")
+                        .font(.caption.weight(.medium).monospacedDigit())
+                        .foregroundStyle(palette.textPrimary)
+                        .padding(.horizontal, 10)
+                        .frame(minHeight: 30)
+                        .background(palette.surfaceSecondary, in: Capsule())
+                }
 
                 Text("Ouvrir")
                     .font(.caption.weight(.medium))
-                    .foregroundStyle(palette.identityBlue)
+                    .foregroundStyle(palette.statusText(for: .focus))
                     .padding(.horizontal, 10)
                     .frame(minHeight: 30)
                     .background(palette.surfaceSecondary, in: Capsule())
             }
+        }
+    }
+
+    private var canExtendByFiveMinutes: Bool {
+        state == .focusing || state == .focusPaused
+    }
+
+    private var primaryTitle: String {
+        switch state {
+        case .ready: return "Démarrer"
+        case .focusing, .takingBreak: return "Suspendre"
+        case .focusPaused: return "Reprendre"
+        case .breakReady: return "Pause"
+        case .pendingSave: return "Réessayer"
+        }
+    }
+
+    private var primarySymbol: String {
+        switch state {
+        case .focusing, .takingBreak: return "pause.fill"
+        case .pendingSave: return "arrow.clockwise"
+        case .ready, .focusPaused, .breakReady: return "play.fill"
+        }
+    }
+
+    private var expandedMetaText: String {
+        switch state {
+        case .ready: return "25 min"
+        case .focusing: return "Fin 15:11"
+        case .focusPaused: return "Temps figé"
+        case .breakReady: return "Pause prête"
+        case .takingBreak: return "Fin 15:17"
+        case .pendingSave: return "Réessai requis"
         }
     }
 
@@ -528,13 +579,20 @@ struct LabMiniPlayerView: View {
         }
     }
 
+    private var compactState: String {
+        switch state {
+        case .pendingSave: return "À enregistrer"
+        default: return shortState
+        }
+    }
+
     private var shortState: String {
         switch state {
         case .ready: return "Prêt"
         case .focusing: return "Concentration"
         case .focusPaused: return "Suspendu"
         case .breakReady, .takingBreak: return "Récupération"
-        case .pendingSave: return "Save en attente"
+        case .pendingSave: return "Enregistrement en attente"
         }
     }
 }

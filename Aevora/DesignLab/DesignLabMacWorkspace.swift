@@ -1,5 +1,6 @@
 #if DEBUG
 import SwiftUI
+import Charts
 
 // MARK: - 1. Signature Dial Calibration Showcase
 
@@ -18,23 +19,23 @@ struct LabDialShowcaseBoard: View {
                     Text("Aevora — Cadran signature (300°)")
                         .font(.title3.weight(.semibold))
                         .foregroundStyle(palette.textPrimary)
-                    Text("Synthèse Quiet Intelligence × Pure Precision · Zéro halo permanent")
+                    Text("Pure Precision · Pivot 60 min en préparation · Progression linéaire active · Zéro halo permanent")
                         .font(.caption)
                         .foregroundStyle(palette.textSecondary)
                 }
                 Spacer()
-                LabStatusPill(text: "Échelle 1–180 min", symbol: "dial.medium", tint: palette.identityBlue, palette: palette)
+                LabStatusPill(text: "Échelle 1–180 min", symbol: "dial.medium", role: .focus, palette: palette)
             }
 
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)], spacing: 16) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: 4), spacing: 16) {
                 dialCell(title: "Prêt · 25 min", state: .ready, sec: 25 * 60, min: 25, prog: 1, sub: "Tourner pour ajuster", ap: "25 MIN")
-                dialCell(title: "Prêt · 90 min", state: .ready, sec: 90 * 60, min: 90, prog: 1, sub: "Échelle 60–180 min", ap: "90 MIN")
-                dialCell(title: "Prêt · 180 min", state: .ready, sec: 180 * 60, min: 180, prog: 1, sub: "Plafond 3 h", ap: "180 MIN")
-                dialCell(title: "Concentration", state: .focusing, sec: 1125, min: 25, prog: 0.75, sub: "Fin à 15:11", ap: "CYCLE 2/4")
+                dialCell(title: "Prêt · Pivot 60 min", state: .ready, sec: 60 * 60, min: 60, prog: 1, sub: "Pivot 1 h atteint", ap: "60 MIN")
+                dialCell(title: "Prêt · 90 min (zone 60–180)", state: .ready, sec: 90 * 60, min: 90, prog: 1, sub: "Échelle étendue", ap: "90 MIN")
+                dialCell(title: "Concentration (linéaire)", state: .focusing, sec: 1125, min: 25, prog: 0.75, sub: "Fin à 15:11", ap: "CYCLE 2/4")
                 dialCell(title: "Suspendue", state: .focusPaused, sec: 860, min: 25, prog: 0.57, sub: "Temps figé", ap: "SUSPENDU")
                 dialCell(title: "Pause prête", state: .breakReady, sec: 300, min: 5, prog: 1.0, sub: "Récupération prête", ap: "5 MIN")
                 dialCell(title: "Pause active", state: .takingBreak, sec: 210, min: 5, prog: 0.70, sub: "Fin à 15:17", ap: "PAUSE")
-                dialCell(title: "Save en attente", state: .pendingSave, sec: 0, min: 25, prog: 0.0, sub: "Réessai requis", ap: "ATTENTE")
+                dialCell(title: "Enregistrement en attente", state: .pendingSave, sec: 0, min: 25, prog: 0.0, sub: "Réessai requis", ap: "ATTENTE")
             }
         }
         .padding(24)
@@ -57,7 +58,7 @@ struct LabDialShowcaseBoard: View {
                     activeProgress: prog,
                     subtitleText: sub,
                     apertureLabel: ap,
-                    diameter: 168
+                    diameter: 176
                 )
             }
             .frame(maxWidth: .infinity)
@@ -65,10 +66,14 @@ struct LabDialShowcaseBoard: View {
     }
 }
 
-// MARK: - 2. macOS Focus Workspace (Compact 480x440, Standard 900x700, Extended 1180x760, Immersion)
+// MARK: - 2. macOS Focus Workspace (480x440, 900x700, 1180x760, 1380x860, Immersion)
 
 enum LabMacWorkspaceMode: String {
-    case compact, standard, extended, immersion
+    case compact      // 480 x 440
+    case standard     // 900 x 700
+    case extended     // 1180 x 760
+    case wideExtended // 1380 x 860
+    case immersion    // 960 x 680+
 }
 
 enum LabMacSection: String, CaseIterable {
@@ -90,16 +95,17 @@ enum LabMacSection: String, CaseIterable {
 struct LabMacSidebar: View {
     let activeSection: LabMacSection
     let palette: LabPalette
+    var width: CGFloat = 208
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
+            HStack(spacing: 9) {
                 RoundedRectangle(cornerRadius: 7)
-                    .fill(palette.identityBlue)
-                    .frame(width: 22, height: 22)
+                    .fill(palette.buttonFillPrimary)
+                    .frame(width: 24, height: 24)
                     .overlay {
                         Image(systemName: "timer")
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(.white)
                     }
                 Text("Aevora")
@@ -107,40 +113,47 @@ struct LabMacSidebar: View {
                     .foregroundStyle(palette.textPrimary)
                 Spacer()
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 16)
             .padding(.top, 18)
             .padding(.bottom, 16)
 
             VStack(spacing: 3) {
                 ForEach(LabMacSection.allCases, id: \.self) { section in
                     let selected = section == activeSection
-                    HStack(spacing: 9) {
+                    HStack(spacing: 10) {
                         Image(systemName: section.symbol)
                             .font(.subheadline.weight(selected ? .semibold : .regular))
-                            .foregroundStyle(selected ? palette.identityBlue : palette.textSecondary)
+                            .foregroundStyle(selected ? palette.statusText(for: .focus) : palette.textSecondary)
                             .frame(width: 18)
                         Text(section.rawValue)
                             .font(.subheadline.weight(selected ? .semibold : .regular))
-                            .foregroundStyle(selected ? palette.textPrimary : palette.textSecondary)
+                            .foregroundStyle(palette.textPrimary.opacity(selected ? 1.0 : 0.78))
                         Spacer()
                         if section == .tasks {
                             Text("4")
-                                .font(.caption2.weight(.medium).monospacedDigit())
-                                .foregroundStyle(palette.textSecondary)
-                                .padding(.horizontal, 6)
+                                .font(.caption2.weight(.semibold).monospacedDigit())
+                                .foregroundStyle(selected ? palette.statusText(for: .focus) : palette.textSecondary)
+                                .padding(.horizontal, 7)
                                 .padding(.vertical, 2)
-                                .background(palette.textPrimary.opacity(0.06), in: Capsule())
+                                .background(selected ? palette.badgeFill(for: .focus) : palette.surfaceSecondary, in: Capsule())
                         }
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 7)
-                    .background(selected ? palette.identityBlue.opacity(palette.isDark ? 0.16 : 0.10) : .clear, in: RoundedRectangle(cornerRadius: 8))
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 8)
+                    .background(selected ? palette.selectedSurfaceFill : .clear, in: RoundedRectangle(cornerRadius: 9))
+                    .overlay {
+                        if selected && palette.increasedContrast {
+                            RoundedRectangle(cornerRadius: 9)
+                                .strokeBorder(palette.selectedSurfaceBorder, lineWidth: 1)
+                        }
+                    }
                 }
             }
             .padding(.horizontal, 10)
 
             Spacer()
 
+            // Today independent telemetry card
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text("Aujourd’hui")
@@ -148,17 +161,17 @@ struct LabMacSidebar: View {
                         .foregroundStyle(palette.textSecondary)
                     Spacer()
                     Text("1 h 40 / 2 h")
-                        .font(.caption.monospacedDigit())
+                        .font(.caption.weight(.semibold).monospacedDigit())
                         .foregroundStyle(palette.textPrimary)
                 }
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
-                        Capsule().fill(palette.textPrimary.opacity(0.08))
-                        Capsule().fill(palette.identityBlue).frame(width: geo.size.width * 0.83)
+                        Capsule().fill(palette.surfaceSecondary)
+                        Capsule().fill(palette.ringFocus).frame(width: geo.size.width * 0.83)
                     }
                 }
                 .frame(height: 5)
-                Text("4 sessions · Architecture iOS")
+                Text("4 sessions · 83 % objectif")
                     .font(.caption2)
                     .foregroundStyle(palette.textTertiary)
                     .lineLimit(1)
@@ -168,8 +181,8 @@ struct LabMacSidebar: View {
             .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(palette.border, lineWidth: 0.75) }
             .padding(12)
         }
-        .frame(width: 204)
-        .background(palette.surfaceSecondary.opacity(0.45))
+        .frame(width: width)
+        .background(palette.surfaceSecondary.opacity(0.42))
     }
 }
 
@@ -185,6 +198,32 @@ struct LabMacFocusWorkspace: View {
         .target(colorScheme: colorScheme, increasedContrast: increasedContrast, reduceTransparency: reduceTransparency)
     }
 
+    private var sidebarWidth: CGFloat {
+        switch mode {
+        case .wideExtended: return 224
+        case .extended: return 212
+        default: return 204
+        }
+    }
+
+    private var inspectorWidth: CGFloat {
+        switch mode {
+        case .wideExtended: return 344
+        case .extended: return 318
+        default: return 292
+        }
+    }
+
+    private var stageDialDiameter: CGFloat {
+        switch mode {
+        case .compact: return 192
+        case .standard: return state == .ready ? 276 : 304
+        case .extended: return 316
+        case .wideExtended: return 344
+        case .immersion: return 344
+        }
+    }
+
     var body: some View {
         Group {
             switch mode {
@@ -192,7 +231,7 @@ struct LabMacFocusWorkspace: View {
                 compactLayout
             case .immersion:
                 immersionLayout
-            case .standard, .extended:
+            case .standard, .extended, .wideExtended:
                 desktopLayout
             }
         }
@@ -201,18 +240,18 @@ struct LabMacFocusWorkspace: View {
 
     private var desktopLayout: some View {
         HStack(spacing: 0) {
-            LabMacSidebar(activeSection: .focus, palette: palette)
+            LabMacSidebar(activeSection: .focus, palette: palette, width: sidebarWidth)
             Rectangle().fill(palette.border).frame(width: 0.75)
             VStack(spacing: 0) {
                 toolbar
                 Rectangle().fill(palette.border).frame(height: 0.75)
                 HStack(spacing: 0) {
-                    focusStage(dialDiameter: mode == .extended ? 286 : 248)
+                    focusStage(dialDiameter: stageDialDiameter)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    if state == .ready || mode == .extended {
+                    if state == .ready || mode == .extended || mode == .wideExtended {
                         Rectangle().fill(palette.border).frame(width: 0.75)
                         inspectorColumn
-                            .frame(width: mode == .extended ? 316 : 288)
+                            .frame(width: inspectorWidth)
                     }
                 }
             }
@@ -220,20 +259,18 @@ struct LabMacFocusWorkspace: View {
     }
 
     private var compactLayout: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 12) {
             HStack {
-                LabStatusPill(text: stateLabel, symbol: stateSymbol, tint: palette.tint(for: state), palette: palette)
+                LabStatusPill(text: stateLabel, symbol: stateSymbol, state: state, palette: palette)
                 Spacer()
                 HStack(spacing: 8) {
-                    Image(systemName: "slider.horizontal.3")
-                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                    toolbarIconButton("slider.horizontal.3")
+                    toolbarIconButton("arrow.up.left.and.arrow.down.right")
                 }
-                .font(.subheadline)
-                .foregroundStyle(palette.textSecondary)
             }
 
             Text(activeTitle)
-                .font(.headline)
+                .font(.headline.weight(.semibold))
                 .foregroundStyle(palette.textPrimary)
                 .lineLimit(1)
 
@@ -246,11 +283,18 @@ struct LabMacFocusWorkspace: View {
                 activeProgress: activeProgress,
                 subtitleText: dialSubtitle,
                 apertureLabel: apertureText,
-                diameter: 186
+                diameter: stageDialDiameter
             )
 
             HStack(spacing: 8) {
-                LabPrimaryActionPill(title: primaryActionTitle, symbol: primaryActionSymbol, fill: palette.actionFill(for: state), minHeight: 38, fullWidth: true)
+                LabPrimaryActionPill(
+                    title: primaryActionTitle,
+                    symbol: primaryActionSymbol,
+                    fill: palette.buttonFill(for: state),
+                    minHeight: 38,
+                    fullWidth: true,
+                    increasedContrast: increasedContrast
+                )
                 if state == .focusing || state == .focusPaused {
                     LabSecondaryActionPill(title: "+5", palette: palette, minHeight: 38)
                     LabSecondaryActionPill(title: "Fin", palette: palette, minHeight: 38)
@@ -259,37 +303,37 @@ struct LabMacFocusWorkspace: View {
 
             HStack(spacing: 8) {
                 Label("25 min · Travail profond", systemImage: "slider.horizontal.3")
-                    .font(.caption)
+                    .font(.caption.weight(.medium))
                     .foregroundStyle(palette.textSecondary)
                 Spacer()
                 Text("1 h 40 / 2 h")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(palette.textTertiary)
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(palette.textPrimary)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .background(palette.surfacePrimary, in: RoundedRectangle(cornerRadius: 10))
             .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(palette.border, lineWidth: 0.75) }
         }
-        .padding(18)
+        .padding(16)
     }
 
     private var immersionLayout: some View {
         VStack(spacing: 0) {
             HStack {
-                LabStatusPill(text: stateLabel, symbol: stateSymbol, tint: palette.tint(for: state), palette: palette, uppercase: true)
+                LabStatusPill(text: stateLabel, symbol: stateSymbol, state: state, palette: palette, uppercase: true)
                 Spacer()
                 HStack(spacing: 6) {
                     Image(systemName: "arrow.down.right.and.arrow.up.left")
                     Text("Quitter l’immersion")
                 }
-                .font(.caption.weight(.medium))
-                .foregroundStyle(palette.textSecondary)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(palette.textPrimary)
+                .padding(.horizontal, 13)
+                .padding(.vertical, 7)
                 .labFloatingChrome(palette, in: Capsule())
             }
-            .padding(22)
+            .padding(24)
 
             Spacer()
 
@@ -307,13 +351,19 @@ struct LabMacFocusWorkspace: View {
                     activeProgress: activeProgress,
                     subtitleText: dialSubtitle,
                     apertureLabel: apertureText,
-                    diameter: 304
+                    diameter: stageDialDiameter
                 )
 
                 HStack(spacing: 12) {
-                    LabPrimaryActionPill(title: primaryActionTitle, symbol: primaryActionSymbol, fill: palette.actionFill(for: state))
-                    LabSecondaryActionPill(title: "+5 min", palette: palette)
-                    LabSecondaryActionPill(title: "Terminer", palette: palette)
+                    LabPrimaryActionPill(
+                        title: primaryActionTitle,
+                        symbol: primaryActionSymbol,
+                        fill: palette.buttonFill(for: state),
+                        minHeight: 44,
+                        increasedContrast: increasedContrast
+                    )
+                    LabSecondaryActionPill(title: "+5 min", palette: palette, minHeight: 44)
+                    LabSecondaryActionPill(title: "Terminer", palette: palette, minHeight: 44)
                 }
             }
 
@@ -322,7 +372,7 @@ struct LabMacFocusWorkspace: View {
             Text("Échap pour quitter l’immersion · Aucune distraction secondaire")
                 .font(.caption)
                 .foregroundStyle(palette.textTertiary)
-                .padding(.bottom, 18)
+                .padding(.bottom, 20)
         }
     }
 
@@ -340,39 +390,45 @@ struct LabMacFocusWorkspace: View {
             HStack(spacing: 8) {
                 HStack(spacing: 6) {
                     Image(systemName: "slider.horizontal.3")
-                    Text("Travail profond")
+                        .foregroundStyle(palette.statusText(for: .focus))
+                    Text("Travail profond · 50/10")
+                        .foregroundStyle(palette.textPrimary)
                 }
                 .font(.caption.weight(.medium))
-                .foregroundStyle(palette.textPrimary)
-                .padding(.horizontal, 10)
+                .padding(.horizontal, 11)
                 .padding(.vertical, 6)
                 .background(palette.surfaceSecondary, in: Capsule())
+                .overlay { Capsule().strokeBorder(palette.borderSubtle, lineWidth: 0.5) }
 
-                ForEach(["macwindow.on.rectangle", "arrow.up.left.and.arrow.down.right"], id: \.self) { sym in
-                    Image(systemName: sym)
-                        .font(.subheadline)
-                        .foregroundStyle(palette.textSecondary)
-                        .frame(width: 30, height: 30)
-                        .background(palette.surfaceSecondary, in: Circle())
-                }
+                toolbarIconButton("macwindow.on.rectangle")
+                toolbarIconButton("arrow.up.left.and.arrow.down.right")
             }
         }
         .padding(.horizontal, 20)
-        .frame(height: 52)
-        .background(palette.surfacePrimary.opacity(0.85))
+        .frame(height: 54)
+        .background(palette.surfacePrimary.opacity(0.92))
+    }
+
+    private func toolbarIconButton(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.subheadline)
+            .foregroundStyle(palette.textSecondary)
+            .frame(width: 30, height: 30)
+            .background(palette.surfaceSecondary, in: Circle())
+            .overlay { Circle().strokeBorder(palette.borderSubtle, lineWidth: 0.5) }
     }
 
     private func focusStage(dialDiameter: CGFloat) -> some View {
-        VStack(spacing: 22) {
-            VStack(spacing: 6) {
-                LabStatusPill(text: contextBadgeText, symbol: stateSymbol, tint: palette.tint(for: state), palette: palette, uppercase: true)
+        VStack(spacing: mode == .wideExtended ? 24 : 20) {
+            VStack(spacing: 8) {
+                LabStatusPill(text: contextBadgeText, symbol: stateSymbol, state: state, palette: palette, uppercase: true)
 
                 Text(activeTitle)
-                    .font(.title3.weight(.semibold))
+                    .font(mode == .wideExtended ? .title2.weight(.semibold) : .title3.weight(.semibold))
                     .foregroundStyle(palette.textPrimary)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
-                    .frame(maxWidth: 380)
+                    .frame(maxWidth: mode == .wideExtended ? 480 : 400)
             }
 
             LabSignatureDial(
@@ -388,21 +444,43 @@ struct LabMacFocusWorkspace: View {
             )
 
             HStack(spacing: 12) {
-                LabPrimaryActionPill(title: primaryActionTitle, symbol: primaryActionSymbol, fill: palette.actionFill(for: state))
+                LabPrimaryActionPill(
+                    title: primaryActionTitle,
+                    symbol: primaryActionSymbol,
+                    fill: palette.buttonFill(for: state),
+                    minHeight: 44,
+                    increasedContrast: increasedContrast
+                )
 
                 if state == .focusing {
-                    LabSecondaryActionPill(title: "+5 min", palette: palette)
-                    LabSecondaryActionPill(title: "Terminer", palette: palette)
+                    LabSecondaryActionPill(title: "+5 min", palette: palette, minHeight: 44)
+                    LabSecondaryActionPill(title: "Terminer", palette: palette, minHeight: 44)
                 } else if state == .focusPaused {
-                    LabSecondaryActionPill(title: "Ajuster", symbol: "minus.forwardslash.plus", palette: palette)
-                    LabSecondaryActionPill(title: "+5 min", palette: palette)
-                    LabSecondaryActionPill(title: "Terminer", palette: palette)
+                    LabSecondaryActionPill(title: "Ajuster", symbol: "minus.forwardslash.plus", palette: palette, minHeight: 44)
+                    LabSecondaryActionPill(title: "+5 min", palette: palette, minHeight: 44)
+                    LabSecondaryActionPill(title: "Terminer", palette: palette, minHeight: 44)
                 } else if state == .takingBreak {
-                    LabSecondaryActionPill(title: "Passer la pause", palette: palette)
+                    LabSecondaryActionPill(title: "Passer la pause", palette: palette, minHeight: 44)
                 }
             }
 
-            if mode == .extended && state == .ready {
+            if mode == .standard && state != .ready {
+                HStack(spacing: 10) {
+                    Label("Architecture iOS", systemImage: "folder")
+                    Text("·")
+                    Label("Cycle 2/4", systemImage: "repeat")
+                    Text("·")
+                    Label("Calendrier synchronisé", systemImage: "calendar.badge.checkmark")
+                }
+                .font(.caption)
+                .foregroundStyle(palette.textSecondary)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(palette.surfacePrimary, in: Capsule())
+                .overlay { Capsule().strokeBorder(palette.border, lineWidth: 0.75) }
+            }
+
+            if (mode == .extended || mode == .wideExtended) && state == .ready {
                 LabRemoteSessionBanner(
                     deviceName: "iPhone de Théo",
                     phaseLabel: "Concentration active",
@@ -411,63 +489,100 @@ struct LabMacFocusWorkspace: View {
                     isUncertain: false,
                     palette: palette
                 )
-                .frame(maxWidth: 420)
+                .frame(maxWidth: mode == .wideExtended ? 480 : 430)
             }
         }
-        .padding(24)
+        .padding(.horizontal, 28)
+        .padding(.vertical, 20)
     }
 
     private var inspectorColumn: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            LabSectionLabel(title: state == .ready ? "Préparation" : "Contexte de session", palette: palette)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                LabSectionLabel(title: state == .ready ? "Préparation" : "Contexte de session", palette: palette)
+                Spacer()
+                if state == .ready {
+                    Text("25 min")
+                        .font(.caption2.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(palette.statusText(for: .focus))
+                }
+            }
 
             if state == .ready {
+                // 1. Duration presets + custom selector
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Durée (1–180 min)")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(palette.textSecondary)
+                    HStack {
+                        Text("Durée (1–180 min)")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(palette.textSecondary)
+                        Spacer()
+                        Text("Pivot 60 min")
+                            .font(.caption2)
+                            .foregroundStyle(palette.textTertiary)
+                    }
                     HStack(spacing: 6) {
                         ForEach(LabFixtures.presets, id: \.self) { m in
                             let sel = m == 25
                             Text("\(m)")
                                 .font(.subheadline.weight(sel ? .semibold : .medium).monospacedDigit())
-                                .foregroundStyle(sel ? .white : palette.textPrimary)
+                                .foregroundStyle(sel ? palette.buttonLabelOnFilled : palette.textPrimary)
                                 .frame(maxWidth: .infinity, minHeight: 32)
-                                .background(sel ? palette.actionPrimaryFill : palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: 8))
+                                .background(sel ? palette.buttonFillPrimary : palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: 8))
+                                .overlay {
+                                    if !sel {
+                                        RoundedRectangle(cornerRadius: 8).strokeBorder(palette.borderSubtle, lineWidth: 0.5)
+                                    }
+                                }
                         }
                     }
                 }
 
                 Rectangle().fill(palette.border).frame(height: 0.75)
 
+                // 2. Profile Presentation (clear preferred profile + quick switcher)
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Text("Profil")
+                        Text("Profil actif")
                             .font(.caption.weight(.medium))
                             .foregroundStyle(palette.textSecondary)
                         Spacer()
                         Text("Gérer")
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(palette.identityBlue)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(palette.statusText(for: .focus))
                     }
-                    HStack(spacing: 8) {
-                        Image(systemName: "star.fill")
-                            .font(.caption2)
-                            .foregroundStyle(palette.attentionAmber)
-                        Text("Travail profond")
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(palette.textPrimary)
-                        Spacer()
-                        Text("50 / 10 min")
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(palette.textSecondary)
+
+                    VStack(spacing: 5) {
+                        ForEach(LabFixtures.profiles.prefix(3)) { profile in
+                            let sel = profile.isPreferred
+                            HStack(spacing: 8) {
+                                Image(systemName: sel ? "star.fill" : "slider.horizontal.3")
+                                    .font(.caption2)
+                                    .foregroundStyle(sel ? palette.symbolColor(for: .attention) : palette.textTertiary)
+                                    .frame(width: 14)
+                                Text(profile.name)
+                                    .font(.caption.weight(sel ? .semibold : .regular))
+                                    .foregroundStyle(palette.textPrimary)
+                                Spacer()
+                                Text("\(profile.focusMinutes)/\(profile.breakMinutes) min")
+                                    .font(.caption2.monospacedDigit())
+                                    .foregroundStyle(sel ? palette.statusText(for: .focus) : palette.textSecondary)
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 7)
+                            .background(sel ? palette.selectedSurfaceFill : palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: 8))
+                            .overlay {
+                                if sel {
+                                    RoundedRectangle(cornerRadius: 8)
+                                        .strokeBorder(palette.selectedSurfaceBorder, lineWidth: 0.9)
+                                }
+                            }
+                        }
                     }
-                    .padding(10)
-                    .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: 10))
                 }
 
                 Rectangle().fill(palette.border).frame(height: 0.75)
 
+                // 3. Task linking + Search field + Scannable Queue
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Text("Tâche liée & file")
@@ -478,6 +593,7 @@ struct LabMacFocusWorkspace: View {
                             .font(.caption.weight(.medium))
                             .foregroundStyle(palette.textSecondary)
                     }
+
                     HStack(spacing: 6) {
                         Image(systemName: "magnifyingglass")
                             .font(.caption)
@@ -486,32 +602,53 @@ struct LabMacFocusWorkspace: View {
                             .font(.caption)
                             .foregroundStyle(palette.textTertiary)
                         Spacer()
+                        Text("⌘K")
+                            .font(.system(size: 10, weight: .medium).monospaced())
+                            .foregroundStyle(palette.textTertiary)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 2)
+                            .background(palette.surfacePrimary, in: RoundedRectangle(cornerRadius: 4))
                     }
                     .padding(9)
                     .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: 8))
+                    .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(palette.borderSubtle, lineWidth: 0.6) }
 
-                    ForEach(LabFixtures.tasks.prefix(3)) { task in
-                        let sel = task.id == LabFixtures.tasks[0].id
-                        HStack(spacing: 8) {
-                            Image(systemName: sel ? "record.circle.fill" : "circle")
-                                .font(.caption)
-                                .foregroundStyle(sel ? palette.identityBlue : palette.textTertiary)
-                            Text(task.title)
-                                .font(.caption.weight(sel ? .semibold : .regular))
-                                .foregroundStyle(palette.textPrimary)
-                                .lineLimit(1)
-                            Spacer()
-                            Text("\(task.completedSessions)/\(task.estimatedSessions)")
-                                .font(.caption2.monospacedDigit())
-                                .foregroundStyle(palette.textTertiary)
+                    VStack(spacing: 4) {
+                        ForEach(LabFixtures.tasks.prefix(mode == .wideExtended ? 4 : 3)) { task in
+                            let sel = task.id == LabFixtures.tasks[0].id
+                            let project = LabFixtures.projects.first(where: { $0.id == task.projectID })
+                            HStack(spacing: 8) {
+                                Image(systemName: sel ? "record.circle.fill" : "circle")
+                                    .font(.caption)
+                                    .foregroundStyle(sel ? palette.symbolColor(for: .focus) : palette.textTertiary)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(task.title)
+                                        .font(.caption.weight(sel ? .semibold : .regular))
+                                        .foregroundStyle(palette.textPrimary)
+                                        .lineLimit(1)
+                                    Text(project?.name ?? "Sans projet")
+                                        .font(.caption2)
+                                        .foregroundStyle(sel ? palette.statusText(for: .focus) : palette.textTertiary)
+                                }
+                                Spacer()
+                                Text("\(task.completedSessions)/\(task.estimatedSessions)")
+                                    .font(.caption2.monospacedDigit())
+                                    .foregroundStyle(palette.textSecondary)
+                            }
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 7)
+                            .background(sel ? palette.selectedSurfaceFill : .clear, in: RoundedRectangle(cornerRadius: 8))
+                            .overlay {
+                                if sel {
+                                    RoundedRectangle(cornerRadius: 8)
+                                        .strokeBorder(palette.selectedSurfaceBorder, lineWidth: 0.9)
+                                }
+                            }
                         }
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 6)
-                        .background(sel ? palette.identityBlue.opacity(0.09) : .clear, in: RoundedRectangle(cornerRadius: 7))
                     }
                 }
             } else {
-                LabCardSurface(palette: palette, cornerRadius: 12, padding: 12) {
+                LabCardSurface(palette: palette, cornerRadius: 12, padding: 12, elevated: true) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Attribution verrouillée")
                             .font(.caption.weight(.semibold))
@@ -521,18 +658,18 @@ struct LabMacFocusWorkspace: View {
                             .foregroundStyle(palette.textPrimary)
                         Text("Architecture iOS · Session 3 sur 4")
                             .font(.caption)
-                            .foregroundStyle(palette.textSecondary)
+                            .foregroundStyle(palette.statusText(for: .focus))
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
-                LabCardSurface(palette: palette, cornerRadius: 12, padding: 12) {
+                LabCardSurface(palette: palette, cornerRadius: 12, padding: 12, elevated: true) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Rythme du cycle")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(palette.textSecondary)
                         Text("25 min concentration → 5 min pause")
-                            .font(.caption)
+                            .font(.caption.weight(.medium))
                             .foregroundStyle(palette.textPrimary)
                         Text("Calendrier : synchronisation active")
                             .font(.caption2)
@@ -540,15 +677,29 @@ struct LabMacFocusWorkspace: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
+
+                if mode == .wideExtended {
+                    LabCardSurface(palette: palette, cornerRadius: 12, padding: 12, elevated: true) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Objectif du jour")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(palette.textSecondary)
+                            Text("1 h 40 enregistrées · 20 min restantes")
+                                .font(.caption)
+                                .foregroundStyle(palette.textPrimary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
             }
 
             Spacer()
 
             HStack(spacing: 8) {
-                Image(systemName: "circle.grid.2x2")
+                Image(systemName: "command")
                     .font(.caption)
-                    .foregroundStyle(palette.identityBlue)
-                Text("Raccourci : ⌘↩ pour \(primaryActionTitle.lowercased())")
+                    .foregroundStyle(palette.symbolColor(for: .focus))
+                Text("⌘↩ \(primaryActionTitle) · ↑/↓ Cadran")
                     .font(.caption)
                     .foregroundStyle(palette.textSecondary)
             }
@@ -669,7 +820,7 @@ struct LabMacFocusWorkspace: View {
     }
 }
 
-// MARK: - 3. macOS Tasks & Projects Workspace (960x680)
+// MARK: - 3. macOS Tasks & Projects Workspace (Clean Desktop Density, Zero Repetitive Pills)
 
 struct LabMacTasksView: View {
     @Environment(\.colorScheme) private var colorScheme
@@ -677,6 +828,8 @@ struct LabMacTasksView: View {
     var useLongTitles: Bool = false
 
     private var palette: LabPalette { .target(colorScheme: colorScheme) }
+    private var activeTasks: [LabFixtures.Task] { LabFixtures.tasks.filter { !$0.isCompleted } }
+    private var completedTasks: [LabFixtures.Task] { LabFixtures.tasks.filter(\.isCompleted) }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -684,22 +837,15 @@ struct LabMacTasksView: View {
             Rectangle().fill(palette.border).frame(width: 0.75)
 
             VStack(spacing: 0) {
-                // Native macOS Tasks Toolbar
+                // Pure macOS Top Toolbar (Title + Search + Primary CTA)
                 HStack(spacing: 12) {
-                    Text("Tâches & Projets")
-                        .font(.headline.weight(.semibold))
-                        .foregroundStyle(palette.textPrimary)
-
-                    HStack(spacing: 6) {
-                        ForEach(["Toutes", "Actives", "Architecture iOS", "Sans projet", "Terminées"], id: \.self) { f in
-                            let sel = f == (emptyFiltered ? "Sans projet" : "Toutes")
-                            Text(f)
-                                .font(.caption.weight(sel ? .semibold : .medium))
-                                .foregroundStyle(sel ? .white : palette.textSecondary)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(sel ? palette.identityBlue : palette.surfaceSecondary, in: Capsule())
-                        }
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Tâches & Projets")
+                            .font(.headline.weight(.semibold))
+                            .foregroundStyle(palette.textPrimary)
+                        Text("4 actives · 1 terminée · 3 projets")
+                            .font(.caption)
+                            .foregroundStyle(palette.textSecondary)
                     }
 
                     Spacer()
@@ -708,31 +854,55 @@ struct LabMacTasksView: View {
                         Image(systemName: "magnifyingglass")
                             .font(.caption)
                             .foregroundStyle(palette.textTertiary)
-                        Text(emptyFiltered ? "archive-inexistante" : "Rechercher…")
+                        Text(emptyFiltered ? "archive-inexistante" : "Rechercher une tâche ou un projet…")
                             .font(.caption)
                             .foregroundStyle(emptyFiltered ? palette.textPrimary : palette.textTertiary)
                         Spacer()
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .frame(width: 170)
+                    .frame(width: 240)
                     .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: 8))
+                    .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(palette.borderSubtle, lineWidth: 0.6) }
 
-                    Text("+ Nouvelle tâche")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(palette.actionPrimaryFill, in: Capsule())
+                    HStack(spacing: 5) {
+                        Image(systemName: "plus")
+                            .font(.caption.weight(.bold))
+                        Text("Nouvelle tâche")
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(palette.buttonLabelOnFilled)
+                    .padding(.horizontal, 13)
+                    .padding(.vertical, 7)
+                    .background(palette.buttonFillPrimary, in: Capsule())
                 }
                 .padding(.horizontal, 20)
-                .frame(height: 52)
-                .background(palette.surfacePrimary.opacity(0.85))
+                .frame(height: 54)
+                .background(palette.surfacePrimary.opacity(0.92))
+
+                Rectangle().fill(palette.border).frame(height: 0.75)
+
+                // Dedicated Project & Status Filter Strip (never wraps or cramps!)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(["Toutes (5)", "Actives (4)", "Architecture iOS", "Recherche Design", "Écriture", "Sans projet"], id: \.self) { f in
+                            let sel = f == (emptyFiltered ? "Sans projet" : "Toutes (5)")
+                            Text(f)
+                                .font(.caption.weight(sel ? .semibold : .medium))
+                                .foregroundStyle(sel ? palette.buttonLabelOnFilled : palette.textSecondary)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 5)
+                                .background(sel ? palette.buttonFillPrimary : palette.surfaceSecondary, in: Capsule())
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 9)
+                }
+                .background(palette.surfacePrimary.opacity(0.65))
 
                 Rectangle().fill(palette.border).frame(height: 0.75)
 
                 HStack(spacing: 0) {
-                    // Task List Column
                     ScrollView {
                         if emptyFiltered {
                             LabEmptyOrErrorPanel(
@@ -741,14 +911,37 @@ struct LabMacTasksView: View {
                                 message: "Aucune tâche ne correspond à « archive-inexistante » dans Sans projet.",
                                 primaryActionTitle: "Effacer les filtres",
                                 secondaryActionTitle: "Créer une tâche",
-                                tint: palette.identityBlue,
+                                role: .focus,
                                 palette: palette
                             )
                             .padding(24)
                         } else {
-                            VStack(spacing: 8) {
-                                ForEach(Array(LabFixtures.tasks.enumerated()), id: \.element.id) { index, task in
-                                    taskRow(task, selected: index == 0)
+                            VStack(alignment: .leading, spacing: 18) {
+                                // Active tasks table-list (desktop density)
+                                VStack(alignment: .leading, spacing: 8) {
+                                    LabSectionLabel(title: "À faire (4)", palette: palette)
+                                        .padding(.horizontal, 2)
+
+                                    VStack(spacing: 6) {
+                                        ForEach(Array(activeTasks.enumerated()), id: \.element.id) { index, task in
+                                            taskRow(task, selected: index == 0)
+                                        }
+                                    }
+                                }
+
+                                // Completed collapsible section
+                                VStack(alignment: .leading, spacing: 8) {
+                                    HStack(spacing: 6) {
+                                        Image(systemName: "chevron.down")
+                                            .font(.caption2.weight(.semibold))
+                                            .foregroundStyle(palette.textTertiary)
+                                        LabSectionLabel(title: "Terminées (1)", palette: palette)
+                                    }
+                                    .padding(.horizontal, 2)
+
+                                    ForEach(completedTasks) { task in
+                                        taskRow(task, selected: false)
+                                    }
                                 }
                             }
                             .padding(18)
@@ -759,7 +952,7 @@ struct LabMacTasksView: View {
                     if !emptyFiltered {
                         Rectangle().fill(palette.border).frame(width: 0.75)
                         taskInspector
-                            .frame(width: 296)
+                            .frame(width: 308)
                     }
                 }
             }
@@ -770,83 +963,144 @@ struct LabMacTasksView: View {
     private func taskRow(_ task: LabFixtures.Task, selected: Bool) -> some View {
         let project = LabFixtures.projects.first(where: { $0.id == task.projectID })
         let titleText = (useLongTitles && selected) ? LabFixtures.longEmojiTitle : task.title
-        return HStack(spacing: 12) {
-            Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
-                .font(.body)
-                .foregroundStyle(task.isCompleted ? palette.recoveryGreen : (selected ? palette.identityBlue : palette.textTertiary))
+        let progress = task.estimatedSessions > 0
+            ? min(1.0, Double(task.completedSessions) / Double(task.estimatedSessions))
+            : 0.0
 
-            VStack(alignment: .leading, spacing: 3) {
+        return HStack(spacing: 12) {
+            Image(systemName: task.isCompleted ? "checkmark.circle.fill" : (selected ? "record.circle.fill" : "circle"))
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(task.isCompleted ? palette.symbolColor(for: .recovery) : (selected ? palette.symbolColor(for: .focus) : palette.textTertiary))
+
+            VStack(alignment: .leading, spacing: 4) {
                 Text(titleText)
                     .font(.subheadline.weight(selected ? .semibold : .medium))
                     .foregroundStyle(task.isCompleted ? palette.textSecondary : palette.textPrimary)
                     .strikethrough(task.isCompleted)
+                    .lineLimit(2)
+
                 HStack(spacing: 8) {
-                    Text(project?.name ?? "Sans projet")
-                        .font(.caption)
-                        .foregroundStyle(project != nil ? palette.identityBlue : palette.textTertiary)
+                    if let project {
+                        HStack(spacing: 5) {
+                            Circle()
+                                .fill(palette.ringFocus)
+                                .frame(width: 6, height: 6)
+                            Text(project.name)
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(palette.statusText(for: .focus))
+                        }
+                    } else {
+                        Text("Sans projet")
+                            .font(.caption)
+                            .foregroundStyle(palette.textTertiary)
+                    }
+
                     Text("·")
                         .foregroundStyle(palette.textTertiary)
-                    Text("\(task.completedSessions) / \(task.estimatedSessions) sessions")
+
+                    Text("\(task.recordedMinutes) min")
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(palette.textSecondary)
                 }
             }
-            Spacer()
-            if !task.isCompleted {
-                Text("Préparer")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(selected ? .white : palette.identityBlue)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(selected ? palette.actionPrimaryFill : palette.identityBlue.opacity(0.10), in: Capsule())
+
+            Spacer(minLength: 10)
+
+            // Compact desktop progress cluster (replaces repetitive "Préparer" capsules!)
+            HStack(spacing: 10) {
+                VStack(alignment: .trailing, spacing: 3) {
+                    Text("\(task.completedSessions)/\(task.estimatedSessions)")
+                        .font(.caption.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(palette.textPrimary)
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(palette.surfaceSecondary)
+                        Capsule()
+                            .fill(task.isCompleted ? palette.ringRecovery : palette.ringFocus)
+                            .frame(width: max(4, 52 * progress))
+                    }
+                    .frame(width: 52, height: 4)
+                }
+
+                if selected {
+                    Image(systemName: "play.circle.fill")
+                        .font(.title3)
+                        .foregroundStyle(palette.statusText(for: .focus))
+                } else {
+                    Image(systemName: "ellipsis")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(palette.textTertiary)
+                        .frame(width: 24, height: 24)
+                }
             }
         }
-        .padding(12)
-        .background(selected ? palette.identityBlue.opacity(palette.isDark ? 0.14 : 0.07) : palette.surfacePrimary, in: RoundedRectangle(cornerRadius: 12))
+        .padding(.horizontal, 13)
+        .padding(.vertical, 10)
+        .background(selected ? palette.selectedSurfaceFill : palette.surfacePrimary, in: RoundedRectangle(cornerRadius: 11))
         .overlay {
-            RoundedRectangle(cornerRadius: 12)
-                .strokeBorder(selected ? palette.identityBlue.opacity(0.45) : palette.border, lineWidth: selected ? 1.25 : 0.75)
+            RoundedRectangle(cornerRadius: 11)
+                .strokeBorder(selected ? palette.selectedSurfaceBorder : palette.border, lineWidth: selected ? 1.2 : 0.75)
         }
     }
 
     private var taskInspector: some View {
         let task = LabFixtures.tasks[0]
-        return VStack(alignment: .leading, spacing: 16) {
-            LabSectionLabel(title: "Détails de la tâche", palette: palette)
+        return VStack(alignment: .leading, spacing: 15) {
+            HStack {
+                LabSectionLabel(title: "Détails de la tâche", palette: palette)
+                Spacer()
+                LabStatusPill(text: "Active", symbol: "circle.inset.filled", role: .focus, palette: palette)
+            }
 
             Text(useLongTitles ? LabFixtures.longEmojiTitle : task.title)
                 .font(.headline)
                 .foregroundStyle(palette.textPrimary)
 
             VStack(alignment: .leading, spacing: 10) {
-                detailRow("Projet", value: "Architecture iOS")
-                detailRow("Sessions réalisées", value: "\(task.completedSessions) sur \(task.estimatedSessions) estimées")
-                detailRow("Statut", value: "En cours · Préparable sans départ")
+                detailRow("Projet attribué", value: "Architecture iOS")
+                detailRow("Sessions & temps mesuré", value: "\(task.completedSessions) / \(task.estimatedSessions) sessions · \(task.recordedMinutes) min")
+                detailRow("Préparation Focus", value: "Prête à préparer sans départ automatique")
             }
             .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: 12))
 
             VStack(spacing: 8) {
-                LabPrimaryActionPill(title: "Préparer dans Focus", symbol: "timer", fill: palette.actionPrimaryFill, minHeight: 38, fullWidth: true)
+                LabPrimaryActionPill(
+                    title: "Préparer dans Focus",
+                    symbol: "timer",
+                    fill: palette.buttonFillPrimary,
+                    minHeight: 40,
+                    fullWidth: true
+                )
                 HStack(spacing: 8) {
-                    LabSecondaryActionPill(title: "Renommer", palette: palette, minHeight: 34)
-                    LabSecondaryActionPill(title: "Terminer", palette: palette, minHeight: 34)
+                    LabSecondaryActionPill(title: "Modifier", symbol: "pencil", palette: palette, minHeight: 34)
+                    LabSecondaryActionPill(title: "Terminer", symbol: "checkmark", palette: palette, minHeight: 34)
+                }
+                HStack(spacing: 8) {
+                    LabSecondaryActionPill(title: "Monter", symbol: "arrow.up", palette: palette, minHeight: 32)
+                    LabSecondaryActionPill(title: "Descendre", symbol: "arrow.down", palette: palette, minHeight: 32)
                 }
             }
 
             Rectangle().fill(palette.border).frame(height: 0.75)
 
             VStack(alignment: .leading, spacing: 8) {
-                LabSectionLabel(title: "Projets (3)", palette: palette)
+                HStack {
+                    LabSectionLabel(title: "Projets (3)", palette: palette)
+                    Spacer()
+                    Text("+ Projet")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(palette.statusText(for: .focus))
+                }
                 ForEach(LabFixtures.projects) { proj in
                     HStack {
-                        Circle().fill(palette.identityBlue).frame(width: 7, height: 7)
+                        Circle().fill(palette.ringFocus).frame(width: 7, height: 7)
                         Text(proj.name)
                             .font(.caption.weight(.medium))
                             .foregroundStyle(palette.textPrimary)
                         Spacer()
-                        Text("Archive locale")
-                            .font(.caption2)
+                        Text("\(proj.taskCount) tâches")
+                            .font(.caption2.monospacedDigit())
                             .foregroundStyle(palette.textTertiary)
                     }
                     .padding(.vertical, 3)
@@ -855,7 +1109,7 @@ struct LabMacTasksView: View {
 
             Spacer()
 
-            Text("Clavier : ↑/↓ sélectionner · ⌘P préparer · ⌫ archiver")
+            Text("Clavier : ↑/↓ sélectionner · ⌘P préparer · ␣ terminer · ⌘N nouvelle")
                 .font(.caption2)
                 .foregroundStyle(palette.textTertiary)
         }
@@ -875,7 +1129,7 @@ struct LabMacTasksView: View {
     }
 }
 
-// MARK: - 4. macOS History Overview (Bilan) & Sessions (1040x740)
+// MARK: - 4. macOS History Overview (Bilan) & Sessions + Trash (Full Production Fidelity)
 
 enum LabHistorySubtab: String {
     case overview = "Bilan"
@@ -886,8 +1140,10 @@ struct LabMacHistoryView: View {
     @Environment(\.colorScheme) private var colorScheme
     let subtab: LabHistorySubtab
     var emptyFiltered: Bool = false
+    var showTrash: Bool = false
 
     private var palette: LabPalette { .target(colorScheme: colorScheme) }
+    private var selectedDate: Date { LabFixtures.last7DaysSeries.last?.date ?? LabFixtures.referenceNow }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -909,7 +1165,7 @@ struct LabMacHistoryView: View {
     }
 
     private var toolbar: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             // Segmented Bilan / Sessions
             HStack(spacing: 2) {
                 ForEach([LabHistorySubtab.overview, .sessions], id: \.self) { tab in
@@ -925,191 +1181,420 @@ struct LabMacHistoryView: View {
             .padding(3)
             .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: 9))
 
-            Spacer()
-
-            HStack(spacing: 6) {
-                ForEach(["7 jours", "30 jours", "2026"], id: \.self) { p in
+            // Period Picker Pills
+            HStack(spacing: 5) {
+                ForEach(["Tout", "Aujourd’hui", "7 jours", "Ce mois", "2026", "Personnalisée"], id: \.self) { p in
                     let sel = p == "7 jours"
                     Text(p)
                         .font(.caption.weight(sel ? .semibold : .medium))
-                        .foregroundStyle(sel ? .white : palette.textSecondary)
-                        .padding(.horizontal, 10)
+                        .foregroundStyle(sel ? palette.buttonLabelOnFilled : palette.textSecondary)
+                        .padding(.horizontal, 9)
                         .padding(.vertical, 5)
-                        .background(sel ? palette.identityBlue : palette.surfaceSecondary, in: Capsule())
+                        .background(sel ? palette.buttonFillPrimary : palette.surfaceSecondary, in: Capsule())
                 }
             }
 
-            if subtab == .sessions {
-                HStack(spacing: 6) {
-                    Image(systemName: "square.and.arrow.up")
-                    Text("Exporter CSV")
-                }
-                .font(.caption.weight(.medium))
-                .foregroundStyle(palette.textPrimary)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(palette.surfaceSecondary, in: Capsule())
+            Spacer()
+
+            // Project filter + Export actions
+            HStack(spacing: 8) {
+                Label("Tous les projets", systemImage: "folder")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(palette.textPrimary)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(palette.surfaceSecondary, in: Capsule())
+
+                Label("Bilan", systemImage: "doc.text")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(palette.textPrimary)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(palette.surfaceSecondary, in: Capsule())
+
+                Label("CSV", systemImage: "square.and.arrow.up")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(palette.statusText(for: .focus))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(palette.badgeFill(for: .focus), in: Capsule())
             }
         }
-        .padding(.horizontal, 20)
-        .frame(height: 52)
-        .background(palette.surfacePrimary.opacity(0.85))
+        .padding(.horizontal, 18)
+        .frame(height: 54)
+        .background(palette.surfacePrimary.opacity(0.92))
     }
 
     private var overviewContent: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                // Independent Today Banner + Weekly Goal
-                HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 16) {
+                // Row 1: Today + Goals (Daily & Weekly) AND Comparison + Transparent Averages
+                HStack(alignment: .top, spacing: 14) {
                     LabCardSurface(palette: palette, cornerRadius: 14, padding: 14) {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 4) {
-                                LabSectionLabel(title: "Aujourd’hui (indépendant des filtres)", palette: palette)
-                                Text("1 h 40")
-                                    .font(.title.weight(.semibold).monospacedDigit())
-                                    .foregroundStyle(palette.textPrimary)
-                                Text("4 sessions enregistrées · Objectif quotidien 2 h")
-                                    .font(.caption)
-                                    .foregroundStyle(palette.textSecondary)
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    LabSectionLabel(title: "Aujourd’hui · Indépendant des filtres", palette: palette)
+                                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                        Text("1 h 40")
+                                            .font(.title.weight(.semibold).monospacedDigit())
+                                            .foregroundStyle(palette.textPrimary)
+                                        Text("4 sessions · Objectif 2 h")
+                                            .font(.caption)
+                                            .foregroundStyle(palette.textSecondary)
+                                    }
+                                }
+                                Spacer()
+                                ZStack {
+                                    Circle().stroke(palette.surfaceSecondary, lineWidth: 5)
+                                    Circle().trim(from: 0, to: 0.83)
+                                        .stroke(palette.ringFocus, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                                        .rotationEffect(.degrees(-90))
+                                    Text("83%")
+                                        .font(.caption2.weight(.semibold).monospacedDigit())
+                                        .foregroundStyle(palette.textPrimary)
+                                }
+                                .frame(width: 48, height: 48)
                             }
-                            Spacer()
-                            ZStack {
-                                Circle().stroke(palette.border, lineWidth: 5)
-                                Circle().trim(from: 0, to: 0.83)
-                                    .stroke(palette.identityBlue, style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                                    .rotationEffect(.degrees(-90))
-                                Text("83%")
-                                    .font(.caption.weight(.semibold).monospacedDigit())
-                                    .foregroundStyle(palette.textPrimary)
+
+                            Rectangle().fill(palette.border).frame(height: 0.6)
+
+                            // Weekly Goal + Active Days
+                            VStack(alignment: .leading, spacing: 5) {
+                                HStack {
+                                    Text("Objectif hebdomadaire")
+                                        .font(.caption.weight(.medium))
+                                        .foregroundStyle(palette.textSecondary)
+                                    Spacer()
+                                    Text("7 h 45 / 10 h · \(LabFixtures.weeklyActiveDays) j actifs")
+                                        .font(.caption.weight(.semibold).monospacedDigit())
+                                        .foregroundStyle(palette.textPrimary)
+                                }
+                                GeometryReader { g in
+                                    ZStack(alignment: .leading) {
+                                        Capsule().fill(palette.surfaceSecondary)
+                                        Capsule().fill(palette.ringFocus).frame(width: g.size.width * 0.775)
+                                    }
+                                }
+                                .frame(height: 5)
                             }
-                            .frame(width: 52, height: 52)
                         }
                     }
 
                     LabCardSurface(palette: palette, cornerRadius: 14, padding: 14) {
-                        VStack(alignment: .leading, spacing: 6) {
-                            LabSectionLabel(title: "Période · 7 derniers jours", palette: palette)
-                            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                Text("7 h 45")
-                                    .font(.title.weight(.semibold).monospacedDigit())
-                                    .foregroundStyle(palette.textPrimary)
-                                Text("Moyenne 1 h 06 / jour · +12 % vs semaine précédente")
-                                    .font(.caption)
-                                    .foregroundStyle(palette.textSecondary)
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack {
+                                LabSectionLabel(title: "Comparaison · 7 jours", palette: palette)
+                                Spacer()
+                                LabStatusPill(text: "+45 min (+11 %)", symbol: "arrow.up.right", role: .recovery, palette: palette)
                             }
-                            Text("Rythme dominant : matinée (09 h – 12 h) · Médiane 25 min")
-                                .font(.caption)
-                                .foregroundStyle(palette.textTertiary)
+
+                            HStack(spacing: 16) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Période actuelle")
+                                        .font(.caption2)
+                                        .foregroundStyle(palette.textTertiary)
+                                    Text("7 h 45 · 14 sessions")
+                                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                                        .foregroundStyle(palette.textPrimary)
+                                }
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Référence (\(LabFixtures.comparisonReferenceRange))")
+                                        .font(.caption2)
+                                        .foregroundStyle(palette.textTertiary)
+                                    Text("7 h 00 · 13 sessions")
+                                        .font(.subheadline.weight(.medium).monospacedDigit())
+                                        .foregroundStyle(palette.textSecondary)
+                                }
+                            }
+
+                            Rectangle().fill(palette.border).frame(height: 0.6)
+
+                            HStack(spacing: 14) {
+                                metricChip("Moy. session", "33 min")
+                                metricChip("Jours actifs", "5 / 7")
+                                metricChip("Moy. / j actif", "1 h 33")
+                                metricChip("Moy. / période", "1 h 06")
+                            }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
 
-                // Chart + Project Breakdown
+                // Row 2: Swift Charts Period Chart + Project Breakdown
                 HStack(alignment: .top, spacing: 14) {
                     LabCardSurface(palette: palette, cornerRadius: 14, padding: 16) {
-                        VStack(alignment: .leading, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 10) {
                             HStack {
-                                Text("Temps de concentration quotidien (min)")
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Temps de concentration par jour")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(palette.textPrimary)
+                                    Text("24 – 30 nov. 2026 · Fuseau Europe/Paris")
+                                        .font(.caption2)
+                                        .foregroundStyle(palette.textTertiary)
+                                }
+                                Spacer()
+                                Text("Sélection : Lun 30 nov · 100 min")
+                                    .font(.caption.weight(.medium).monospacedDigit())
+                                    .foregroundStyle(palette.statusText(for: .focus))
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 3)
+                                    .background(palette.badgeFill(for: .focus), in: Capsule())
+                            }
+
+                            Chart(LabFixtures.last7DaysSeries) { item in
+                                let isSelected = Calendar.current.isDate(item.date, inSameDayAs: selectedDate)
+                                BarMark(
+                                    x: .value("Jour", item.label),
+                                    y: .value("Minutes", item.minutes)
+                                )
+                                .foregroundStyle(isSelected ? palette.ringFocus : palette.ringFocus.opacity(0.32))
+                                .cornerRadius(4)
+                                .annotation(position: .top, spacing: 4) {
+                                    if item.minutes > 0 {
+                                        Text("\(item.minutes)")
+                                            .font(.system(size: 10, weight: isSelected ? .semibold : .regular).monospacedDigit())
+                                            .foregroundStyle(isSelected ? palette.statusText(for: .focus) : palette.textSecondary)
+                                    }
+                                }
+                            }
+                            .frame(height: 152)
+                            .chartYScale(domain: 0...140)
+                            .chartYAxis {
+                                AxisMarks(position: .leading, values: [0, 60, 120]) { value in
+                                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.6, dash: [3, 3]))
+                                        .foregroundStyle(palette.border)
+                                    AxisValueLabel {
+                                        if let v = value.as(Int.self) {
+                                            Text("\(v)m")
+                                                .font(.caption2.monospacedDigit())
+                                                .foregroundStyle(palette.textTertiary)
+                                        }
+                                    }
+                                }
+                            }
+                            .chartXAxis {
+                                AxisMarks { _ in
+                                    AxisValueLabel()
+                                        .font(.caption2.weight(.medium))
+                                        .foregroundStyle(palette.textSecondary)
+                                }
+                            }
+                        }
+                    }
+
+                    LabCardSurface(palette: palette, cornerRadius: 14, padding: 16) {
+                        VStack(alignment: .leading, spacing: 11) {
+                            HStack {
+                                Text("Répartition par projet")
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(palette.textPrimary)
                                 Spacer()
-                                Text("Unité : minutes")
+                                Text("14 sessions")
+                                    .font(.caption2.monospacedDigit())
+                                    .foregroundStyle(palette.textTertiary)
+                            }
+                            ForEach(LabFixtures.projectBreakdowns) { item in
+                                projectBar(item)
+                            }
+                        }
+                    }
+                    .frame(width: 288)
+                }
+
+                // Row 3: Concentration Rhythms (Weekday + Start Hour Swift Charts)
+                LabCardSurface(palette: palette, cornerRadius: 14, padding: 16) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Rythmes de concentration")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(palette.textPrimary)
+                                Text("Répartition hebdomadaire et par heure locale de départ (sans découpage historique)")
                                     .font(.caption2)
                                     .foregroundStyle(palette.textTertiary)
                             }
-                            HStack(alignment: .bottom, spacing: 12) {
-                                ForEach(LabFixtures.last7DaysMinutes, id: \.label) { item in
-                                    VStack(spacing: 6) {
-                                        Text("\(item.minutes)")
-                                            .font(.caption2.monospacedDigit())
-                                            .foregroundStyle(palette.textSecondary)
-                                        RoundedRectangle(cornerRadius: 5)
-                                            .fill(palette.identityBlue)
-                                            .frame(height: max(12, CGFloat(item.minutes) * 0.9))
-                                        Text(item.label)
-                                            .font(.caption2.weight(.medium))
-                                            .foregroundStyle(palette.textSecondary)
+                            Spacer()
+                            Text("Tableaux détaillés ▾")
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(palette.statusText(for: .focus))
+                        }
+
+                        HStack(alignment: .top, spacing: 18) {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("Par jour de la semaine")
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(palette.textSecondary)
+                                Chart(LabFixtures.weekdayBreakdown) { item in
+                                    BarMark(
+                                        x: .value("Jour", item.label),
+                                        y: .value("Minutes", item.minutes)
+                                    )
+                                    .foregroundStyle(palette.ringFocus)
+                                    .cornerRadius(3)
+                                }
+                                .frame(height: 100)
+                                .chartYScale(domain: 0...130)
+                                .chartYAxis {
+                                    AxisMarks(position: .leading, values: [0, 60, 120]) { v in
+                                        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [2, 2])).foregroundStyle(palette.border)
+                                        AxisValueLabel {
+                                            if let m = v.as(Int.self) {
+                                                Text("\(m)").font(.system(size: 9)).foregroundStyle(palette.textTertiary)
+                                            }
+                                        }
                                     }
-                                    .frame(maxWidth: .infinity)
+                                }
+                                .chartXAxis {
+                                    AxisMarks { _ in
+                                        AxisValueLabel().font(.caption2).foregroundStyle(palette.textSecondary)
+                                    }
                                 }
                             }
-                            .frame(height: 164, alignment: .bottom)
+
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("Par heure de départ (0 h – 23 h)")
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(palette.textSecondary)
+                                Chart(LabFixtures.hourlyBreakdown) { item in
+                                    BarMark(
+                                        x: .value("Heure", item.hour),
+                                        y: .value("Minutes", item.minutes)
+                                    )
+                                    .foregroundStyle(palette.ringFocus)
+                                    .cornerRadius(2)
+                                }
+                                .frame(height: 100)
+                                .chartXScale(domain: 0...23)
+                                .chartYScale(domain: 0...120)
+                                .chartXAxis {
+                                    AxisMarks(values: [0, 6, 12, 18, 23]) { val in
+                                        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(palette.borderSubtle)
+                                        AxisValueLabel {
+                                            if let h = val.as(Int.self) {
+                                                Text("\(h)h").font(.system(size: 9.5)).foregroundStyle(palette.textSecondary)
+                                            }
+                                        }
+                                    }
+                                }
+                                .chartYAxis {
+                                    AxisMarks(position: .leading, values: [0, 60, 120]) { v in
+                                        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [2, 2])).foregroundStyle(palette.border)
+                                        AxisValueLabel {
+                                            if let m = v.as(Int.self) {
+                                                Text("\(m)").font(.system(size: 9)).foregroundStyle(palette.textTertiary)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Row 4: Annual Activity Heatmap + Task Estimates vs Actual
+                HStack(alignment: .top, spacing: 14) {
+                    LabCardSurface(palette: palette, cornerRadius: 14, padding: 16) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Activité annuelle · 2026")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(palette.textPrimary)
+                                    Text("96 jours actifs · 42 h 15 · Aucune série obligatoire")
+                                        .font(.caption2)
+                                        .foregroundStyle(palette.textTertiary)
+                                }
+                                Spacer()
+                            }
+
+                            HStack(spacing: 3.5) {
+                                ForEach(0..<20, id: \.self) { week in
+                                    VStack(spacing: 3.5) {
+                                        ForEach(0..<7, id: \.self) { day in
+                                            let idx = week * 7 + day
+                                            let level = LabFixtures.heatmapYear[idx].level
+                                            let isToday = idx == 139
+                                            RoundedRectangle(cornerRadius: 2.5)
+                                                .fill(heatColor(level: level))
+                                                .frame(width: 11.5, height: 11.5)
+                                                .overlay {
+                                                    if isToday {
+                                                        RoundedRectangle(cornerRadius: 2.5)
+                                                            .strokeBorder(palette.textPrimary, lineWidth: 1.4)
+                                                    }
+                                                }
+                                        }
+                                    }
+                                }
+                                Spacer()
+                            }
+
+                            HStack(spacing: 6) {
+                                Text("Lun 30 nov · 4 sessions · 1 h 40")
+                                    .font(.caption2.weight(.medium))
+                                    .foregroundStyle(palette.statusText(for: .focus))
+                                Spacer()
+                                Text("Moins")
+                                    .font(.caption2)
+                                    .foregroundStyle(palette.textTertiary)
+                                ForEach(0..<5, id: \.self) { lv in
+                                    RoundedRectangle(cornerRadius: 2)
+                                        .fill(heatColor(level: lv))
+                                        .frame(width: 9, height: 9)
+                                }
+                                Text("Plus")
+                                    .font(.caption2)
+                                    .foregroundStyle(palette.textTertiary)
+                            }
                         }
                     }
 
                     LabCardSurface(palette: palette, cornerRadius: 14, padding: 16) {
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("Répartition par projet")
+                            Text("Estimations et réalisé")
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(palette.textPrimary)
-                            projectBar("Architecture iOS", minutes: "3 h 45", ratio: 0.48)
-                            projectBar("Recherche Design", minutes: "2 h 10", ratio: 0.28)
-                            projectBar("Écriture", minutes: "1 h 15", ratio: 0.16)
-                            projectBar("Sans projet", minutes: "35 min", ratio: 0.08)
-                        }
-                    }
-                    .frame(width: 280)
-                }
 
-                // Activity Heatmap + Accessible Day Selection
-                LabCardSurface(palette: palette, cornerRadius: 14, padding: 16) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack {
-                            Text("Calendrier d’activité (2026)")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(palette.textPrimary)
-                            Spacer()
-                            Text("Sélection : Lun 30 nov · 100 min (4 sessions)")
-                                .font(.caption.weight(.medium))
-                                .foregroundStyle(palette.identityBlue)
-                        }
-
-                        // 20 weeks x 7 days calm grid
-                        HStack(spacing: 3.5) {
-                            ForEach(0..<20, id: \.self) { week in
-                                VStack(spacing: 3.5) {
-                                    ForEach(0..<7, id: \.self) { day in
-                                        let idx = week * 7 + day
-                                        let level = LabFixtures.heatmapYear[idx].level
-                                        let isToday = idx == 139
-                                        RoundedRectangle(cornerRadius: 2.5)
-                                            .fill(heatColor(level: level))
-                                            .frame(width: 12, height: 12)
-                                            .overlay {
-                                                if isToday {
-                                                    RoundedRectangle(cornerRadius: 2.5)
-                                                        .strokeBorder(palette.textPrimary, lineWidth: 1.5)
-                                                }
-                                            }
+                            ForEach(LabFixtures.tasks.prefix(3)) { task in
+                                let prog = min(1.0, Double(task.completedSessions) / Double(max(1, task.estimatedSessions)))
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack {
+                                        Text(task.title)
+                                            .font(.caption.weight(.medium))
+                                            .foregroundStyle(palette.textPrimary)
+                                            .lineLimit(1)
+                                        Spacer()
+                                        Text("\(task.completedSessions)/\(task.estimatedSessions) · \(task.recordedMinutes)m")
+                                            .font(.caption2.monospacedDigit())
+                                            .foregroundStyle(palette.textSecondary)
                                     }
+                                    GeometryReader { g in
+                                        ZStack(alignment: .leading) {
+                                            Capsule().fill(palette.surfaceSecondary)
+                                            Capsule().fill(palette.ringFocus).frame(width: g.size.width * prog)
+                                        }
+                                    }
+                                    .frame(height: 4)
                                 }
                             }
-                            Spacer()
-                        }
 
-                        HStack(spacing: 6) {
-                            Text("Moins")
-                                .font(.caption2)
-                                .foregroundStyle(palette.textTertiary)
-                            ForEach(0..<5, id: \.self) { lv in
-                                RoundedRectangle(cornerRadius: 2)
-                                    .fill(heatColor(level: lv))
-                                    .frame(width: 10, height: 10)
-                            }
-                            Text("Plus · Vue tabulaire accessible disponible")
+                            Text("Estimations en sessions, sans conversion en temps mesuré.")
                                 .font(.caption2)
                                 .foregroundStyle(palette.textTertiary)
                         }
                     }
+                    .frame(width: 318)
                 }
             }
-            .padding(20)
+            .padding(18)
         }
     }
 
     private var sessionsContent: some View {
-        HStack(spacing: 0) {
+        let records = LabFixtures.sampleSessions.filter { showTrash ? $0.isTrashed : !$0.isTrashed }
+        return HStack(spacing: 0) {
             VStack(spacing: 0) {
                 HStack(spacing: 10) {
                     HStack(spacing: 6) {
@@ -1124,12 +1609,16 @@ struct LabMacHistoryView: View {
                     .padding(8)
                     .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: 8))
 
-                    Text("Corbeille (1)")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(palette.textSecondary)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(palette.surfaceSecondary, in: Capsule())
+                    HStack(spacing: 5) {
+                        Image(systemName: "trash")
+                            .font(.caption2)
+                        Text("Corbeille (1)")
+                            .font(.caption.weight(showTrash ? .semibold : .medium))
+                    }
+                    .foregroundStyle(showTrash ? palette.buttonLabelOnFilled : palette.textSecondary)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 6)
+                    .background(showTrash ? palette.buttonFillAttention : palette.surfaceSecondary, in: Capsule())
                 }
                 .padding(14)
 
@@ -1139,85 +1628,136 @@ struct LabMacHistoryView: View {
                         title: "Aucune session trouvée",
                         message: "Le filtre actuel ne correspond à aucune session enregistrée.",
                         primaryActionTitle: "Réinitialiser la recherche",
-                        tint: palette.identityBlue,
+                        role: .focus,
                         palette: palette
                     )
                     .padding(24)
                     Spacer()
                 } else {
-                    VStack(spacing: 6) {
-                        ForEach(Array(LabFixtures.sampleSessions.filter { !$0.isTrashed }.enumerated()), id: \.element.id) { idx, record in
-                            HStack(spacing: 12) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(record.title)
-                                        .font(.subheadline.weight(idx == 0 ? .semibold : .regular))
-                                        .foregroundStyle(palette.textPrimary)
-                                        .lineLimit(1)
-                                    Text(record.projectName ?? "Sans projet")
-                                        .font(.caption)
-                                        .foregroundStyle(record.projectName != nil ? palette.identityBlue : palette.textTertiary)
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 10) {
+                            LabSectionLabel(title: showTrash ? "Sessions supprimées · Récupérables" : "Lundi 30 novembre 2026", palette: palette)
+                                .padding(.horizontal, 4)
+
+                            VStack(spacing: 6) {
+                                ForEach(Array(records.enumerated()), id: \.element.id) { idx, record in
+                                    let sel = idx == 0
+                                    HStack(spacing: 12) {
+                                        Image(systemName: showTrash ? "trash" : "checkmark")
+                                            .font(.caption.weight(.bold))
+                                            .foregroundStyle(showTrash ? palette.symbolColor(for: .attention) : (sel ? palette.symbolColor(for: .focus) : palette.textSecondary))
+                                            .frame(width: 28, height: 28)
+                                            .background(showTrash ? palette.badgeFill(for: .attention) : palette.surfaceSecondary, in: Circle())
+
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(record.title)
+                                                .font(.subheadline.weight(sel ? .semibold : .medium))
+                                                .foregroundStyle(palette.textPrimary)
+                                                .lineLimit(1)
+                                            HStack(spacing: 6) {
+                                                Text(record.projectName ?? "Sans projet")
+                                                    .font(.caption)
+                                                    .foregroundStyle(record.projectName != nil ? palette.statusText(for: .focus) : palette.textTertiary)
+                                                Text("· 13:52")
+                                                    .font(.caption.monospacedDigit())
+                                                    .foregroundStyle(palette.textTertiary)
+                                            }
+                                        }
+                                        Spacer()
+                                        Text("\(record.durationMinutes) min")
+                                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                                            .foregroundStyle(palette.textPrimary)
+                                    }
+                                    .padding(11)
+                                    .background(sel ? palette.selectedSurfaceFill : palette.surfacePrimary, in: RoundedRectangle(cornerRadius: 10))
+                                    .overlay {
+                                        RoundedRectangle(cornerRadius: 10)
+                                            .strokeBorder(sel ? palette.selectedSurfaceBorder : palette.border, lineWidth: sel ? 1.15 : 0.75)
+                                    }
                                 }
-                                Spacer()
-                                Text("\(record.durationMinutes) min")
-                                    .font(.subheadline.weight(.medium).monospacedDigit())
-                                    .foregroundStyle(palette.textPrimary)
-                            }
-                            .padding(12)
-                            .background(idx == 0 ? palette.identityBlue.opacity(palette.isDark ? 0.14 : 0.08) : palette.surfacePrimary, in: RoundedRectangle(cornerRadius: 10))
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 10)
-                                    .strokeBorder(idx == 0 ? palette.identityBlue.opacity(0.4) : palette.border, lineWidth: 0.75)
                             }
                         }
+                        .padding(.horizontal, 14)
+                        .padding(.bottom, 16)
                     }
-                    .padding(.horizontal, 14)
-                    Spacer()
                 }
             }
             .frame(maxWidth: .infinity)
 
-            if !emptyFiltered {
+            if !emptyFiltered, let first = records.first {
                 Rectangle().fill(palette.border).frame(width: 0.75)
                 VStack(alignment: .leading, spacing: 14) {
-                    LabSectionLabel(title: "Détail de la session", palette: palette)
-                    Text(LabFixtures.sampleSessions[0].title)
+                    LabSectionLabel(title: showTrash ? "Session en corbeille" : "Détail de la session", palette: palette)
+                    Text(first.title)
                         .font(.headline)
                         .foregroundStyle(palette.textPrimary)
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Projet : Architecture iOS")
-                        Text("Durée enregistrée : 25 min")
+                        Text("Projet : \(first.projectName ?? "Sans projet")")
+                        Text("Durée conservée : \(first.durationMinutes) min")
                         Text("Horodatage : 30 nov 2026 à 13:52")
                     }
                     .font(.caption)
                     .foregroundStyle(palette.textSecondary)
-                    HStack(spacing: 8) {
-                        LabSecondaryActionPill(title: "Corriger", palette: palette, minHeight: 34)
-                        LabSecondaryActionPill(title: "Corbeille", palette: palette, destructive: true, minHeight: 34)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: 10))
+
+                    if showTrash {
+                        LabPrimaryActionPill(title: "Restaurer la session", symbol: "arrow.uturn.backward", fill: palette.buttonFillRecovery, minHeight: 36, fullWidth: true)
+                    } else {
+                        HStack(spacing: 8) {
+                            LabSecondaryActionPill(title: "Corriger", symbol: "pencil", palette: palette, minHeight: 34)
+                            LabSecondaryActionPill(title: "Corbeille", symbol: "trash", palette: palette, destructive: true, minHeight: 34)
+                        }
+                    }
+
+                    Rectangle().fill(palette.border).frame(height: 0.75)
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        LabSectionLabel(title: "Export & Bilan", palette: palette)
+                        Text("Totaux filtrés : 6 sessions · 3 h 45")
+                            .font(.caption)
+                            .foregroundStyle(palette.textSecondary)
+                        HStack(spacing: 8) {
+                            LabSecondaryActionPill(title: "Voir le bilan", symbol: "doc.text", palette: palette, minHeight: 32)
+                            LabSecondaryActionPill(title: "CSV", symbol: "square.and.arrow.up", palette: palette, minHeight: 32)
+                        }
                     }
                     Spacer()
                 }
                 .padding(18)
-                .frame(width: 280)
+                .frame(width: 292)
                 .background(palette.surfacePrimary)
             }
         }
     }
 
-    private func projectBar(_ name: String, minutes: String, ratio: Double) -> some View {
+    private func metricChip(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(label)
+                .font(.caption2)
+                .foregroundStyle(palette.textTertiary)
+            Text(value)
+                .font(.caption.weight(.semibold).monospacedDigit())
+                .foregroundStyle(palette.textPrimary)
+        }
+    }
+
+    private func projectBar(_ item: LabFixtures.ProjectBreakdown) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(name)
+                Text(item.name)
                     .font(.caption.weight(.medium))
                     .foregroundStyle(palette.textPrimary)
                 Spacer()
-                Text(minutes)
-                    .font(.caption.monospacedDigit())
+                Text("\(item.sessions) s. · \(item.minutes) min")
+                    .font(.caption2.monospacedDigit())
                     .foregroundStyle(palette.textSecondary)
             }
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(palette.surfaceSecondary)
-                    Capsule().fill(palette.identityBlue).frame(width: geo.size.width * ratio)
+                    Capsule().fill(palette.ringFocus).frame(width: geo.size.width * item.ratio)
                 }
             }
             .frame(height: 5)
@@ -1227,15 +1767,15 @@ struct LabMacHistoryView: View {
     private func heatColor(level: Int) -> Color {
         switch level {
         case 0: return palette.surfaceSecondary
-        case 1: return palette.identityBlue.opacity(0.22)
-        case 2: return palette.identityBlue.opacity(0.45)
-        case 3: return palette.identityBlue.opacity(0.72)
-        default: return palette.identityBlue
+        case 1: return palette.ringFocus.opacity(0.24)
+        case 2: return palette.ringFocus.opacity(0.46)
+        case 3: return palette.ringFocus.opacity(0.72)
+        default: return palette.ringFocus
         }
     }
 }
 
-// MARK: - 5. macOS Native Settings (760x540)
+// MARK: - 5. macOS Native Settings (780x540)
 
 struct LabMacSettingsView: View {
     @Environment(\.colorScheme) private var colorScheme
@@ -1263,7 +1803,7 @@ struct LabMacSettingsView: View {
                     HStack(spacing: 8) {
                         Image(systemName: item.1)
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(item.2 ? palette.identityBlue : palette.textSecondary)
+                            .foregroundStyle(item.2 ? palette.statusText(for: .focus) : palette.textSecondary)
                             .frame(width: 16)
                         Text(item.0)
                             .font(.caption.weight(item.2 ? .semibold : .regular))
@@ -1272,13 +1812,13 @@ struct LabMacSettingsView: View {
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 7)
-                    .background(item.2 ? palette.identityBlue.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 7))
+                    .background(item.2 ? palette.selectedSurfaceFill : .clear, in: RoundedRectangle(cornerRadius: 7))
                 }
                 Spacer()
             }
             .padding(14)
             .frame(width: 224)
-            .background(palette.surfaceSecondary.opacity(0.5))
+            .background(palette.surfaceSecondary.opacity(0.45))
 
             Rectangle().fill(palette.border).frame(width: 0.75)
 
@@ -1288,7 +1828,6 @@ struct LabMacSettingsView: View {
                         .font(.title3.weight(.semibold))
                         .foregroundStyle(palette.textPrimary)
 
-                    // Native Form-style Group 1
                     LabCardSurface(palette: palette, cornerRadius: 12, padding: 14) {
                         VStack(spacing: 10) {
                             settingRow("Durée par défaut", value: "25 minutes")
@@ -1299,17 +1838,16 @@ struct LabMacSettingsView: View {
                         }
                     }
 
-                    // Service Status: Permission Denied Calendar + iCloud Archive vs Projection Separation
                     LabCardSurface(palette: palette, cornerRadius: 12, padding: 14) {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack {
                                 Label("Calendrier — Accès refusé", systemImage: "exclamationmark.triangle.fill")
                                     .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(palette.attentionAmber)
+                                    .foregroundStyle(palette.statusText(for: .attention))
                                 Spacer()
                                 Text("Ouvrir Réglages Système")
                                     .font(.caption.weight(.semibold))
-                                    .foregroundStyle(palette.identityBlue)
+                                    .foregroundStyle(palette.statusText(for: .focus))
                             }
                             Text("Le minuteur reste pleinement utilisable sans autorisation Calendrier.")
                                 .font(.caption)
@@ -1327,7 +1865,6 @@ struct LabMacSettingsView: View {
                         }
                     }
 
-                    // Local Backup
                     LabCardSurface(palette: palette, cornerRadius: 12, padding: 14) {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {

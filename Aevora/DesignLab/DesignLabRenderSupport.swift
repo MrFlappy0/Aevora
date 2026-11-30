@@ -34,14 +34,13 @@ enum DesignLabMacRenderer {
         window.appearance = appearance
         window.contentView = hostingView
         window.isOpaque = true
-        window.backgroundColor = dark ? NSColor(red: 0.07, green: 0.08, blue: 0.09, alpha: 1) : .windowBackgroundColor
+        window.backgroundColor = dark ? NSColor(red: 0.067, green: 0.075, blue: 0.090, alpha: 1) : .windowBackgroundColor
         window.layoutIfNeeded()
         hostingView.layoutSubtreeIfNeeded()
 
         guard let rep = hostingView.bitmapImageRepForCachingDisplay(in: hostingView.bounds) else {
             throw NSError(domain: "DesignLabMacRenderer", code: 1, userInfo: [NSLocalizedDescriptionKey: "Missing bitmap rep"])
         }
-        // Render at high resolution
         let targetWidth = Int(size.width * scale)
         let targetHeight = Int(size.height * scale)
         guard let hiResRep = NSBitmapImageRep(
@@ -88,7 +87,6 @@ enum DesignLabMacRenderer {
                 )
             }
         }
-        // Also render active Focus state for Direction B comparison
         try render(
             LabComparativeMacFocusView(direction: .quietIntelligence, state: .focusing),
             size: CGSize(width: 900, height: 700),
@@ -105,15 +103,17 @@ enum DesignLabMacRenderer {
 
     static func renderStage2Matrix(outputDir: String) throws {
         // 1. Signature Dial Showcase (Light & Dark + Increased Contrast)
-        try render(LabDialShowcaseBoard(), size: CGSize(width: 960, height: 560), dark: false, outputPath: "\(outputDir)/stage2_dial_showcase_light.png")
-        try render(LabDialShowcaseBoard(), size: CGSize(width: 960, height: 560), dark: true, outputPath: "\(outputDir)/stage2_dial_showcase_dark.png")
-        try render(LabDialShowcaseBoard(increasedContrast: true), size: CGSize(width: 960, height: 560), dark: false, outputPath: "\(outputDir)/stage2_dial_showcase_highcontrast.png")
+        try render(LabDialShowcaseBoard(), size: CGSize(width: 980, height: 560), dark: false, outputPath: "\(outputDir)/stage2_dial_showcase_light.png")
+        try render(LabDialShowcaseBoard(), size: CGSize(width: 980, height: 560), dark: true, outputPath: "\(outputDir)/stage2_dial_showcase_dark.png")
+        try render(LabDialShowcaseBoard(increasedContrast: true), size: CGSize(width: 980, height: 560), dark: false, outputPath: "\(outputDir)/stage2_dial_showcase_highcontrast.png")
 
-        // 2. macOS Focus Workspace Matrix
+        // 2. macOS Focus Workspace Matrix (480x440, 900x700, 1180x760, 1380x860, Immersion)
         try render(LabMacFocusWorkspace(mode: .compact, state: .ready), size: CGSize(width: 480, height: 440), dark: false, outputPath: "\(outputDir)/stage2_mac_focus_compact_ready_light.png")
         try render(LabMacFocusWorkspace(mode: .standard, state: .ready), size: CGSize(width: 900, height: 700), dark: false, outputPath: "\(outputDir)/stage2_mac_focus_standard_ready_light.png")
         try render(LabMacFocusWorkspace(mode: .standard, state: .ready), size: CGSize(width: 900, height: 700), dark: true, outputPath: "\(outputDir)/stage2_mac_focus_standard_ready_dark.png")
         try render(LabMacFocusWorkspace(mode: .extended, state: .ready), size: CGSize(width: 1180, height: 760), dark: false, outputPath: "\(outputDir)/stage2_mac_focus_extended_ready_light.png")
+        try render(LabMacFocusWorkspace(mode: .wideExtended, state: .ready), size: CGSize(width: 1380, height: 860), dark: false, outputPath: "\(outputDir)/stage2_mac_focus_wide_extended_ready_light.png")
+        try render(LabMacFocusWorkspace(mode: .wideExtended, state: .focusing), size: CGSize(width: 1380, height: 860), dark: true, outputPath: "\(outputDir)/stage2_mac_focus_wide_extended_active_dark.png")
         try render(LabMacFocusWorkspace(mode: .standard, state: .focusing), size: CGSize(width: 900, height: 700), dark: false, outputPath: "\(outputDir)/stage2_mac_focus_active_light.png")
         try render(LabMacFocusWorkspace(mode: .standard, state: .focusPaused), size: CGSize(width: 900, height: 700), dark: false, outputPath: "\(outputDir)/stage2_mac_focus_paused_light.png")
         try render(LabMacFocusWorkspace(mode: .standard, state: .takingBreak), size: CGSize(width: 900, height: 700), dark: true, outputPath: "\(outputDir)/stage2_mac_focus_break_dark.png")
@@ -125,9 +125,10 @@ enum DesignLabMacRenderer {
         try render(LabMacTasksView(emptyFiltered: true), size: CGSize(width: 960, height: 540), dark: false, outputPath: "\(outputDir)/stage2_mac_tasks_empty_light.png")
         try render(LabMacTasksView(useLongTitles: true), size: CGSize(width: 960, height: 680), dark: false, outputPath: "\(outputDir)/stage2_mac_tasks_longemoji_light.png")
 
-        try render(LabMacHistoryView(subtab: .overview), size: CGSize(width: 1040, height: 740), dark: false, outputPath: "\(outputDir)/stage2_mac_history_overview_light.png")
-        try render(LabMacHistoryView(subtab: .overview), size: CGSize(width: 1040, height: 740), dark: true, outputPath: "\(outputDir)/stage2_mac_history_overview_dark.png")
-        try render(LabMacHistoryView(subtab: .sessions), size: CGSize(width: 1040, height: 680), dark: false, outputPath: "\(outputDir)/stage2_mac_history_sessions_light.png")
+        try render(LabMacHistoryView(subtab: .overview), size: CGSize(width: 1120, height: 880), dark: false, outputPath: "\(outputDir)/stage2_mac_history_overview_light.png")
+        try render(LabMacHistoryView(subtab: .overview), size: CGSize(width: 1120, height: 880), dark: true, outputPath: "\(outputDir)/stage2_mac_history_overview_dark.png")
+        try render(LabMacHistoryView(subtab: .sessions), size: CGSize(width: 1080, height: 680), dark: false, outputPath: "\(outputDir)/stage2_mac_history_sessions_light.png")
+        try render(LabMacHistoryView(subtab: .sessions, showTrash: true), size: CGSize(width: 1080, height: 680), dark: false, outputPath: "\(outputDir)/stage2_mac_history_trash_light.png")
         try render(LabMacHistoryView(subtab: .sessions, emptyFiltered: true), size: CGSize(width: 960, height: 540), dark: false, outputPath: "\(outputDir)/stage2_mac_history_sessions_empty_light.png")
 
         try render(LabMacSettingsView(), size: CGSize(width: 780, height: 540), dark: false, outputPath: "\(outputDir)/stage2_mac_settings_light.png")
@@ -149,9 +150,9 @@ enum DesignLabMacRenderer {
         try render(LabMiniPlayerView(expanded: true, state: .takingBreak, reduceTransparency: true), size: CGSize(width: 318, height: 168), dark: true, outputPath: "\(outputDir)/stage2_miniplayer_expanded_opaque_dark.png")
 
         // 6. System Surfaces Boards (Dynamic Island/Live Activity & Widgets/Control Center)
-        try render(LabLiveActivityBoard(), size: CGSize(width: 780, height: 820), dark: true, outputPath: "\(outputDir)/stage2_dynamic_island_and_live_activity.png")
-        try render(LabWidgetsBoard(), size: CGSize(width: 780, height: 670), dark: false, outputPath: "\(outputDir)/stage2_widgets_and_control_center_light.png")
-        try render(LabWidgetsBoard(), size: CGSize(width: 780, height: 670), dark: true, outputPath: "\(outputDir)/stage2_widgets_and_control_center_dark.png")
+        try render(LabLiveActivityBoard(), size: CGSize(width: 780, height: 830), dark: true, outputPath: "\(outputDir)/stage2_dynamic_island_and_live_activity.png")
+        try render(LabWidgetsBoard(), size: CGSize(width: 780, height: 730), dark: false, outputPath: "\(outputDir)/stage2_widgets_and_control_center_light.png")
+        try render(LabWidgetsBoard(), size: CGSize(width: 780, height: 730), dark: true, outputPath: "\(outputDir)/stage2_widgets_and_control_center_dark.png")
     }
 }
 #endif
