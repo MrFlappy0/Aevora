@@ -1,6 +1,6 @@
 # État actuel d’Aevora — Guide de reprise pour les prochaines sessions
 
-> **Dernière mise à jour :** 30 novembre 2026  
+> **Dernière mise à jour :** 30 novembre 2026
 > **À lire en premier** en début de session pour connaître immédiatement la version en cours, les fonctionnalités livrées, les commandes utiles, le pipeline Git / Xcode Cloud / TestFlight et les pièges à éviter.
 
 ---
