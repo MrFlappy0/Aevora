@@ -81,7 +81,11 @@ struct ContentView: View {
                 onStartPause: toggleTimer,
                 onReset: requestInterruption,
                 onNewFocus: {
-                    guard timerSession.prepareFocusAfterBreak(focusMinutes: focusMinutes) else { return }
+                    let prepared = (try? calendarCoordinator.execute(
+                        .prepareFocusAfterBreak(focusMinutes: focusMinutes),
+                        in: modelContext
+                    ).didExecute) ?? false
+                    guard prepared else { return }
                     if let id = UUID(uuidString: selectedTaskID),
                        let task = try? modelContext.fetch(FetchDescriptor<FocusTask>(predicate: #Predicate { $0.id == id })).first,
                        task.completedAt == nil {
@@ -95,7 +99,10 @@ struct ContentView: View {
                     guard timerSession.state == .ready, timerSession.pendingCompletion == nil else { return }
                     focusMinutes = profile.focusMinutes
                     breakMinutes = profile.breakMinutes
-                    timerSession.setFocusDuration(profile.focusMinutes)
+                    _ = try? calendarCoordinator.execute(
+                        .setFocusDuration(minutes: profile.focusMinutes, updateCalendar: calendarEnabled),
+                        in: modelContext
+                    )
                 },
                 onOpenSettings: { selectedTab = 2 },
                 onAddTime: addFiveMinutes,
@@ -111,7 +118,11 @@ struct ContentView: View {
         TaskQueueScreen(canPrepare: canPrepareTask, activeFocusProjectID: activeFocusFilter.projectID) { task in
             guard canPrepareTask else { return }
             if timerSession.state == .breakReady {
-                guard timerSession.prepareFocusAfterBreak(focusMinutes: focusMinutes) else { return }
+                let prepared = (try? calendarCoordinator.execute(
+                    .prepareFocusAfterBreak(focusMinutes: focusMinutes),
+                    in: modelContext
+                ).didExecute) ?? false
+                guard prepared else { return }
             }
             selectedTaskID = task.id.uuidString
             taskName = task.title
@@ -206,21 +217,7 @@ struct ContentView: View {
             selectedTab = 0
             if url.host == "focus" {
                 if let command = FocusSurfaceCommand(url: url) {
-                    calendarCoordinator.runtime?.process()
-                    guard timerSession.pendingCompletion == nil,
-                          timerSession.sessionID == command.sessionID,
-                          !timerSession.isBreak else { return }
-                    switch command.action {
-                    case .pause:
-                        guard timerSession.isRunning,
-                              let expected = command.deadline,
-                              let current = timerSession.deadline,
-                              abs(expected.timeIntervalSince(current)) < 0.001 else { return }
-                    case .resume:
-                        guard timerSession.state == .focusPaused,
-                              command.remainingSeconds == timerSession.remainingSeconds else { return }
-                    }
-                    calendarCoordinator.toggleTimer(taskName: timerSession.sessionTitle)
+                    _ = calendarCoordinator.handleSurfaceCommand(command)
                 }
                 return
             }
@@ -250,11 +247,6 @@ struct ContentView: View {
                 } else {
                     selectedTaskID = ""
                 }
-            }
-        }
-        .onChange(of: timerSession.pendingCompletion?.id) { _, _ in
-            if let completed = timerSession.pendingCompletion {
-                Task { await finishInterval(completedFocus: completed) }
             }
         }
         .onChange(of: storedProfiles) { _, _ in
@@ -340,6 +332,62 @@ struct ContentView: View {
     }
 
     var body: some View {
+        lifecycleObservedTabs
+        .alert(isBreak ? "Réinitialiser la pause ?" : "Terminer cette concentration ?", isPresented: $showInterruptionChoices) {
+            if !isBreak {
+                Button("Terminer et conserver") {
+                    _ = try? calendarCoordinator.execute(
+                        .finishEarlyAndKeep(breakDuration: breakMinutes),
+                        in: modelContext
+                    )
+                }
+            }
+            Button("Abandonner sans enregistrer", role: .destructive, action: resetTimer)
+            Button("Continuer", role: .cancel) {}
+        } message: {
+            Text(isBreak ? "Cette pause ne crée aucune entrée dans l’historique." : "\(timerSession.interruptionMinutes() ?? 1) min seront enregistrées. Abandonner ne conserve aucune entrée et remet le cycle à zéro. Le temps est figé pendant ce choix.")
+        }
+        .sheet(isPresented: $showBreakRecommendation, onDismiss: {
+            if timerSession.shouldRecommendBreak() { timerSession.deferBreakRecommendation() }
+        }) {
+            BreakRecommendationScreen(
+                onChoose: { minutes in startRecommendedBreak(minutes: minutes) },
+                onDismiss: {
+                    showBreakRecommendation = false
+                    timerSession.deferBreakRecommendation()
+                }
+            )
+        }
+        .task { await handleInitialAppearance() }
+        .task(id: timerSession.recommendationDeferredUntil) {
+            guard let due = timerSession.recommendationDeferredUntil else { return }
+            do {
+                try await Task.sleep(for: .seconds(max(0, due.timeIntervalSinceNow)))
+                if timerSession.shouldRecommendBreak() { showBreakRecommendation = true }
+            } catch { }
+        }
+        #if os(iOS)
+        .sensoryFeedback(.success, trigger: timerSession.lastCompletion?.id) { _, newValue in
+            hapticFeedbackEnabled && newValue != nil && scenePhase == .active
+        }
+        #endif
+        .alert("Aevora", isPresented: Binding(
+            get: { appMessage != nil },
+            set: { if !$0 { appMessage = nil } }
+        )) {
+            if timerSession.pendingCompletion != nil {
+                Button("Réessayer l’enregistrement") {
+                    appMessage = nil
+                    _ = try? calendarCoordinator.execute(.retryPendingSave, in: modelContext)
+                }
+            }
+            Button(String(localized: "OK"), role: .cancel) { appMessage = nil }
+        } message: {
+            Text(appMessage ?? "")
+        }
+    }
+
+    private var lifecycleObservedTabs: some View {
         mainTabs
         .onChange(of: timerSession.deadline) { _, _ in
             reconcileNotifications()
@@ -362,126 +410,81 @@ struct ContentView: View {
         }
         .onChange(of: focusMinutes) { _, newValue in
             guard !isRunning, !isBreak else { return }
-            timerSession.setFocusDuration(newValue)
-            if isIntervalStarted, calendarEnabled, let activeCalendarEventIdentifier {
-                let endDate = Date.now.addingTimeInterval(Double(remainingSeconds))
-                Task {
-                    await calendarCoordinator.updateCalendarEvent(
-                        identifier: activeCalendarEventIdentifier,
-                        endDate: endDate
-                    )
-                }
-            }
+            _ = try? calendarCoordinator.execute(
+                .setFocusDuration(minutes: newValue, updateCalendar: calendarEnabled),
+                in: modelContext
+            )
         }
         .onChange(of: timerSession.lastCompletion?.id) { _, _ in
             if timerSession.shouldRecommendBreak() { showBreakRecommendation = true }
         }
-        .alert(isBreak ? "Réinitialiser la pause ?" : "Terminer cette concentration ?", isPresented: $showInterruptionChoices) {
-            if !isBreak {
-                Button("Terminer et conserver") {
-                    if let completed = timerSession.finishFocusEarly(breakMinutes: breakMinutes) {
-                        Task { await finishInterval(completedFocus: completed) }
-                    }
-                }
-            }
-            Button("Abandonner sans enregistrer", role: .destructive, action: resetTimer)
-            Button("Continuer", role: .cancel) {}
-        } message: {
-            Text(isBreak ? "Cette pause ne crée aucune entrée dans l’historique." : "\(timerSession.interruptionMinutes() ?? 1) min seront enregistrées. Abandonner ne conserve aucune entrée et remet le cycle à zéro. Le temps est figé pendant ce choix.")
-        }
         .onChange(of: showInterruptionChoices) { _, visible in
             guard !visible, resumeAfterInterruption else { return }
             resumeAfterInterruption = false
-            if timerSession.state == .focusPaused || timerSession.state == .breakPaused { toggleTimer() }
+            if timerSession.state == .focusPaused || timerSession.state == .breakPaused {
+                _ = try? calendarCoordinator.execute(.resume, in: modelContext)
+            }
         }
-        .sheet(isPresented: $showBreakRecommendation, onDismiss: {
-            if timerSession.shouldRecommendBreak() { timerSession.deferBreakRecommendation() }
-        }) {
-            BreakRecommendationScreen(
-                onChoose: { minutes in
-                    showBreakRecommendation = false
-                    let startDate = Date.now
-                    guard timerSession.startRecommendedBreak(minutes: minutes, now: startDate) else {
-                        appMessage = String(localized: "Une session est déjà en cours. Termine-la avant de démarrer cette pause.")
-                        return
-                    }
-                    timerSession.resetFocusSinceBreak()
-                    if calendarEnabled && calendarBreaksEnabled {
-                        Task { await calendarCoordinator.addBreakToCalendar(minutes: minutes, selectedCalendarIdentifier: selectedCalendarIdentifier, startingAt: startDate) }
-                    }
-                },
-                onDismiss: {
-                    showBreakRecommendation = false
-                    timerSession.deferBreakRecommendation()
-                }
+    }
+
+    private func startRecommendedBreak(minutes: Int) {
+        showBreakRecommendation = false
+        let outcome = (try? calendarCoordinator.execute(
+            .startRecommendedBreak(
+                minutes: minutes,
+                addToCalendar: calendarEnabled && calendarBreaksEnabled,
+                calendarIdentifier: selectedCalendarIdentifier
+            ),
+            in: modelContext
+        )) ?? .rejected(.notApplicable)
+        guard outcome.didExecute else {
+            appMessage = String(localized: "Une session est déjà en cours. Termine-la avant de démarrer cette pause.")
+            return
+        }
+    }
+
+    private func handleInitialAppearance() async {
+        calendarCoordinator.configureRuntime(container: modelContext.container)
+        configureSurfaces()
+        if timerSession.state == .ready {
+            _ = try? calendarCoordinator.execute(
+                .setFocusDuration(minutes: focusMinutes, updateCalendar: false),
+                in: modelContext
             )
         }
-        .task {
-            configureSurfaces()
-            if timerSession.state == .ready { timerSession.setFocusDuration(focusMinutes) }
-            if timerSession.sessionID != nil {
-                taskName = timerSession.sessionTitle
-                if case .task(let taskID) = timerSession.activeAttributionTarget {
-                    selectedTaskID = taskID.uuidString
-                } else {
-                    selectedTaskID = ""
-                }
-            } else if taskName.isEmpty, let completed = timerSession.lastCompletion {
-                taskName = completed.title
+        if timerSession.sessionID != nil {
+            taskName = timerSession.sessionTitle
+            if case .task(let taskID) = timerSession.activeAttributionTarget {
+                selectedTaskID = taskID.uuidString
+            } else {
+                selectedTaskID = ""
             }
-            reconcileNotifications()
-            if let recoveryMessage = timerSession.recoveryMessage {
-                appMessage = recoveryMessage
-            }
-            calendarManager.loadIfAuthorized()
-            if calendarManager.hasFullAccess, selectedCalendarIdentifier.isEmpty,
-               let defaultCalendar = calendarManager.store.defaultCalendarForNewEvents {
-                selectedCalendarIdentifier = defaultCalendar.calendarIdentifier
-            }
+        } else if taskName.isEmpty, let completed = timerSession.lastCompletion {
+            taskName = completed.title
+        }
+        reconcileNotifications()
+        if let recoveryMessage = timerSession.recoveryMessage {
+            appMessage = recoveryMessage
+        }
+        calendarManager.loadIfAuthorized()
+        if calendarManager.hasFullAccess, selectedCalendarIdentifier.isEmpty,
+           let defaultCalendar = calendarManager.store.defaultCalendarForNewEvents {
+            selectedCalendarIdentifier = defaultCalendar.calendarIdentifier
+        }
 
-            if let pending = timerSession.pendingCompletion {
-                await finishInterval(completedFocus: pending)
-            }
-            await calendarCoordinator.processPendingCalendarDeletions()
-            await calendarCoordinator.processPendingCalendarUpdates()
-            await calendarCoordinator.processPendingCalendarFinalizations()
-            if timerSession.shouldRecommendBreak() {
-                showBreakRecommendation = true
-            }
+        await calendarCoordinator.processPendingCalendarDeletions()
+        await calendarCoordinator.processPendingCalendarUpdates()
+        await calendarCoordinator.processPendingCalendarFinalizations()
+        if timerSession.shouldRecommendBreak() {
+            showBreakRecommendation = true
+        }
 
-            if isIntervalStarted,
-               !isBreak,
-               calendarEnabled,
-               activeCalendarEventIdentifier == nil,
-               let sessionID = activeSessionID {
-                calendarCoordinator.scheduleCalendarEventCreation(sessionID: sessionID, selectedCalendarIdentifier: selectedCalendarIdentifier)
-            }
-        }
-        .task(id: timerSession.recommendationDeferredUntil) {
-            guard let due = timerSession.recommendationDeferredUntil else { return }
-            do {
-                try await Task.sleep(for: .seconds(max(0, due.timeIntervalSinceNow)))
-                if timerSession.shouldRecommendBreak() { showBreakRecommendation = true }
-            } catch { }
-        }
-        #if os(iOS)
-        .sensoryFeedback(.success, trigger: timerSession.lastCompletion?.id) { _, newValue in
-            hapticFeedbackEnabled && newValue != nil && scenePhase == .active
-        }
-        #endif
-        .alert("Aevora", isPresented: Binding(
-            get: { appMessage != nil },
-            set: { if !$0 { appMessage = nil } }
-        )) {
-            if let pending = timerSession.pendingCompletion {
-                Button("Réessayer l’enregistrement") {
-                    appMessage = nil
-                    Task { await finishInterval(completedFocus: pending) }
-                }
-            }
-            Button(String(localized: "OK"), role: .cancel) { appMessage = nil }
-        } message: {
-            Text(appMessage ?? "")
+        if isIntervalStarted,
+           !isBreak,
+           calendarEnabled,
+           activeCalendarEventIdentifier == nil,
+           let sessionID = activeSessionID {
+            calendarCoordinator.scheduleCalendarEventCreation(sessionID: sessionID, selectedCalendarIdentifier: selectedCalendarIdentifier)
         }
     }
 
@@ -518,7 +521,10 @@ struct ContentView: View {
         if let profile = FocusProfile.read(storedProfiles).first(where: { $0.id == profileID }) {
             focusMinutes = profile.focusMinutes
             breakMinutes = profile.breakMinutes
-            timerSession.setFocusDuration(profile.focusMinutes)
+            _ = try? calendarCoordinator.execute(
+                .setFocusDuration(minutes: profile.focusMinutes, updateCalendar: false),
+                in: modelContext
+            )
             lastAppliedFocusFilterProfileID = profileID
         }
     }
@@ -546,16 +552,26 @@ struct ContentView: View {
         selectedTab = payload.tab
         guard canPrepareTask else { return }
         if timerSession.state == .breakReady {
-            guard timerSession.prepareFocusAfterBreak(focusMinutes: focusMinutes) else { return }
+            let prepared = (try? calendarCoordinator.execute(
+                .prepareFocusAfterBreak(focusMinutes: focusMinutes),
+                in: modelContext
+            ).didExecute) ?? false
+            guard prepared else { return }
         }
         if let profileID = payload.profileID,
            let profile = FocusProfile.read(storedProfiles).first(where: { $0.id == profileID }) {
             focusMinutes = profile.focusMinutes
             breakMinutes = profile.breakMinutes
-            timerSession.setFocusDuration(profile.focusMinutes)
+            _ = try? calendarCoordinator.execute(
+                .setFocusDuration(minutes: profile.focusMinutes, updateCalendar: false),
+                in: modelContext
+            )
         } else if let minutes = payload.focusMinutes {
             focusMinutes = minutes
-            timerSession.setFocusDuration(minutes)
+            _ = try? calendarCoordinator.execute(
+                .setFocusDuration(minutes: minutes, updateCalendar: false),
+                in: modelContext
+            )
         }
         if let taskID = payload.taskID {
             let tasks = (try? modelContext.fetch(FetchDescriptor<FocusTask>())) ?? []
@@ -572,7 +588,11 @@ struct ContentView: View {
         selectedTab = 0
         guard canPrepareTask else { return }
         if timerSession.state == .breakReady {
-            guard timerSession.prepareFocusAfterBreak(focusMinutes: focusMinutes) else { return }
+            let prepared = (try? calendarCoordinator.execute(
+                .prepareFocusAfterBreak(focusMinutes: focusMinutes),
+                in: modelContext
+            ).didExecute) ?? false
+            guard prepared else { return }
         }
         switch target {
         case .profile(let id):
@@ -582,7 +602,10 @@ struct ContentView: View {
             }
             focusMinutes = profile.focusMinutes
             breakMinutes = profile.breakMinutes
-            timerSession.setFocusDuration(profile.focusMinutes)
+            _ = try? calendarCoordinator.execute(
+                .setFocusDuration(minutes: profile.focusMinutes, updateCalendar: false),
+                in: modelContext
+            )
         case .task(let taskID):
             let tasks = (try? modelContext.fetch(FetchDescriptor<FocusTask>())) ?? []
             guard let task = tasks.first(where: { $0.id == taskID && $0.completedAt == nil }) else {
@@ -615,42 +638,35 @@ struct ContentView: View {
             set: { newValue in
                 guard !isRunning, !isBreak else { return }
                 let minutes = min(max(newValue, 1), 180)
-                if isIntervalStarted {
-                    timerSession.setFocusDuration(minutes)
-                    if calendarEnabled, let identifier = activeCalendarEventIdentifier {
-                        let endDate = Date.now.addingTimeInterval(Double(remainingSeconds))
-                        Task {
-                            await calendarCoordinator.updateCalendarEvent(
-                                identifier: identifier,
-                                endDate: endDate
-                            )
-                        }
-                    }
-                } else {
+                if !isIntervalStarted {
                     focusMinutes = minutes
-                    timerSession.setFocusDuration(minutes)
                 }
+                _ = try? calendarCoordinator.execute(
+                    .setFocusDuration(minutes: minutes, updateCalendar: calendarEnabled),
+                    in: modelContext
+                )
             }
         )
     }
 
     private func toggleTimer() {
-        if let pending = timerSession.pendingCompletion {
-            Task { await finishInterval(completedFocus: pending) }
+        if timerSession.pendingCompletion != nil {
+            _ = try? calendarCoordinator.execute(.retryPendingSave, in: modelContext)
             return
         }
         guard timerSession.state == .ready else {
-            calendarCoordinator.toggleTimer(taskName: taskName)
+            _ = try? calendarCoordinator.execute(.toggle(fallbackTitle: taskName), in: modelContext)
             return
         }
         let target: FocusAttributionTarget = UUID(uuidString: selectedTaskID).map(FocusAttributionTarget.task) ?? .none
         do {
-            _ = try calendarCoordinator.startFocus(
-                attribution: target,
-                fallbackTitle: taskName,
+            let outcome = try calendarCoordinator.execute(
+                .startFocus(attribution: target, fallbackTitle: taskName),
                 in: modelContext
             )
-            taskName = timerSession.sessionTitle
+            if outcome.didExecute {
+                taskName = timerSession.sessionTitle
+            }
         } catch let error as FocusStartPreparationError {
             if case .taskMissing = error {
                 selectedTaskID = ""
@@ -665,7 +681,9 @@ struct ContentView: View {
     private func requestInterruption() {
         guard timerSession.pendingCompletion == nil else { return }
         resumeAfterInterruption = isRunning
-        if isRunning { calendarCoordinator.toggleTimer(taskName: timerSession.sessionTitle) }
+        if isRunning {
+            _ = try? calendarCoordinator.execute(.pause, in: modelContext)
+        }
         guard timerSession.pendingCompletion == nil else {
             resumeAfterInterruption = false
             return
@@ -674,39 +692,17 @@ struct ContentView: View {
     }
 
     private func addFiveMinutes() {
-        guard timerSession.addFiveMinutes(updateCalendar: calendarEnabled) else { return }
-        if calendarEnabled { Task { await calendarCoordinator.processPendingCalendarUpdates() } }
+        _ = try? calendarCoordinator.execute(
+            .extendByFiveMinutes(updateCalendar: calendarEnabled),
+            in: modelContext
+        )
     }
 
     private func resetTimer() {
-        calendarCoordinator.cancelPendingCalendarCreations()
-        timerSession.reset(focusMinutes: focusMinutes, breakMinutes: breakMinutes)
-        Task { await calendarCoordinator.processPendingCalendarDeletions() }
-    }
-
-    private func finishInterval(completedFocus: CompletedFocusInterval) async {
-        guard timerSession.pendingCompletion?.id == completedFocus.id else { return }
-        if let runtime = calendarCoordinator.runtime {
-            runtime.finishPending()
-            if timerSession.shouldRecommendBreak() { showBreakRecommendation = true }
-            return
-        }
-        do {
-            try SessionHistoryStore.saveIfNeeded(completedFocus, in: modelContext)
-        } catch {
-            appMessage = String(localized: "La session est terminée, mais son enregistrement a échoué. Touchez Réessayer pour conserver cette session. Détail : \(error.localizedDescription)")
-            return
-        }
-
-        if timerSession.acknowledgeCompletion(id: completedFocus.id) {
-            showBreakRecommendation = true
-        }
-        CloudSyncService.shared.scheduleSync()
-        if timerSession.shouldAutomaticallyStartCurrentInterval {
-            toggleTimer()
-        }
-        // Calendar is optional: a delayed retry must not postpone the next interval.
-        await calendarCoordinator.processPendingCalendarFinalizations()
+        _ = try? calendarCoordinator.execute(
+            .abandonAndReset(focusDuration: focusMinutes, breakDuration: breakMinutes),
+            in: modelContext
+        )
     }
 
 

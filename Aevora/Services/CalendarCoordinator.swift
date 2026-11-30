@@ -15,6 +15,7 @@ final class CalendarCoordinator {
     private let publishesSurfaces: Bool
     private var modelContext: ModelContext?
     private var saveContext: (ModelContext) throws -> Void
+    private var commandLedger: FocusCommandLedger
 
     init(
         timerSession: TimerSessionModel? = nil,
@@ -26,6 +27,7 @@ final class CalendarCoordinator {
         self.defaults = defaults
         self.publishesSurfaces = publishesSurfaces
         self.saveContext = saveContext
+        self.commandLedger = FocusCommandLedger(defaults: defaults)
     }
 
     func configureRuntime(container: ModelContainer) {
@@ -37,14 +39,18 @@ final class CalendarCoordinator {
             save: saveContext
         )
         guard runtime == nil else { return }
-        runtime = TimerRuntime(timer: timerSession, defaults: defaults, save: { completed in
-            try SessionHistoryStore.saveIfNeeded(completed, in: context)
+        runtime = TimerRuntime(timer: timerSession, defaults: defaults, save: { [weak self] completed in
+            let save = self?.saveContext ?? { try $0.save() }
+            try SessionHistoryStore.saveIfNeeded(completed, in: context, save: save)
         }, startInterval: { [weak self] title in
             guard let self else { return }
             if timerSession.state == .ready {
                 let target = timerSession.activeAttributionTarget ?? .none
                 do {
-                    _ = try startFocus(attribution: target, fallbackTitle: title, in: context)
+                    _ = try execute(
+                        .startFocus(attribution: target, fallbackTitle: title),
+                        in: context
+                    )
                 } catch let error as FocusStartPreparationError {
                     timerSession.clearActiveAttributionTarget()
                     if case .task(let taskID) = target,
@@ -57,7 +63,7 @@ final class CalendarCoordinator {
                 }
                 return
             }
-            toggleTimer(taskName: title)
+            _ = try? execute(.resume, in: context)
         }, publish: { [weak self] in
             guard let self, publishesSurfaces else { return }
             ActiveSessionSync.shared.capture(timerSession)
@@ -192,6 +198,347 @@ final class CalendarCoordinator {
                 pendingCalendarCreations.removeValue(forKey: sessionID)
             }
         }
+    }
+
+    private func currentFocusMinutes() -> Int {
+        guard defaults.object(forKey: "focusMinutes") != nil else { return 25 }
+        return min(max(defaults.integer(forKey: "focusMinutes"), 1), 180)
+    }
+
+    private func currentBreakMinutes() -> Int {
+        guard defaults.object(forKey: "breakMinutes") != nil else { return 5 }
+        return min(max(defaults.integer(forKey: "breakMinutes"), 1), 30)
+    }
+
+    private func recordCommandIfPresent(_ commandID: String?) {
+        guard let commandID else { return }
+        commandLedger.record(commandID)
+    }
+
+    @discardableResult
+    func execute(
+        _ command: FocusCommand,
+        context: FocusCommandContext = .init(),
+        in contextOverride: ModelContext? = nil,
+        save: ((ModelContext) throws -> Void)? = nil
+    ) throws -> FocusCommandOutcome {
+        if timerSession.isRunning, let deadline = timerSession.deadline, deadline <= context.now {
+            if let runtime {
+                runtime.process(now: context.now)
+            } else {
+                _ = timerSession.advance(
+                    to: context.now,
+                    focusMinutes: currentFocusMinutes(),
+                    breakMinutes: currentBreakMinutes()
+                )
+            }
+        }
+
+        if let commandID = context.commandID, commandLedger.contains(commandID) {
+            return .rejected(.duplicateCommand)
+        }
+        if let expectedGeneration = context.expectedGeneration,
+           timerSession.transitionGeneration != expectedGeneration {
+            return .rejected(.staleGeneration(expected: expectedGeneration, actual: timerSession.transitionGeneration))
+        }
+        if let expectedSessionID = context.expectedSessionID,
+           timerSession.sessionID != expectedSessionID {
+            return .rejected(.staleSession(expected: expectedSessionID, actual: timerSession.sessionID))
+        }
+        if let expectedState = context.expectedState,
+           timerSession.state != expectedState {
+            return .rejected(.staleState(expected: expectedState, actual: timerSession.state))
+        }
+        if let expectedDeadline = context.expectedDeadline {
+            guard let actualDeadline = timerSession.deadline,
+                  abs(expectedDeadline.timeIntervalSince(actualDeadline)) < 0.001 else {
+                return .rejected(.staleSnapshot)
+            }
+        }
+        if let expectedRemainingSeconds = context.expectedRemainingSeconds,
+           timerSession.remainingSeconds != expectedRemainingSeconds {
+            return .rejected(.staleSnapshot)
+        }
+        if context.requireActiveFocus {
+            guard timerSession.hasStarted, !timerSession.isBreak else {
+                return .rejected(.notApplicable)
+            }
+        }
+
+        if case .retryPendingSave = command {
+            // Only retryPendingSave can proceed while a completion is waiting to be saved.
+        } else if timerSession.pendingCompletion != nil {
+            return .rejected(.pendingCompletion)
+        }
+
+        switch command {
+        case .prepareFocusAfterBreak(let focusDuration):
+            let resolvedFocus = focusDuration ?? currentFocusMinutes()
+            guard timerSession.prepareFocusAfterBreak(focusMinutes: resolvedFocus) else {
+                return .rejected(.notApplicable)
+            }
+            recordCommandIfPresent(context.commandID)
+            return .executed(sessionID: timerSession.sessionID, generation: timerSession.transitionGeneration)
+
+        case .setFocusDuration(let minutes, let updateCalendar):
+            guard !timerSession.isRunning, !timerSession.isBreak else {
+                return .rejected(.notApplicable)
+            }
+            let previousRemaining = timerSession.remainingSeconds
+            let clamped = min(max(minutes, 1), 180)
+            timerSession.setFocusDuration(clamped)
+            let shouldUpdateCalendar = updateCalendar ?? defaults.bool(forKey: "calendarEnabled")
+            if timerSession.remainingSeconds != previousRemaining,
+               timerSession.hasStarted,
+               shouldUpdateCalendar,
+               let identifier = timerSession.calendarEventIdentifier {
+                let endDate = context.now.addingTimeInterval(Double(timerSession.remainingSeconds))
+                Task {
+                    await self.updateCalendarEvent(identifier: identifier, endDate: endDate)
+                }
+            }
+            recordCommandIfPresent(context.commandID)
+            return .executed(sessionID: timerSession.sessionID, generation: timerSession.transitionGeneration)
+
+        case .startFocus(let attribution, let fallbackTitle, let focusDuration, let breakDuration):
+            guard let sessionID = try startFocus(
+                attribution: attribution,
+                fallbackTitle: fallbackTitle,
+                focusDuration: focusDuration,
+                breakDuration: breakDuration,
+                in: contextOverride,
+                save: save,
+                now: context.now
+            ) else {
+                return .rejected(.notApplicable)
+            }
+            recordCommandIfPresent(context.commandID)
+            return .executed(sessionID: sessionID, generation: timerSession.transitionGeneration)
+
+        case .pause:
+            guard timerSession.isRunning else {
+                return .rejected(.notApplicable)
+            }
+            toggleTimer(taskName: timerSession.sessionTitle, now: context.now)
+            recordCommandIfPresent(context.commandID)
+            return .executed(sessionID: timerSession.sessionID, generation: timerSession.transitionGeneration)
+
+        case .resume:
+            guard timerSession.state == .focusPaused || timerSession.state == .breakPaused || timerSession.state == .breakReady else {
+                return .rejected(.notApplicable)
+            }
+            toggleTimer(taskName: timerSession.sessionTitle, now: context.now)
+            recordCommandIfPresent(context.commandID)
+            return .executed(sessionID: timerSession.sessionID, generation: timerSession.transitionGeneration)
+
+        case .toggle(let fallbackTitle, let focusDuration, let breakDuration):
+            if timerSession.state == .ready {
+                guard let sessionID = try startFocus(
+                    attribution: .none,
+                    fallbackTitle: fallbackTitle,
+                    focusDuration: focusDuration,
+                    breakDuration: breakDuration,
+                    in: contextOverride,
+                    save: save,
+                    now: context.now
+                ) else {
+                    return .rejected(.notApplicable)
+                }
+                recordCommandIfPresent(context.commandID)
+                return .executed(sessionID: sessionID, generation: timerSession.transitionGeneration)
+            }
+            toggleTimer(
+                taskName: timerSession.sessionTitle,
+                focusDuration: focusDuration,
+                breakDuration: breakDuration,
+                now: context.now
+            )
+            recordCommandIfPresent(context.commandID)
+            return .executed(sessionID: timerSession.sessionID, generation: timerSession.transitionGeneration)
+
+        case .extendByFiveMinutes(let updateCalendar):
+            let shouldUpdateCalendar = updateCalendar ?? defaults.bool(forKey: "calendarEnabled")
+            guard timerSession.addFiveMinutes(at: context.now, updateCalendar: shouldUpdateCalendar) else {
+                return .rejected(.notApplicable)
+            }
+            if shouldUpdateCalendar, !timerSession.pendingCalendarUpdates.isEmpty {
+                Task { await self.processPendingCalendarUpdates() }
+            }
+            recordCommandIfPresent(context.commandID)
+            return .executed(sessionID: timerSession.sessionID, generation: timerSession.transitionGeneration)
+
+        case .finishEarlyAndKeep(let breakDuration):
+            let resolvedBreak = breakDuration ?? currentBreakMinutes()
+            guard let completed = timerSession.finishFocusEarly(at: context.now, breakMinutes: resolvedBreak) else {
+                return .rejected(.notApplicable)
+            }
+            recordCommandIfPresent(context.commandID)
+            if let runtime {
+                runtime.finishPending()
+            } else if let resolvedContext = contextOverride ?? modelContext {
+                configureRuntime(container: resolvedContext.container)
+            }
+            return .executed(sessionID: completed.id, generation: timerSession.transitionGeneration)
+
+        case .abandonAndReset(let focusDuration, let breakDuration):
+            guard timerSession.hasStarted || timerSession.completedFocusCount > 0 || timerSession.lastCompletion != nil else {
+                return .rejected(.notApplicable)
+            }
+            cancelPendingCalendarCreations()
+            _ = timerSession.reset(
+                focusMinutes: focusDuration ?? currentFocusMinutes(),
+                breakMinutes: breakDuration ?? currentBreakMinutes()
+            )
+            if !timerSession.pendingCalendarDeletionIdentifiers.isEmpty {
+                Task { await self.processPendingCalendarDeletions() }
+            }
+            recordCommandIfPresent(context.commandID)
+            return .executed(sessionID: nil, generation: timerSession.transitionGeneration)
+
+        case .startRecommendedBreak(let minutes, let addToCalendar, let calendarIdentifier):
+            guard timerSession.startRecommendedBreak(minutes: minutes, now: context.now) else {
+                return .rejected(.notApplicable)
+            }
+            timerSession.resetFocusSinceBreak()
+            let shouldAddCalendar = addToCalendar ?? (defaults.bool(forKey: "calendarEnabled") && defaults.bool(forKey: "calendarBreaksEnabled"))
+            if shouldAddCalendar {
+                let calID = calendarIdentifier ?? (defaults.string(forKey: "selectedCalendarIdentifier") ?? "")
+                Task {
+                    await self.addBreakToCalendar(
+                        minutes: minutes,
+                        selectedCalendarIdentifier: calID,
+                        startingAt: context.now
+                    )
+                }
+            }
+            recordCommandIfPresent(context.commandID)
+            return .executed(sessionID: nil, generation: timerSession.transitionGeneration)
+
+        case .retryPendingSave:
+            guard let pending = timerSession.pendingCompletion else {
+                return .rejected(.notApplicable)
+            }
+            if let runtime {
+                runtime.finishPending()
+            } else if let resolvedContext = contextOverride ?? modelContext {
+                configureRuntime(container: resolvedContext.container)
+            }
+            guard runtime != nil else {
+                return .failed(appMessage)
+            }
+            if timerSession.pendingCompletion == nil {
+                recordCommandIfPresent(context.commandID)
+                return .executed(sessionID: pending.id, generation: timerSession.transitionGeneration)
+            }
+            return .failed(appMessage)
+        }
+    }
+
+    @discardableResult
+    func executeSurfaceAction(
+        action: String,
+        intervalID: String,
+        commandID: String? = nil,
+        expectedStateRaw: String? = nil,
+        now: Date = .now
+    ) -> FocusCommandOutcome {
+        let expectedState: TimerState?
+        if let expectedStateRaw {
+            guard let parsed = TimerState(rawValue: expectedStateRaw) else {
+                return .rejected(.staleSnapshot)
+            }
+            expectedState = parsed
+        } else {
+            expectedState = nil
+        }
+
+        if action == "toggleControl" {
+            let expectedSessionID: UUID?
+            if let expectedState {
+                switch expectedState {
+                case .focusing, .focusPaused:
+                    guard let parsedID = UUID(uuidString: intervalID) else {
+                        return .rejected(.staleSnapshot)
+                    }
+                    expectedSessionID = parsedID
+                case .ready, .breakReady, .takingBreak, .breakPaused:
+                    expectedSessionID = nil
+                }
+            } else {
+                expectedSessionID = nil
+            }
+            do {
+                return try execute(
+                    .toggle(
+                        fallbackTitle: "",
+                        focusDuration: currentFocusMinutes(),
+                        breakDuration: currentBreakMinutes()
+                    ),
+                    context: FocusCommandContext(
+                        commandID: commandID,
+                        expectedState: expectedState,
+                        expectedSessionID: expectedSessionID,
+                        now: now
+                    )
+                )
+            } catch {
+                appMessage = String(localized: "L’attribution de la concentration n’a pas pu être enregistrée : ") + error.localizedDescription
+                return .failed(appMessage)
+            }
+        }
+
+        guard let sessionID = UUID(uuidString: intervalID) else {
+            return .rejected(.staleSnapshot)
+        }
+        let command: FocusCommand
+        switch action {
+        case "pause":
+            command = .pause
+        case "resume":
+            command = .resume
+        case "addFive":
+            command = .extendByFiveMinutes(updateCalendar: nil)
+        default:
+            return .rejected(.notApplicable)
+        }
+        return (try? execute(
+            command,
+            context: FocusCommandContext(
+                commandID: commandID,
+                expectedState: expectedState,
+                expectedSessionID: sessionID,
+                requireActiveFocus: true,
+                now: now
+            )
+        )) ?? .rejected(.notApplicable)
+    }
+
+    @discardableResult
+    func handleSurfaceCommand(_ command: FocusSurfaceCommand, now: Date = .now) -> FocusCommandOutcome {
+        let expectedState: TimerState
+        let mappedCommand: FocusCommand
+        switch command.action {
+        case .pause:
+            guard command.deadline != nil else { return .rejected(.staleSnapshot) }
+            expectedState = .focusing
+            mappedCommand = .pause
+        case .resume:
+            guard command.remainingSeconds != nil else { return .rejected(.staleSnapshot) }
+            expectedState = .focusPaused
+            mappedCommand = .resume
+        }
+        return (try? execute(
+            mappedCommand,
+            context: FocusCommandContext(
+                commandID: command.commandID,
+                expectedState: expectedState,
+                expectedSessionID: command.sessionID,
+                expectedDeadline: command.action == .pause ? command.deadline : nil,
+                expectedRemainingSeconds: command.action == .resume ? command.remainingSeconds : nil,
+                requireActiveFocus: true,
+                now: now
+            )
+        )) ?? .rejected(.notApplicable)
     }
 
     @discardableResult

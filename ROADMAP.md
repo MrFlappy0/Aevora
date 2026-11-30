@@ -111,7 +111,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### ARCH-001 — Unifier les commandes métier et leur rejeu
 
-- Statut : Prêt à implémenter (`CORE-002` validé).
+- Statut : Validé (30/11/2026, périmètre contrôlé) - frontière commune `FocusCommand` / `FocusCommandContext` / `FocusCommandOutcome` / `FocusCommandLedger` (`Services/FocusCommands.swift`, journal borné 64 `commandID` persisté dans `UserDefaults`) intégrée à `CalendarCoordinator.execute(...)`, `executeSurfaceAction(...)` et `handleSurfaceCommand(...)`, avec garde `TimerSessionModel.transitionGeneration`, expiration préalable à `context.now`, blocage des transitions pendant `pendingCompletion`, suppression de la seconde sauvegarde dans `ContentView` (`TimerRuntime` seul propriétaire de la persistance de fin + `attemptedPendingCompletionID`), et jetons `commandToken` dans `TimerSurfaceSnapshot` / `AevoraLiveActivity` / `AevoraWidgets` / `FocusSurfaceCommand` ; compatibilité des anciens URL/Intents conservée. SwiftPM 109/109 (13 suites), Xcode `My Mac` 164/164, Xcode `iPhone 18 Pro` 164/164 (dont 8 nouveaux tests `FocusCommandTests` + `FocusCommandCoordinatorTests`), parité snapshots et 7 langues verts ; validation matérielle physique maintenue sous `TEST-005`.
 - Priorité : P1. Plateforme : Toutes.
 - Objectif / contexte : W02/W11/B11 : actions dispersées et bascules répétables ; créer une frontière de commande autour du propriétaire existant.
 - Dépendances : CORE-002. Fichiers concernés : S/CalendarCoordinator.swift ; TimerRuntime ; ContentView ; MenuTimerView ; Intents ; snapshots app/widget (symboles exacts à relire au début du lot).
@@ -121,7 +121,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### ARCH-002 — Dériver les états de présentation et typer la navigation
 
-- Statut : À faire.
+- Statut : Prêt à implémenter (`ARCH-001` validé).
 - Priorité : P2. Plateforme : Toutes.
 - Objectif / contexte : Entiers de navigation, booléens et effets système dans ContentView : isoler routes et présentation pour réduire les couplages.
 - Dépendances : ARCH-001. Fichiers concernés : ContentView ; FocusScreen ; RemoteSessionView ; AevoraApp (symboles exacts à relire au début du lot).

@@ -9,27 +9,34 @@ enum MacTimerActions {
         guard let container = AppPersistence.shared.container else { return }
         let coordinator = CalendarCoordinator.shared
         coordinator.configureRuntime(container: container)
+        coordinator.runtime?.process()
         let timer = coordinator.timerSession
         if timer.pendingCompletion != nil {
-            coordinator.runtime?.finishPending()
-        } else if timer.state == .ready {
+            _ = try? coordinator.execute(.retryPendingSave, in: container.mainContext)
+        } else {
             do {
-                _ = try coordinator.startFocus(attribution: .none, fallbackTitle: "", in: container.mainContext)
+                _ = try coordinator.execute(
+                    .toggle(fallbackTitle: ""),
+                    in: container.mainContext
+                )
             } catch {
                 coordinator.appMessage = String(localized: "L’attribution de la concentration n’a pas pu être enregistrée : ") + error.localizedDescription
             }
-        } else {
-            coordinator.toggleTimer(taskName: timer.sessionTitle)
         }
     }
 
     static func addFiveMinutes() {
+        guard let container = AppPersistence.shared.container else { return }
         let coordinator = CalendarCoordinator.shared
-        let calendarEnabled = UserDefaults.standard.bool(forKey: "calendarEnabled")
-        guard coordinator.timerSession.addFiveMinutes(updateCalendar: calendarEnabled) else { return }
-        if calendarEnabled {
-            Task { await coordinator.processPendingCalendarUpdates() }
-        }
+        coordinator.configureRuntime(container: container)
+        _ = try? coordinator.execute(.extendByFiveMinutes(), in: container.mainContext)
+    }
+
+    static func retryPendingSave() {
+        guard let container = AppPersistence.shared.container else { return }
+        let coordinator = CalendarCoordinator.shared
+        coordinator.configureRuntime(container: container)
+        _ = try? coordinator.execute(.retryPendingSave, in: container.mainContext)
     }
 
     static func showMainWindow(using openWindow: OpenWindowAction) {
@@ -212,7 +219,7 @@ struct MenuTimerView: View {
 
                 if timer.pendingCompletion != nil {
                     Button {
-                        CalendarCoordinator.shared.runtime?.finishPending()
+                        MacTimerActions.retryPendingSave()
                     } label: {
                         Label("Réessayer l’enregistrement", systemImage: "arrow.clockwise")
                             .frame(maxWidth: .infinity)
@@ -296,7 +303,6 @@ struct MiniTimerView: View {
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismiss) private var dismiss
     @AppStorage("breakMinutes") private var breakMinutes = 5
-    @AppStorage("calendarEnabled") private var calendarEnabled = false
     private var timer: TimerSessionModel { CalendarCoordinator.shared.timerSession }
 
     private var stateTint: Color {
@@ -414,7 +420,7 @@ struct MiniTimerView: View {
             HStack(spacing: 8) {
                 if timer.pendingCompletion != nil {
                     Button {
-                        CalendarCoordinator.shared.runtime?.finishPending()
+                        MacTimerActions.retryPendingSave()
                     } label: {
                         Label("Réessayer", systemImage: "arrow.clockwise")
                             .frame(maxWidth: .infinity)
@@ -423,17 +429,7 @@ struct MiniTimerView: View {
                     .tint(.orange)
                 } else if !expired {
                     Button {
-                        let coordinator = CalendarCoordinator.shared
-                        guard coordinator.timerSession.pendingCompletion == nil else { return }
-                        if coordinator.timerSession.state == .ready {
-                            do {
-                                _ = try coordinator.startFocus(attribution: .none, fallbackTitle: "")
-                            } catch {
-                                coordinator.appMessage = String(localized: "L’attribution de la concentration n’a pas pu être enregistrée : ") + error.localizedDescription
-                            }
-                        } else {
-                            coordinator.toggleTimer(taskName: timer.sessionTitle)
-                        }
+                        MacTimerActions.toggle()
                     } label: {
                         Label(
                             timer.isRunning ? "Suspendre"
@@ -448,11 +444,7 @@ struct MiniTimerView: View {
                 }
                 if canAddFive {
                     Button("+5 min") {
-                        let coordinator = CalendarCoordinator.shared
-                        guard coordinator.timerSession.addFiveMinutes(updateCalendar: calendarEnabled) else { return }
-                        if calendarEnabled {
-                            Task { await coordinator.processPendingCalendarUpdates() }
-                        }
+                        MacTimerActions.addFiveMinutes()
                     }
                     .buttonStyle(.bordered)
                 }

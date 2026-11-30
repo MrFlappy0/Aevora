@@ -75,21 +75,21 @@ struct FocusTaskQuery: EntityStringQuery {
 }
 
 @MainActor enum FocusSelectionCommands {
+    @discardableResult
     static func start(
         profileID: String?,
         taskID: UUID?,
         projectID: UUID? = nil,
+        commandID: String? = nil,
         container: ModelContainer? = nil,
         coordinator: CalendarCoordinator? = nil,
         defaults: UserDefaults = .standard,
         save: ((ModelContext) throws -> Void)? = nil
-    ) throws {
+    ) throws -> FocusCommandOutcome {
         guard let container = container ?? AppPersistence.shared.container else { throw FocusIntentError.storageUnavailable }
         let coordinator = coordinator ?? CalendarCoordinator.shared
         coordinator.configureRuntime(container: container)
         coordinator.runtime?.process()
-        let timer = coordinator.timerSession
-        guard timer.state == .ready, timer.pendingCompletion == nil else { throw FocusIntentError.timerBusy }
 
         let profile: FocusProfile?
         if let profileID {
@@ -114,12 +114,16 @@ struct FocusTaskQuery: EntityStringQuery {
             target = .none
         }
 
+        let outcome: FocusCommandOutcome
         do {
-            _ = try coordinator.startFocus(
-                attribution: target,
-                fallbackTitle: "",
-                focusDuration: profile?.focusMinutes,
-                breakDuration: profile?.breakMinutes,
+            outcome = try coordinator.execute(
+                .startFocus(
+                    attribution: target,
+                    fallbackTitle: "",
+                    focusDuration: profile?.focusMinutes,
+                    breakDuration: profile?.breakMinutes
+                ),
+                context: FocusCommandContext(commandID: commandID),
                 in: container.mainContext,
                 save: save
             )
@@ -128,6 +132,17 @@ struct FocusTaskQuery: EntityStringQuery {
             case .taskMissing: throw FocusIntentError.taskMissing
             case .projectMissing: throw FocusIntentError.projectMissing
             }
+        }
+
+        switch outcome {
+        case .executed:
+            break
+        case .rejected(.duplicateCommand):
+            return outcome
+        case .rejected(.pendingCompletion), .rejected(.notApplicable):
+            throw FocusIntentError.timerBusy
+        case .rejected, .failed:
+            throw FocusIntentError.timerBusy
         }
 
         if let profile {
@@ -141,6 +156,7 @@ struct FocusTaskQuery: EntityStringQuery {
             defaults.removeObject(forKey: "selectedFocusTaskID")
         }
         coordinator.focusRequest = UUID()
+        return outcome
     }
 }
 

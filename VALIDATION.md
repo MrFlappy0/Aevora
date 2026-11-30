@@ -2,6 +2,22 @@
 
 > Journal de preuves historiques, non trié intégralement par heure. Une entrée décrit uniquement le lot et la destination cités ; un ancien blocage peut être dépassé par une entrée ultérieure. Synthèse actuelle : [CURRENT_STATE.md](CURRENT_STATE.md). Procédures courantes : [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md). Dernière mission : [Consolidation documentaire](#consolidation-documentaire--30-novembre-2026), sans build/test applicatif. Les résultats de l’audit 30/11 sont référencés ci-dessous, pas réexécutés.
 
+## Phase 02 — `ARCH-001` Unification des commandes métier et rejeu (`transform/quiet-sophistication`, 30 novembre 2026)
+
+- **Périmètre implémenté (`FocusCommands.swift`, `CalendarCoordinator.swift`, `TimerSessionModel.swift`, `TimerRuntime.swift`, `TimerSurfaceSnapshot.swift` app + widget, `FocusLaunchRequest.swift`, `AevoraIntents.swift`, `FocusSelectionIntents.swift`, `AevoraApp.swift`, `MenuTimerView.swift`, `ContentView.swift`, `AevoraLiveActivity.swift`, `AevoraWidgets.swift`, `Package.swift`, `Localizable.xcstrings` app + widget) :**
+  - Frontière commune de commandes (`FocusCommand`, `FocusCommandContext`, `FocusCommandRejection`, `FocusCommandOutcome`, `FocusCommandLedger` borné à 64 entrées persisté dans `UserDefaults`) exécutée via `CalendarCoordinator.execute(...)`, `executeSurfaceAction(...)` et `handleSurfaceCommand(...)`.
+  - Protection des commandes répétées, obsolètes ou reçues dans le désordre : `TimerSessionModel.transitionGeneration` (incrémenté uniquement sur transitions/réglages réels, jamais sur `.tick` ni mises à jour Calendrier), évaluation préalable d’échéance à `context.now`, validation de `expectedState` / `expectedSessionID` / `expectedGeneration` / `expectedDeadline` / `expectedRemainingSeconds`, blocage des transitions lorsque `pendingCompletion != nil` (seul `.retryPendingSave` reste autorisé), et enregistrement `commandID` uniquement en cas d’exécution effective.
+  - Suppression de la sauvegarde dupliquée `finishInterval` dans `ContentView` : `TimerRuntime` reste seul propriétaire de la persistance des fins (`attemptedPendingCompletionID` évite les doubles sauvegardes sur erreur en cascade, tandis que `finishPending()` / `.retryPendingSave` réessaye explicitement).
+  - Rétrocompatibilité conservée pour les anciens URL `aevora://` / `pomodoro://` et App Intents sans `commandID`, ajout des paramètres facultatifs `commandID` / `expectedState` et jetons `commandToken` dans les surfaces widget/Live Activity/Control Center.
+- **Tests et builds exécutés après dernière modification :**
+  - `swift test` (`AevoraCore`) : **109/109 tests dans 13 suites réussis** (`1,003 s`), dont 5 nouveaux tests unitaires `FocusCommandTests`.
+  - `BuildProject(buildForTesting: true)` (`My Mac`, macOS 27.2) : **réussi, 0 erreur** (`BuildProject-Log-20261130-211322.txt`).
+  - `BuildProject(buildForTesting: true)` (`iPhone 18 Pro`, iOS 27.2) : **réussi, 0 erreur** (`BuildProject-Log-20261130-211356.txt`).
+  - `RunAllTests` (`My Mac`, macOS 27.2) : **164/164 tests réussis, 0 échec, 0 ignoré** (`Test-Aevora-2026.11.30_21-13-42-+0100.xcresult`), dont `FocusCommandTests` (5) et `FocusCommandCoordinatorTests` (3).
+  - `RunAllTests` (`iPhone 18 Pro`, iOS 27.2) : **164/164 tests réussis, 0 échec, 0 ignoré** (`Test-Aevora-2026.11.30_21-13-59-+0100.xcresult`).
+  - `./ci_scripts/ci_post_clone.sh` : **parité `TimerSurfaceSnapshot.swift` OK**. Catalogues `.xcstrings` (5 × 7 langues) : 0 clé manquante ni `new` / `needs_review` (2 clés `Commande` et `État` traduites dans `fr`, `en`, `vi`, `es`, `nl`, `de`, `zh-Hans`).
+- **Limites maintenues :** exécution matérielle Live Activity / Dynamic Island / Control Center / Raccourcis sur appareils physiques conservée sous `TEST-005`.
+
 ## Phase 02 — `CORE-002` Attribution durable au départ (`transform/quiet-sophistication`, 30 novembre 2026)
 
 - **Périmètre implémenté (`OrganizationModels.swift`, `TimerSessionModel.swift`, `CalendarCoordinator.swift`, `FocusSelectionIntents.swift`, `AevoraIntents.swift`, `ContentView.swift`, `MenuTimerView.swift`, `AevoraApp.swift`) :**

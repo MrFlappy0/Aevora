@@ -20,7 +20,7 @@ let package = Package(
                       "Models/PomodoroSession.swift", "Models/OrganizationModels.swift", "Services/SessionHistoryStore.swift",
                       "Services/LocalBackup.swift", "Services/TimerRuntime.swift", "Services/FocusLaunchRequest.swift", "Services/FocusContinuity.swift", "Services/CloudMerge.swift",
                       "Features/History/HistorySummary.swift", "Features/History/HistoryProjectSummary.swift", "Services/NotificationManager.swift", "Services/NotificationTone.swift",
-                      "Services/TimerSurfaceSnapshot.swift"]
+                      "Services/TimerSurfaceSnapshot.swift", "Services/FocusCommands.swift"]
         ),
         .testTarget(name: "AevoraTests", dependencies: ["AevoraCore"], path: "AevoraTests")
     ]

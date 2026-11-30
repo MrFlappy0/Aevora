@@ -117,10 +117,13 @@ struct AevoraWidgetView: View {
             }
             #if os(iOS)
             if canControlFocusInPlace {
+                let primaryAction = entry.snapshot.isRunning ? "pause" : "resume"
                 HStack(spacing: 8) {
                     Button(intent: LiveActivityTimerIntent(
-                        action: entry.snapshot.isRunning ? "pause" : "resume",
-                        intervalID: entry.snapshot.intervalID
+                        action: primaryAction,
+                        intervalID: entry.snapshot.intervalID,
+                        commandID: entry.snapshot.commandToken(for: primaryAction),
+                        expectedState: entry.snapshot.state
                     )) {
                         Label(entry.snapshot.isRunning ? "Suspendre" : "Reprendre",
                               systemImage: entry.snapshot.isRunning ? "pause.fill" : "play.fill")
@@ -132,7 +135,9 @@ struct AevoraWidgetView: View {
                     if family == .systemMedium && canAddFiveMinutes {
                         Button(intent: LiveActivityTimerIntent(
                             action: "addFive",
-                            intervalID: entry.snapshot.intervalID
+                            intervalID: entry.snapshot.intervalID,
+                            commandID: entry.snapshot.commandToken(for: "addFive"),
+                            expectedState: entry.snapshot.state
                         )) {
                             Text("+5 min")
                                 .font(.caption.weight(.semibold).monospacedDigit())
@@ -170,14 +175,35 @@ struct FocusControlState: Sendable {
     let isBreak: Bool
     let isExpired: Bool
     let available: Bool
+    let intervalID: String
+    let expectedState: String?
+    let commandID: String?
 
     static var preview: Self {
-        Self(isRunning: false, isPaused: false, isBreak: false, isExpired: false, available: true)
+        Self(
+            isRunning: false,
+            isPaused: false,
+            isBreak: false,
+            isExpired: false,
+            available: true,
+            intervalID: "",
+            expectedState: nil,
+            commandID: nil
+        )
     }
 
     static func current() -> Self {
         guard TimerSurfaceSnapshot.sharedStorageAvailable else {
-            return Self(isRunning: false, isPaused: false, isBreak: false, isExpired: false, available: false)
+            return Self(
+                isRunning: false,
+                isPaused: false,
+                isBreak: false,
+                isExpired: false,
+                available: false,
+                intervalID: "",
+                expectedState: nil,
+                commandID: nil
+            )
         }
         let snapshot = TimerSurfaceSnapshot.read()
         return Self(
@@ -185,7 +211,10 @@ struct FocusControlState: Sendable {
             isPaused: snapshot.isActive && !snapshot.isRunning,
             isBreak: snapshot.isBreak,
             isExpired: snapshot.isExpired,
-            available: true
+            available: true,
+            intervalID: snapshot.intervalID,
+            expectedState: snapshot.state,
+            commandID: snapshot.commandToken(for: "toggleControl")
         )
     }
 
@@ -217,7 +246,11 @@ struct AevoraFocusControl: ControlWidget {
 
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: Self.kind, provider: FocusControlValueProvider()) { state in
-            ControlWidgetButton(action: FocusControlToggleIntent()) {
+            ControlWidgetButton(action: FocusControlToggleIntent(
+                intervalID: state.intervalID,
+                expectedState: state.expectedState,
+                commandID: state.commandID
+            )) {
                 Label(state.title, systemImage: state.symbol)
             }
         }

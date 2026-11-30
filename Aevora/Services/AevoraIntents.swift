@@ -9,38 +9,40 @@ enum AevoraCommand: String {
 /// Commands are idempotent: replaying "pause" never resumes a paused interval.
 @MainActor
 enum AevoraCommands {
+    @discardableResult
     static func execute(
         _ command: AevoraCommand,
         minutes: Int = 25,
         title: String = "",
+        commandID: String? = nil,
         container: ModelContainer? = nil,
         coordinator: CalendarCoordinator? = nil
-    ) throws {
+    ) throws -> FocusCommandOutcome {
         let coordinator = coordinator ?? CalendarCoordinator.shared
         guard let container = container ?? AppPersistence.shared.container else {
             throw FocusIntentError.storageUnavailable
         }
         coordinator.configureRuntime(container: container)
         coordinator.runtime?.process()
-        let timer = coordinator.timerSession
         coordinator.focusRequest = UUID()
+        let focusCommand: FocusCommand
         switch command {
         case .start:
-            guard timer.state == .ready, timer.pendingCompletion == nil else { return }
-            _ = try coordinator.startFocus(
+            focusCommand = .startFocus(
                 attribution: .none,
                 fallbackTitle: title,
-                focusDuration: min(max(minutes, 1), 180),
-                in: container.mainContext
+                focusDuration: min(max(minutes, 1), 180)
             )
         case .pause:
-            guard timer.isRunning else { return }
-            coordinator.toggleTimer(taskName: timer.sessionTitle)
+            focusCommand = .pause
         case .resume:
-            guard timer.state == .focusPaused || timer.state == .breakPaused || timer.state == .breakReady,
-                  timer.pendingCompletion == nil else { return }
-            coordinator.toggleTimer(taskName: timer.sessionTitle)
+            focusCommand = .resume
         }
+        return try coordinator.execute(
+            focusCommand,
+            context: FocusCommandContext(commandID: commandID),
+            in: container.mainContext
+        )
     }
 }
 

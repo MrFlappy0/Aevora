@@ -18,56 +18,17 @@ import SwiftData
     init() {
         guard !Self.isTestHost else { return }
         #if os(iOS) && canImport(AppIntents)
-        TimerSurfaceLiveActivityBridge.performHandler = { action, intervalID in
+        TimerSurfaceLiveActivityBridge.performHandler = { action, intervalID, commandID, expectedState in
             guard let container = AppPersistence.shared.container else { return }
             let coordinator = CalendarCoordinator.shared
             coordinator.configureRuntime(container: container)
             coordinator.runtime?.process()
-
-            let timer = coordinator.timerSession
-            if action == "toggleControl" {
-                guard timer.pendingCompletion == nil else {
-                    await TimerSurfaces.shared.waitForPendingUpdate()
-                    return
-                }
-                if timer.state == .ready {
-                    let stored = UserDefaults.standard.integer(forKey: "focusMinutes")
-                    let minutes = (1...180).contains(stored) ? stored : 25
-                    _ = try? coordinator.startFocus(
-                        attribution: .none,
-                        fallbackTitle: "",
-                        focusDuration: minutes,
-                        in: container.mainContext
-                    )
-                } else {
-                    coordinator.toggleTimer(taskName: timer.sessionTitle)
-                }
-                await TimerSurfaces.shared.waitForPendingUpdate()
-                return
-            }
-
-            guard timer.pendingCompletion == nil,
-                  !timer.isBreak,
-                  timer.sessionID?.uuidString == intervalID else {
-                await TimerSurfaces.shared.waitForPendingUpdate()
-                return
-            }
-
-            switch action {
-            case "pause":
-                guard timer.isRunning else { break }
-                coordinator.toggleTimer(taskName: timer.sessionTitle)
-            case "resume":
-                guard timer.state == .focusPaused else { break }
-                coordinator.toggleTimer(taskName: timer.sessionTitle)
-            case "addFive":
-                let calendarEnabled = UserDefaults.standard.bool(forKey: "calendarEnabled")
-                if timer.addFiveMinutes(updateCalendar: calendarEnabled), calendarEnabled {
-                    await coordinator.processPendingCalendarUpdates()
-                }
-            default:
-                break
-            }
+            _ = coordinator.executeSurfaceAction(
+                action: action,
+                intervalID: intervalID,
+                commandID: commandID,
+                expectedStateRaw: expectedState
+            )
             await TimerSurfaces.shared.waitForPendingUpdate()
         }
         #endif

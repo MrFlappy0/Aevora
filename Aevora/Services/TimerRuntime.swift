@@ -13,6 +13,7 @@ final class TimerRuntime {
     private var ticking: Task<Void, Never>?
     private var transition: Task<Void, Never>?
     private var started = false
+    private var attemptedPendingCompletionID: UUID?
 
     init(timer: TimerSessionModel, defaults: UserDefaults = .standard,
          save: @escaping (CompletedFocusInterval) throws -> Void,
@@ -56,15 +57,26 @@ final class TimerRuntime {
     }
 
     func finishPending() {
-        guard let completed = timer.pendingCompletion else { return }
+        guard let completed = timer.pendingCompletion else {
+            attemptedPendingCompletionID = nil
+            return
+        }
+        attemptedPendingCompletionID = completed.id
         do { try save(completed) } catch {
             reportError(String(localized: "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. ") + error.localizedDescription)
             return
         }
+        attemptedPendingCompletionID = nil
         _ = timer.acknowledgeCompletion(id: completed.id)
         reportError(nil)
         if timer.shouldAutomaticallyStartCurrentInterval { startInterval(completed.title) }
         didComplete()
+    }
+
+    private func finishPendingIfNeeded() {
+        guard let completed = timer.pendingCompletion,
+              completed.id != attemptedPendingCompletionID else { return }
+        finishPending()
     }
 
     private func changed() {
@@ -74,7 +86,7 @@ final class TimerRuntime {
             transition = Task { [weak self] in
                 guard let self, !Task.isCancelled else { return }
                 self.transition = nil
-                self.finishPending()
+                self.finishPendingIfNeeded()
             }
         }
         if timer.isRunning, ticking == nil {

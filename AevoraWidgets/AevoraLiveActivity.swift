@@ -230,9 +230,12 @@ private struct ActivityControls: View {
         let controlHeight: CGFloat = isExpandedIsland ? 38 : 40
         HStack(spacing: 8) {
             if canControlFocusInPlace {
+                let primaryAction = snapshot.isRunning ? "pause" : "resume"
                 Button(intent: LiveActivityTimerIntent(
-                    action: snapshot.isRunning ? "pause" : "resume",
-                    intervalID: snapshot.intervalID
+                    action: primaryAction,
+                    intervalID: snapshot.intervalID,
+                    commandID: snapshot.commandToken(for: primaryAction),
+                    expectedState: snapshot.state
                 )) {
                     Label(snapshot.isRunning ? "Suspendre" : "Reprendre",
                           systemImage: snapshot.isRunning ? "pause.fill" : "play.fill")
@@ -249,7 +252,9 @@ private struct ActivityControls: View {
                 if canAddFiveMinutes {
                     Button(intent: LiveActivityTimerIntent(
                         action: "addFive",
-                        intervalID: snapshot.intervalID
+                        intervalID: snapshot.intervalID,
+                        commandID: snapshot.commandToken(for: "addFive"),
+                        expectedState: snapshot.state
                     )) {
                         Text("+5 min")
                             .font(.subheadline.weight(.semibold).monospacedDigit())

@@ -32,6 +32,11 @@ nonisolated struct TimerSurfaceSnapshot: Codable, Hashable, Sendable {
         return isBreak ? String(localized: "Pause") : String(localized: "Concentration")
     }
     var isExpired: Bool { isRunning && (deadline.map { $0 <= .now } ?? true) }
+    func commandToken(for action: String) -> String {
+        let marker = deadline.map { String(Int64(($0.timeIntervalSince1970 * 1000).rounded())) } ?? String(remainingSeconds)
+        let stamp = Int64((updatedAt.timeIntervalSince1970 * 1_000_000).rounded())
+        return "\(action):\(intervalID):\(state):\(marker):\(stamp)"
+    }
     static var ready: Self {
         Self(intervalID: "", state: "ready", deadline: nil, remainingSeconds: 1500, title: "", updatedAt: .now)
     }
@@ -68,7 +73,7 @@ nonisolated struct AevoraActivityAttributes: ActivityAttributes {
 #if os(iOS) && canImport(AppIntents)
 @MainActor
 enum TimerSurfaceLiveActivityBridge {
-    static var performHandler: (@MainActor @Sendable (_ action: String, _ intervalID: String) async -> Void)?
+    static var performHandler: (@MainActor @Sendable (_ action: String, _ intervalID: String, _ commandID: String?, _ expectedState: String?) async -> Void)?
 }
 
 struct LiveActivityTimerIntent: LiveActivityIntent {
@@ -83,19 +88,29 @@ struct LiveActivityTimerIntent: LiveActivityIntent {
     @Parameter(title: "Identifiant")
     var intervalID: String
 
+    @Parameter(title: "Commande")
+    var commandID: String?
+
+    @Parameter(title: "État")
+    var expectedState: String?
+
     init() {
         action = ""
         intervalID = ""
+        commandID = nil
+        expectedState = nil
     }
 
-    init(action: String, intervalID: String) {
+    init(action: String, intervalID: String, commandID: String? = nil, expectedState: String? = nil) {
         self.action = action
         self.intervalID = intervalID
+        self.commandID = commandID
+        self.expectedState = expectedState
     }
 
     func perform() async throws -> some IntentResult {
         if let handler = await MainActor.run(body: { TimerSurfaceLiveActivityBridge.performHandler }) {
-            await handler(action, intervalID)
+            await handler(action, intervalID, commandID, expectedState)
         }
         return .result()
     }
@@ -107,9 +122,30 @@ nonisolated struct FocusControlToggleIntent: AppIntent {
     static var supportedModes: IntentModes { .background }
     static var allowedExecutionTargets: IntentExecutionTargets { .main }
 
+    @Parameter(title: "Identifiant")
+    var intervalID: String?
+
+    @Parameter(title: "État")
+    var expectedState: String?
+
+    @Parameter(title: "Commande")
+    var commandID: String?
+
+    init() {
+        intervalID = nil
+        expectedState = nil
+        commandID = nil
+    }
+
+    init(intervalID: String?, expectedState: String?, commandID: String?) {
+        self.intervalID = intervalID
+        self.expectedState = expectedState
+        self.commandID = commandID
+    }
+
     func perform() async throws -> some IntentResult {
         if let handler = await MainActor.run(body: { TimerSurfaceLiveActivityBridge.performHandler }) {
-            await handler("toggleControl", "")
+            await handler("toggleControl", intervalID ?? "", commandID, expectedState)
         }
         return .result()
     }

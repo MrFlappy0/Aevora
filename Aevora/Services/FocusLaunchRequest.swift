@@ -10,6 +10,7 @@ nonisolated struct FocusSurfaceCommand {
     let sessionID: UUID
     let deadline: Date?
     let remainingSeconds: Int?
+    let commandID: String?
 
     init?(url: URL) {
         guard url.scheme == "aevora", url.host == "focus",
@@ -25,6 +26,9 @@ nonisolated struct FocusSurfaceCommand {
         deadline = items.first(where: { $0.name == "deadline" })?.value
             .flatMap(Double.init).flatMap { $0.isFinite ? Date(timeIntervalSince1970: $0) : nil }
         remainingSeconds = items.first(where: { $0.name == "remaining" })?.value.flatMap(Int.init)
+        let rawCommand = items.first(where: { $0.name == "command" })?.value?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        commandID = rawCommand.flatMap { $0.isEmpty ? nil : $0 }
     }
 }
 
