@@ -86,7 +86,21 @@ struct SurfaceCountdown: View {
 
 struct AevoraWidgetView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let entry: TimerEntry
+
+    private var palette: AevoraPalette {
+        AevoraPalette(colorScheme: colorScheme, contrast: contrast, reduceTransparency: reduceTransparency)
+    }
+
+    private var widgetRole: AevoraSemanticRole {
+        guard TimerSurfaceSnapshot.sharedStorageAvailable else { return .neutral }
+        if entry.snapshot.isExpired { return .neutral }
+        if entry.snapshot.isActive && !entry.snapshot.isRunning { return .attention }
+        return entry.snapshot.isBreak ? .recovery : .focus
+    }
 
     private var canControlFocusInPlace: Bool {
         TimerSurfaceSnapshot.sharedStorageAvailable
@@ -103,11 +117,17 @@ struct AevoraWidgetView: View {
     }
 
     var body: some View {
+        let statusTint = palette.statusText(for: widgetRole)
+        let ctaFill = palette.interactivePrimaryFill(for: widgetRole)
         VStack(alignment: .leading, spacing: 10) {
             Label(TimerSurfaceSnapshot.sharedStorageAvailable ? entry.snapshot.label : "Ouvrir Aevora", systemImage: entry.snapshot.isBreak ? "leaf.fill" : "timer")
-                .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(entry.snapshot.isActive || entry.snapshot.isBreak ? statusTint : palette.textSecondary)
             if TimerSurfaceSnapshot.sharedStorageAvailable {
-                SurfaceCountdown(snapshot: entry.snapshot).font(.system(.largeTitle, weight: .light)).minimumScaleFactor(0.7)
+                SurfaceCountdown(snapshot: entry.snapshot)
+                    .font(.system(.largeTitle, weight: .light))
+                    .foregroundStyle(entry.snapshot.isActive ? statusTint : palette.textPrimary)
+                    .minimumScaleFactor(0.7)
             } else {
                 Text("Suivi partagé indisponible").font(.subheadline)
                 Text("App Group signé requis.").font(.caption).foregroundStyle(.secondary)
@@ -128,10 +148,11 @@ struct AevoraWidgetView: View {
                         Label(entry.snapshot.isRunning ? "Suspendre" : "Reprendre",
                               systemImage: entry.snapshot.isRunning ? "pause.fill" : "play.fill")
                             .font(.caption.weight(.semibold))
+                            .foregroundStyle(palette.interactivePrimaryLabel)
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)
-                    .tint(entry.snapshot.isRunning ? .blue : .orange)
+                    .tint(ctaFill)
                     if family == .systemMedium && canAddFiveMinutes {
                         Button(intent: LiveActivityTimerIntent(
                             action: "addFive",

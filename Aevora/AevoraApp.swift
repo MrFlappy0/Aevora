@@ -3,6 +3,7 @@ import SwiftData
 
 @main struct AevoraApp: App {
     @State private var persistence: AppPersistence?
+    @AppStorage("appearanceMode") private var appearanceMode = 0
     #if os(macOS)
     @AppStorage("menuBarTimerEnabled.v1") private var showsMenuBarTimer = true
     #endif
@@ -69,6 +70,7 @@ import SwiftData
                     CloudSyncService.shared.configure(container: container)
                 }
             }
+            .aevoraSceneTheme(appearanceMode: appearanceMode)
         }
         #if os(macOS)
         .defaultSize(width: 900, height: 700)
@@ -82,24 +84,30 @@ import SwiftData
 
         #if os(macOS)
         MenuBarExtra(isInserted: Self.isTestHost ? .constant(false) : $showsMenuBarTimer) {
-            if !Self.isTestHost, persistence?.container != nil {
-                MenuTimerAccess()
-            } else {
-                Text("Ouvre la fenêtre Aevora pour accéder au stockage.")
-                    .padding()
+            Group {
+                if !Self.isTestHost, persistence?.container != nil {
+                    MenuTimerAccess()
+                } else {
+                    Text("Ouvre la fenêtre Aevora pour accéder au stockage.")
+                        .padding()
+                }
             }
+            .aevoraSceneTheme(appearanceMode: appearanceMode)
         } label: {
             MenuBarTimerLabel(isTestHost: Self.isTestHost)
         }
         .menuBarExtraStyle(.window)
 
         Window("Mini-minuteur", id: "mini-timer") {
-            if !Self.isTestHost, persistence?.container != nil {
-                MiniTimerView()
-            } else {
-                Text("Ouvre la fenêtre Aevora pour accéder au stockage.")
-                    .padding()
+            Group {
+                if !Self.isTestHost, persistence?.container != nil {
+                    MiniTimerView()
+                } else {
+                    Text("Ouvre la fenêtre Aevora pour accéder au stockage.")
+                        .padding()
+                }
             }
+            .aevoraSceneTheme(appearanceMode: appearanceMode)
         }
         .windowStyle(.hiddenTitleBar)
         .windowLevel(.floating)

@@ -177,8 +177,7 @@ struct ContentView: View {
 
     private var mainTabs: some View {
         appNavigation
-            .preferredColorScheme(appearanceMode == 1 ? .light : appearanceMode == 2 ? .dark : nil)
-            .tint(.blue)
+            .aevoraSceneTheme(appearanceMode: appearanceMode)
             .onOpenURL { url in
                 _ = sceneCoordinator.handleOpenURL(url, modelContext: modelContext)
             }

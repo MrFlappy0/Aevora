@@ -15,12 +15,13 @@ let package = Package(
                       "Features/Focus/BreakRecommendationScreen.swift",
                       "Features/Focus/DurationDial.swift",
                       "Features/Focus/FocusScreen.swift", "Features/Focus/TaskQueueScreen.swift", "Features/Focus/MenuTimerView.swift", "Features/Focus/SessionPreparationViews.swift",
+                      "DesignSystem", "DesignLab",
                       "Features/History/HistoryScreen.swift", "Features/Settings", "Services/CalendarManager.swift", "Services/CalendarCoordinator.swift"],
             sources: ["Services/ActiveSessionProjection.swift", "Services/AppPersistence.swift", "Features/Focus/SessionPreparation.swift", "Features/Focus/TimerSessionModel.swift",
                       "Models/PomodoroSession.swift", "Models/OrganizationModels.swift", "Services/SessionHistoryStore.swift",
                       "Services/LocalBackup.swift", "Services/TimerRuntime.swift", "Services/FocusLaunchRequest.swift", "Services/FocusContinuity.swift", "Services/CloudMerge.swift",
                       "Features/History/HistorySummary.swift", "Features/History/HistoryProjectSummary.swift", "Services/NotificationManager.swift", "Services/NotificationTone.swift",
-                      "Services/TimerSurfaceSnapshot.swift", "Services/FocusCommands.swift", "Services/FocusPresentation.swift", "Services/TitleValidation.swift"]
+                      "Services/TimerSurfaceSnapshot.swift", "Services/FocusCommands.swift", "Services/FocusPresentation.swift", "Services/TitleValidation.swift", "Services/AevoraDesignCore.swift"]
         ),
         .testTarget(name: "AevoraTests", dependencies: ["AevoraCore"], path: "AevoraTests")
     ]

@@ -2,6 +2,7 @@ import SwiftUI
 
 /// A display-only surface. It owns no timer and offers no timer commands.
 struct RemoteSessionView: View {
+    @Environment(\.aevoraPalette) private var palette
     let enabled: Bool
     let sessions: [RemoteSessionReceipt]
     let failure: String?
@@ -9,15 +10,17 @@ struct RemoteSessionView: View {
 
     var body: some View {
         if enabled && (!sessions.isEmpty || failure != nil) {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
                 Label("Session sur un autre appareil", systemImage: "icloud")
                     .font(.headline)
+                    .foregroundStyle(palette.textPrimary)
                 if localActive || sessions.count > 1 {
                     Text("Sessions indépendantes en cours. Chaque appareil conserve son minuteur et son historique.")
-                        .font(.callout).foregroundStyle(.orange)
+                        .font(.callout)
+                        .foregroundStyle(palette.statusText(for: .attention))
                 }
                 if let failure {
-                    Text(failure).font(.footnote).foregroundStyle(.secondary)
+                    Text(failure).font(.footnote).foregroundStyle(palette.textSecondary)
                 }
                 ForEach(sessions) { receipt in
                     TimelineView(.periodic(from: .now, by: 1)) { timeline in
@@ -25,9 +28,13 @@ struct RemoteSessionView: View {
                     }
                 }
             }
-            .padding()
+            .padding(AevoraPlatformMetrics.cardPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.background.secondary, in: RoundedRectangle(cornerRadius: 16))
+            .background(palette.surfacePrimary, in: RoundedRectangle(cornerRadius: AevoraRadius.card, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: AevoraRadius.card, style: .continuous)
+                    .strokeBorder(palette.borderSubtle, lineWidth: 1)
+            }
         }
     }
 
@@ -42,10 +49,11 @@ struct RemoteSessionView: View {
             Text(verbatim: String(format: "%02d:%02d", seconds / 60, seconds % 60))
                 .font(.largeTitle.monospacedDigit())
             Text("Estimation en lecture seule — aucune commande distante")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(palette.textSecondary)
             if receipt.uncertain(at: now) {
                 Text("Information ancienne ou horloge décalée. Ouvre l’appareil propriétaire pour confirmer.")
-                .font(.footnote).foregroundStyle(.orange)
+                    .font(.footnote)
+                    .foregroundStyle(palette.statusText(for: .attention))
             }
             LabeledContent("Publié par le propriétaire", value: value.issuedAt.formatted(date: .abbreviated, time: .standard))
             LabeledContent("Reçu sur cet appareil", value: receipt.receivedAt.formatted(date: .abbreviated, time: .standard))

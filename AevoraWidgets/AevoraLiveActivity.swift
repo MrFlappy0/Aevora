@@ -7,112 +7,194 @@ import SwiftUI
 struct AevoraLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: AevoraActivityAttributes.self) { context in
-            let snapshot = context.state.snapshot
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 12) {
-                    ActivityStateMark(snapshot: snapshot, isStale: context.isStale, size: 40)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(headerTitle(for: snapshot, stale: context.isStale))
-                            .font(.headline)
-                            .lineLimit(1)
-                        if snapshot.isActive && !snapshot.isRunning && !context.isStale {
-                            Text("En pause")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        } else if !snapshot.title.isEmpty {
-                            Text(snapshot.title)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                                .privacySensitive()
-                        }
-                    }
-                    Spacer(minLength: 8)
-                    SurfaceCountdown(snapshot: snapshot)
-                        .font(.system(.title, design: .rounded, weight: .semibold))
-                        .foregroundStyle(activityTint(snapshot, stale: context.isStale))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .multilineTextAlignment(.trailing)
-                        .frame(width: lockScreenCountdownWidth(for: snapshot), alignment: .trailing)
-                        .contentTransition(.numericText(countsDown: true))
-                }
-                if snapshot.isActive && !snapshot.isRunning && !context.isStale && !snapshot.title.isEmpty {
-                    Text(snapshot.title)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .privacySensitive()
-                }
-                ActivityRemainingTrack(snapshot: snapshot, isStale: context.isStale)
-                ActivityControls(snapshot: snapshot, isStale: context.isStale, isExpandedIsland: false)
-            }
-            .padding(16)
+            LockScreenLiveActivityView(
+                snapshot: context.state.snapshot,
+                isStale: context.isStale
+            )
             .activityBackgroundTint(Color(.secondarySystemBackground))
             .activitySystemActionForegroundColor(.primary)
             .widgetURL(URL(string: "aevora://focus"))
         } dynamicIsland: { context in
             let snapshot = context.state.snapshot
+            let role = activityRole(snapshot, stale: context.isStale)
+            let islandTint = AevoraPalette(colorScheme: .dark).statusText(for: role)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    HStack(spacing: 8) {
-                        ActivityStateMark(snapshot: snapshot, isStale: context.isStale, size: 30)
-                        Text(expandedHeaderTitle(for: snapshot, stale: context.isStale))
-                            .font(.subheadline.weight(.semibold))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                    }
-                    .frame(height: 32, alignment: .leading)
+                    IslandExpandedLeadingView(snapshot: snapshot, isStale: context.isStale)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    SurfaceCountdown(snapshot: snapshot)
-                        .font(.system(size: 24, weight: .semibold, design: .rounded))
-                        .foregroundStyle(activityTint(snapshot, stale: context.isStale))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                        .multilineTextAlignment(.trailing)
-                        .frame(width: expandedCountdownWidth(for: snapshot), height: 32, alignment: .trailing)
-                        .contentTransition(.numericText(countsDown: true))
+                    IslandExpandedTrailingView(snapshot: snapshot, isStale: context.isStale)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        if !snapshot.title.isEmpty {
-                            Text(snapshot.title)
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(.white.opacity(0.85))
-                                .lineLimit(1)
-                                .privacySensitive()
-                        }
-                        ActivityRemainingTrack(snapshot: snapshot, isStale: context.isStale)
-                        ActivityControls(snapshot: snapshot, isStale: context.isStale, isExpandedIsland: true)
-                    }
-                    .padding(.top, 4)
+                    IslandExpandedBottomView(snapshot: snapshot, isStale: context.isStale)
                 }
             } compactLeading: {
                 CompactLeadingView(snapshot: snapshot, isStale: context.isStale)
             } compactTrailing: {
                 CompactTrailingView(snapshot: snapshot, isStale: context.isStale)
             } minimal: {
-                Image(systemName: activitySymbol(snapshot, stale: context.isStale))
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(activityTint(snapshot, stale: context.isStale))
-                    .symbolRenderingMode(.hierarchical)
-                    .frame(width: 22, height: 22)
+                MinimalActivityView(snapshot: snapshot, isStale: context.isStale)
             }
             .widgetURL(URL(string: "aevora://focus"))
-            .keylineTint(activityTint(snapshot, stale: context.isStale))
+            .keylineTint(islandTint)
         }
     }
 }
 
-private struct CompactLeadingView: View {
+private struct LockScreenLiveActivityView: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    let snapshot: TimerSurfaceSnapshot
+    let isStale: Bool
+
+    private var palette: AevoraPalette {
+        AevoraPalette(colorScheme: colorScheme, contrast: contrast, reduceTransparency: reduceTransparency)
+    }
+
+    private var role: AevoraSemanticRole {
+        activityRole(snapshot, stale: isStale)
+    }
+
+    var body: some View {
+        let tint = palette.statusText(for: role)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                ActivityStateMark(snapshot: snapshot, isStale: isStale, tint: tint, size: 40)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(headerTitle(for: snapshot, stale: isStale))
+                        .font(.headline)
+                        .lineLimit(1)
+                    if snapshot.isActive && !snapshot.isRunning && !isStale {
+                        Text("En pause")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    } else if !snapshot.title.isEmpty {
+                        Text(snapshot.title)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .privacySensitive()
+                    }
+                }
+                Spacer(minLength: 8)
+                SurfaceCountdown(snapshot: snapshot)
+                    .font(.system(.title, design: .rounded, weight: .semibold))
+                    .foregroundStyle(tint)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: lockScreenCountdownWidth(for: snapshot), alignment: .trailing)
+                    .contentTransition(.numericText(countsDown: true))
+            }
+            if snapshot.isActive && !snapshot.isRunning && !isStale && !snapshot.title.isEmpty {
+                Text(snapshot.title)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .privacySensitive()
+            }
+            ActivityRemainingTrack(snapshot: snapshot, isStale: isStale, tint: tint)
+            ActivityControls(snapshot: snapshot, isStale: isStale, isExpandedIsland: false, palette: palette)
+        }
+        .padding(16)
+    }
+}
+
+private struct IslandExpandedLeadingView: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let snapshot: TimerSurfaceSnapshot
     let isStale: Bool
 
     var body: some View {
+        let palette = AevoraPalette(colorScheme: .dark, contrast: contrast, reduceTransparency: reduceTransparency)
+        let tint = palette.statusText(for: activityRole(snapshot, stale: isStale))
+        HStack(spacing: 8) {
+            ActivityStateMark(snapshot: snapshot, isStale: isStale, tint: tint, size: 30)
+            Text(expandedHeaderTitle(for: snapshot, stale: isStale))
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+        }
+        .frame(height: 32, alignment: .leading)
+    }
+}
+
+private struct IslandExpandedTrailingView: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    let snapshot: TimerSurfaceSnapshot
+    let isStale: Bool
+
+    var body: some View {
+        let palette = AevoraPalette(colorScheme: .dark, contrast: contrast, reduceTransparency: reduceTransparency)
+        let tint = palette.statusText(for: activityRole(snapshot, stale: isStale))
+        SurfaceCountdown(snapshot: snapshot)
+            .font(.system(size: 24, weight: .semibold, design: .rounded))
+            .foregroundStyle(tint)
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
+            .multilineTextAlignment(.trailing)
+            .frame(width: expandedCountdownWidth(for: snapshot), height: 32, alignment: .trailing)
+            .contentTransition(.numericText(countsDown: true))
+    }
+}
+
+private struct IslandExpandedBottomView: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    let snapshot: TimerSurfaceSnapshot
+    let isStale: Bool
+
+    var body: some View {
+        let palette = AevoraPalette(colorScheme: .dark, contrast: contrast, reduceTransparency: reduceTransparency)
+        let tint = palette.statusText(for: activityRole(snapshot, stale: isStale))
+        VStack(alignment: .leading, spacing: 10) {
+            if !snapshot.title.isEmpty {
+                Text(snapshot.title)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .lineLimit(1)
+                    .privacySensitive()
+            }
+            ActivityRemainingTrack(snapshot: snapshot, isStale: isStale, tint: tint)
+            ActivityControls(snapshot: snapshot, isStale: isStale, isExpandedIsland: true, palette: palette)
+        }
+        .padding(.top, 4)
+    }
+}
+
+private struct MinimalActivityView: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    let snapshot: TimerSurfaceSnapshot
+    let isStale: Bool
+
+    var body: some View {
+        let palette = AevoraPalette(colorScheme: .dark, contrast: contrast, reduceTransparency: reduceTransparency)
+        let tint = palette.statusText(for: activityRole(snapshot, stale: isStale))
+        Image(systemName: activitySymbol(snapshot, stale: isStale))
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundStyle(tint)
+            .symbolRenderingMode(.hierarchical)
+            .frame(width: 22, height: 22)
+    }
+}
+
+private struct CompactLeadingView: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    let snapshot: TimerSurfaceSnapshot
+    let isStale: Bool
+
+    var body: some View {
+        let palette = AevoraPalette(colorScheme: .dark, contrast: contrast, reduceTransparency: reduceTransparency)
+        let tint = palette.statusText(for: activityRole(snapshot, stale: isStale))
         Image(systemName: activitySymbol(snapshot, stale: isStale))
             .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(activityTint(snapshot, stale: isStale))
+            .foregroundStyle(tint)
             .symbolRenderingMode(.hierarchical)
             .frame(width: 22, height: 22)
     }
@@ -120,6 +202,8 @@ private struct CompactLeadingView: View {
 
 private struct CompactTrailingView: View {
     @Environment(\.isDynamicIslandLimitedInWidth) private var isLimitedInWidth
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let snapshot: TimerSurfaceSnapshot
     let isStale: Bool
 
@@ -131,9 +215,11 @@ private struct CompactTrailingView: View {
     }
 
     var body: some View {
+        let palette = AevoraPalette(colorScheme: .dark, contrast: contrast, reduceTransparency: reduceTransparency)
+        let tint = palette.statusText(for: activityRole(snapshot, stale: isStale))
         SurfaceCountdown(snapshot: snapshot)
             .font(.system(size: isLimitedInWidth ? 11 : 13, weight: .semibold, design: .rounded))
-            .foregroundStyle(activityTint(snapshot, stale: isStale))
+            .foregroundStyle(tint)
             .lineLimit(1)
             .minimumScaleFactor(0.75)
             .multilineTextAlignment(.trailing)
@@ -164,9 +250,10 @@ private func lockScreenCountdownWidth(for snapshot: TimerSurfaceSnapshot) -> CGF
     snapshot.remainingSeconds >= 6000 ? 110 : 90
 }
 
-private func activityTint(_ snapshot: TimerSurfaceSnapshot, stale: Bool) -> Color {
-    if stale || snapshot.isExpired { return .secondary }
-    return snapshot.isRunning ? .blue : .orange
+private func activityRole(_ snapshot: TimerSurfaceSnapshot, stale: Bool) -> AevoraSemanticRole {
+    if stale || snapshot.isExpired { return .neutral }
+    if !snapshot.isRunning { return .attention }
+    return snapshot.isBreak ? .recovery : .focus
 }
 
 private func activitySymbol(_ snapshot: TimerSurfaceSnapshot, stale: Bool) -> String {
@@ -178,10 +265,10 @@ private func activitySymbol(_ snapshot: TimerSurfaceSnapshot, stale: Bool) -> St
 private struct ActivityStateMark: View {
     let snapshot: TimerSurfaceSnapshot
     let isStale: Bool
+    let tint: Color
     var size: CGFloat = 32
 
     var body: some View {
-        let tint = activityTint(snapshot, stale: isStale)
         Image(systemName: activitySymbol(snapshot, stale: isStale))
             .font(.system(size: size * 0.48, weight: .semibold))
             .foregroundStyle(tint)
@@ -194,6 +281,7 @@ private struct ActivityStateMark: View {
 private struct ActivityRemainingTrack: View {
     let snapshot: TimerSurfaceSnapshot
     let isStale: Bool
+    let tint: Color
 
     var body: some View {
         if !isStale, !snapshot.isExpired, snapshot.isRunning,
@@ -205,7 +293,7 @@ private struct ActivityRemainingTrack: View {
             } currentValueLabel: {
                 EmptyView()
             }
-            .tint(activityTint(snapshot, stale: isStale))
+            .tint(tint)
             .accessibilityLabel("Temps restant")
         }
     }
@@ -215,6 +303,7 @@ private struct ActivityControls: View {
     let snapshot: TimerSurfaceSnapshot
     let isStale: Bool
     let isExpandedIsland: Bool
+    let palette: AevoraPalette
 
     private var canControlFocusInPlace: Bool {
         !isStale && !snapshot.isExpired && !snapshot.isBreak
@@ -226,7 +315,9 @@ private struct ActivityControls: View {
     }
 
     var body: some View {
-        let tint = activityTint(snapshot, stale: isStale)
+        let role = activityRole(snapshot, stale: isStale)
+        let islandAccent = palette.badgeText(for: role)
+        let ctaFill = palette.interactivePrimaryFill(for: role)
         let controlHeight: CGFloat = isExpandedIsland ? 38 : 40
         HStack(spacing: 8) {
             if canControlFocusInPlace {
@@ -243,8 +334,8 @@ private struct ActivityControls: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                         .frame(maxWidth: .infinity, minHeight: controlHeight)
-                        .background(isExpandedIsland ? tint.opacity(0.24) : tint, in: Capsule())
-                        .foregroundStyle(isExpandedIsland ? tint : .white)
+                        .background(isExpandedIsland ? palette.progressColor(for: role).opacity(0.22) : ctaFill, in: Capsule())
+                        .foregroundStyle(isExpandedIsland ? islandAccent : palette.interactivePrimaryLabel)
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Contrôle la session en cours sans ouvrir Aevora")
