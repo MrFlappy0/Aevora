@@ -54,6 +54,7 @@
 		D267D9F44A173D80BED2E3AF /* AevoraTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AevoraTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		DD4F34BE1538C115C0B88825 /* AGENTS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AGENTS.md; sourceTree = "<group>"; };
 		E475469430BDDDE800EA433B /* CURRENT_STATE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CURRENT_STATE.md; sourceTree = "<group>"; };
+		E475472D30BDE3C400EA433B /* ACTIVE_SESSION_PROTOCOL.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = ACTIVE_SESSION_PROTOCOL.md; sourceTree = "<group>"; };
 		E65E31F03338D91BF19075A4 /* VALIDATION.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = VALIDATION.md; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -114,6 +115,7 @@
 				E65E31F03338D91BF19075A4 /* VALIDATION.md */,
 				A2A2A9E03E96BC30EFD25459 /* LOCAL_DEVELOPMENT.md */,
 				E475469430BDDDE800EA433B /* CURRENT_STATE.md */,
+				E475472D30BDE3C400EA433B /* ACTIVE_SESSION_PROTOCOL.md */,
 				FBDC4F23F93125BBEEAE800C /* Products */,
 			);
 			sourceTree = "<group>";
