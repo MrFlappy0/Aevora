@@ -190,4 +190,57 @@ Chaque planche doit rendre évaluables composition, proportions, marges/aligneme
 
 **Point de validation artistique du propriétaire** : dossier de captures/rendus identifiés par variante et SHA, comparaison avec baseline TEST-002, démonstration des transitions brèves et liste des arbitrages. Évaluer explicitement « immédiatement différent », « distinctif Aevora », « calme », « Apple natif par plateforme » et « finition premium ». Chaque critère reçoit une observation concrète, pas un score arbitraire. Corriger la direction avant propagation si les compositions ne convainquent pas.
 
-Statuts DS-004 : Implémenté quand les previews et leur matrice sont réellement rendues ; Validé seulement après revue graphique explicite du propriétaire et contrôles d’accessibilité applicables. Aucune approbation artistique n’est déduite d’un timeout, d’une compilation ou du silence. DS-001 et la propagation des composants/écrans dépendent de ce point de validation. Les corrections métier/AX ciblées restent indépendantes.
+Statuts DS-004 : **Implémenté (30/11/2026 — en attente de validation artistique explicite du propriétaire)**. Prototypes haute fidélité SwiftUI isolés sous `Aevora/DesignLab/` (`#if DEBUG` uniquement, zéro runtime/SwiftData/CloudKit/EventKit de production, zéro propagation vers les vues de production). Validé seulement après revue graphique explicite du propriétaire et contrôles d’accessibilité applicables. Aucune approbation artistique n’est déduite d’un timeout, d’une compilation ou du silence. DS-001 et la propagation des composants/écrans restent bloqués jusqu’à ce feu vert. Les corrections métier/AX ciblées restent indépendantes.
+
+## Synthèse artistique DS-004 — Direction retenue & étalonnage (30 novembre 2026)
+
+### 1. Évaluation comparative des trois directions initiales
+
+Les trois directions explorées sur *Focus macOS*, *Focus iPhone* et *Menu Bar Command Center* en apparence claire et sombre (`DesignLabDirections.swift`) ont été rendues et comparées :
+
+| Critère | Direction A — Pure Precision | Direction B — Quiet Intelligence | Direction C — Refined Atmosphere | Synthèse retenue |
+| --- | --- | --- | --- | --- |
+| Identité visuelle | Cadran horloger net (`0.75 pt`), surfaces plates | Cadran fort + contexte tâche/cycle hiérarchisé | Matériaux plus présents, fond légèrement teinté | **Rigueur horlogère A + structure B** |
+| Qualité perçue | Haute précision, parfois austère sur Mac large | Équilibre calme / maîtrise immédiatement lisible | Élégante mais risque de sur-couche vitrée | **Très élevée sans bruit visuel** |
+| Lisibilité | Optimale (contrastes francs, temps `.light`) | Optimale avec hiérarchie de métadonnées claire | Bonne mais lisibilité des données plus sensible au fond | **Temps `.light` tabulaire + surfaces mates L1** |
+| Ergonomie | Efficace mais préparation plus distante | Accès progressif (presets, profil, tâche) sans surcharge | Confortable mais chrome plus visible | **Démarrage 1-clic + préparation contextuelle** |
+| Cohérence Apple | Proche Apple Clock / Things 3 | Proche Calendar / Reminders / Control Center natifs | Proche Control Center / Glass sans retenue | **Conventions Apple strictes par plateforme** |
+| Originalité | Cadran sculptural identifiable | Identité Aevora reconnaissable sur toutes tailles | Moins singulière si le verre domine | **Signature anneau 300° + calme maîtrisé** |
+| Accessibilité | Très robuste en AX5 / contraste augmenté | Reflow clair, labels complets, cibles distinctes | Exige repli opaque strict sous transparence réduite | **Contrastes calibrés + repli opaque natif** |
+| Performance attendue | Minimale (surfaces stables) | Excellente (composants natifs, 0 halo animé) | Coût plus élevé si surfaces Glass multipliées | **Zéro réveil inutile, Glass borné au chrome** |
+| Maintenabilité | Très simple | Modulaire (`DesignLabTokens`, composants partagés) | Plus sensible aux fonds dynamiques | **Tokens centralisés app + extension** |
+| Adaptabilité multiplateforme | Bonne mais moins expressive sur Desktop | Native Mac (`NavigationSplitView` + inspecteur) / iPad / iPhone | Cohérente mais plus délicate en widgets | **Architecture adaptée par largeur et surface** |
+
+**Direction retenue (synthèse justifiée) :**
+- **Architecture & hiérarchie — Direction B (`Quiet Intelligence`)** : workspace multi-colonnes natif sur macOS et iPadOS selon la largeur utile, Menu Bar Command Center autonome (presets, `1–180 min`, profils, recherche/épinglés/récents, titre libre, confirmation inline d'abandon, bilan du jour indépendant), iPhone tactile natif.
+- **Précision horlogère — Direction A (`Pure Precision`)** : traits structurels `0.75 pt`, chiffres tabulaires `.light`, micro-étiquettes capitales espacées (`+0.7 pt`), cadran strictement plat sans halo ni dégradé décoratif permanent.
+- **Matériaux bornés — Direction C (`Refined Atmosphere`)** : Liquid Glass natif (`.glassEffect(.regular, in:)` et `.tabViewBottomAccessory`) réservé exclusivement au chrome flottant (Tab Bar + accessoire iOS, Mini Player macOS, pilule de sortie d'immersion), avec repli opaque systématique sous `accessibilityReduceTransparency` et `colorSchemeContrast == .increased`.
+
+### 2. Tokens chromatiques calibrés (`DesignLabTokens.swift`)
+
+| Rôle sémantique | Clair (`LabPalette`) | Sombre (`LabPalette`) | Contraste augmenté & règle |
+| --- | --- | --- | --- |
+| `canvas` (L0) | `#F4F5F8` (`0.957, 0.961, 0.973`) | `#121418` (`0.071, 0.078, 0.094`) | Fond d'arrière-plan neutre, jamais blanc/noir pur |
+| `surfacePrimary` (L1) | `#FFFFFF` (`1.0, 1.0, 1.0`) | `#1C1F25` (`0.110, 0.122, 0.145`) | Contenu stable (cadran, listes, graphiques, formulaires) |
+| `surfaceSecondary` (L2) | `#EEF0F5` (`0.933, 0.941, 0.961`) | `#252931` (`0.145, 0.161, 0.192`) | Puits de saisie, puces, en-têtes compacts |
+| `border` | `rgba(0,0,0,0.065)` | `rgba(255,255,255,0.09)` | `0.24` clair / `0.28` sombre en contraste augmenté |
+| `textPrimary` | `#14171C` | `#F5F7FA` | Pic mesuré sur rendus : `17,96:1` (clair) / `18,44:1` (sombre) |
+| `textSecondary` | `#5E6678` | `#9EA8BA` | Renforcé en contraste augmenté (`#404757` / `#C7CFDB`) |
+| `identityBlue` | `#0060D6` | `#4099FF` | Anneau, focus actif, marque identitaire |
+| `actionPrimaryFill` | `#0060D6` (`#004FBA` contrasté) | `#1775EB` (`#1770E6` contrasté) | Assombri en mode sombre pour garder texte blanc `>= 4,5:1` |
+| `recoveryGreen` | `#1A874A` | `#38C77D` | Pause prête/active/sauvegardée + symbole `leaf.fill` / `checkmark.circle` |
+| `attentionAmber` | `#B85C00` (CTA `#AD5400`) | `#FFA338` (CTA `#B86100`) | Concentration suspendue / enregistrement en attente + icône |
+| `errorRed` | `#C72424` | `#FF615C` | Erreurs locales, abandon destructif dans confirmation uniquement |
+
+### 3. Spécification du cadran signature (`LabSignatureDial`)
+
+- **Géométrie** : arc ouvert de **300°** (`120°` à `420°`, ouverture basse de `60°` réservant l'assise visuelle du libellé d'état et des repères).
+- **Échelle non linéaire par morceaux (`1–180 min`)** : `60 %` de la course (`0.00...0.60`) dédiée à `1...60 min` (précision minute par minute sur l'usage principal) et `40 %` (`0.60...1.00`) dédiée à `60...180 min`.
+- **Hiérarchie visuelle** : 12 graduations majeures (`1.5 pt`, dont repère de départ constant) + graduations intermédiaires (`0.75 pt`, masquées sous `diameter < 130 pt`), épaisseur d'anneau proportionnelle (`max(4, diameter * 0.048)`), bloc central remonté optiquement de `-2.5 %` pour dégager l'ouverture inférieure.
+- **Accessibilité AX3–AX5** : bascule automatique vers `accessibleLinearDial` (temps tabulaire pleine largeur + barre linéaire explicite + contrôles `-5 / +5 min` empilés) dès `dynamicTypeSize >= .xxxLarge`.
+
+### 4. Frontières Liquid Glass, Motion et isolation technique
+
+- **Liquid Glass borné** : `.glassEffect(.regular, in: ...)` appliqué uniquement au chrome flottant (`LabFloatingChromeModifier`, Mini Player macOS, sortie d'immersion). Sur iOS, `.tabViewBottomAccessory` reçoit uniquement le contenu épuré sans encapsulation `.glassEffect` imbriquée. Tout composant vitré bascule vers `surfacePrimary` opaque + bordure nette si `accessibilityReduceTransparency` ou `colorSchemeContrast == .increased`.
+- **Motion fonctionnel** : `.snappy(duration: 0.2)` et `.contentTransition(.numericText(countsDown: true))` désactivés sous `accessibilityReduceMotion` (remplacement direct sans morphing). Aucune animation continue au repos ou pendant le décompte.
+- **Isolation technique (`Aevora/DesignLab/`)** : 10 fichiers compilés exclusivement sous `#if DEBUG` (`DesignLabFixtures`, `DesignLabTokens`, `DesignLabDial`, `DesignLabSharedComponents`, `DesignLabDirections`, `DesignLabMacWorkspace`, `DesignLabMenuAndMini`, `DesignLabMobileAndPad`, `DesignLabSystemSurfaces`, `DesignLabRenderSupport`). Données synthétiques 100 % déterministes (`LabFixtures`), aucune écriture SwiftData/UserDefaults, aucun accès CloudKit/EventKit/Notifications/TimerRuntime. Stripping vérifié en configuration `Release`.

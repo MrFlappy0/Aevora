@@ -143,12 +143,12 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### DS-004 — Concevoir et valider les previews haute fidélité
 
-- Statut : Prêt à implémenter. Priorité : P1. Plateforme : macOS/iOS/iPadOS et surfaces système.
+- Statut : **Implémenté** (30/11/2026 — **en attente de validation artistique explicite du propriétaire** ; DS-001 bloqué jusqu'à approbation). Priorité : P1. Plateforme : macOS/iOS/iPadOS et surfaces système.
 - Objectif / contexte : rendre l’ambition Quiet Sophistication perceptible et valider la direction artistique avant généralisation ; conformité technique distincte de qualité graphique.
-- Dépendances : TEST-001 ; références accessibles de TEST-002, sans attendre CloudKit physique. Fichiers concernés : DESIGN_SYSTEM, futures previews SwiftUI isolées/fixtures de développement dans les domaines concernés.
+- Dépendances : TEST-001 ; références accessibles de TEST-002, sans attendre CloudKit physique. Fichiers concernés : `DESIGN_SYSTEM.md`, prototypes SwiftUI isolés dans `Aevora/DesignLab/` (`#if DEBUG` uniquement).
 - Complexité : élevée. Risque : moyen. Impact : élevé. Coût de maintenance : moyen.
 - Critères d’acceptation : matrice DESIGN_SYSTEM rendue avec données fictives déterministes ; Mac Focus compact/standard/étendu et états actif/suspendu/récupération, Tasks, Overview/Sessions, Settings, menu/Mini ; quatre domaines iPhone, iPad adaptatif, Island/Activity/widgets ; clair/sombre et cas accessibles. Composition/proportions/hiérarchie/matériaux/finition/différenciation évalués. Aucun service réel ni moteur concurrent. Point de validation artistique explicite du propriétaire avant propagation ; ni build vert ni silence ne valent approbation.
-- Validation : previews rendues et captures nommées/SHA comparées à TEST-002 ; revue des interactions/motion et des variantes longues/AX5 ; statut Implémenté avant approbation, Validé après revue et corrections. Aucune preview haute fidélité créée pendant le présent kickoff de baseline.
+- Validation : 3 explorations comparatives (`DirA`/`DirB`/`DirC`) + synthèse retenue rendues et inspectées (`RenderPreview` iPhone/iPad + moteur macOS isolé `DesignLabRenderSupport` suite au timeout >5 s de `RenderPreview` sur `My Mac`) ; captures classées hors Git (`scratch/ds004/`) ; aucune régression `AevoraCore`/Xcode et stripping `Release` vérifiés (`VALIDATION.md`). Statut maintenu à **Implémenté** en attente de validation du propriétaire.
 
 ### DS-001 — Implémenter les tokens et états sémantiques
 
