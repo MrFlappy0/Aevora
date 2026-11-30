@@ -22,9 +22,11 @@ struct LocalizationTests {
         let start = String(localized: "Démarrer", locale: locale)
         let settings = String(localized: "Réglages", locale: locale)
         let profiles = String(localized: "Profils et pause", locale: locale)
+        let rangeHint = String(localized: "Entre 1 et 180 minutes.", locale: locale)
         #expect(!start.isEmpty && start != "Démarrer")
         #expect(!settings.isEmpty && settings != "Réglages")
         #expect(!profiles.isEmpty && profiles != "Profils et pause")
+        #expect(!rangeHint.isEmpty && rangeHint != "Entre 1 et 180 minutes.")
     }
 
     @Test(arguments: ["fr", "en", "vi", "es", "nl", "de", "zh-Hans"])

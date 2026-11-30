@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 
 struct FocusScreen: View {
+    @Environment(\.aevoraPalette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #if os(macOS)
@@ -62,13 +63,14 @@ struct FocusScreen: View {
     var body: some View {
         NavigationStack {
             GeometryReader { geometry in
-                let usesCompactTimer = dynamicTypeSize >= .xxxLarge || geometry.size.height < 430
-                let maxDialWidth: CGFloat = isImmersed ? 310 : (isIntervalStarted ? 280 : 240)
+                let usesCompactTimer = geometry.size.height < 430
+                let isAXLinearDial = dynamicTypeSize >= .accessibility3
+                let maxDialWidth: CGFloat = isImmersed ? 310 : (isIntervalStarted ? 280 : 248)
                 let dialSize = max(0, min(maxDialWidth, geometry.size.width - 48))
                 ScrollViewReader { scrollProxy in
                     ScrollView {
-                        VStack(spacing: isImmersed ? 28 : 24) {
-                            if isImmersed { Spacer(minLength: 8) }
+                        VStack(spacing: isImmersed ? AevoraSpacing.xl + 4 : AevoraSpacing.xl) {
+                            if isImmersed { Spacer(minLength: AevoraSpacing.xs) }
                             RemoteSessionView(enabled: ActiveSessionSync.shared.isEnabled,
                                               sessions: ActiveSessionSync.shared.remoteSessions,
                                               failure: ActiveSessionSync.shared.failure,
@@ -79,38 +81,21 @@ struct FocusScreen: View {
                                 completionCard(completion)
                             }
                             if !usesCompactTimer {
-                                ZStack {
-                                    Circle()
-                                        .fill(
-                                            RadialGradient(
-                                                colors: [
-                                                    stateTint.opacity(isRunning ? 0.13 : isPaused ? 0.09 : 0.06),
-                                                    stateTint.opacity(0.02),
-                                                    .clear
-                                                ],
-                                                center: .center,
-                                                startRadius: dialSize * 0.12,
-                                                endRadius: dialSize * 0.68
-                                            )
-                                        )
-                                        .frame(width: dialSize + 56, height: dialSize + 56)
-                                        .allowsHitTesting(false)
-                                        .accessibilityHidden(true)
-                                    DurationDial(
-                                        minutes: $focusMinutes,
-                                        displayedSeconds: displayedSeconds,
-                                        isAdjustable: presentation.isFocusDurationAdjustable,
-                                        isBreak: isBreak,
-                                        isIntervalStarted: isIntervalStarted,
-                                        isPaused: isPaused,
-                                        hasPendingCompletion: hasPendingCompletion,
-                                        activeProgress: activeProgress
-                                    )
-                                    .frame(width: dialSize, height: dialSize)
-                                    .padding(14)
-                                    .background(stateTint.opacity(0.035), in: Circle())
-                                }
-                                .frame(height: dialSize + 28)
+                                DurationDial(
+                                    minutes: $focusMinutes,
+                                    displayedSeconds: displayedSeconds,
+                                    isAdjustable: presentation.isFocusDurationAdjustable,
+                                    isBreak: isBreak,
+                                    isIntervalStarted: isIntervalStarted,
+                                    isPaused: isPaused,
+                                    hasPendingCompletion: hasPendingCompletion,
+                                    activeProgress: activeProgress
+                                )
+                                .frame(
+                                    width: isAXLinearDial ? nil : dialSize,
+                                    height: isAXLinearDial ? nil : dialSize
+                                )
+                                .frame(maxWidth: isAXLinearDial ? .infinity : nil)
                             }
                             if isIntervalStarted && !hasPendingCompletion {
                                 activeMetaRow
@@ -121,9 +106,10 @@ struct FocusScreen: View {
                             if !isImmersed, let cycle {
                                 cycleProgress(cycle)
                             }
-                            if isImmersed { Spacer(minLength: 8) }
+                            if isImmersed { Spacer(minLength: AevoraSpacing.xs) }
                         }
-                        .padding(.horizontal, 20).padding(.vertical, 20)
+                        .padding(.horizontal, AevoraPlatformMetrics.contentHorizontalMargin)
+                        .padding(.vertical, AevoraSpacing.lg)
                         .frame(maxWidth: 460)
                         .frame(minHeight: isImmersed ? max(0, geometry.size.height - 40) : 0)
                         .frame(maxWidth: .infinity)
@@ -140,17 +126,8 @@ struct FocusScreen: View {
                 }
             }
             .background {
-                ZStack {
-                    Color.primary.opacity(0.025)
-                    RadialGradient(
-                        colors: [stateTint.opacity(isIntervalStarted ? 0.07 : 0.03), .clear],
-                        center: .top,
-                        startRadius: 20,
-                        endRadius: 420
-                    )
-                    .animation(stateAnimation, value: transitionToken)
-                }
-                .ignoresSafeArea()
+                palette.canvas
+                    .ignoresSafeArea()
             }
             .safeAreaInset(edge: .bottom) {
                 controls

@@ -115,6 +115,19 @@ struct DesignSystemTests {
         #expect(AevoraDialScale.activeFraction(progress: 1.5) == 1.0)
     }
 
+    @Test func durationInputValidatorEnforcesClosedMinuteBounds() {
+        #expect(AevoraDurationInput.validatedMinutes(from: "1") == 1)
+        #expect(AevoraDurationInput.validatedMinutes(from: "25") == 25)
+        #expect(AevoraDurationInput.validatedMinutes(from: " 60 ") == 60)
+        #expect(AevoraDurationInput.validatedMinutes(from: "180") == 180)
+        #expect(AevoraDurationInput.validatedMinutes(from: "0") == nil)
+        #expect(AevoraDurationInput.validatedMinutes(from: "-5") == nil)
+        #expect(AevoraDurationInput.validatedMinutes(from: "181") == nil)
+        #expect(AevoraDurationInput.validatedMinutes(from: "") == nil)
+        #expect(AevoraDurationInput.validatedMinutes(from: "abc") == nil)
+        #expect(AevoraDurationInput.validatedMinutes(from: "25.5") == nil)
+    }
+
     #if !SWIFT_PACKAGE
     @Test func swiftUIPaletteAndAppearanceMappingResolveDeterministically() {
         #expect(AevoraAppearanceMode.colorScheme(for: 0) == nil)

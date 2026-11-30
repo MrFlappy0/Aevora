@@ -1,8 +1,14 @@
 import SwiftUI
 
+/// Aevora Signature 300° Interrupted Chronograph Dial.
+/// Sweeps 300° clockwise from 7 o'clock (120°) to 5 o'clock (420° / 60°),
+/// leaving a calm 60° aperture at 6 o'clock without permanent decorative halos.
 struct DurationDial: View {
+    @Environment(\.aevoraPalette) private var palette
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ScaledMetric(relativeTo: .largeTitle) private var timeFontSize = 56.0
+    @ScaledMetric(relativeTo: .largeTitle) private var scaledTimeFont = 56.0
+
     @Binding var minutes: Int
     let displayedSeconds: Int
     let isAdjustable: Bool
@@ -11,15 +17,24 @@ struct DurationDial: View {
     var isPaused: Bool = false
     var hasPendingCompletion: Bool = false
     var activeProgress: Double = 1
+
+    @FocusState private var isDialFocused: Bool
     @State private var lastGestureAngle: Double?
-    @State private var accumulatedGestureAngle = 0.0
-    @State private var gestureStartMinutes = 25
+    @State private var draggedFraction: Double?
     @State private var isDragging = false
 
+    @State private var showDurationEditor = false
+    @State private var durationDraftText = ""
+    @State private var durationValidationError = false
+
+    private var role: AevoraSemanticRole {
+        if hasPendingCompletion || isPaused { return .attention }
+        if isBreak { return .recovery }
+        return .focus
+    }
+
     private var ringTint: Color {
-        if hasPendingCompletion || isPaused { return .orange }
-        if isBreak { return .green }
-        return .accentColor
+        palette.progressColor(for: role)
     }
 
     private var showsLiveProgress: Bool {
@@ -28,132 +43,19 @@ struct DurationDial: View {
 
     private var arcFraction: Double {
         if showsLiveProgress {
-            return min(max(activeProgress, 0), 1)
+            return AevoraDialScale.activeFraction(progress: activeProgress)
         }
-        return Double(minutes) / 180
+        return AevoraDialScale.fraction(forMinutes: minutes)
     }
 
-    var body: some View {
-        GeometryReader { geometry in
-            let size = min(geometry.size.width, geometry.size.height)
-            let center = CGPoint(x: geometry.size.width / 2, y: geometry.size.height / 2)
-            let radius = size * 0.46
-            let ringInset: CGFloat = 14
-            let trackRadius = max(0, size / 2 - ringInset)
-            let ringAnimation: Animation? = reduceMotion || isDragging ? nil : .snappy(duration: 0.24)
-            let progressAnimation: Animation? = reduceMotion || isDragging ? nil : .easeInOut(duration: 0.35)
-            ZStack {
-                Circle()
-                    .stroke(ringTint.opacity(0.11), lineWidth: 8)
-                    .padding(ringInset)
-                Circle()
-                    .trim(from: 0, to: arcFraction)
-                    .stroke(
-                        ringTint.opacity(isPaused ? 0.65 : 0.92),
-                        style: StrokeStyle(lineWidth: 8, lineCap: .round)
-                    )
-                    .rotationEffect(.degrees(-90))
-                    .padding(ringInset)
-                    .animation(showsLiveProgress ? progressAnimation : ringAnimation, value: arcFraction)
-                    .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: ringTint)
-                if isAdjustable && (!isIntervalStarted || isDragging) {
-                    let angle = arcFraction * 2 * .pi - .pi / 2
-                    let xOffset = cos(angle) * trackRadius
-                    let yOffset = sin(angle) * trackRadius
-                    ZStack {
-                        Circle()
-                            .fill(ringTint.opacity(isDragging ? 0.22 : 0))
-                            .frame(width: isDragging ? 30 : 14, height: isDragging ? 30 : 14)
-                        Circle()
-                            .fill(ringTint)
-                            .overlay {
-                                Circle().strokeBorder(.background, lineWidth: 2)
-                            }
-                            .frame(width: isDragging ? 16 : 13, height: isDragging ? 16 : 13)
-                    }
-                    .offset(x: xOffset, y: yOffset)
-                    .animation(ringAnimation, value: arcFraction)
-                    .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: isDragging)
-                    .accessibilityHidden(true)
-                } else if showsLiveProgress && arcFraction > 0.015 {
-                    let angle = arcFraction * 2 * .pi - .pi / 2
-                    Circle()
-                        .fill(ringTint)
-                        .overlay {
-                            Circle().strokeBorder(.background, lineWidth: 1.5)
-                        }
-                        .frame(width: 10, height: 10)
-                        .offset(x: cos(angle) * trackRadius, y: sin(angle) * trackRadius)
-                        .animation(progressAnimation, value: arcFraction)
-                        .accessibilityHidden(true)
-                }
-                ForEach(0..<60, id: \.self) { tick in
-                    let isMajor = tick.isMultiple(of: 5)
-                    Capsule()
-                        .fill(isMajor ? ringTint.opacity(0.28) : .primary.opacity(0.08))
-                        .frame(width: isMajor ? 1.5 : 1, height: isMajor ? 8 : 3.5)
-                        .offset(y: -radius + 25)
-                        .rotationEffect(.degrees(Double(tick) * 6))
-                }
-                VStack(spacing: 8) {
-                    Text(timeString)
-                        .font(.system(size: min(timeFontSize, size * 0.23), weight: .light).monospacedDigit())
-                        .contentTransition(reduceMotion ? .identity : .numericText())
-                        .lineLimit(1).minimumScaleFactor(0.5)
-                    Text(isAdjustable ? "Tourne pour ajuster" : "Temps restant")
-                        .font(.caption).foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(width: size * 0.7)
+    private var statusSubtitleKey: LocalizedStringKey {
+        if hasPendingCompletion { return "Enregistrement à réessayer" }
+        if isPaused { return "En pause" }
+        return isAdjustable ? "Tourne pour ajuster" : "Temps restant"
+    }
 
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .contentShape(Circle())
-            #if os(iOS)
-            .sensoryFeedback(.selection, trigger: minutes) { oldValue, newValue in
-                isDragging && oldValue != newValue
-            }
-            #endif
-            .gesture(
-                DragGesture(minimumDistance: 12)
-                    .onChanged { value in
-                        guard isAdjustable else { return }
-                        isDragging = true
-                        let dx = value.location.x - center.x
-                        let dy = center.y - value.location.y
-                        let angle = atan2(dx, dy) * 180 / .pi
-
-                        if let previousAngle = lastGestureAngle {
-                            var delta = angle - previousAngle
-                            if delta < -180 { delta += 360 }
-                            if delta > 180 { delta -= 360 }
-                            accumulatedGestureAngle += delta
-                            let change = Int((accumulatedGestureAngle / 2).rounded())
-                            minutes = min(max(gestureStartMinutes + change, 1), 180)
-                        } else {
-                            gestureStartMinutes = minutes
-                            accumulatedGestureAngle = 0
-                        }
-                        lastGestureAngle = angle
-                    }
-                    .onEnded { _ in
-                        isDragging = false
-                        lastGestureAngle = nil
-                        accumulatedGestureAngle = 0
-                    },
-                including: isAdjustable ? .all : .none
-            )
-            .onChange(of: isAdjustable) { _, _ in
-                isDragging = false
-                lastGestureAngle = nil
-                accumulatedGestureAngle = 0
-            }
-            .accessibilityElement()
-            .accessibilityLabel(isAdjustable ? "Durée de concentration" : (isBreak ? "Temps restant de pause" : "Temps de concentration restant"))
-            .accessibilityValue(accessibilityTime)
-            .modifier(DialAdjustment(isAdjustable: isAdjustable, minutes: $minutes))
-        }
+    private var subtitleColor: Color {
+        (hasPendingCompletion || isPaused) ? palette.statusText(for: .attention) : palette.textSecondary
     }
 
     private var accessibilityTime: LocalizedStringKey {
@@ -164,44 +66,617 @@ struct DurationDial: View {
 
     private var timeString: String {
         let hours = displayedSeconds / 3_600
-        let minutes = (displayedSeconds % 3_600) / 60
+        let mins = (displayedSeconds % 3_600) / 60
         let seconds = displayedSeconds % 60
         if hours > 0 {
-            return String(format: "%d:%02d:%02d", hours, minutes, seconds)
+            return String(format: "%d:%02d:%02d", hours, mins, seconds)
         }
-        return String(format: "%02d:%02d", minutes, seconds)
+        return String(format: "%02d:%02d", mins, seconds)
+    }
 
+    var body: some View {
+        Group {
+            if dynamicTypeSize >= .accessibility3 {
+                accessibleLinearDial
+            } else {
+                circularDial
+            }
+        }
+        .popover(isPresented: $showDurationEditor) {
+            durationEditorPopover
+        }
+    }
+
+    // MARK: - 300° Chronograph Dial
+
+    private var circularDial: some View {
+        GeometryReader { geometry in
+            let diameter = min(geometry.size.width, geometry.size.height)
+            let center = CGPoint(x: geometry.size.width / 2, y: geometry.size.height / 2)
+            let strokeWidth = max(7.0, min(11.0, diameter * 0.031))
+            let inset = strokeWidth * 0.85 + max(11, diameter * 0.044)
+            let trackRadius = max(20, diameter / 2 - inset)
+            let startAngle = AevoraDialScale.startAngleDegrees
+            let sweep = AevoraDialScale.sweepDegrees
+            let trimTrackEnd = sweep / 360.0
+            let pivotTrim = (sweep / 360.0) * AevoraDialScale.pivotFraction
+            let trimEnd = (sweep / 360.0) * arcFraction
+            let ringAnimation: Animation? = (reduceMotion || isDragging) ? nil : AevoraMotion.stateTransition(reduceMotion: false)
+            let progressAnimation: Animation? = (reduceMotion || isDragging) ? nil : AevoraMotion.progressTransition(reduceMotion: false)
+
+            ZStack {
+                // Fine outer architectural bezel
+                Circle()
+                    .strokeBorder(
+                        isDialFocused ? palette.focusRing : palette.borderSubtle,
+                        lineWidth: isDialFocused ? 2.0 : 0.75
+                    )
+                    .padding(max(2, inset - strokeWidth * 0.9 - 6))
+
+                // Calm elevated inner plate (no permanent glowing halo)
+                Circle()
+                    .fill(palette.surfacePrimary.opacity(palette.isDark ? 0.92 : 0.98))
+                    .overlay {
+                        Circle().strokeBorder(palette.borderSubtle, lineWidth: 0.75)
+                    }
+                    .padding(inset + strokeWidth * 0.9 + (diameter >= 240 ? 12 : 8))
+
+                // Dual-zone selection graduations vs uniform 12-division linear active graduations
+                if diameter >= 150 {
+                    if showsLiveProgress {
+                        activeLinearGraduations(diameter: diameter, trackRadius: trackRadius, strokeWidth: strokeWidth)
+                    } else {
+                        readinessScaleGraduations(diameter: diameter, trackRadius: trackRadius, strokeWidth: strokeWidth)
+                    }
+                }
+
+                // Track arc
+                if !showsLiveProgress {
+                    // Zone 1: 1...60 minutes (60% of the arc)
+                    Circle()
+                        .trim(from: 0, to: pivotTrim)
+                        .stroke(
+                            palette.textPrimary.opacity(palette.increasedContrast ? 0.24 : (palette.isDark ? 0.15 : 0.10)),
+                            style: StrokeStyle(lineWidth: strokeWidth, lineCap: .round)
+                        )
+                        .rotationEffect(.degrees(startAngle))
+                        .padding(inset)
+
+                    // Zone 2: 60...180 minutes (40% reserve zone)
+                    Circle()
+                        .trim(from: pivotTrim + 0.008, to: trimTrackEnd)
+                        .stroke(
+                            palette.textPrimary.opacity(palette.increasedContrast ? 0.15 : (palette.isDark ? 0.085 : 0.055)),
+                            style: StrokeStyle(lineWidth: max(3.5, strokeWidth * 0.76), lineCap: .round)
+                        )
+                        .rotationEffect(.degrees(startAngle))
+                        .padding(inset)
+                } else {
+                    Circle()
+                        .trim(from: 0, to: trimTrackEnd)
+                        .stroke(
+                            palette.textPrimary.opacity(palette.increasedContrast ? 0.22 : (palette.isDark ? 0.13 : 0.09)),
+                            style: StrokeStyle(lineWidth: strokeWidth, lineCap: .round)
+                        )
+                        .rotationEffect(.degrees(startAngle))
+                        .padding(inset)
+                }
+
+                // Active / selected arc
+                if !hasPendingCompletion {
+                    Circle()
+                        .trim(from: 0, to: max(0.012, trimEnd))
+                        .stroke(
+                            ringTint,
+                            style: StrokeStyle(lineWidth: strokeWidth, lineCap: .round)
+                        )
+                        .rotationEffect(.degrees(startAngle))
+                        .padding(inset)
+                        .opacity(isPaused ? 0.78 : 1.0)
+                        .animation(showsLiveProgress ? progressAnimation : ringAnimation, value: arcFraction)
+                        .animation(AevoraMotion.stateTransition(reduceMotion: reduceMotion), value: role)
+                }
+
+                // Start (120°) and End (420°) anchor hairlines
+                startAndEndAnchorMarkers(trackRadius: trackRadius, strokeWidth: strokeWidth)
+
+                // Explicit 60-minute pivot marker in selection mode
+                if !showsLiveProgress && diameter >= 150 {
+                    sixtyMinutePivotMarker(diameter: diameter, trackRadius: trackRadius, strokeWidth: strokeWidth)
+                }
+
+                // Tactile crown handle (when adjustable) vs slim read-only sweep cap (when running)
+                if !hasPendingCompletion {
+                    if isAdjustable && (!isIntervalStarted || isDragging) {
+                        readinessKnobHandle(diameter: diameter, trackRadius: trackRadius)
+                            .animation(ringAnimation, value: arcFraction)
+                            .animation(AevoraMotion.selectionTransition(reduceMotion: reduceMotion), value: isDragging)
+                    } else if showsLiveProgress && arcFraction > 0.012 {
+                        activeSweepPointer(trackRadius: trackRadius, strokeWidth: strokeWidth)
+                            .animation(progressAnimation, value: arcFraction)
+                    }
+                }
+
+                // Optical center readout
+                centerReadout(diameter: diameter)
+                    .frame(width: diameter * 0.62)
+                    .offset(y: -diameter * 0.025)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Circle())
+            #if os(iOS)
+            .sensoryFeedback(.selection, trigger: minutes) { oldValue, newValue in
+                isDragging && oldValue != newValue
+            }
+            #endif
+            .gesture(
+                DragGesture(minimumDistance: 8)
+                    .onChanged { value in
+                        guard isAdjustable else { return }
+                        isDragging = true
+                        let dx = value.location.x - center.x
+                        let dy = value.location.y - center.y
+                        let angle = atan2(dy, dx) * 180.0 / .pi
+
+                        if let previousAngle = lastGestureAngle {
+                            var delta = angle - previousAngle
+                            if delta < -180 { delta += 360 }
+                            if delta > 180 { delta -= 360 }
+                            let currentBase = draggedFraction ?? AevoraDialScale.fraction(forMinutes: minutes)
+                            let updatedFraction = min(max(currentBase + delta / AevoraDialScale.sweepDegrees, 0.005), 1.0)
+                            draggedFraction = updatedFraction
+                            minutes = AevoraDialScale.minutes(forFraction: updatedFraction)
+                        } else {
+                            draggedFraction = AevoraDialScale.fraction(forMinutes: minutes)
+                        }
+                        lastGestureAngle = angle
+                    }
+                    .onEnded { _ in
+                        isDragging = false
+                        lastGestureAngle = nil
+                        draggedFraction = nil
+                    },
+                including: isAdjustable ? .all : .none
+            )
+            .onChange(of: isAdjustable) { _, _ in
+                isDragging = false
+                lastGestureAngle = nil
+                draggedFraction = nil
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(isAdjustable ? "Durée de concentration" : (isBreak ? "Temps restant de pause" : "Temps de concentration restant"))
+            .accessibilityValue(accessibilityTime)
+            .modifier(
+                DialKeyboardAndA11yModifier(
+                    isAdjustable: isAdjustable,
+                    isFocused: $isDialFocused,
+                    minutes: $minutes,
+                    onOpenEditor: openDurationEditor
+                )
+            )
+        }
+    }
+
+    @ViewBuilder
+    private func centerReadout(diameter: CGFloat) -> some View {
+        let content = VStack(spacing: max(4, diameter * 0.02)) {
+            Text(timeString)
+                .font(.system(size: min(scaledTimeFont, diameter * 0.236), weight: palette.increasedContrast ? .regular : .light))
+                .monospacedDigit()
+                .tracking(-0.8)
+                .contentTransition(reduceMotion ? .identity : .numericText())
+                .foregroundStyle(palette.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.55)
+
+            Text(statusSubtitleKey)
+                .font(diameter >= 260 ? .subheadline.weight(.medium) : .caption.weight(.medium))
+                .foregroundStyle(subtitleColor)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.75)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+
+        if isAdjustable {
+            Button(action: openDurationEditor) {
+                content
+                    .padding(.vertical, 6)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        } else {
+            content
+        }
+    }
+
+    // MARK: - Selection vs Active Graduations
+
+    @ViewBuilder
+    private func readinessScaleGraduations(diameter: CGFloat, trackRadius: CGFloat, strokeWidth: CGFloat) -> some View {
+        let startAngle = AevoraDialScale.startAngleDegrees
+        let sweep = AevoraDialScale.sweepDegrees
+        let pivotFraction = AevoraDialScale.pivotFraction
+        let innerTickR = trackRadius - strokeWidth * 0.85 - (diameter >= 240 ? 7 : 5)
+
+        ZStack {
+            // Zone 1: 0..60 minutes (12 intervals of 5 min -> 0.00 to 0.60)
+            ForEach(0...12, id: \.self) { step in
+                let t = (Double(step) / 12.0) * pivotFraction
+                let deg = startAngle + t * sweep
+                let isQuarter = step % 3 == 0 && step != 12
+                let isPivot = step == 12
+                if !isPivot {
+                    Rectangle()
+                        .fill(
+                            isQuarter
+                            ? palette.textSecondary.opacity(palette.increasedContrast ? 0.85 : 0.62)
+                            : palette.textTertiary.opacity(palette.increasedContrast ? 0.55 : 0.34)
+                        )
+                        .frame(width: isQuarter ? 1.6 : 0.9, height: isQuarter ? 7.5 : 3.8)
+                        .offset(y: -innerTickR)
+                        .rotationEffect(.degrees(deg + 90))
+                }
+            }
+
+            // Zone 2: 60..180 minutes (8 intervals of 15 min -> 0.60 to 1.00)
+            ForEach(1...8, id: \.self) { step in
+                let t = pivotFraction + (Double(step) / 8.0) * (1.0 - pivotFraction)
+                let deg = startAngle + t * sweep
+                let isMajor30 = step % 2 == 0
+                Rectangle()
+                    .fill(
+                        isMajor30
+                        ? palette.textSecondary.opacity(palette.increasedContrast ? 0.72 : 0.48)
+                        : palette.textTertiary.opacity(palette.increasedContrast ? 0.42 : 0.24)
+                    )
+                    .frame(width: isMajor30 ? 1.4 : 0.9, height: isMajor30 ? 6.0 : 3.2)
+                    .offset(y: -innerTickR)
+                    .rotationEffect(.degrees(deg + 90))
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private func activeLinearGraduations(diameter: CGFloat, trackRadius: CGFloat, strokeWidth: CGFloat) -> some View {
+        let startAngle = AevoraDialScale.startAngleDegrees
+        let sweep = AevoraDialScale.sweepDegrees
+        let tickCount = 48
+        let majorEvery = 4
+        let tickRadius = trackRadius - strokeWidth * 0.85 - (diameter >= 240 ? 7 : 5)
+
+        ZStack {
+            ForEach(0...tickCount, id: \.self) { idx in
+                let t = Double(idx) / Double(tickCount)
+                let deg = startAngle + t * sweep
+                let isMajor = idx % majorEvery == 0
+                Rectangle()
+                    .fill(
+                        isMajor
+                        ? palette.textSecondary.opacity(palette.increasedContrast ? 0.85 : 0.58)
+                        : palette.textTertiary.opacity(palette.increasedContrast ? 0.45 : 0.22)
+                    )
+                    .frame(width: isMajor ? 1.4 : 0.85, height: isMajor ? 6.5 : 3.0)
+                    .offset(y: -tickRadius)
+                    .rotationEffect(.degrees(deg + 90))
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private func sixtyMinutePivotMarker(diameter: CGFloat, trackRadius: CGFloat, strokeWidth: CGFloat) -> some View {
+        let pivotDeg = AevoraDialScale.angleDegrees(forFraction: AevoraDialScale.pivotFraction)
+        let rad = pivotDeg * .pi / 180
+        let outerSpan = trackRadius + strokeWidth * 0.65 + 4
+        let labelR = trackRadius - strokeWidth * 0.85 - (diameter >= 240 ? 18 : 14)
+
+        ZStack {
+            Capsule()
+                .fill(ringTint)
+                .frame(width: 2.2, height: strokeWidth + 8)
+                .offset(y: -(trackRadius + 1))
+                .rotationEffect(.degrees(pivotDeg + 90))
+
+            Circle()
+                .fill(ringTint)
+                .frame(width: 4.5, height: 4.5)
+                .offset(x: cos(rad) * outerSpan, y: sin(rad) * outerSpan)
+
+            if diameter >= 160 {
+                Text(verbatim: "60")
+                    .font(.system(size: diameter >= 260 ? 10.5 : 8.5, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(palette.statusText(for: .focus))
+                    .offset(x: cos(rad) * labelR, y: sin(rad) * labelR)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private func startAndEndAnchorMarkers(trackRadius: CGFloat, strokeWidth: CGFloat) -> some View {
+        let startRad = AevoraDialScale.startAngleDegrees * .pi / 180
+        let endRad = (AevoraDialScale.startAngleDegrees + AevoraDialScale.sweepDegrees) * .pi / 180
+        let outerR = trackRadius + strokeWidth * 0.65 + 4
+
+        ZStack {
+            Circle()
+                .fill(palette.textTertiary.opacity(0.70))
+                .frame(width: 3.6, height: 3.6)
+                .offset(x: cos(startRad) * outerR, y: sin(startRad) * outerR)
+            Circle()
+                .fill(palette.textTertiary.opacity(0.45))
+                .frame(width: 3.6, height: 3.6)
+                .offset(x: cos(endRad) * outerR, y: sin(endRad) * outerR)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func readinessKnobHandle(diameter: CGFloat, trackRadius: CGFloat) -> some View {
+        let deg = AevoraDialScale.angleDegrees(forFraction: arcFraction)
+        let rad = deg * .pi / 180
+        let baseSize: CGFloat = diameter >= 260 ? 16 : 14
+        let knobSize: CGFloat = isDragging ? baseSize + 3 : baseSize
+
+        return ZStack {
+            Circle()
+                .fill(palette.surfacePrimary)
+                .frame(width: knobSize + 4, height: knobSize + 4)
+            Circle()
+                .fill(ringTint)
+                .overlay {
+                    Circle().strokeBorder(palette.surfacePrimary, lineWidth: 2.2)
+                }
+                .overlay {
+                    Circle()
+                        .fill(palette.interactivePrimaryLabel)
+                        .frame(width: knobSize * 0.34, height: knobSize * 0.34)
+                }
+                .frame(width: knobSize, height: knobSize)
+        }
+        .offset(x: cos(rad) * trackRadius, y: sin(rad) * trackRadius)
+        .accessibilityHidden(true)
+    }
+
+    private func activeSweepPointer(trackRadius: CGFloat, strokeWidth: CGFloat) -> some View {
+        let deg = AevoraDialScale.angleDegrees(forFraction: arcFraction)
+        let rad = deg * .pi / 180
+        let capSize = max(8.5, strokeWidth + 1.5)
+
+        return Circle()
+            .fill(ringTint)
+            .overlay {
+                Circle().strokeBorder(palette.surfacePrimary, lineWidth: 1.8)
+            }
+            .frame(width: capSize, height: capSize)
+            .offset(x: cos(rad) * trackRadius, y: sin(rad) * trackRadius)
+            .accessibilityHidden(true)
+    }
+
+    // MARK: - AX3–AX5 Accessible Linear Dial
+
+    private var accessibleLinearDial: some View {
+        VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
+            Text(timeString)
+                .font(.largeTitle.weight(.light).monospacedDigit())
+                .foregroundStyle(palette.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel(isAdjustable ? "Durée de concentration" : (isBreak ? "Temps restant de pause" : "Temps de concentration restant"))
+                .accessibilityValue(accessibilityTime)
+
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(palette.progressTrack(for: role))
+                    if !hasPendingCompletion {
+                        Capsule()
+                            .fill(ringTint)
+                            .frame(width: max(8, geo.size.width * arcFraction))
+                    }
+                }
+            }
+            .frame(height: 10)
+            .accessibilityHidden(true)
+
+            if !isAdjustable || hasPendingCompletion || isPaused {
+                Text(statusSubtitleKey)
+                    .font(.callout.weight(.medium))
+                    .foregroundStyle(subtitleColor)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if isAdjustable {
+                VStack(alignment: .leading, spacing: AevoraSpacing.xs) {
+                    Text("Durée : \(minutes) min")
+                        .font(.subheadline.weight(.medium).monospacedDigit())
+                        .foregroundStyle(palette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Stepper("Durée de concentration", value: $minutes, in: AevoraDialScale.minMinutes...AevoraDialScale.maxMinutes)
+                        .labelsHidden()
+
+                    Button(action: openDurationEditor) {
+                        Label("Modifier", systemImage: "keyboard")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(palette.interactiveSecondaryText())
+                            .padding(.horizontal, AevoraSpacing.md)
+                            .padding(.vertical, AevoraSpacing.xs)
+                            .frame(maxWidth: .infinity, minHeight: AevoraPlatformMetrics.minControlHeight)
+                            .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous)
+                                    .strokeBorder(palette.border, lineWidth: palette.increasedContrast ? 1.25 : 0.75)
+                            }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .padding(AevoraPlatformMetrics.cardPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(palette.surfacePrimary, in: RoundedRectangle(cornerRadius: AevoraRadius.card, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: AevoraRadius.card, style: .continuous)
+                .strokeBorder(palette.border, lineWidth: palette.increasedContrast ? 1.5 : 0.75)
+        }
+    }
+
+    // MARK: - Bounded Direct Numeric Duration Editor (1...180 min)
+
+    private var durationEditorPopover: some View {
+        VStack(alignment: .leading, spacing: AevoraSpacing.md) {
+            Text("Durée de concentration")
+                .font(.headline)
+                .foregroundStyle(palette.textPrimary)
+
+            VStack(alignment: .leading, spacing: AevoraSpacing.xxs) {
+                TextField("Durée en minutes", text: $durationDraftText)
+                    #if os(iOS)
+                    .keyboardType(.numberPad)
+                    #endif
+                    .textFieldStyle(.roundedBorder)
+                    .monospacedDigit()
+                    .onSubmit { applyDurationInput() }
+                    .onChange(of: durationDraftText) { _, newValue in
+                        if durationValidationError, AevoraDurationInput.validatedMinutes(from: newValue) != nil {
+                            durationValidationError = false
+                        }
+                    }
+
+                Text("Entre 1 et 180 minutes.")
+                    .font(.caption)
+                    .foregroundStyle(durationValidationError ? palette.statusText(for: .destructive) : palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            HStack(spacing: AevoraSpacing.xs) {
+                Button("Annuler") {
+                    showDurationEditor = false
+                }
+                .buttonStyle(.bordered)
+                .frame(maxWidth: .infinity, minHeight: AevoraPlatformMetrics.minControlHeight)
+
+                Button("Enregistrer") {
+                    applyDurationInput()
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(palette.interactivePrimaryFill(for: .focus))
+                .frame(maxWidth: .infinity, minHeight: AevoraPlatformMetrics.minControlHeight)
+            }
+        }
+        .padding(AevoraSpacing.md)
+        .frame(idealWidth: 260, maxWidth: 300)
+        .presentationCompactAdaptation(.popover)
+    }
+
+    private func openDurationEditor() {
+        guard isAdjustable else { return }
+        durationDraftText = String(minutes)
+        durationValidationError = false
+        showDurationEditor = true
+    }
+
+    private func applyDurationInput() {
+        guard let parsed = AevoraDurationInput.validatedMinutes(from: durationDraftText) else {
+            durationValidationError = true
+            return
+        }
+        minutes = parsed
+        durationValidationError = false
+        showDurationEditor = false
     }
 }
 
-
-private struct DialAdjustment: ViewModifier {
+private struct DialKeyboardAndA11yModifier: ViewModifier {
     let isAdjustable: Bool
+    @FocusState.Binding var isFocused: Bool
     @Binding var minutes: Int
+    let onOpenEditor: () -> Void
 
     @ViewBuilder
     func body(content: Content) -> some View {
         if isAdjustable {
             content
                 .focusable()
-                .onKeyPress(.upArrow) {
-                    minutes = min(minutes + 1, 180)
+                .focused($isFocused)
+                .onKeyPress(keys: [.upArrow, .rightArrow, .downArrow, .leftArrow]) { press in
+                    let step = press.modifiers.contains(.shift) ? 5 : 1
+                    switch press.key {
+                    case .upArrow, .rightArrow:
+                        minutes = AevoraDialScale.clampedMinutes(minutes + step)
+                        return .handled
+                    case .downArrow, .leftArrow:
+                        minutes = AevoraDialScale.clampedMinutes(minutes - step)
+                        return .handled
+                    default:
+                        return .ignored
+                    }
+                }
+                .onKeyPress(.return) {
+                    onOpenEditor()
                     return .handled
                 }
-                .onKeyPress(.downArrow) {
-                    minutes = max(minutes - 1, 1)
+                .onKeyPress(.space) {
+                    onOpenEditor()
                     return .handled
                 }
                 .accessibilityHint("Utilise les flèches haut et bas ou les actions d’ajustement pour modifier la durée.")
                 .accessibilityAdjustableAction { direction in
                     switch direction {
-                    case .increment: minutes = min(minutes + 1, 180)
-                    case .decrement: minutes = max(minutes - 1, 1)
-                    @unknown default: break
+                    case .increment:
+                        minutes = AevoraDialScale.clampedMinutes(minutes + 1)
+                    case .decrement:
+                        minutes = AevoraDialScale.clampedMinutes(minutes - 1)
+                    @unknown default:
+                        break
                     }
+                }
+                .accessibilityAction(named: Text("Modifier")) {
+                    onOpenEditor()
                 }
         } else {
             content
         }
     }
+}
+
+#Preview("Cadran prêt — 25 / 60 / 120") {
+    VStack(spacing: 24) {
+        DurationDial(minutes: .constant(25), displayedSeconds: 25 * 60, isAdjustable: true, isBreak: false)
+            .frame(width: 240, height: 240)
+        DurationDial(minutes: .constant(60), displayedSeconds: 60 * 60, isAdjustable: true, isBreak: false)
+            .frame(width: 240, height: 240)
+        DurationDial(minutes: .constant(120), displayedSeconds: 120 * 60, isAdjustable: true, isBreak: false)
+            .frame(width: 240, height: 240)
+    }
+    .padding()
+    .aevoraThemed()
+}
+
+#Preview("Cadran actif — Focus / Pause / Break / PendingSave") {
+    VStack(spacing: 20) {
+        HStack(spacing: 20) {
+            DurationDial(minutes: .constant(25), displayedSeconds: 1125, isAdjustable: false, isBreak: false, isIntervalStarted: true, activeProgress: 0.75)
+                .frame(width: 220, height: 220)
+            DurationDial(minutes: .constant(25), displayedSeconds: 840, isAdjustable: true, isBreak: false, isIntervalStarted: true, isPaused: true, activeProgress: 0.56)
+                .frame(width: 220, height: 220)
+        }
+        HStack(spacing: 20) {
+            DurationDial(minutes: .constant(5), displayedSeconds: 210, isAdjustable: false, isBreak: true, isIntervalStarted: true, activeProgress: 0.70)
+                .frame(width: 220, height: 220)
+            DurationDial(minutes: .constant(25), displayedSeconds: 0, isAdjustable: false, isBreak: false, isIntervalStarted: true, hasPendingCompletion: true, activeProgress: 0)
+                .frame(width: 220, height: 220)
+        }
+    }
+    .padding()
+    .aevoraThemed()
+}
+
+#Preview("Cadran AX5") {
+    DurationDial(minutes: .constant(45), displayedSeconds: 45 * 60, isAdjustable: true, isBreak: false)
+        .padding()
+        .frame(width: 360)
+        .environment(\.dynamicTypeSize, .accessibility5)
+        .aevoraThemed()
 }

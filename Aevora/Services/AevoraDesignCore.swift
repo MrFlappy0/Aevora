@@ -55,6 +55,20 @@ nonisolated enum AevoraDialScale {
     }
 }
 
+/// Validates direct numeric duration entry against Aevora's supported `1...180` minute bounds.
+nonisolated enum AevoraDurationInput {
+    static func validatedMinutes(from rawText: String) -> Int? {
+        let trimmed = rawText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let value = Int(trimmed) else {
+            return nil
+        }
+        guard value >= AevoraDialScale.minMinutes, value <= AevoraDialScale.maxMinutes else {
+            return nil
+        }
+        return value
+    }
+}
+
 /// Platform-independent sRGB color representation used for verified WCAG contrast checks.
 nonisolated struct AevoraRGBA: Equatable, Sendable {
     let red: Double
