@@ -1,301 +1,821 @@
-# ROADMAP — Aevora, expérience Apple aboutie
+# Aevora — Master Roadmap
 
-## Refonte graphique demandée sur captures — 29 novembre 2026
+30 novembre 2026 · **Quiet Sophistication — Minimaliste en surface. Sophistiquée en profondeur.**
 
-Implémentation de U-01/U-05/U-06/U-07/U-08 sur le périmètre demandé : accueil et préparation compacts, cadran réglable expressif, file recentrée sur Préparer, réglages plus directs, Live Activity/Dynamic Island enrichies. Contrôles suspendre/reprendre de la concentration via ouverture de l’app et validation de la session courante ; les pauses proposent l’ouverture simple. Données et moteur unique conservés ; fr/en/vi/es maintenus.
+Source de vérité du futur. Présent : [CURRENT_STATE](CURRENT_STATE.md), règles : [AGENTS](AGENTS.md), architecture : [PROJECT_CONTEXT](PROJECT_CONTEXT.md), spécifications visuelles : [DESIGN_SYSTEM](DESIGN_SYSTEM.md), suivi : [TRANSFORMATION_PROGRESS](TRANSFORMATION_PROGRESS.md). Ancienne roadmap intégrale : [archive](Archives/CONSOLIDATION_2026-11-30.md). Aucun développement ni déploiement autorisé par la seule présence d’une tâche. Git/versionnement/CI : [RELEASE_WORKFLOW](RELEASE_WORKFLOW.md) ; les commits/push ordinaires validés sont autorisés, une distribution exige un jalon explicitement autorisé.
 
-**Compilation réussie ; validation fonctionnelle et visuelle reportée explicitement par l’utilisateur. Aucun test exécuté pour cet incrément.** V-03/U-09 restent ouverts, et les preuves de la précédente UI ne s’appliquent pas automatiquement à cette version. Détails, limites et recette finale à effectuer dans [VALIDATION.md](VALIDATION.md), entrée « Refonte graphique accueil, tâches, réglages et Dynamic Island ». Aucun envoi TestFlight effectué.
+## Mode d’emploi et critères de sortie
 
+Priorités : **P0** critique/sécurité/risque majeur de données démontré ; **P1** fondation ou défaut important ; **P2** amélioration substantielle ; **P3** facultatif/futur. Aucun P0 démontré actuellement ; requalifier si les reproductions découvrent un risque réel. Phase = regroupement, pas obligation d’attendre toutes les phases précédentes : les dépendances explicites gouvernent. Accessibilité/localisation et mesures s’appliquent à chaque lot, même si une phase finale consolide leur recette.
 
-## Incrément des cinq priorités UI — 29 novembre 2026
+Statuts : **À étudier**, **À faire**, **Prêt à implémenter** (contexte et dépendances satisfaits), **En cours**, **Implémenté** (code présent), **Validé** (critères et preuves exécutées), **Bloqué** (condition externe identifiée), **Reporté**, **Abandonné** (raison conservée). Les travaux du programme principal ci-dessous sont À faire ou À étudier ; le Future Backlog reste Reporté ; aucun n’est achevé par la mission documentaire. DOC-001 seule est Validé après contrôle documentaire. Les composants déjà implémentés restent identifiés dans CURRENT_STATE : les tâches les perfectionnent ou les valident.
 
-Cinq chantiers autorisés et implémentés : (1) accueil recentré sur durée/tâche, profils et pause repliables ; (2) cadran adapté à sa largeur et compteur compact ; (3) commandes explicites et adaptées aux grandes tailles ; (4) catalogues fr/en/vi/es pour app, permissions, Raccourcis et widget ; (5) textes calculés, recherche et contrôles auparavant français rendus localisables. Défaut clavier découvert pendant la recette corrigé puis revérifié. Données et contrats conservés.
+Chemins abrégés : F/ = Aevora/Features/Focus/ ; H/ = Aevora/Features/History/ ; R/ = Aevora/Features/Settings/ ; S/ = Aevora/Services/ ; M/ = Aevora/Models/ ; W/ = AevoraWidgets/. Nom sans chemin : retrouver via l’index PROJECT_CONTEXT. Aucun dossier futur n’est présenté comme existant. Complexité/risque/impact/maintenance : faible, moyen, élevé ; estimations qualitatives à confirmer au cadrage, sans calendrier artificiel.
 
-Preuves de cet incrément : BuildProject final réussi, **98/98 tests natifs**, recette iPhone 17 simulateur (minuteur et accueil/réglages/recherche en vi/en/es), **557 entrées par nouvelle langue**, aucune entrée new/needs_review dans les cinq catalogues. U-01, L-01 et L-02 progressent sur ce périmètre sans clôture globale : les traductions automatiques et les tests de ressources ne remplacent pas une relecture linguistique humaine ; V-03 reste ouvert pour la matrice complète. Résultats, erreurs intermédiaires et limites dans [VALIDATION.md](VALIDATION.md), entrée « Cinq priorités UI et langues ». Le bug TestFlight initial reste non reproduit faute de capture et contexte précis. Aucun nouvel envoi TestFlight effectué.
+Chaque lot conserve les 25 invariants T ci-dessous, les suites existantes et sept langues. Sortie : BuildProject destinations touchées + tests métier pertinents + parcours réels concernés, diff relu et résultats dans VALIDATION. Une preuve historique ne valide pas une UI modifiée. Une optimisation doit comparer charge/matériel/build identiques ; aucun changement coûteux sans goulot mesuré. Maintenabilité : responsabilité et source d’état explicites, dépendances justifiées, aucune abstraction créée pour la seule longueur d’un fichier.
 
-## Priorité post-TestFlight — UI et quatre langues
+Gates produit : démarrer sans tâche ni permission en une action ; menu Mac capable d’une journée complète sans fenêtre ; densité Mac et iPad distincte de l’iPhone ; aucun état inaccessible au clavier/VoiceOver ; AX5 et contrastes mesurés ; budgets de lancement/fluidité/énergie fixés par TEST-002/PERF-001, puis absence de régression au-delà de la variabilité déclarée. Les services physiques ont une recette par environnement, pas un badge de succès global.
 
-La demande utilisateur du 29 novembre place la refonte complète de l’interface et le support français/anglais/vietnamien/espagnol au premier plan. Plan exécutable, dépendances et matrice de recette : **P5 — Refonte UI complète après le premier TestFlight**. Les prérequis cloud ci-dessous restent applicables à toute évolution cloud, sans bloquer le chantier UI local. Ce changement de priorité n’autorise aucun nouvel envoi TestFlight ni déploiement Production.
+## Phase 00 — Préparation et consolidation documentaire
 
-## Priorité de la mission Cloud-First — 29 novembre 2026
+### DOC-001 — Consolider les sources de vérité
 
-L’adhésion Apple Developer payante est confirmée par l’utilisateur. Prochain incrément : terminer B-01 (ressources Apple enregistrées, droits et extension), puis exercer E-04 sur deux appareils isolés avant C-03/C-04 et C-05/C-06. iCloud devient le fonctionnement privilégié visé ; SwiftData reste durable et disponible hors ligne. L’activation automatique devra préserver un refus enregistré et le verrou de changement de compte. Le consentement à cette mission ne constitue pas une validation du transport réel.
+- Statut : Validé (documentation uniquement).
+- Priorité : P1. Plateforme : Toutes.
+- Objectif / contexte : Checkpoints contradictoires et contexte répété : séparer règles, présent, futur et preuves.
+- Dépendances : aucune. Fichiers concernés : Documentation racine (symboles exacts à relire au début du lot).
+- Complexité : moyen. Risque : faible. Impact utilisateur : élevé. Coût de maintenance : faible.
+- Critères d’acceptation : Inventaire de tous les Markdown ; archives sans perte ; B/U/V/W/T traçables ; liens et changements préexistants contrôlés.
+- Validation : Contrôle documentaire et empreintes ; aucun build/test applicatif.
 
-Reconstruction du 29/11/2026 : Aevora.xcodeproj restauré, droits réels reliés et extension intégrée. Builds Mac/iOS, tests SwiftPM et signature iPhone prouvés (VALIDATION.md). Signature Mac bloquée par compte/profils macOS indisponibles ; recette cloud entre appareils encore requise. Aucun déploiement du schéma de production ni soumission d’archive autorisé. Recette de sortie : [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md), section « Recette de sortie B-01 / E-04 ».
+## Phase 01 — Baseline et sécurisation
 
-## Premier envoi TestFlight — 29 novembre 2026, 16:19
+### TEST-001 — Établir la baseline reproductible
 
-**Aevora 1.0 (1) téléversée avec succès sur TestFlight interne par l’utilisateur via Organizer**, capture « App upload complete ». L’ancien blocage d’envoi est levé pour ce parcours ; traitement Apple et installation depuis TestFlight restent à confirmer. B-01 reste ouvert pour la signature Mac, E-04 pour la convergence réelle à deux appareils ; aucun déploiement CloudKit Production démontré. À chaque mise à jour importante destinée aux testeurs, valider puis livrer un nouveau build TestFlight ; procédure dans LOCAL_DEVELOPMENT.md.
+- Statut : À faire.
+- Priorité : P1. Plateforme : Mac/iOS/iPadOS.
+- Objectif / contexte : Les 145/145/97 sont historiques : produire une référence du checkout réellement utilisé avant développement.
+- Dépendances : DOC-001. Fichiers concernés : AevoraTests ; Package.swift ; VALIDATION.md (symboles exacts à relire au début du lot).
+- Complexité : moyen. Risque : faible. Impact utilisateur : élevé. Coût de maintenance : faible.
+- Critères d’acceptation : BuildProject Mac et simulateur, suites Xcode et SwiftPM exécutées ; parité ; version/OS/destination/commit et état Git consignés ; aucune donnée personnelle touchée.
+- Validation : RunAllTests deux destinations, swift test, ci_post_clone ; distinguer benchmark gardé et exécuté.
 
-## Les cinq recettes et évolutions indépendantes
+### TEST-002 — Capturer les parcours et fixer les budgets
 
-1. **V-01 — Prouver la continuité locale réelle** : fenêtres/menu Mac, veille, fermeture, quitter/relancer et changement d’heure ; appareil pour la reprise. C’est le préalable au contrôle distant.
-2. **V-02 — Prouver la récupération après erreur de stockage** : ouverture, fin, correction ; aucune perte ni session dupliquée. Indépendant de la signature Apple.
-3. **V-05 — Achever la recette de restauration JSON** : nouveaux éléments, conflits, annulation et plusieurs fenêtres. Sécurise toute évolution iCloud.
-4. **T-01 — Rendre l’état local et les permissions compréhensibles** : aide très courte et diagnostic factuel, sans ralentir le premier départ. Réalisable en fonctionnement hors ligne.
-5. **C-01 — Concevoir puis éprouver le protocole de continuité** : décision d’architecture et scénarios simulés avant tout transport de session. Livrable local indépendant de B-01 ; mise en service dépendante d’E-04 et des preuves de sécurité.
+- Statut : À faire.
+- Priorité : P1. Plateforme : Mac/iOS/iPadOS.
+- Objectif / contexte : L’audit ne fournit pas une matrice visuelle complète ni des budgets de fluidité : établir avant/après comparables.
+- Dépendances : TEST-001. Fichiers concernés : ContentView ; FocusScreen ; MenuTimerView ; HistoryScreen (symboles exacts à relire au début du lot).
+- Complexité : moyen. Risque : faible. Impact utilisateur : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : Captures prêt/actif/suspendu/pause/fin/erreur/distante, petit/grand, clair/sombre, AX5, allemand/chinois ; démarrage sans tâche en une action ; budgets mesurés par matériel.
+- Validation : Recette manuelle synthétique ; première trace UI et lancement/repos/actif ; échecs d’outils explicités.
 
-Ces priorités ne remplacent pas les recettes V-03/V-04/V-06. Dès que la configuration signée existe, **B-01 puis E-04** ouvrent le chantier central iCloud. Les numéros de phase organisent le produit, pas un calendrier séquentiel.
+### TEST-003 — Valider les capacités signées et l’archive CloudKit
 
-## Cap produit et lecture
+- Statut : À faire.
+- Priorité : P1. Plateforme : Mac + iPhone.
+- Objectif / contexte : B04 et ancien E-04 : preuve de compte Development et témoignage Production ne prouvent pas la convergence complète.
+- Dépendances : TEST-001. Fichiers concernés : CloudSyncService ; CloudMerge ; Configuration en lecture ; ICLOUD_PRODUCTION.md (symboles exacts à relire au début du lot).
+- Complexité : élevé. Risque : moyen. Impact utilisateur : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : Deux produits signés même environnement ; modification indépendante, conflit, corbeille, hors ligne, quota, compte, édition pendant upload ; aucune fusion pendant intervalle ; aucun reset.
+- Validation : Recette physique dans les deux sens avec horodatages ; codesign et droits effectifs ; schéma seulement après autorisation séparée.
+
+### GIT-001 — Éprouver Development et Milestone sans distribution
 
-État documentaire : **29 novembre 2026**. Un Pomodoro premium, iCloud privilégié lorsque les capacités et le compte sont disponibles, immédiatement utilisable hors ligne grâce au stockage local durable, centré sur concentration, continuité Apple et suivi fiable du travail. Tâches et projets restent des étiquettes facultatives de préparation et d’analyse. Aucun agenda généraliste, dépendance à un serveur externe, réseau social, gamification envahissante ou IA gadget.
+- Statut : À faire. Priorité : P2. Plateforme : macOS/iOS, infrastructure partagée.
+- Objectif / contexte : Règles écrites mais stratégie de branche/points stables à exercer sur le prochain lot.
+- Dépendances : DOC-001, CI-001. Fichiers concernés : RELEASE_WORKFLOW ; AGENTS ; suivi.
+- Complexité : moyenne. Risque : moyen. Impact : élevé. Coût de maintenance : faible.
+- Critères d’acceptation : Branche de transformation créée seulement propre ; commit Conventional Commit et SHA de milestone ; index utilisateur protégé ; push confirmé sans tag ni distribution.
+- Validation : Revue des refs/hooks/diff/index ; comparaison SHA distante ; résultat réellement consigné.
+
+### CI-001 — Vérifier et sécuriser les conditions Xcode Cloud
+
+- Statut : À faire (accès serveur requis). Priorité : P1. Plateforme : macOS/iOS, infrastructure partagée.
+- Objectif / contexte : Tag-only documenté historiquement, serveur actuel non observé ; un push ne doit pas déclencher une release non autorisée.
+- Dépendances : DOC-001. Fichiers concernés : Workflow serveur existant ; manifest en lecture ; RELEASE_WORKFLOW.
+- Complexité : moyenne. Risque : moyen. Impact : élevé. Coût de maintenance : faible.
+- Critères d’acceptation : Tous workflows/conditions inspectés ; absence distribution branche/PR confirmée ; filtre testflight- recommandé au lieu Any Tag ; tests Required To Pass et post-action/groupe vérifiés ; aucun deuxième pipeline.
+- Validation : Inspection Xcode/ASC datée, capture ou confirmation propriétaire ; test de non-distribution seulement après accord si configuration ambiguë.
 
-Sources : [AGENTS.md](AGENTS.md) porte les contrats ; [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) les propriétaires, fichiers et suites ; [VALIDATION.md](VALIDATION.md) les preuves ; [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md) les capacités et la signature. Cette roadmap ne les recopie pas et ne change aucun contrat. Toute évolution de modèle, format, partage ou règle métier ci-dessous exige une décision explicite et une migration compatible avant implémentation.
+### VERSION-001 — Vérifier les compteurs local, Cloud et Apple
+
+- Statut : À faire. Priorité : P1. Plateforme : macOS/iOS, infrastructure partagée.
+- Objectif / contexte : Build local +1 distinct du numéro que Xcode Cloud distribue ; prévenir collisions et confusion de preuve.
+- Dépendances : CI-001. Fichiers concernés : project.pbxproj en lecture ; compteur serveur ; RELEASE_WORKFLOW.
+- Complexité : moyenne. Risque : moyen. Impact : élevé. Coût de maintenance : faible.
+- Critères d’acceptation : Table SHA/tag/version/build local/CI_BUILD_NUMBER/build Apple ; app/widget cohérents ; séquence monotone Mac ; aucune valeur changée par la mission documentaire.
+- Validation : Lecture ASC/Cloud et archive réelle lors de prochaine release autorisée ; contrôle configurations locales.
 
-**Statuts** : DONE = périmètre décrit livré et prouvé ; VALIDATION REQUIRED = implémenté, recette indiquée restante ; BLOCKED = obstacle réel identifié ; TODO = livrable nouveau à réaliser ; EXPERIMENTAL = hypothèse bornée, à abandonner si elle ne prouve pas sa valeur. Les nouveaux développements dépendant d’une capacité absente restent TODO avec dépendance explicite ; les intégrations déjà codées mais inaccessibles restent BLOCKED. Aucun statut n’est rehaussé par cette mission.
-
-**Priorité** : critique = intégrité/sécurité ; haute = cœur de la promesse ; normale = profondeur utile ; exploration = décision avant investissement. **Valeur** décrit le bénéfice utilisateur. **Effort** XS/S/M/L/XL inclut conception, migration éventuelle et validation du périmètre ; c’est une estimation relative, pas un délai. Pour une ligne DONE, effort = taille indicative du périmètre existant ; pour une recette, effort = travail restant.
-
-Les IDs existants D-01–D-08, V-01–V-07, B-01–B-02, T-01–T-02, E-01–E-04 et Q-01–Q-06 sont conservés. Les nouveaux IDs désignent seulement de nouveaux incréments. Aucun build, test, audit d’interface ou essai système n’a été exécuté pour cette réécriture documentaire.
-
-## P0 — Fiabilité du socle
-
-Conserver l’architecture actuelle tant qu’un défaut ou une limite mesurée ne justifie pas son évolution. Les fonctionnalités DONE ci-dessous ne sont pas à réimplémenter ; leurs limites système restent dans les lignes de recette.
-
-| ID | Statut | Fonctionnalité | Priorité | Valeur | Effort | Dépendances | Critères d’acceptation |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| D-01 | DONE | Hôte Xcode isolé et procédure Mac/simulateur | critique | Vérifications sans données personnelles | M | Aucune nouvelle | Preuves historiques conservées ; audit post-rebuild puis bêta : 89/89 simulateur et iPhone physique après corrections, exécution Mac bloquée EPERM ; procédure dans VALIDATION |
-| D-02 | DONE | Moteur local : échéance, suspension, restauration, interruption, identité et réessais | critique | Concentration fiable | L | D-01 | Logique et relance contrôlée prouvées ; V-01/V-02 restent ouvertes pour les conditions réelles |
-| D-06 | DONE | Migration additive historique et sauvegarde JSON v1, validation/fusion/annulation service | critique | Données récupérables | L | D-01 | Migration sur disque, tests et aller-retour identique UI prouvés ; V-05 couvre les nouveaux conflits UI |
-| D-07 | DONE | Runtime partagé hors fenêtre, sauvegarde/réessai/enchaînement ; fusion cloud pure et liens/snapshots | critique | Fin conservée sans fenêtre | L | D-02, D-06 | Lot 5 : 11 mini-tests SwiftPM exécutés, builds Mac/iPhone 17 ; transport CloudKit et surfaces système non certifiés |
-| V-01 | VALIDATION REQUIRED | Cycle de vie, fenêtres/menu Mac, veille, fermeture, quitter/relancer, interruption/redémarrage, horloge/fuseau | critique | Aucune fin perdue ou doublonnée | M | D-02, D-07 ; Mac interactif et appareil pour reprise ; B-01 si physique | Même session entre fenêtres/menu ; échéances avant/après relance réconciliées ; temps actif hors suspensions ; pas de transition rétroactive inventée ; distinguer fermeture et arrêt du processus |
-| V-02 | VALIDATION REQUIRED | Erreur disque : ouverture, fin et correction | critique | Réessai sans perte | S | D-02, D-05, D-06 ; erreur reproductible isolée | Message/action utilisables ; fin en attente bloquante conservée ; aucun effacement, doublon ni rollback global |
-| V-05 | VALIDATION REQUIRED | Import UI : nouveaux éléments, conflits et annulation | critique | Restauration maîtrisée | S | D-06 ; archives de référence | Bases vide/remplie préservées, choix local/importé effectif ; annulation conditionnelle ; garde relue au clic entre fenêtres et pendant intervalle |
-| B-01 | VALIDATION REQUIRED | Configuration Apple Development, capacités et lancement iPhone physique | haute | Accès aux preuves système | M | Projet reconstruit, équipe C5W2TS5D3V et profils iOS Aevora/app+widget confirmés ; profil Mac app/extension désormais disponible et signature Apple Development vérifiée au dernier audit | Builds natifs Mac/iOS et extension réussis, build iPhone signé Aevora réussi ; icône reliée ; tests simulateur 83/83 et iPhone 85/85 avec sondes isolées ; compte iCloud/App Group/CloudKit Development validés ; terminer signature Mac et recettes restantes ; voir LOCAL_DEVELOPMENT et VALIDATION |
-
-## P1 — Perfectionnement du minuteur et expérience quotidienne
-
-Départ immédiat sans tâche obligatoire. Une action principale par état ; même vocabulaire suspendre/conserver/abandonner. Personnalisation avancée progressive, jamais préalable au départ.
-
-| ID | Statut | Fonctionnalité | Priorité | Valeur | Effort | Dépendances | Critères d’acceptation |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| D-03 | DONE | Cycles personnalisés, deux démarrages auto migrés, +5 min, report 15 min, aperçu interruption, profils favoris/ordre/duplication/préréglages | haute | Routine personnalisée simple | L | D-02 | Logique prouvée lots 3/4 ; V-01/V-03 pour recette réelle ; ne pas reconstruire cycles/profils/recommandations |
-| D-04 | DONE | File facultative, projets, estimations, sélection sans départ et attribution figée | normale | Préparation légère | L | D-06 | Tests et parcours simulateur prouvés ; renommages sans réécriture historique ; multi-fenêtre V-01 |
-| D-08 | DONE | Notifications simulées, PCM originaux et aperçu isolé | haute | Fin perceptible et discrète | M | D-02 | Tests lot 2/organisation ; livraison réelle et tactile restent V-04/V-06 |
-| T-01 | VALIDATION REQUIRED | Aide courte et diagnostic des permissions/capacités | haute | Comprendre et démarrer immédiatement | S | États réels des services ; D-06 | Aide non bloquante ; expliquer conservation, fonctionnement hors ligne, iCloud indisponible et récupération des permissions sans dupliquer Réglages système |
-| F-01 | TODO | Raffinement ciblé du cadran et des actions rapides | normale | Ajuster sans effort ni erreur | S | V-03, D-03 | Corriger seulement les frictions observées au toucher/clavier ; durées bornées ; suspension préserve le temps acquis ; +5 min et profils existants conservés |
-| F-02 | VALIDATION REQUIRED | Mini-minuteur/immersion : finition Mac et fenêtre flottante facultative | normale | Garder le temps visible sans distraction | M | V-01, V-03, Q-01 | Auditer le mode compact existant avant extension ; flottement opt-in, géométrie récupérable, clavier et plein écran cohérents ; un seul moteur et aucune seconde sauvegarde |
-| F-03 | TODO | Raccourcis clavier globaux Mac configurables | normale | Agir depuis le travail en cours | M | Q-01, V-01 ; étude API macOS | Vérifier API stable, permissions et collisions ; désactivation/remappage ; commande idempotente du coordinateur ; alternative menu si indisponible ; éviter un accès Accessibilité inutile |
-| V-06 | VALIDATION REQUIRED | Sons livrés, aperçu et tactile | haute | Retours cohérents et respectueux | S | D-08 ; matériel compatible, B-01 si physique | Timbres/silence conformes au premier/arrière-plan ; aperçu sans remplacer l’alerte ; tactile réel ou indisponibilité expliquée ; respecter réglages système |
-| F-04 | EXPERIMENTAL | Chronomètre libre, sans durée cible | exploration | Concentration ouverte pour certains usages | M | Décision produit ; D-02, V-01 ; migration si nécessaire | Prototype isolé ; définir arrêt, arrondi, plafonds, cycles, reprise et export ; aucun changement implicite du snapshot format 4 ; abandon si l’état supplémentaire nuit au départ immédiat |
-| F-05 | EXPERIMENTAL | Repère de reprise après interruption, texte bref facultatif | exploration | Retrouver le fil sans nouvelle tâche | S | Règles de confidentialité et durée de conservation | Entrée jamais obligatoire, locale au départ ; pas de chat ni génération IA ; décider explicitement si donnée sauvegardée/synchronisée ; pouvoir effacer sans modifier la concentration |
-
-## P2 — iCloud et continuité entre appareils
-
-### Séparer trois produits
-
-1. **Convergence des données** : l’archive CloudKit privée existante couvre historique/corbeille/tâches/projets. Fusion à trois versions, conflits explicites et référence locale atomique existent au niveau logique ; **E-04 reste bloqué** pour le transport réel.
-2. **Sauvegarde de récupération** : versions conservées indépendamment de l’état synchronisé, avec prévisualisation et restauration. Une synchronisation qui propage une erreur n’est pas une sauvegarde.
-3. **Session active partagée** : nouveau protocole de coordination. Ne jamais publier le snapshot privé comme un moteur distant. Les profils/préférences sont aussi des extensions nouvelles, exclues des formats actuels.
-
-### Proposition à valider dans C-01, avant toute implémentation distante
-
-- **Source de vérité** : SwiftData demeure le magasin local de travail et l’historique enregistré. Pour une session explicitement partagée, un enregistrement de contrôle CloudKit privé, versionné et écrit conditionnellement au change tag, arbitre propriété/révision ; il ne remplace pas le stockage local et ne constitue pas une horloge d’exécution.
-- **Identité et propriétaire** : sessionID stable de bout en bout, ownerDeviceID, génération de propriété croissante, révision et commandID uniques. Un seul appareil propriétaire exécute le moteur et produit la fin ; les autres calculent un affichage depuis l’échéance publiée, avec date de dernière confirmation. Aucun tick réseau.
-- **Commandes** : suspendre/reprendre/terminer portent génération et révision attendues ; file persistante et acquittement explicite par le propriétaire. Rejet des commandes périmées, déduplication des répétitions et ordre défini ; ne jamais afficher « terminé » sur simple envoi. L’identité de fin reste celle de la session.
-- **Transfert** : seulement en ligne, avec propriétaire joignable. Gel de l’exécution source, segments et état durables, offre de transfert, attribution conditionnelle de la nouvelle génération, puis activation du destinataire après confirmation. Le cédant ne reprend jamais automatiquement ; un transfert ambigu reste gelé jusqu’à relecture. Définir précisément les reprises de chaque panne avant développement.
-- **Hors ligne/perte réseau** : le propriétaire actuel continue localement avec son échéance et sa sauvegarde. Les lecteurs affichent un état potentiellement ancien ; commandes en attente annulables et expirables. Pas de prise de propriété automatique sur timeout : aucun bail temporel ne prouve l’arrêt d’un appareil isolé. Première version : pas de second départ partagé hors ligne si une propriété distante est incertaine ; proposer consultation ou ouverture du propriétaire. Le mode strictement local reste utilisable hors du partage.
-- **Conflits et récupération** : aucun « dernier horodatage gagne » pour une fin ou une propriété. Écriture conditionnelle et génération empêchent l’ancien propriétaire de publier après transfert ; journal local durable permet les réessais. Perte définitive du propriétaire : procédure explicite séparée, sans reprise concurrente tant que l’exclusivité ne peut être prouvée. Réconciliation d’éventuelles sessions locales concurrentes sans fusion silencieuse de durées.
-- **Limites Apple** : CloudKit et ses notifications n’assurent ni latence instantanée ni réveil permanent. Propriétaire suspendu/arrêté = commande potentiellement non exécutée jusqu’à ouverture. Handoff ouvre le bon contexte, sans transférer à lui seul la propriété. Aucun serveur APNs ajouté pour masquer cette limite. Annoncer une échéance commune confirmée, jamais une commande distante toujours disponible.
-
-Cette proposition privilégie l’intégrité à la disponibilité du contrôle distant. C-01 doit démontrer l’absence de double exécution dans un modèle de pannes ; sinon réduire le produit à lecture distante et transfert explicite au premier plan.
-
-| ID | Statut | Fonctionnalité | Priorité | Valeur | Effort | Dépendances | Critères d’acceptation |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| E-04 | BLOCKED | CloudKit privé existant : convergence réelle | haute | Retrouver ses données sur deux appareils | M | D-07, B-01 ; App Group et conteneur confirmés par profils iOS Aevora ; aller-retour CloudKit Development isolé validé sur iPhone le 29/11 ; convergence applicative à deux appareils encore requise | Hors ligne/reconnexion, conflits, corbeille/restauration, concurrence serveur/local, compte/conteneur, quota/réessai et désactivation sans perte ; exclusions actuelles conservées |
-| C-01 | VALIDATION REQUIRED | Spécification exécutable du protocole de continuité | haute | Garantir une seule session propriétaire | M | D-02, D-07 ; modèle local possible sans B-01 | Décision couvrant les points ci-dessus ; scénarios panne à chaque étape, commandes doubles/désordonnées, décalage horloge et appareils isolés ; aucun transport actif avant preuve et contrat/migration approuvés |
-| C-02 | VALIDATION REQUIRED | État de sync et réessais compréhensibles | haute | Savoir si les données sont protégées | S | E-04 pour recette réseau ; écran existant | Distinguer local, en attente, confirmé, conflit, quota, compte et capacité absente ; date du dernier succès ; retry-after/backoff sans boucle ; aucune ancienne préférence présentée comme service actif |
-| C-03 | TODO | Synchronisation des profils par identité | haute | Mêmes préparations sur Mac/iPhone | M | E-04 ; nouveau contrat versionné | Migrer profils locaux sans doublons ; conflits édition/suppression, favoris/ordre ; suppression distante sans changer le minuteur actif ; ancien client et restauration testés |
-| C-04 | TODO | Préférences synchronisées sélectivement | normale | Cohérence sans surprises matérielles | M | C-03 ; liste blanche et consentement | Durées/objectif/choix de routine décidés explicitement ; permissions, calendriers locaux, sons matériels, géométrie et session active exclus ; choix local conservé, opt-out et conflits testés |
-| C-05 | TODO | Sauvegardes automatiques versionnées privées | haute | Revenir avant une erreur propagée | L | E-04, V-05 ; budget stockage et rétention explicites | Versions immuables datées, intégrité et limite 20 Mo par archive ; périmètre indiqué, rétention bornée, pas de suppression du local ; sauvegarde à l’exécution sans promesse après arrêt ; restauration prévisualisée et interdite pendant intervalle |
-| C-06 | TODO | Parcours réinstallation/changement d’appareil et secours hors iCloud | haute | Récupérer sans expertise | M | C-05, D-06, V-05, Q-02 | Base vide puis remplie, compte absent/différent, archive incompatible/corrompue ; choix de version et fusion explicites ; export JSON indépendant conservé ; CSV clairement non réimportable |
-| C-07 | VALIDATION REQUIRED | Lecture distante seule de la session | haute | Consulter sur iPhone un focus Mac | M | C-01, E-04 ; B-01 | Projection minimale versionnée séparée ; échéance commune, suspension figée, propriétaire/date/obsolescence visibles ; aucun moteur lecteur ni sauvegarde de fin distante ; confidentialité opt-in |
-| C-08 | TODO | Suspendre/reprendre/terminer à distance, propriétaire inchangé | haute | Contrôler depuis l’appareil à portée | L | C-07 ; preuve C-01 | Acquittement propriétaire, timeout/annulation et refus périmé ; aucune réussite anticipée ; fin unique même après crash ; recette avec propriétaire endormi/arrêté et réseau dégradé |
-| C-09 | EXPERIMENTAL | Transfert explicite de propriété Mac/iPhone | exploration | Continuer réellement sur l’autre appareil | L | C-08 ; protocole C-01 prouvé | Gel/transfert/reprise testés à chaque interruption réseau/processus ; pas de reprise de l’ancien propriétaire ; pas de prise de contrôle hors ligne ; possibilité de différer si sûreté non démontrée |
-| C-10 | EXPERIMENTAL | Transport incrémental CloudKit/CKSyncEngine | exploration | Réduire transferts et coût d’un gros historique | XL | E-04, V-07 ; mesures taille/latence/fréquence | Décider uniquement si archive entière approche ses limites ou coût établi ; prototype records/zones, état persistant, migrations réversibles, suppressions explicites et conflits ; pas de migration SwiftData CloudKit implicite |
-
-## P3 — Intégration Calendrier avancée
-
-L’historique enregistré est la vérité du travail mesuré ; l’événement est une projection facultative. La session active porte les opérations différées existantes. Erreurs et permissions EventKit ne bloquent jamais minuterie, sauvegarde ou enchaînement. Une correction historique n’altère actuellement aucun événement : toute nouvelle propagation doit être explicite, optionnelle et migrée.
-
-| ID | Statut | Fonctionnalité | Priorité | Valeur | Effort | Dépendances | Critères d’acceptation |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| V-04 | VALIDATION REQUIRED | EventKit et notifications réels déjà codés | haute | Confiance dans les intégrations | M | Environnement autorisant permissions/livraison ; appareil pour Calendrier/reprise ; B-01 si physique | Refus/révocation, événement supprimé/déplacé, reprise, anciennes demandes et toucher ; +5 min/recommandation ; aucun doublon ni blocage |
-| K-01 | TODO | Contrat des événements et ledger de livraison | haute | Un reflet fidèle du travail | M | V-04 ; inspection ciblée coordinateur/manager avant changement | Documenter création actuelle puis cible : sessionID, auteur, état, erreurs ; distinguer durée civile, segments actifs et minutes historiques arrondies ; aucun temps suspendu présenté comme travaillé ; migration additive si segments manquants |
-| K-02 | TODO | Diagnostic et réparation des événements non synchronisés | haute | Réparer une erreur sans perdre le focus | M | K-01 | File durable par identité, statuts en attente/refus/échec/succès ; réessais bornés ; crash après écriture avant acquittement testé ; refus n’entraîne pas de demandes répétées |
-| K-03 | TODO | Calendrier dédié et format sobre configurable | normale | Calendrier lisible et personnel | M | K-01, Q-01 ; permissions adaptées | Création facultative sur source inscriptible ; calendrier par défaut ou association projet facultative capturée au départ ; titres tâche/projet, notes durée active/suspensions et lien session ; aperçu, confidentialité et repli si calendrier disparu |
-| K-04 | TODO | Projections multi-appareils sans double création | haute | Événements uniques | L | K-02, E-04 ; C-01 pour session partagée | Un rédacteur désigné par session ; marqueur stable de session, références EventKit propres à chaque appareil ; pas d’hypothèse d’identifiant universel ; recherche/réconciliation sous accès complet, attente si résultat ambigu ; tester même calendrier iCloud et calendriers distincts |
-| K-05 | TODO | Corrections, corbeille et événements modifiés par l’utilisateur | normale | Garder le contrôle des deux historiques | M | K-02, K-04 si plusieurs appareils | Action explicite et prévisualisée pour mettre à jour/supprimer une projection ; corbeille locale ne supprime pas automatiquement Calendrier ; événement déplacé/édité/supprimé respecté, pas de recréation silencieuse ; historique jamais recalculé depuis EventKit |
-| K-06 | EXPERIMENTAL | Un événement par segment actif plutôt qu’un bloc civil | exploration | Montrer les interruptions avec exactitude | M | K-01 ; besoin utilisateur confirmé | Comparer lisibilité et nombre d’événements ; durée active exacte quand disponible, pas de précision inventée pour l’ancien historique ; choix futur explicite et aucun remaniement rétroactif automatique |
-
-## P4 — Statistiques et suivi de concentration
-
-Tableau de bord personnel : temps observé, jamais note de productivité. Swift Charts existe déjà ; approfondir les calculs et la lecture avant d’ajouter des graphiques. Projet ou matière peuvent utiliser la même attribution facultative ; aucun nouveau gestionnaire de taxonomie.
-
-| ID | Statut | Fonctionnalité | Priorité | Valeur | Effort | Dépendances | Critères d’acceptation |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| D-05 | DONE | Historique/recherche, graphiques semaine/mois, comparaison, projets, corrections, corbeille et CSV | haute | Comprendre son temps | L | D-06 | Tests et parcours organisation/données prouvés ; erreur réelle V-02 ; ne pas recréer ces fonctions |
-| S-01 | TODO | Contrat de calcul élargi et jeux de référence | haute | Chiffres exacts et explicables | M | D-05 ; règles historiques conservées | Jours locaux, DST, voyage/fuseau, minuit, semaine/année bissextile, interruptions, arrondis et corbeille ; documenter attribution actuelle par date et choix futur pour sessions chevauchantes ; ne pas inventer des segments absents ni modifier les totaux silencieusement |
-| S-02 | VALIDATION REQUIRED | Synthèse année et périodes personnalisées | normale | Lire les tendances longues | M | S-01 ; V-07 pour volume | Jour/semaine/mois existants conservés ; année et bornes personnalisées ; comparaison de périodes équivalentes explicitée et testée ; total du jour indépendant des filtres |
-| S-03 | VALIDATION REQUIRED | Nombre/durée moyenne et répartition horaire/hebdomadaire | normale | Identifier ses rythmes | M | S-01, S-02 | Dénominateurs, jours sans session et intervalles incomplets expliqués ; ancien historique sans précision horaire suffisante signalé ; graphiques accessibles avec tableau alternatif |
-| S-04 | VALIDATION REQUIRED | Heatmap annuelle et objectifs personnalisables approfondis | normale | Voir sa régularité sans pression | M | S-02 ; objectif quotidien existant à conserver | Calendrier local, légende et sélection accessibles ; cible/semaine choisie, jours de repos ; aucune pénalité ni série culpabilisante ; valeurs sans dépendre seulement de la couleur |
-| S-05 | VALIDATION REQUIRED | Répartition tâche/matière et estimation contre réalisé | normale | Ajuster ses attentes | S | D-04, S-01 | Réutiliser projets et estimations en sessions ; afficher unités et arrondi ; jamais convertir une estimation en temps mesuré ; renommages historiques préservés, tâches sans estimation acceptées |
-| S-06 | VALIDATION REQUIRED | Bilans périodiques et export statistique | normale | Garder une synthèse utile | M | S-02, S-03 | Bilan consultable à la demande, rapport partageable natif avec période/fuseau/filtres ; mêmes agrégats que l’UI ; aucune notification périodique imposée ; CSV complet sécurisé conservé |
-| S-07 | EXPERIMENTAL | Records personnels et fenêtre habituelle de concentration | exploration | Reconnaître ses habitudes | S | S-03, S-04 | Opt-in discret ; pas de score de qualité, classement ni incitation à ignorer les pauses ; méthode lisible et suppression/corbeille répercutées |
-
-**S-01/S-02 — 29/11/2026 :** prérequis directs débloqués : références 2024/2025, 29 février, frontières année/semaine ISO et sessions chevauchant minuit testées ; attribution intégrale à `startedAt` dans le fuseau courant documentée dans AGENTS.md et conservée sans migration. S-01 reste TODO pour sa recette élargie hors prérequis de S-02. Synthèse annuelle, bornes personnalisées inclusives, agrégats jours/mois et comparaisons calendaires implémentés ; 37 tests ciblés réussis, dont exactitude sur 50 000 sessions. V-07 reste requis pour la recette de performance UI ; voir VALIDATION.md, « S-01/S-02 — implémentation ».
-
-## P5 — Refonte UI complète après le premier TestFlight
-
-### Mandat et direction — 29 novembre 2026
-
-Demande utilisateur : corriger le bug d’affichage de l’accueil, refaire l’UI de manière fiable et complète, et prendre en charge **français (fr), anglais (en), vietnamien (vi), espagnol (es)**. Cadrage selon le skill `apple-design-pro`, à partir de ContentView, FocusScreen, DurationDial et des écrans représentatifs tâches, historique et réglages. Cette section remplace l’ancienne harmonisation limitée U-01 ; les IDs existants sont conservés. Elle décrit le travail à réaliser, sans annoncer une refonte ou des traductions déjà livrées.
-
-Le signalement TestFlight est prioritaire pour l’expérience visible. Le bug d’accueil reste **signalé, non reproduit** : obtenir capture, appareil, OS, build, taille de texte et état du minuteur ; ne pas attribuer une cause au seul examen du code. La publication du premier build est rapportée par l’utilisateur ; elle ne clôt aucune recette restante.
-
-Direction retenue : calme, précision et simplicité. Palette neutre et accent bleu conservés ; typographie système, temps restant dominant, alignements et espacements cohérents. Une action principale par état ; préparation progressive plutôt qu’accumulation de réglages autour du cadran. Surfaces stables pour les informations, commandes natives pour agir. Conserver les usages pertinents du verre système sans en étendre l’emploi par défaut ; pas de cartes, bordures ou effets décoratifs sans fonction. Pas de nouvelle dépendance ni de système de composants abstrait sans répétition concrète.
-
-La refonte conserve les fonctions, données et contrats d’AGENTS : moteur partagé, suspension/conservation/abandon, cycles, attribution au départ, préférences et historique. Une simplification visuelle ne supprime aucune fonction : les options secondaires restent accessibles dans un emplacement explicite. Aucun transfert de minuteur, changement cloud ou migration de stockage implicite.
-
-### Ordre de réalisation et livrables
-
-Efforts relatifs incluant conception et recette, sans engagement calendaire. Tous les nouveaux lots sont TODO ; une implémentation devient VALIDATION REQUIRED jusqu’à preuve des parcours, puis DONE pour son périmètre seulement.
-
-| ID | Statut | Lot / effort | Dépendances | Livrable et critères de sortie |
-| --- | --- | --- | --- | --- |
-| U-04 | TODO | État des lieux reproductible — M | Build TestFlight concerné ; appareil/OS à identifier | Inventaire de tous les écrans, feuilles, dialogues et états ; captures de référence sur données synthétiques ; anomalies classées bloquantes/majeures/mineures. Reproduction du bug d’accueil avec étapes et résultat attendu ; sinon le conserver explicitement non reproduit. Distinguer défaut observé, risque issu du code et choix esthétique. |
-| U-05 | TODO | Spécification visuelle et navigation — M | U-04 ; Q-01 pour support effectif | Référence légère dans les vues/composants existants : styles de texte, espacements, largeurs, boutons, champs, lignes et messages. Maquettes ou previews des états prêt/actif/suspendu/pause et des quatre destinations ; adaptation iPhone/iPad/Mac, clavier et grandes tailles. Documenter les emplacements des fonctions déplacées avant leur implémentation. |
-| L-01 | TODO | Préparer les quatre langues — M | U-04 ; Q-03 | Inventaire des chaînes app/extension/Intents/notifications/permissions/aide ; catalogue, pluriels, formats et libellés dynamiques. Supprimer les locales françaises forcées dans l’UI ; dissocier valeurs persistées stables et textes affichés. Aucune traduction des titres saisis ni des identifiants enregistrés ; compatibilité des anciennes préférences vérifiée. |
-| U-01 | TODO | Accueil et minuteur — L | U-05 ; L-01 ; reproduction U-04 pour correction ciblée | Accueil lisible avec durée, tâche facultative et départ évident ; profils, durées rapides et file accessibles sans surcharge. Minuteur actif dominant, suspension/reprise/fin distinctes, bilan/pause et erreur de sauvegarde compréhensibles. Pas de contenu inaccessible sous commandes, clavier ou barre d’onglets ; titre long et écran compact utilisables. Captures comparables et parcours avant/après. |
-| U-06 | TODO | Navigation et tâches/projets — M | U-01 ; U-05 ; L-01 | Onglets natifs iPhone, adaptation iPad, sidebar Mac et retour au minuteur actif cohérents. File, ajout/édition, réorganisation, projet, estimation, terminé et vide revus. Choisir prépare sans démarrer ; conserver clavier, sélections et commandes existantes. Feuilles adaptées aux fenêtres étroites. |
-| U-03 | TODO | Historique et statistiques — L | U-05 ; L-01 ; S-02 existant | Résumé du jour puis exploration ; périodes, unités, filtres, recherche et comparaison lisibles. Graphiques accessibles avec lecture alternative. Édition titre/projet, corbeille/restauration et CSV accessibles. Totaux, dates, attribution et exclusions inchangés ; résumé quotidien indépendant des filtres et limite de liste sans effet sur export/totaux. Aucun nouveau calcul statistique requis par la refonte. |
-| U-07 | TODO | Réglages et parcours de données — L | U-05 ; L-01 | Hiérarchie des réglages, recherche traduite, profils, cycles, sons, notifications, Calendrier, sauvegarde et iCloud. États désactivé/refusé/indisponible/en attente/erreur/succès explicites. Import : périmètre, aperçu, conflits, fusion et annulation ; relire l’état partagé au clic. Aucune permission imposée au départ ; aucune capacité non prouvée présentée comme active. |
-| U-08 | TODO | Cohérence des surfaces Apple — M | U-01 ; L-01 ; E-01/E-02/E-03 pour recette système | Barre de session, menu Mac, widgets, Live Activity/Dynamic Island et textes de notifications/Intents revus selon contraintes réelles. Quatre langues, confidentialité, titres longs, profils supprimés et état périmé ; aucune logique de minuteur ajoutée à l’extension. Les blocages système restent distincts de la finition dans l’app. |
-| U-02 | VALIDATION REQUIRED | Transitions et retours d’action — S | U-01, U-06, U-03, U-07 | États prêt/actif/suspendu/bilan/pause perceptibles, retours d’erreur et réussite sobres. Animations brèves et interruptibles, Reduce Motion respecté ; aucun effet métier lié à une animation, aucune animation décorative permanente. Préserver le temps et les sélections pendant les transitions. |
-| L-02 | TODO | Traduire et relire fr/en/vi/es — L | L-01 ; textes stabilisés de chaque lot UI | Traductions complètes par lot, glossaire des actions et pluriels corrects ; fr reste langue source. Dates, nombres, durées et heures localisés. Recherche de réglages et accessibilité traduites, bundle app/extension vérifié. Relecture linguistique prévue pour les quatre langues, notamment accents vietnamiens ; aucune langue annoncée complète avec des chaînes non traitées. |
-| V-03 | VALIDATION REQUIRED | Recette UI/accessibilité complète — L | Lots implémentés ; L-02 ; destinations disponibles | Exécuter la matrice ci-dessous et consigner destination/build/scénario/résultat/preuve dans VALIDATION. VoiceOver vocal, clavier Mac, Dynamic Type AX5 et contrastes mesurés. Une capture ou compilation seule ne valide pas un parcours ; tout environnement indisponible reste ouvert. |
-| U-09 | TODO | Stabilisation du candidat TestFlight — M | V-03 ; L-02 ; Q-02/Q-05 selon périmètre | Corriger les régressions, exécuter la recette de mise à jour sans perte, documenter limites restantes et préparer captures réelles dans les quatre langues. Aucun défaut bloquant sur les parcours essentiels ; nouvelle livraison soumise à autorisation explicite. |
-| Q-04 | VALIDATION REQUIRED | Icône et cohérence de présentation — XS | Ressources actuelles ; appareils retenus | Examiner icône écran d’accueil/Dock/petites tailles et accord avec l’UI ; modifier seulement si défaut observé. Captures avant/après si changement. |
-
-**Séquence pratique :** U-04 → U-05 et L-01 → U-01 → U-06/U-03/U-07 → U-08 → U-02 → V-03 → U-09. L-02 accompagne chaque écran, sans attendre la fin pour découvrir les débordements. Les lots de finition indépendants n’exigent pas la disponibilité du cloud ; leurs essais système restent conditionnés aux capacités signées. Q-03 porte la conformité globale des traductions et de l’aide, sans second backlog de traduction.
-
-### Spécification de l’accueil à éprouver
-
-- **Prêt :** durée dominante, tâche facultative proche du départ ; action « Démarrer ». Profils/durées rapides/file en niveau secondaire identifiable, sans départ implicite. Le défilement doit permettre d’atteindre toutes les options.
-- **Concentration :** temps restant et titre ; action « Suspendre ». Ajouter du temps, immersion et terminer restent accessibles avec une importance secondaire. Aucun réglage de préparation ne réécrit l’intervalle actif.
-- **Suspendu :** état explicite et temps figé ; action « Reprendre ». Choix conserver/abandonner clairs avec conséquence et durée réellement enregistrable.
-- **Pause et bilan :** fin enregistrée identifiable, repos distinct du travail et prochain départ compréhensible. Conserver cycles et réglages indépendants de démarrage automatique.
-- **Fin non sauvegardée :** erreur récupérable et action de réessai ; ne pas masquer le blocage ni permettre de perdre la fin. Une erreur Calendrier facultative reste distincte d’un échec de sauvegarde.
-- **Compact/immersion :** retirer le bruit visuel sans cacher les actions essentielles. Prévoir clavier ouvert, paysage, grands textes et titre multiligne ; aucune hauteur fixe universelle présumée suffisante.
-
-### Matrice de validation obligatoire
-
-| Axe | Cas à exécuter | Preuve attendue |
-| --- | --- | --- |
-| États minuteur | Prêt, actif, suspendu, conserver, abandonner, fin, pause courte/longue, cycles, enchaînement, réessai d’enregistrement | Parcours interactifs et résultat historique ; tests ciblés si logique affectée, sans données personnelles |
-| Affichage | Plus petit iPhone supporté, iPhone courant, paysage, clavier ; iPad portrait/paysage et fenêtre redimensionnée ; Mac petites/grandes fenêtres | Captures aux tailles consignées, aucun chevauchement/troncature critique ni action inaccessible ; une indisponibilité reste signalée |
-| Langues | fr/en/vi/es sur chaque écran, dialogue et état d’erreur ; langue choisie dans les réglages système de l’app ; titres longs ; pluriels 0/1/2 et valeurs limites | Inventaire couvert, absence de français résiduel involontaire, placeholders/pluriels corrects et accents vietnamiens lisibles ; vérification sur produit compilé |
-| Apparence | Clair/sombre, contraste augmenté, transparence et mouvement réduits | Contraste mesuré : 4,5:1 texte courant, 3:1 gros texte/contrôles ; information jamais portée par couleur seule |
-| Accessibilité | Taille standard et AX5 sur chaque écran, boutons et dialogues ; VoiceOver vocal ; clavier/focus et raccourcis Mac | Libellés/actions/ordre cohérents dans les quatre langues, cibles tactiles adaptées, aucune perte d’accès ; pas de label déclaré sur simple inspection |
-| Données | Installation neuve isolée et mise à jour d’une copie de données synthétiques existantes ; préférences/profils/épingles ; import/corbeille/corrections | Données et identités préservées ; erreurs récupérables ; aucune suppression pour contourner une erreur |
-| Système | Permission Calendrier/refus/reprise sur appareil ; notifications, widget, ActivityKit, Intents et menu Mac selon périmètre touché | Parcours réel identifié, distinction simulateur/appareil ; refus sans blocage du minuteur ; limites après arrêt forcé explicites |
-| Fluidité | Défilement avec historique synthétique, minuteur actif, transitions et redimensionnement | Comparaison à référence équivalente ; mesure ciblée si régression observée, aucun gain CPU/mémoire supposé à partir de captures |
-
-### Règles de sortie et découpage des changements
-
-Chaque lot doit rester reviewable : vues affectées, raison, captures, langues et états couverts, BuildProject et parcours ciblés pour le code, tests métier seulement si comportement touché. Utiliser Swift Testing pour les cas unitaires utiles et XCUIAutomation pour les parcours automatisés stables. Les validations réelles vont dans VALIDATION ; un essai non exécuté reste à faire. Tester tôt l’anglais, l’espagnol et le vietnamien sur l’accueil avant de propager les composants.
-
-Commencer par un incrément accueil corrigeant les défauts reproduits, puis étendre le vocabulaire visuel aux écrans suivants. Ne pas fusionner refonte UI et extension des contrats cloud. Les preuves historiques restent conservées et ne valent pas recette de la nouvelle UI. Les anciens checkpoints datés ci-dessous restent historiques ; ce mandat élargit explicitement U-01 et fixe les quatre langues de Q-03.
-
-**Prochain incrément concret : U-04**, références visuelles et reproduction de l’accueil, puis U-05/L-01. Les captures utilisateur manquantes n’empêchent pas l’inventaire sur simulateur ; elles restent nécessaires pour relier une correction au défaut TestFlight signalé.
-
-## P6 — Widgets, extensions et Apple Watch
-
-Étendre l’accès au Pomodoro, sans nouvelle logique de minuterie. La présence de code compilé n’équivaut pas à une intégration disponible. Vérifier chaque disponibilité contre Q-01 et les SDK stables retenus, pas contre la seule documentation du SDK installé.
-
-| ID | Statut | Fonctionnalité | Priorité | Valeur | Effort | Dépendances | Critères d’acceptation |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| E-01 | BLOCKED | Widgets petit/moyen Mac/iOS configurables déjà codés | haute | Accès rapide et lecture discrète | M | D-07, B-01 ; app/extension réelles | Galerie, profil/durée, partage réel ; profil supprimé/expiration/indisponibilité ; confidentialité app ET widget ; lien sans remplacement actif |
-| E-02 | BLOCKED | Live Activity/Dynamic Island existantes : recette complète | haute | Temps visible sans ouvrir l’app | M | B-01 ; iPhone compatible | Une activité cohérente pause/reprise/fin/restauration ; activités obsolètes terminées ; observation partielle lot 2 non assimilée à recette ; après arrêt forcé, limite explicite et réconciliation à l’ouverture |
-| E-03 | VALIDATION REQUIRED | App Intents profil/tâche/projet et anciennes commandes Siri/Raccourcis | haute | Actions Apple familières | S | D-07 ; environnement Siri/Raccourcis ; B-01 si physique | Identités et paramètres stables ; erreurs lisibles après suppression ; répétition sans effet involontaire ; attribution correcte et moteur partagé au premier plan |
-| A-01 | VALIDATION REQUIRED | Interactions widget/Live Activity compatibles avec le moteur unique | normale | Suspendre/reprendre à portée | M | E-01, E-02, E-03, Q-01 | Vérifier contexte d’exécution des intents ; router vers processus propriétaire au besoin ; aucune écriture de snapshot depuis extension ; contrôle indisponible explicitement si app requise ; budget système et confidentialité respectés |
-| A-02 | VALIDATION REQUIRED | Contrôle système Control Center et équivalent Mac si disponible | normale | Départ/action rapide native | M | E-03, Q-01 ; API WidgetKit Controls | Matrice OS/emplacement/capacité vérifiée ; commande idempotente et état non périmé ; ouverture app si nécessaire ; pas d’affirmation de parité de plateforme non prouvée |
-| A-03 | VALIDATION REQUIRED | Spotlight : profils et tâches utiles seulement | normale | Reprendre une intention rapidement | S | E-03, C-03 si partagé ; Q-01 | Indexation opt-in et suppression fiable ; titres privés respectés ; ouvrir préparation sans départ implicite ni donnée d’historique exposée par défaut |
-| A-04 | VALIDATION REQUIRED | Handoff vers la session ou préparation concernée | exploration | Retrouver le bon écran | S | C-07 pour lecture ; C-09 pour transfert ; Q-01 | NSUserActivity transporte une référence minimale ; données relues et fraîcheur contrôlée ; aucun transfert de propriété implicite ; repli si appareil/session indisponible |
-| A-05 | VALIDATION REQUIRED | Intégration aux modes Concentration par Raccourcis et filtre pertinent | exploration | Réduire les distractions | M | E-03, Q-01 ; vérification App Intents/Focus | Étudier automatisation choisie par l’utilisateur ; ne pas promettre une activation arbitraire du mode système ; aucune permission imposée ni lecture inutile des autres apps |
-| A-06 | EXPERIMENTAL | Apple Watch : consultation compagnon puis complications | exploration | Lire sans sortir l’iPhone | L | Q-01 watchOS, C-07 ; E-02 avant création d’app | Évaluer d’abord Live Activity/Smart Stack existants ; nouvelle cible seulement si besoin restant ; WatchConnectivity pour compagnon appairé si pertinent, limites de livraison documentées ; cache daté, confidentialité, aucun moteur indépendant |
-| A-07 | TODO | Commandes Apple Watch acquittées par le propriétaire | normale | Contrôler sans interrompre le travail | M | A-06 validé, C-08 ; Q-01 | Même commandID/génération et attente visible ; hors portée/hors ligne/ancien état testés ; aucun lancement autonome ni prise de propriété ; maintenance d’une plateforme acceptée avant distribution |
-
-## P7 — Performance, accessibilité et distribution
-
-Légèreté comme critère de sortie de chaque incrément. Pas d’optimisation spéculative, de couche abstraite ou de dépendance ajoutée sans coût démontré. Réutiliser les suites ciblées de PROJECT_CONTEXT ; les tests unitaires ne remplacent pas les transports et permissions réels.
-
-| ID | Statut | Fonctionnalité | Priorité | Valeur | Effort | Dépendances | Critères d’acceptation |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Q-01 | TODO | Versions minimales et matrice de support stable | haute | Promesses compatibles et maintenables | S | Décision produit et API réellement utilisées | Distinguer cibles actuelles iOS/macOS 27.2 indiquées dans LOCAL_DEVELOPMENT des OS effectivement distribuables ; disponibilité stable de chaque API et repli ; watchOS non promis avant décision |
-| V-07 | VALIDATION REQUIRED | Gros historique : défilement, allocations, ticks, énergie et export complet | haute | Fluidité durable | M | D-05 ; données synthétiques ; B-02 pour Instruments | Protocole reproductible avec matériel/OS/build/volume ; conserver référence calcul 50 000 sessions de VALIDATION ; mesurer CPU/mémoire/énergie et non durée de tests seule ; totaux/CSV non limités par affichage |
-| B-02 | BLOCKED | Trace Instruments exploitable | haute | Mesure fiable avant optimisation | S | Cache Instruments refusé Cocoa 513, y compris tentative hors sandbox | Lever l’accès puis obtenir trace lisible V-07 ; aucune conclusion CPU/mémoire avant preuve |
-| T-02 | TODO | Requêtes/pagination/agrégations si coût mesuré | normale | Historique fluide sans erreur de total | M | V-07 ; B-02 si profil nécessaire | Cibler le goulot réel et comparer charges équivalentes avant/après ; résumé quotidien indépendant des filtres et export complet ; ne rien changer sans problème démontré |
-| P-01 | TODO | Budget de lancement, activité au repos et réseau | haute | App légère et batterie préservée | M | V-07 ; B-02 pour traces ; E-04 pour réseau réel | Références lancement froid/chaud, CPU au repos/actif, mémoire et réveils ; transitions seules pour surfaces, pas de réseau par seconde ; mesurer coût polling archive avant évolution ; seuils définis après référence |
-| P-02 | TODO | Prévention ciblée des régressions | haute | Confiance lors des évolutions | M | D-01 ; scénarios des incréments livrés | Ajouter uniquement cas métier/frontières utiles et quelques parcours UI stables ; Swift Testing/XCUIAutomation ; migrations depuis bases historiques, crash/retry, imports et commandes concurrents ; résultat réellement exécuté dans VALIDATION |
-| Q-02 | VALIDATION REQUIRED | Installation neuve, mise à jour, migration/restauration et tailles/OS retenus | haute | Mise à jour sans risque | M | Q-01, D-06 ; B-01 pour matériel signé | Préférences et données conservées ; erreurs récupérables ; distinguer build générique, aperçu et interactions ; consigner chaque destination |
-| Q-03 | TODO | Traductions, aide, confidentialité et déclarations d’accessibilité | haute | Compréhension et confiance | M | T-01, V-03 ; périmètre diffusé | Traductions/catalogues et formats locaux vérifiés ; déclarations fondées sur parcours réels ; périmètres iCloud/Calendrier/export et limites système explicités ; pas de label d’accessibilité non prouvé |
-| Q-05 | BLOCKED | Métadonnées, captures, version et archive de diffusion | haute | Distribution représentative et installable | M | Q-01–Q-04, B-01 ; validations du périmètre livré | Signature/archive/installabilité et schéma CloudKit production vérifiés si inclus ; captures réelles ; aucune capacité bloquée annoncée comme disponible |
-| Q-06 | TODO | Bêta puis publication | haute | Qualité en conditions réelles | M | Q-05 ; accord explicite de livraison | Bêta stabilisée, anomalies priorisées et récupération testée ; limites connues ; publication seulement après validation explicite |
-
-## Innovations retenues sous condition
-
-Ces lignes évaluent les hypothèses déjà identifiées, sans créer un deuxième backlog. Valeur, dépendances et acceptation figurent dans les phases ; décision de poursuite limitée à un prototype et une recette ciblée.
-
-| ID | Valeur utilisateur spécifique | Complexité | Risques | Dépendances majeures | Coût de maintenance et décision |
+## Phase 02 — Fondations métier et architecture
+
+### CORE-001 — Stabiliser la progression des pauses restaurées
+
+- Statut : À faire.
+- Priorité : P1. Plateforme : Toutes.
+- Objectif / contexte : B01/W01 : dénominateur de pause volatile ; préserver une progression cohérente sans altérer le décompte.
+- Dépendances : TEST-001. Fichiers concernés : F/TimerSessionModel.swift ; TimerSessionTests (symboles exacts à relire au début du lot).
+- Complexité : moyen. Risque : moyen. Impact utilisateur : élevé. Coût de maintenance : faible.
+- Critères d’acceptation : Pause recommandée 10 min après 2 min : ratio 0,8 avant/après relance ; pauses cycle/suspendues cohérentes ; snapshot format 4 et anciens décodages conservés ; si extension additive nécessaire, décision et compatibilité explicites.
+- Validation : Tests restauration 1…4, pause courte/longue/recommandée, préférence modifiée ; builds Mac/iOS.
+
+### CORE-002 — Rendre durable l’attribution au départ
+
+- Statut : À faire.
+- Priorité : P1. Plateforme : Toutes.
+- Objectif / contexte : B10/W03 : le moteur démarre avant la sauvegarde d’attribution ; risque de session incomplète après échec.
+- Dépendances : TEST-001. Fichiers concernés : ContentView ; S/FocusSelectionIntents.swift ; CalendarCoordinator ; M/OrganizationModels.swift (symboles exacts à relire au début du lot).
+- Complexité : élevé. Risque : élevé. Impact utilisateur : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : Préparation validée avant activation ou reprise durable explicitement conçue ; aucun focus lancé sans attribution attendue ; pas de réécriture du passé ; identité stable et aucun événement orphelin.
+- Validation : Injection échec save, crash entre étapes, tâche supprimée/renommée, UI/Intent/auto-start ; migrations historiques si contrat change.
+
+### ARCH-001 — Unifier les commandes métier et leur rejeu
+
+- Statut : À faire.
+- Priorité : P1. Plateforme : Toutes.
+- Objectif / contexte : W02/W11/B11 : actions dispersées et bascules répétables ; créer une frontière de commande autour du propriétaire existant.
+- Dépendances : CORE-002. Fichiers concernés : S/CalendarCoordinator.swift ; TimerRuntime ; ContentView ; MenuTimerView ; Intents ; snapshots app/widget (symboles exacts à relire au début du lot).
+- Complexité : élevé. Risque : élevé. Impact utilisateur : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : Départ/préparer/suspendre/reprendre/prolonger/conserver/abandonner/pause/réessai passent par règles communes ; état attendu + session/génération ; stratégie commandID pour effets non idempotents ; compatibilité anciennes commandes ; seul runtime sauvegarde la fin.
+- Validation : Parité fenêtre/menu/Intent, doublon/rejeu/désordre/commande périmée, fin en attente et deux fenêtres ; tests contrôlés puis matériel TEST-005.
+
+### ARCH-002 — Dériver les états de présentation et typer la navigation
+
+- Statut : À faire.
+- Priorité : P2. Plateforme : Toutes.
+- Objectif / contexte : Entiers de navigation, booléens et effets système dans ContentView : isoler routes et présentation pour réduire les couplages.
+- Dépendances : ARCH-001. Fichiers concernés : ContentView ; FocusScreen ; RemoteSessionView ; AevoraApp (symboles exacts à relire au début du lot).
+- Complexité : moyen. Risque : moyen. Impact utilisateur : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : Routes typées avec adaptation anciens payloads Handoff/liens ; état dérivé prêt/actif/suspendu/fin en attente distinct ; effets reprise/liens testables ; aucune seconde machine à états ni nouveau runtime.
+- Validation : Liens anciens/invalides, retour premier plan, changement scène/onglet, interruption annulée ; mêmes états sur toutes surfaces.
+
+### CORE-003 — Harmoniser la validation des titres
+
+- Statut : À faire.
+- Priorité : P2. Plateforme : Toutes.
+- Objectif / contexte : B17 : des titres acceptés en UI peuvent dépasser la borne archive de 32 768 octets UTF-8 ; éviter l’échec tardif de sauvegarde/export.
+- Dépendances : TEST-001. Fichiers concernés : F/TaskQueueScreen.swift ; SessionPreparation ; S/LocalBackup.swift ; Intents (symboles exacts à relire au début du lot).
+- Complexité : moyen. Risque : moyen. Impact utilisateur : moyen. Coût de maintenance : faible.
+- Critères d’acceptation : Politique commune en octets UTF-8, vide/espaces/normalisation et bornes ; erreur inline sans perte du brouillon ; ancien titre long lisible et correction possible ; aucune troncature destructive implicite.
+- Validation : Frontière 32 768 octets, emoji/accents, collage massif, projets/tâches/titre libre/Intent ; import/export cohérents.
+
+## Phase 03 — Design System et identité graphique
+
+### DS-001 — Implémenter les tokens et états sémantiques
+
+- Statut : À faire.
+- Priorité : P1. Plateforme : Toutes.
+- Objectif / contexte : U01/U07/B03/B08/B18 : styles d’état dispersés ; appliquer DESIGN_SYSTEM sans changer l’icône ni le bleu identitaire.
+- Dépendances : ARCH-002. Fichiers concernés : F/FocusScreen.swift ; ContentView ; MenuTimerView ; AevoraLiveActivity ; futur dossier DesignSystem (symboles exacts à relire au début du lot).
+- Complexité : moyen. Risque : moyen. Impact utilisateur : élevé. Coût de maintenance : faible.
+- Critères d’acceptation : Tokens partagés app/extension adaptés aux capacités ; états couleur+symbole+texte ; contraste mesuré ; thème système/clair/sombre propagé à toutes scènes ; surfaces de contenu opaques lisibles.
+- Validation : Captures et contrastes clair/sombre/augmenté, toutes scènes ; B03 mesuré, B08 pause verte ; builds et parité snapshots.
+
+### DS-002 — Perfectionner le cadran et les commandes partagées
+
+- Statut : À faire.
+- Priorité : P2. Plateforme : Toutes.
+- Objectif / contexte : U08 : identité portée par l’anneau ; raffiner graduations, saisie directe et hiérarchie sans effets continus.
+- Dépendances : DS-001. Fichiers concernés : F/DurationDial.swift ; FocusScreen ; SessionPreparationViews (symboles exacts à relire au début du lot).
+- Complexité : moyen. Risque : faible. Impact utilisateur : élevé. Coût de maintenance : faible.
+- Critères d’acceptation : Cadran signature, progression fidèle CORE-001 ; saisie bornée clavier/VoiceOver équivalente au geste ; retours brefs ; Reduce Motion/Transparency ; aucun effet sur segments/cycles.
+- Validation : Prêt/actif/suspendu/pause, durées extrêmes, AX5 et clavier ; captures avant/après.
+
+### DS-003 — Spécifier puis vérifier les composants natifs adaptatifs
+
+- Statut : À faire.
+- Priorité : P2. Plateforme : Toutes.
+- Objectif / contexte : Composition trop commune : stabiliser boutons, surfaces, formulaires, états vides/erreurs et motion avant propagation.
+- Dépendances : DS-001. Fichiers concernés : DesignSystem ; Shared Components ; FocusScreen ; ContentView (symboles exacts à relire au début du lot).
+- Complexité : moyen. Risque : faible. Impact utilisateur : moyen. Coût de maintenance : faible.
+- Critères d’acceptation : Composants par sémantique ; densités Mac/tactile distinctes ; un principal par état ; aucun glass imbriqué dans accessoire système ; fallback opaque ; chaînes localisées au fil de chaque lot.
+- Validation : Matrice petit/grand, allemand/chinois, AX5 et réglages d’accessibilité ; contrôle absence de layout fixe bloquant.
+
+## Phase 04 — macOS Menu Bar Command Center
+
+### MENU-001 — Préparer et démarrer depuis le Command Center
+
+- Statut : À faire.
+- Priorité : P1. Plateforme : macOS.
+- Objectif / contexte : U04/V02 : le popover démarre seulement avec durée enregistrée et titre générique ; autonomie quotidienne prioritaire.
+- Dépendances : ARCH-001, DS-002. Fichiers concernés : F/MenuTimerView.swift ; AevoraApp ; SessionPreparation (symboles exacts à relire au début du lot).
+- Complexité : élevé. Risque : moyen. Impact utilisateur : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : Presets/personnalisée, profil préféré et choix de profil, recherche de tâches, récents/épinglés, titre libre ; sélection prépare seulement ; départ explicite avec attribution robuste ; brouillon par surface et politique de partage explicite.
+- Validation : Cycle clavier/souris sans fenêtre principale ; tâche supprimée, titre long, deux fenêtres et profil modifié ; tests parité commandes.
+
+### MENU-002 — Achever tous les états du menu
+
+- Statut : À faire.
+- Priorité : P1. Plateforme : macOS.
+- Objectif / contexte : Menu incomplet après départ : permettre de conserver, abandonner et enchaîner sans ouvrir le workspace.
+- Dépendances : MENU-001. Fichiers concernés : MenuTimerView ; commandes communes ; HistorySummary (symboles exacts à relire au début du lot).
+- Complexité : élevé. Risque : moyen. Impact utilisateur : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : Suspendre/reprendre/+5/conserver/abandon confirmé ; pauses/recommandation/report ; fin sauvegardée vs attente/réessai ; prochaine tâche ; bilan du jour et objectif indépendants des filtres ; accès Mini/fenêtre.
+- Validation : Journée synthétique complète, échec disque/réessai unique, recommandations, cycle et auto-start ; pas de timeline au repos B15.
+
+### MAC-001 — Raffiner le mini-minuteur et les fenêtres discrètes
+
+- Statut : À faire.
+- Priorité : P2. Plateforme : macOS.
+- Objectif / contexte : Mini existant limité : rendre commandes/fenêtres prévisibles et accessibles.
+- Dépendances : MENU-002, DS-003. Fichiers concernés : MiniTimerView dans MenuTimerView ; AevoraApp (symboles exacts à relire au début du lot).
+- Complexité : moyen. Risque : moyen. Impact utilisateur : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : Compact temps+principal, développé facultatif avec contexte et fin ; flottement opt-in ; fermer ne termine pas ; position récupérable, écrans/Spaces/plein écran, focus clavier ; thème cohérent ; Reduce Transparency opaque.
+- Validation : Fenêtre principale fermée, veille/quitter/relance, écrans débranchés, Spaces, VoiceOver et clavier ; trace réveils.
+
+## Phase 05 — macOS Workspace
+
+### MAC-002 — Composer le workspace Focus desktop
+
+- Statut : À faire.
+- Priorité : P1. Plateforme : macOS.
+- Objectif / contexte : U05 : sidebar native existante mais colonne étroite ; exploiter la fenêtre sans dupliquer le domaine.
+- Dépendances : MENU-002, DS-003. Fichiers concernés : ContentView ; AevoraApp ; FocusScreen (symboles exacts à relire au début du lot).
+- Complexité : élevé. Risque : moyen. Impact utilisateur : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : Sidebar/toolbar natives, focus clavier et raccourcis ; compact une colonne, standard cadran+préparation, étendu contexte facultatif ; immersion existante raffinée ; commandes identiques au menu.
+- Validation : 480×440 actuel puis fenêtres standard/étendues, redimensionnement continu, multifenêtre et champs en cours ; captures.
+
+### TASK-001 — Perfectionner Tasks et les détails Mac
+
+- Statut : À faire.
+- Priorité : P2. Plateforme : macOS puis partagé.
+- Objectif / contexte : V03/V04/U02/B02 : recherche absente et ligne AX5 morcelée ; mieux exploiter les données existantes.
+- Dépendances : MAC-002, CORE-003. Fichiers concernés : F/TaskQueueScreen.swift ; H/HistoryProjectSummary.swift ; OrganizationModels en lecture (symboles exacts à relire au début du lot).
+- Complexité : élevé. Risque : moyen. Impact utilisateur : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : Recherche, filtres projet/sans projet/statut, sélection/détail projet-tâche et progression en sessions ; reflow AX5 ; ordre natif avec alternative clavier ; multisélection limitée aux actions sûres ; préparer sans démarrer.
+- Validation : Titres longs, estimations 1/999, renommage sans réécriture, filtre/réordre, clavier/VoiceOver ; aucune priorité/échéance/récurrence ajoutée.
+
+### HIST-001 — Séparer Bilan et Sessions sans changer les calculs
+
+- Statut : À faire.
+- Priorité : P1. Plateforme : macOS puis partagé.
+- Objectif / contexte : U03/W06/B14 : écran mélange exploration et liste, preview fragile ; sections par responsabilité.
+- Dépendances : MAC-002. Fichiers concernés : H/HistoryScreen.swift ; HistorySummary ; HistoryProjectSummary (symboles exacts à relire au début du lot).
+- Complexité : élevé. Risque : moyen. Impact utilisateur : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : Bilan : aujourd’hui, période, comparaisons/rythmes/objectifs/heatmap/projets/tâches ; Sessions : recherche/filtres/table Mac/correction/corbeille/export ; résumé du jour indépendant ; année navigable V05 ; preview représentative compile.
+- Validation : Résultats strictement identiques, DST/minuit/année/fuseau ; CSV complet malgré limite ; preview et navigation ; pas de score inventé.
+
+### MAC-003 — Créer les Réglages Mac natifs et clarifier les services
+
+- Statut : À faire.
+- Priorité : P2. Plateforme : macOS.
+- Objectif / contexte : U10/B09/B18 : réglages communs, thème incomplet et aide widget périmée.
+- Dépendances : MAC-002. Fichiers concernés : R/SettingsScreen.swift ; AevoraApp ; CloudSyncScreen ; BackupScreen (symboles exacts à relire au début du lot).
+- Complexité : moyen. Risque : moyen. Impact utilisateur : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : Scène Settings et accès ⌘, ; catégories natives/recherche ; chaque préférence actuelle conservée avec mêmes clés ; iCloud archive/projection distincts ; import/périmètre clairs ; aide selon plateforme et action.
+- Validation : Inventaire exhaustif AppStorage/UserDefaults avant/après ; migration aucune valeur écrasée ; fenêtres/dark/light ; import intervalle interdit au clic.
+
+### MAC-004 — Étudier les options desktop complémentaires
+
+- Statut : À étudier.
+- Priorité : P3. Plateforme : macOS.
+- Objectif / contexte : V09 : lancement connexion, menu seul/Dock et raccourcis globaux peuvent améliorer le contrôle, mais ajoutent du support.
+- Dépendances : MAC-001, MAC-003. Fichiers concernés : AevoraApp ; commandes Mac ; préférences (symboles exacts à relire au début du lot).
+- Complexité : élevé. Risque : moyen. Impact utilisateur : moyen. Coût de maintenance : élevé.
+- Critères d’acceptation : Décision par option : connexion opt-in, Dock/menu seul avec chemin sûr de retour ; palette réutilisant commandes ; global facultatif sans permission excessive ; plusieurs fenêtres sans multiplier le runtime.
+- Validation : Documentation Apple actuelle, prototype réversible, collision raccourcis, login/relaunch/menu masqué ; abandonner une option sans bénéfice établi.
+
+## Phase 06 — iOS Experience
+
+### IOS-001 — Raffiner Focus et la navigation iPhone
+
+- Statut : À faire.
+- Priorité : P1. Plateforme : iOS.
+- Objectif / contexte : Renforcer mobile-first au-dessus des onglets et de l’accessoire existants.
+- Dépendances : DS-003, ARCH-001. Fichiers concernés : ContentView ; FocusScreen ; SessionPreparationViews (symboles exacts à relire au début du lot).
+- Complexité : élevé. Risque : moyen. Impact utilisateur : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : Onglets natifs, démarrage immédiat, préparation progressive, safe areas/clavier ; focus actif/suspendu/pause/fin/immersion ; cibles 44 pt dans app ; accessoire lisible sans verre double.
+- Validation : Petits/grands iPhone portrait/paysage, AX5, clavier, retour premier plan et lien système ; départ une action sans permission.
+
+### IOS-002 — Adapter Tasks, History et Settings au tactile
+
+- Statut : À faire.
+- Priorité : P2. Plateforme : iOS.
+- Objectif / contexte : Réutiliser données et sections, spécialiser listes/détails/feuilles et découverte des fonctions.
+- Dépendances : IOS-001, TASK-001, HIST-001, MAC-003. Fichiers concernés : TaskQueueScreen ; HistoryScreen ; SettingsScreen ; BackupScreen (symboles exacts à relire au début du lot).
+- Complexité : élevé. Risque : moyen. Impact utilisateur : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : Recherche, filtres et détail mobile ; gestes avec alternatives ; Bilan/Sessions ; navigation réglages et toutes préférences ; corbeille/correction/CSV/JSON accessibles ; aucun écran Mac réduit mécaniquement.
+- Validation : Navigation avant/arrière et restauration sélection ; petits écrans/AX5/7 langues ; brouillons et confirmations conservés.
+
+### IOS-003 — Unifier les retours tactiles
+
+- Statut : À faire.
+- Priorité : P2. Plateforme : iOS.
+- Objectif / contexte : B07 : haptique du cadran indépendante du réglage de fin ; clarifier consentement et sémantique.
+- Dépendances : IOS-001. Fichiers concernés : DurationDial ; ContentView ; SettingsScreen ; NotificationManager (symboles exacts à relire au début du lot).
+- Complexité : moyen. Risque : faible. Impact utilisateur : moyen. Coût de maintenance : faible.
+- Critères d’acceptation : Décision explicite préférence de fin vs globale/interactions ; préserver valeur enregistrée ; aucun tactile décoratif ; système/silence/support matériel respectés ; pas de double retour à la fin.
+- Validation : iPhone compatible physique, réglage on/off, glissement/fin/erreur, premier/arrière-plan ; absence de matériel affichée correctement.
+
+## Phase 07 — iPadOS Experience
+
+### IPAD-001 — Composer la navigation et les domaines iPad
+
+- Statut : À faire.
+- Priorité : P2. Plateforme : iPadOS.
+- Objectif / contexte : Branche iPhone actuelle : exploiter largeur et fenêtres par contenu.
+- Dépendances : IOS-002. Fichiers concernés : ContentView ; FocusScreen ; TaskQueueScreen ; HistoryScreen (symboles exacts à relire au début du lot).
+- Complexité : élevé. Risque : moyen. Impact utilisateur : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : Colonnes sidebar/contenu/détail conditionnelles ; Focus préparation latérale, Tasks détail, History graphiques lisibles ; narrow une colonne ; panneaux facultatifs ; aucun moteur supplémentaire.
+- Validation : Split View/Stage Manager selon capacités, fenêtre étroite/large, rotation, deux fenêtres ; sélection stable et aucun chevauchement.
+
+### IPAD-002 — Achever clavier, pointeur et multitâche iPad
+
+- Statut : À faire.
+- Priorité : P2. Plateforme : iPadOS.
+- Objectif / contexte : La largeur ne suffit pas : assurer les interactions propres à l’iPad.
+- Dépendances : IPAD-001. Fichiers concernés : Présentation iPad ; commandes et focus (symboles exacts à relire au début du lot).
+- Complexité : moyen. Risque : moyen. Impact utilisateur : moyen. Coût de maintenance : moyen.
+- Critères d’acceptation : Tabulation, commandes clavier visibles, focus restauré, survol/pointeur, éditeurs non bloquants ; recalcul géométrique selon fenêtre et non écran global.
+- Validation : Clavier externe et pointeur, clavier logiciel, changement taille pendant édition et session ; VoiceOver.
+
+## Phase 08 — Apple System Experience
+
+### SYS-001 — Clarifier et valider la projection distante existante
+
+- Statut : À faire.
+- Priorité : P1. Plateforme : Mac/iOS.
+- Objectif / contexte : B04/B05/U09 : distinguer propriétaire confirmé, serveur consulté et estimation ancienne sans fausse présence.
+- Dépendances : TEST-003, ARCH-002. Fichiers concernés : ActiveSessionProjection ; ActiveSessionSync ; RemoteSessionView ; ACTIVE_SESSION_PROTOCOL.md (symboles exacts à relire au début du lot).
+- Complexité : élevé. Risque : élevé. Impact utilisateur : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : Carte synthétique appareil/état/estimation/ancienneté avec détails à la demande ; doublons ne rafraîchissent pas confirmation ; seuils inchangés sans décision de protocole ; transport signé deux sens ; zéro commande/transfert.
+- Validation : Recette protocole deux appareils, horloges, pause longue, fin sans lecteur écrivain, opt-out hors ligne, compte ; tests contrôlés conservés.
+
+### SYS-002 — Perfectionner Dynamic Island et Live Activities
+
+- Statut : À faire.
+- Priorité : P1. Plateforme : iOS.
+- Objectif / contexte : B08/V06 : cohérence d’état et contrôles des pauses à étudier avec identité/rejeu sûrs.
+- Dépendances : DS-001, ARCH-001, IOS-001. Fichiers concernés : W/AevoraLiveActivity.swift ; S/TimerSurfaces.swift ; snapshots communs ; AevoraApp (symboles exacts à relire au début du lot).
+- Complexité : élevé. Risque : élevé. Impact utilisateur : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : Compacte/minimale/développée/verrouillage par état ; pause verte et symbole ; temps tabulaire dominant ; titre opt-in ; action explicite et erreurs/repli ; aucun succès de fin sans sauvegarde ; pauses contrôlables seulement avec identité sûre.
+- Validation : iPhone physique verrouillé, stale/expiry, arrêt forcé/relance, désactivation système, commandes retardées ; snapshots parité et plafond 1 activité cohérente.
+
+### SYS-003 — Harmoniser widgets, Controls et Intents existants
+
+- Statut : À faire.
+- Priorité : P2. Plateforme : Mac/iOS/iPadOS.
+- Objectif / contexte : B09/B11 : explications et parité selon phase/plateforme ; vérifier les vrais contextes système.
+- Dépendances : ARCH-001, SYS-002. Fichiers concernés : W/AevoraWidgets.swift ; Bundle ; S/AevoraIntents.swift ; FocusSelectionIntents ; FocusLaunchRequest (symboles exacts à relire au début du lot).
+- Complexité : élevé. Risque : moyen. Impact utilisateur : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : Small/Medium, durée/profil, confidentialité app ET widget, erreur App Group/profil supprimé/expiration ; Control Center/Siri/Action Button via capacités vérifiées ; aucune promesse de contrôle Mac équivalent sans preuve.
+- Validation : Galerie réelle, Intent à froid/en fond, appel répété, vieux lien sans remplacement actif, titre masqué ; sept langues app/extension.
+
+### SYS-004 — Rendre Spotlight diagnostiquable et recetter la continuité
+
+- Statut : À faire.
+- Priorité : P2. Plateforme : Mac/iOS.
+- Objectif / contexte : B13/W10 : erreurs silencieuses ; Handoff/filtre présents mais non recettés physiquement.
+- Dépendances : ARCH-002. Fichiers concernés : SpotlightIndexer ; FocusContinuity ; FocusSelectionIntents ; ContentView (symboles exacts à relire au début du lot).
+- Complexité : moyen. Risque : moyen. Impact utilisateur : moyen. Coût de maintenance : moyen.
+- Critères d’acceptation : Échec facultatif lisible et réessai sans fuite de titres ; opt-out purge même en course ; Handoff référence minimale vers préparation ; filtre profil/projet appliqué au repos ; pas de transfert implicite.
+- Validation : Index réel, refus/erreur injectée, désactivation pendant publication ; Mac↔iPhone et Réglages Concentration réels.
+
+## Phase 09 — Performance Engineering
+
+### PERF-001 — Mesurer lancement, historique, repos et énergie
+
+- Statut : À faire.
+- Priorité : P1. Plateforme : Mac/iOS/iPadOS.
+- Objectif / contexte : W05 : ~474 ms synthétiques ne localisent pas le coût UI ; établir goulots avant refonte coûteuse.
+- Dépendances : TEST-002. Fichiers concernés : HistoryScreen ; résumés ; TaskQueueScreen ; CloudSyncService ; ActiveSessionSync ; TimerRuntime (symboles exacts à relire au début du lot).
+- Complexité : moyen. Risque : faible. Impact utilisateur : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : Trace Instruments exploitable (ancien Cocoa 513 à résoudre), charges 0/1k/50k sessions, Release signé représentatif ; CPU/RAM/allocations/hitches/réveils/réseau ; repos/actif/menu ouvert/projection suspendue.
+- Validation : Protocole matériel/OS/build, répétitions et médianes/p95 ; budgets justifiés avant optimisations ; aucune mesure inventée si outil bloqué.
+
+### PERF-002 — Supprimer les réveils inutiles sans perdre les transitions
+
+- Statut : À faire.
+- Priorité : P2. Plateforme : Toutes.
+- Objectif / contexte : B06/B15/W08 : polling sans consentement et timelines au repos/suspendues.
+- Dépendances : PERF-001. Fichiers concernés : ActiveSessionSync ; MenuTimerView ; RemoteSessionView ; TimerRuntime ; TimerSurfaces (symboles exacts à relire au début du lot).
+- Complexité : moyen. Risque : moyen. Impact utilisateur : moyen. Coût de maintenance : faible.
+- Critères d’acceptation : Pas de boucle active sans besoin ; tombstone non acquitté continue ses réessais bornés ; timeline active uniquement si affichage variable ; deadlines et passage seuil incertitude actualisés ; surfaces toujours aux transitions.
+- Validation : Compter réveils avant/après mêmes conditions ; opt-out hors ligne/relance, pause suspendue, intervalle expiré, compte et premier plan ; aucune régression runtime.
+
+### PERF-003 — Optimiser agrégats, requêtes et invalidations mesurés
+
+- Statut : À faire.
+- Priorité : P2. Plateforme : Toutes.
+- Objectif / contexte : W07 : passes répétées, Query complète et compteurs de tâches ; réduire coût principal si trace le confirme.
+- Dépendances : PERF-001, HIST-001. Fichiers concernés : HistoryScreen ; HistorySummary ; HistoryProjectSummary ; TaskQueueScreen (symboles exacts à relire au début du lot).
+- Complexité : élevé. Risque : élevé. Impact utilisateur : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : Snapshots de valeurs Sendable hors isolation SwiftData ; calculs annulables/générations ; cache invalidé par mutations/fuseau/jour ; requête/pagination seulement si besoin prouvé ; tous totaux/CSV complets.
+- Validation : Comparer résultats stricts et performances avant/après, édition/import/cloud simultanés, minuit/DST ; trace SwiftUI aucun recalcul statistique par tick.
+
+### PERF-004 — Déplacer les traitements JSON coûteux hors de l’UI
+
+- Statut : À faire.
+- Priorité : P2. Plateforme : Toutes.
+- Objectif / contexte : W09 : jusqu’à 20 Mo et snapshots complets sur chemin principal ; réduire gel et allocations.
+- Dépendances : PERF-001. Fichiers concernés : LocalBackup ; BackupScreen ; CloudSyncService ; CloudMerge (symboles exacts à relire au début du lot).
+- Complexité : élevé. Risque : élevé. Impact utilisateur : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : Copie SwiftData dans son isolation, decode/encode/validation sur valeurs ; limite vérifiée avant allocation excessive ; génération et relecture du local avant mutation ; transaction isolée ; annulation sans effet partiel.
+- Validation : Archives proches 20 Mo, invalides/corrompues, cancel, compte/intervalle/édition pendant attente ; comparer RAM/latence et octets/identités préservés.
+
+### ARCH-003 — Durcir la concurrence là où les mesures le justifient
+
+- Statut : À faire.
+- Priorité : P2. Plateforme : Toutes.
+- Objectif / contexte : W12 : isolation Swift 5/minimal et effets imbriqués ; détecter les violations réelles progressivement.
+- Dépendances : PERF-001, ARCH-001. Fichiers concernés : CloudSyncService ; ActiveSessionSync ; TimerSurfaces ; CalendarCoordinator ; tests (symboles exacts à relire au début du lot).
+- Complexité : élevé. Risque : moyen. Impact utilisateur : moyen. Coût de maintenance : moyen.
+- Critères d’acceptation : Analyse ciblée diagnostics Sendable/actors et frontières ; réponses obsolètes rejetées ; sérialisation surfaces/cloud préservée ; remplacer attentes arbitraires des tests par signaux ; pas de migration Swift 6 globale par principe.
+- Validation : Courses déterministes compte/consentement/upload/transition ; builds et diagnostics avant/après ; pas de déplacement de ModelContext entre actors.
+
+## Phase 10 — Accessibilité et localisation
+
+### A11Y-001 — Fermer AX5, contraste et navigation assistée
+
+- Statut : À faire.
+- Priorité : P1. Plateforme : Toutes.
+- Objectif / contexte : B02/B03/B16 : défauts établis, à corriger dès les lots concernés puis vérifier transversalement.
+- Dépendances : TEST-001 (corrections minimales B02/B03/B16 immédiatement possibles ; revue transversale après les lots concernés). Fichiers concernés : TaskQueueScreen ; FocusScreen ; MenuTimerView ; HistoryScreen ; LiveActivity (symboles exacts à relire au début du lot).
+- Complexité : élevé. Risque : moyen. Impact utilisateur : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : Reflow AX5 sans titres morcelés ; contraste ≥4,5:1 texte courant/3:1 grand et composants ; heatmap avec sélection liste/calendrier accessible, trait sélectionné et cible suffisante ; Island labels ; clavier complet.
+- Validation : Ratios mesurés ; VoiceOver vocal physique, AX5 et fenêtre étroite ; pas de certification à partir d’une preview seule.
+
+### A11Y-002 — Valider mouvement, transparence et préférences de présentation
+
+- Statut : À faire.
+- Priorité : P2. Plateforme : Toutes.
+- Objectif / contexte : Animations et matériaux inégalement adaptés : rendre tous états utilisables sans effets.
+- Dépendances : A11Y-001, MAC-001. Fichiers concernés : DesignSystem ; mini-minuteur ; scènes ; TimerSurfaces (symboles exacts à relire au début du lot).
+- Complexité : moyen. Risque : faible. Impact utilisateur : élevé. Coût de maintenance : faible.
+- Critères d’acceptation : Reduce Motion supprime mouvement non indispensable et transitions chiffres ; Reduce Transparency fond opaque ; contraste augmenté, focus visible et état non chromatique ; apparence cohérente B18.
+- Validation : Matrice réglages système, clair/sombre, menu/Mini/Settings/Island ; captures comparatives et contrôle tactile/clavier.
+
+### L10N-001 — Relire et valider les sept langues
+
+- Statut : À faire.
+- Priorité : P2. Plateforme : Toutes.
+- Objectif / contexte : Anciennes phases limitées à quatre langues et traduction machine ; préserver sept langues réelles.
+- Dépendances : IOS-002, IPAD-002, SYS-003. Fichiers concernés : Cinq catalogues xcstrings ; toutes chaînes et accessibilité (symboles exacts à relire au début du lot).
+- Complexité : élevé. Risque : faible. Impact utilisateur : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : fr source ; en/vi/es/nl/de/zh-Hans complets ; pluriels, durées/dates/heures et recherche ; glossaire suspendre/conserver/abandonner ; relecture humaine distinguée de compilation.
+- Validation : LocalizationTests, ressources dans app/extension ; parcours allemand/chinois/vietnamien et chaînes longues ; inventaire aucune clé nouvelle non traduite.
+
+## Phase 11 — Qualité et intégrations réelles
+
+### TEST-004 — Recetter cycle de vie, données et restauration
+
+- Statut : À faire.
+- Priorité : P1. Plateforme : Toutes.
+- Objectif / contexte : Préserver les 25 invariants pendant la transformation et vérifier les protections sur produit réel.
+- Dépendances : CORE-001, CORE-002, PERF-004. Fichiers concernés : TimerSessionModel ; Runtime ; AppPersistence ; LocalBackup ; OrganizationModels ; vues données (symboles exacts à relire au début du lot).
+- Complexité : élevé. Risque : élevé. Impact utilisateur : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : Migrations depuis stockage historique ; erreurs disque et réessai ; fermeture fenêtre vs quitter/veille/relance après échéance ; interruption et auto-start ; JSON base vide/remplie/conflits/annulation multi-fenêtre ; identité et totaux conservés.
+- Validation : Appareil pour reprise ; sessions synthétiques ; non-régression unités Swift Testing + parcours réels ; pas de rollback global ni suppression du stockage.
+
+### TEST-005 — Valider EventKit, notifications et commandes système physiques
+
+- Statut : À faire.
+- Priorité : P1. Plateforme : Mac + iPhone.
+- Objectif / contexte : B12/V01 : marqueur et recherche de −60 s à +4 h insuffisamment recettés ; aucun service facultatif ne doit bloquer le minuteur.
+- Dépendances : ARCH-001, SYS-003, IOS-003. Fichiers concernés : CalendarCoordinator ; CalendarManager ; NotificationManager ; NotificationTone ; surfaces/Intents (symboles exacts à relire au début du lot).
+- Complexité : élevé. Risque : élevé. Impact utilisateur : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : Refus/révocation/reprise, événement déplacé/notes modifiées/longue suspension, crash avant acquittement ; diagnostic et déduplication fiables sans supprimer événement tiers ; notifications/aperçu/sons/silence ; Siri/widget/Activity verrouillée.
+- Validation : Produits signés, deux calendriers de test, arrière-plan/arrêt forcé/latence ; appareil pour permission et livraison ; documenter chaque limite API.
+
+### TEST-006 — Automatiser les parcours critiques et l’endurance
+
+- Statut : À faire.
+- Priorité : P2. Plateforme : Mac/iOS/iPadOS.
+- Objectif / contexte : W04 : pas de tests UI existants ; protéger les quelques parcours stables et le fonctionnement prolongé.
+- Dépendances : MENU-002, IOS-002, IPAD-002. Fichiers concernés : AevoraTests ; future cible UI si justifiée ; VALIDATION (symboles exacts à relire au début du lot).
+- Complexité : élevé. Risque : moyen. Impact utilisateur : élevé. Coût de maintenance : élevé.
+- Critères d’acceptation : XCUIAutomation isolée pour préparer/démarrer/suspendre/conserver/retry/corbeille ; cible UI seulement si nécessaire et autorisée par tâche ; plusieurs heures actif/repos, réseau dégradé ; aucune fuite/croissance continue au-delà budget PERF-001.
+- Validation : Exécution répétée réellement réussie, pas seulement tests écrits ; hôte synthétique ; rapports durée/réveils/RAM et compteurs fin uniques.
+
+## Phase 12 — Final Polish
+
+### POLISH-001 — Achever cohérence visuelle et micro-interactions
+
+- Statut : À faire.
+- Priorité : P2. Plateforme : Toutes.
+- Objectif / contexte : Finaliser l’exécution premium après correction fonctionnelle.
+- Dépendances : A11Y-002, L10N-001, TEST-004, TEST-005. Fichiers concernés : Toutes présentations et DESIGN_SYSTEM (symboles exacts à relire au début du lot).
+- Complexité : moyen. Risque : faible. Impact utilisateur : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : Captures avant/après par état ; alignements/densité/états vides/erreurs/confirmations cohérents ; pas de dégradé permanent ; démarrage immédiat ; options avancées progressives ; aucune régression des cibles et du clavier.
+- Validation : Recette croisée Mac/iPhone/iPad, clair/sombre et réglages accessibles ; revue qualité selon grille DESIGN_SYSTEM.
+
+### POLISH-002 — Créer un accueil guidé facultatif et des explications exactes
+
+- Statut : À faire.
+- Priorité : P2. Plateforme : Toutes.
+- Objectif / contexte : Aide actuelle sans onboarding : guider sans retarder le premier focus ni exiger des permissions.
+- Dépendances : POLISH-001. Fichiers concernés : SettingsScreen ; FocusScreen ; CloudSyncScreen ; BackupScreen (symboles exacts à relire au début du lot).
+- Complexité : moyen. Risque : faible. Impact utilisateur : moyen. Coût de maintenance : faible.
+- Critères d’acceptation : Premier écran permet Démarrer ; guide ignorable/rejouable ; choix facultatifs présentés au besoin ; CSV vs JSON, archive vs projection, titre privé et limites arrêt forcé expliqués ; B09 clos par texte testé.
+- Validation : Installation neuve et préférences existantes, refus de toutes permissions, VoiceOver et sept langues ; aucune valeur enregistrée écrasée.
+
+## Phase 13 — Release Readiness
+
+### RELEASE-001 — Préparer le candidat distribuable sans le publier
+
+- Statut : À faire.
+- Priorité : P1. Plateforme : Toutes.
+- Objectif / contexte : Distinguer preuve de build et archive installable ; aucun canal public certifié actuellement.
+- Dépendances : POLISH-002, TEST-006, TEST-003. Fichiers concernés : Configuration en revue ; PrivacyInfo ; LOCAL_DEVELOPMENT ; métadonnées/captures (symboles exacts à relire au début du lot).
+- Complexité : élevé. Risque : élevé. Impact utilisateur : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : Support OS effectif vérifié, archive Release app/widget signée, droits/profils/dSYM/privacy et ressources langues ; mise à jour sans perte ; notes/limites et captures réelles ; pas d’annonce intégration non prouvée.
+- Validation : BuildProject et suites finales, parité, codesign/archive/export autorisés dans future mission ; revue App Store Connect et labels accessibilité fondés sur preuves.
+
+### RELEASE-002 — Faire la revue go/no-go et exécuter seulement la livraison autorisée
+
+- Statut : À faire.
+- Priorité : P2. Plateforme : Toutes.
+- Objectif / contexte : Le tag déclenche Xcode Cloud ; éviter une livraison implicite ou une confusion entre upload et installation.
+- Dépendances : RELEASE-001, CI-001, CI-002, VERSION-001. Fichiers concernés : VALIDATION ; CURRENT_STATE ; TRANSFORMATION_PROGRESS ; scripts/release-testflight.sh en revue (symboles exacts à relire au début du lot).
+- Complexité : moyen. Risque : élevé. Impact utilisateur : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : Dossier de revue complet, risques acceptés explicitement ; autorisation de canal avant git release/tag/upload ; autorisation séparée schéma Production/App Store ; traitement et installation vérifiés après envoi.
+- Validation : Avant autorisation : revue documentaire seulement ; après : archive/installation TestFlight et conservation données ; statut Bloqué si prérequis manque, aucune publication supposée.
+
+### CI-002 — Durcir le script de release existant sans pipeline concurrent
+
+- Statut : À faire. Priorité : P2. Plateforme : macOS/iOS, infrastructure partagée.
+- Objectif / contexte : Script hérité sans tests locaux intégrés, message ancien et refs distantes/push partiel non sécurisés.
+- Dépendances : CI-001, VERSION-001. Fichiers concernés : scripts/release-testflight.sh ; RELEASE_WORKFLOW.
+- Complexité : moyenne. Risque : moyen. Impact : élevé. Coût de maintenance : faible.
+- Critères d’acceptation : Conventional Commit de release ; vérifier remote/tags/version cohérente ; stratégie de push partiel ou atomique explicitée ; autorisation externe conservée ; dry-run sans effet ; aucune modification signature.
+- Validation : Tests dans dépôt temporaire avec remote isolé : arbre sale/tag existant/collision/push refusé/échec partiel ; aucune distribution réelle pour tester.
+
+### TESTFLIGHT-001 — Prouver la livraison autorisée et la récupération
+
+- Statut : À faire. Priorité : P1. Plateforme : macOS/iOS, infrastructure partagée.
+- Objectif / contexte : Tag poussé ne prouve pas build traité/disponible ; vérifier le vrai parcours bout en bout.
+- Dépendances : RELEASE-002. Fichiers concernés : RELEASE_WORKFLOW ; VALIDATION ; Xcode Cloud/ASC.
+- Complexité : moyenne. Risque : moyen. Impact : élevé. Coût de maintenance : faible.
+- Critères d’acceptation : Jalon/canal autorisés, tests bloquants, archive signée, versions effectives, réception/traitement/groupe/installation ; incidents consignés et réessais sans tag réécrit ; Mac non annoncé distribué sans archive propre.
+- Validation : Lors prochaine release seulement : run Cloud URL/SHA/numéro, ASC TestFlight, installation sans désinstallation et conservation données ; simulation d’incident isolée pour scripts.
+
+## Future Backlog
+
+Hors chemin critique premium. Statut Reporté = intérêt conservé, aucun engagement d’implémentation ; la prochaine étude doit décider de poursuivre ou abandonner avec justification.
+
+### FUT-001 — Flow Mode autonome
+
+- Statut : Reporté. Priorité : P3. Plateforme : Mac/iOS/iPadOS selon étude.
+- Objectif / contexte : Mode métier nouveau : bénéfice à confirmer, distinct de l’immersion existante ; définir arrêt/segments/fin avant prototype.
+- Dépendances : CORE-001. Fichiers concernés : TimerSessionModel ; snapshot ; cycles, à vérifier avant étude.
+- Complexité : élevée. Risque : élevé. Impact : à confirmer. Coût de maintenance : élevé.
+- Critères d’acceptation de l’étude : besoin distinct établi, alternatives existantes examinées, contrats/migrations/coût/support explicités ; décision documentée avant code.
+- Validation : prototype isolé et scénarios de panne si retenu ; aucune mutation de donnée ni schéma dans la présente mission.
+
+### FUT-002 — Chronomètre libre montant
+
+- Statut : Reporté. Priorité : P3. Plateforme : Mac/iOS/iPadOS selon étude.
+- Objectif / contexte : Étude séparée du Flow ; reprise/plafonds/arrondi/cycles/export et migration explicites ; une session sans tâche existe déjà.
+- Dépendances : FUT-001. Fichiers concernés : TimerSessionModel ; historique, à vérifier avant étude.
+- Complexité : élevée. Risque : élevé. Impact : à confirmer. Coût de maintenance : élevé.
+- Critères d’acceptation de l’étude : besoin distinct établi, alternatives existantes examinées, contrats/migrations/coût/support explicités ; décision documentée avant code.
+- Validation : prototype isolé et scénarios de panne si retenu ; aucune mutation de donnée ni schéma dans la présente mission.
+
+### FUT-003 — Contrôle distant acquitté
+
+- Statut : Reporté. Priorité : P3. Plateforme : Mac/iOS/iPadOS selon étude.
+- Objectif / contexte : Ancien C-08 : commandID, état attendu, propriétaire seul exécutant, refus/timeout/rejeu ; aucun succès anticipé.
+- Dépendances : SYS-001, ARCH-001. Fichiers concernés : ActiveSessionSync ; protocole, à vérifier avant étude.
+- Complexité : élevée. Risque : élevé. Impact : à confirmer. Coût de maintenance : élevé.
+- Critères d’acceptation de l’étude : besoin distinct établi, alternatives existantes examinées, contrats/migrations/coût/support explicités ; décision documentée avant code.
+- Validation : prototype isolé et scénarios de panne si retenu ; aucune mutation de donnée ni schéma dans la présente mission.
+
+### FUT-004 — Transfert explicite de session
+
+- Statut : Reporté. Priorité : P3. Plateforme : Mac/iOS/iPadOS selon étude.
+- Objectif / contexte : Ancien C-09 : protocole d’exclusivité et reprise après panne à chaque étape ; jamais deux propriétaires actifs, pas de prise de contrôle hors ligne.
+- Dépendances : FUT-003. Fichiers concernés : ACTIVE_SESSION_PROTOCOL ; runtime, à vérifier avant étude.
+- Complexité : élevée. Risque : élevé. Impact : à confirmer. Coût de maintenance : élevé.
+- Critères d’acceptation de l’étude : besoin distinct établi, alternatives existantes examinées, contrats/migrations/coût/support explicités ; décision documentée avant code.
+- Validation : prototype isolé et scénarios de panne si retenu ; aucune mutation de donnée ni schéma dans la présente mission.
+
+### FUT-005 — Planification intelligente et Calendrier avancé
+
+- Statut : Reporté. Priorité : P3. Plateforme : Mac/iOS/iPadOS selon étude.
+- Objectif / contexte : K-01…K-06 : ledger/reprise, calendrier dédié/configuration, rédacteur unique multi-appareils, disponibilité/planification et segments réels ; étudier séparément sans inventer segments historiques.
+- Dépendances : TEST-005. Fichiers concernés : CalendarCoordinator ; modèles futurs, à vérifier avant étude.
+- Complexité : élevée. Risque : élevé. Impact : à confirmer. Coût de maintenance : élevé.
+- Critères d’acceptation de l’étude : besoin distinct établi, alternatives existantes examinées, contrats/migrations/coût/support explicités ; décision documentée avant code.
+- Validation : prototype isolé et scénarios de panne si retenu ; aucune mutation de donnée ni schéma dans la présente mission.
+
+### FUT-006 — Apple Watch et commandes compagnon
+
+- Statut : Reporté. Priorité : P3. Plateforme : watchOS/iOS, support non décidé.
+- Objectif / contexte : Ancien A-06/A-07 : évaluer Smart Stack/Live Activity avant nouvelle app ; budget batterie, portée et responsabilité de support ; aucun moteur indépendant.
+- Dépendances : SYS-002, FUT-003. Fichiers concernés : Surfaces existantes puis cible éventuelle, à vérifier avant étude.
+- Complexité : élevée. Risque : élevé. Impact : à confirmer. Coût de maintenance : élevé.
+- Critères d’acceptation de l’étude : besoin distinct établi, alternatives existantes examinées, contrats/migrations/coût/support explicités ; décision documentée avant code.
+- Validation : prototype isolé et scénarios de panne si retenu ; aucune mutation de donnée ni schéma dans la présente mission.
+
+### FUT-007 — Sauvegarde étendue et préférences/profils cloud
+
+- Statut : Reporté. Priorité : P3. Plateforme : Mac/iOS/iPadOS selon étude.
+- Objectif / contexte : V07/C-03…C-06 : format versionné, profils/épingles/objectifs/repos explicites, liste blanche préférences, versions privées/rétention et parcours récupération ; aucun élargissement JSON v1 implicite.
+- Dépendances : TEST-003, TEST-004. Fichiers concernés : LocalBackup ; CloudMerge ; SessionPreparation, à vérifier avant étude.
+- Complexité : élevée. Risque : élevé. Impact : à confirmer. Coût de maintenance : élevé.
+- Critères d’acceptation de l’étude : besoin distinct établi, alternatives existantes examinées, contrats/migrations/coût/support explicités ; décision documentée avant code.
+- Validation : prototype isolé et scénarios de panne si retenu ; aucune mutation de donnée ni schéma dans la présente mission.
+
+### FUT-008 — Effacement définitif et politique de rétention
+
+- Statut : Reporté. Priorité : P3. Plateforme : Mac/iOS/iPadOS selon étude.
+- Objectif / contexte : V08 : étude sécurité/confidentialité distincte, suppression propagée/tombstones/anciens clients/sauvegardes et confirmations ; pas de purge automatique de la corbeille actuelle.
+- Dépendances : TEST-003, TEST-004. Fichiers concernés : OrganizationModels ; backup ; cloud, à vérifier avant étude.
+- Complexité : élevée. Risque : élevé. Impact : à confirmer. Coût de maintenance : élevé.
+- Critères d’acceptation de l’étude : besoin distinct établi, alternatives existantes examinées, contrats/migrations/coût/support explicités ; décision documentée avant code.
+- Validation : prototype isolé et scénarios de panne si retenu ; aucune mutation de donnée ni schéma dans la présente mission.
+
+### FUT-009 — Transport cloud incrémental et contrat de surface mutualisé
+
+- Statut : Reporté. Priorité : P3. Plateforme : Mac/iOS/iPadOS selon étude.
+- Objectif / contexte : C-10/W13 : deux décisions séparées à réévaluer seulement si coût mesuré ; CI de parité suffisante aujourd’hui, pas de nouveau package pour supprimer une copie.
+- Dépendances : PERF-001, TEST-003. Fichiers concernés : CloudSyncService ; snapshots ; CI, à vérifier avant étude.
+- Complexité : élevée. Risque : élevé. Impact : à confirmer. Coût de maintenance : élevé.
+- Critères d’acceptation de l’étude : besoin distinct établi, alternatives existantes examinées, contrats/migrations/coût/support explicités ; décision documentée avant code.
+- Validation : prototype isolé et scénarios de panne si retenu ; aucune mutation de donnée ni schéma dans la présente mission.
+
+### FUT-010 — Repère de reprise et observations personnelles
+
+- Statut : Reporté. Priorité : P3. Plateforme : Mac/iOS/iPadOS selon étude.
+- Objectif / contexte : F-05/S-07 : note locale facultative avec politique de rétention ; insights explicables sans scores ni séries imposées ; abandonner si redondants avec rythmes existants.
+- Dépendances : HIST-001. Fichiers concernés : SessionPreparation ; HistorySummary, à vérifier avant étude.
+- Complexité : élevée. Risque : élevé. Impact : à confirmer. Coût de maintenance : élevé.
+- Critères d’acceptation de l’étude : besoin distinct établi, alternatives existantes examinées, contrats/migrations/coût/support explicités ; décision documentée avant code.
+- Validation : prototype isolé et scénarios de panne si retenu ; aucune mutation de donnée ni schéma dans la présente mission.
+
+## Registre des problèmes B01–B18
+
+Référence : audit du 30/11, section P. **Tous ouverts** : aucune correction pendant la consolidation. « Code relu » confirme un mécanisme, pas sa reproduction en conditions réelles. « Historique » conserve la preuve de l’audit sans prétendre avoir rerendu la preview ou refait la mesure. Gravités reprises sauf requalification future fondée sur reproduction. Les dépendances de la tâche cible s’appliquent au problème ; la colonne précise le prérequis déterminant.
+
+| Origine / gravité / plateforme | Constat et preuve | Fichiers / symboles | Dépendance → tâche / phase | Correction prévue | Tests et acceptation de clôture |
 | --- | --- | --- | --- | --- | --- |
-| F-05 | Une phrase pour retrouver le fil après une interruption | Faible | Saisie distrayante, texte privé | Politique de conservation | Faible si local et facultatif ; retenir seulement si usage prouvé |
-| C-07 | Voir explicitement la fraîcheur et l’appareil responsable | Moyenne | Fausse impression de direct | C-01, E-04 | Moyen ; élément de confiance prioritaire, pas indicateur décoratif |
-| K-06 | Représenter les plages effectivement travaillées | Moyenne | Calendrier surchargé, ancien historique incomplet | K-01 | Moyen/élevé avec réconciliation ; garder expérimental tant que bénéfice non démontré |
-| S-07 | Repérer les horaires habituels et progrès personnels sans score | Faible | Culpabilisation, inférence excessive | S-03/S-04 | Faible avec agrégats existants ; opt-in, supprimer si redondant |
-| A-06 | Coup d’œil au poignet via surfaces existantes avant app dédiée | Élevée si nouvelle cible | Batterie, données périmées, coût de support | C-07, Q-01, E-02 | Élevé pour app Watch ; privilégier Smart Stack/Live Activity si suffisants |
+| B01 · P1 · toutes | Déduction du code relu : durée totale de pause volatile, absente du snapshot ; décompte correct mais jauge peut repartir à 1 | F/TimerSessionModel.intervalProgress, currentBreakTotalSeconds, TimerSnapshot | TEST-001 → CORE-001 / 02 | Dénominateur stable, compatible format 4 et anciens snapshots | Pause 10 min, 480 s restantes : 0,8 après relance ; courte/longue/recommandée/suspendue ; pas de changement temps acquis |
+| B02 · P1 · toutes | Preview AX5/allemand/360 pt observée dans audit ; HStack actuelle relue, aucun nouveau rendu | F/TaskQueueScreen.taskRow | DS-003 → TASK-001, A11Y-001 / 05 puis 10 | Reflow vertical et actions séparées si largeur insuffisante | AX5 étroit/large, titres longs, cible Préparer et menu accessibles ; aucune fragmentation artificielle |
+| B03 · P1 · toutes | Blanc sur accent, ratio ≈4,02:1 calculé dans audit ; blanc/chip et asset #007AFF relus ; pas nouvelle certification | F/FocusScreen presets ; TaskQueueScreen.filterChip ; AccentColor | DS-001 / 03 | Variante sémantique contrastée sans remplacer l’identité bleue | Mesurer texte courant ≥4,5:1, grand ≥3:1, composants ≥3:1 ; clair/sombre/augmenté et matériaux |
+| B04 · P1 · Mac/iOS | Absence de preuve opérationnelle : transport simulé ≠ CloudKit signé ; pas un bug serveur démontré | S/ActiveSessionSync ; ActiveSessionCloudTransport | TEST-003 → SYS-001 / 01 et 08 | Recette signée, communication de maturité honnête | Deux appareils/deux sens, pause/fin/offline/compte/consentement ; schéma exact et aucun historique lecteur |
+| B05 · P2 · toutes | Code uncertain et inbox relu : doublons ne renouvellent pas receivedAt ; limite conforme au protocole | S/ActiveSessionProjection ; F/RemoteSessionView | ARCH-002, TEST-003 → SYS-001 / 08 | Séparer consultation serveur et confirmation propriétaire dans le vocabulaire ; toute modification de seuil/protocole étudiée | Polls identiques restent sans preuve de vie ; longs focus/pauses et dérive horloge ; ne jamais prendre propriété sur timeout |
+| B06 · P2 · toutes | configure relu : boucle 30 s installée même opt-out ; synchronize protégé, aucun réseau sans consentement déduit | S/ActiveSessionSync.configure/setEnabled | PERF-001 → PERF-002 / 09 | Vie de boucle selon consentement ou tombstone restant | Repos opt-out sans réveil périodique ; tombstone hors ligne réessayé puis boucle arrêtée ; retrait pendant fetch |
+| B07 · P2 · iOS | sensoryFeedback relu indépendant du réglage tactile de fin ; intention produit à clarifier | F/DurationDial ; ContentView ; SettingsScreen | IOS-001 → IOS-003 / 06 | Sémantique et préférence explicites, migration respectueuse | On/off cadran/fin, matériel/système et absence double feedback ; recette tactile physique |
+| B08 · P2 · iOS | activityTint relu : tout isRunning bleu, même récupération ; app verte | W/AevoraLiveActivity.activityTint | DS-001 → SYS-002 / 03 et 08 | Palette d’état sémantique commune | Toutes régions, repos/stale/suspension ; pause verte et symbole feuille ; contrastes mesurés |
+| B09 · P2 · toutes | Texte Settings relu « Ses commandes ouvrent Aevora » trop général pour interactions iOS | R/SettingsScreen widgets ; W/AevoraWidgets | SYS-003 → MAC-003, POLISH-002 / 05, 08, 12 | Texte distinguant plateforme, action directe et ouverture | Alignement aide/comportement physiquement validé ; sept langues ; aucune promesse background permanente |
+| B10 · P1 · toutes | Risque statique relu : toggleTimer avant capture/save ; pas d’incident utilisateur reproduit | ContentView.toggleTimer ; FocusSelectionCommands.start ; CalendarCoordinator auto-start | TEST-001 → CORE-002 / 02 | Départ et attribution cohérents avec récupération durable | Save injecté en échec, crash, task supprimée, UI/Intent/auto-start ; attribution attendue et identité garanties |
+| B11 · P2 · système iOS | Risque statique relu : handler action/interval sans commandID, toggle/+5 répétables | Deux TimerSurfaceSnapshot ; AevoraApp bridge ; Intents | CORE-002 → ARCH-001, SYS-003 / 02 et 08 | Commandes explicites, état attendu et stratégie de déduplication | Rejeu, ordre inversé, réponse perdue, intervalle remplacé, cold start ; un seul effet attendu |
+| B12 · P2 · toutes | Risque audit : dédup dépend notes UUID et recherche autour du départ (4 h) ; recette non exécutée | S/CalendarCoordinator création ; CalendarManager recherche | ARCH-001 → TEST-005 / 11 | D’abord reproduire déplacements/notes/longues suspensions ; diagnostics/réessai, ledger seulement si besoin prouvé | Calendriers synthétiques, crash après écriture, révocation, événement tiers ; aucune suppression arbitraire ni doublon silencieux |
+| B13 · P2 · toutes | Code audit/recherche : try? fetch et erreurs d’index absorbées ; sérialisation existante n’est pas à refaire | S/SpotlightIndexer refresh/replace | ARCH-002 → SYS-004 / 08 | Diagnostic facultatif et retry observable, confidentialité intacte | Erreurs injectées + index réel ; opt-out en vol purge ; minuteur indépendant |
+| B14 · P2 · toutes | Échec outil preview/type-check observé dans audit, pas erreur de build app ; non reproduit ici | H/HistoryScreen body/sections/preview | MAC-002 → HIST-001 / 05 | Extraire sections cohérentes, calculs distincts ; pas découpage par longueur | Preview représentative puis build ; mêmes agrégats et interactions ; aucune complexité générique déplacée sans gain |
+| B15 · P2 · Mac | MenuTimerView.body relu : TimelineView 1 s inconditionnelle même popover au repos ; label/Mini déjà conditionnels | F/MenuTimerView | PERF-001 → MENU-002, PERF-002 / 04 puis 09 | Timeline conditionnelle, pas refonte du libellé déjà sobre | Popover prêt/suspendu sans tick inutile, actif juste et échéance réconciliée ; comparaison réveils |
+| B16 · P2 · toutes | Heatmap relue : cibles 11×11, labels présents mais pas trait sélectionné ; audit statique | H/HistoryScreen.heatmapSection | HIST-001 → A11Y-001 / 10 | Alternative liste/calendrier, navigation accessible et état sélectionné | Sélection jour au clavier/tactile/VoiceOver, cible alternative 44 pt iOS ; dates et valeurs exactes |
+| B17 · P2 · toutes | Risque audit : titre UI non borné alors que JSON valide ≤32 Ko ; aucune corruption démontrée | F/TaskQueueScreen éditeurs ; S/LocalBackup.validation | TEST-001 → CORE-003 / 02 | Validation commune UTF-8, anciens titres conservés | Borne ±1 octet, emoji, import/export, titre libre/projet/tâche ; brouillon conservé et erreur lisible |
+| B18 · P2 · Mac | Code/recherche : preferredColorScheme principalement ContentView, scènes annexes non couvertes ; rendu non refait | ContentView ; AevoraApp ; MenuTimerView ; future Settings | DS-001 → MAC-003, A11Y-002 / 03, 05, 10 | Politique de thème aux scènes, même préférence | Système/clair/sombre, principal/menu/Mini/Settings et multi-fenêtre ; aucun choix enregistré écrasé |
 
-## Ordonnancement, sorties et limites Apple
+## Traçabilité des 25 invariants T
 
-**Travaux indépendants** : V-01/V-02/V-05 et T-01 peuvent avancer sans CloudKit signé ; C-01 est une conception/test de protocole locale ; S-01/S-02 n’exigent pas iCloud ; V-03 ouvre F-01/U-01 sans réarchitecture. V-04 et V-06 dépendent de l’environnement système, pas de C-09. P0 n’interdit pas des raffinements sûrs en parallèle.
+Contrats permanents dans AGENTS ; chaque tâche affectant un invariant doit ajouter la preuve appropriée dans VALIDATION. Cette matrice attribue un gardien de non-régression, elle ne marque pas les invariants comme nouvellement testés.
 
-**Chaînes structurantes** : B-01 → E-04 → C-03/C-05 ; C-01 + E-04 → C-07 → C-08 → C-09 ; V-04 → K-01 → K-02 → K-04 ; S-01 → S-02 → S-03/S-04 ; Q-01 borne toutes les nouvelles API. Le transfert actif, la Watch et le transport incrémental ne conditionnent pas une première version premium locale.
+| Audit T | Invariant à préserver | Tâches gardiennes / preuve attendue |
+| --- | --- | --- |
+| T01 | Moteur partagé et runtime hors fenêtres | ARCH-001, TEST-004 : fin unique fenêtre fermée |
+| T02 | Échéance souveraine | CORE-001, TEST-004 : retard et relance |
+| T03 | Suspensions hors temps concentré | ARCH-001, TEST-004 : segments/arrondi |
+| T04 | Conserver arrondi ; abandon sans historique | ARCH-001, MENU-002, TEST-004 |
+| T05 | Identité de fin stable jusqu’au save réussi | CORE-002, ARCH-001, TEST-004 : retry/crash |
+| T06 | Snapshots et préférences historiques compatibles | CORE-001, MAC-003, TEST-004 : anciens formats |
+| T07 | Migration SwiftData additive | CORE-002, TEST-004 : base historique |
+| T08 | Jamais effacer après erreur d’ouverture | TEST-004 : erreur/réessai mêmes données |
+| T09 | Attribution capturée au départ | CORE-002 : échec à chaque frontière |
+| T10 | Renommer sans réécrire le passé | TASK-001, HIST-001, TEST-004 |
+| T11 | Corbeille hors stats/CSV/suggestions | HIST-001, PERF-003, TEST-004 |
+| T12 | Totaux hors limite d’affichage | HIST-001, PERF-003 : CSV complet |
+| T13 | Calendrier local, durée attribuée au départ | HIST-001, PERF-003 : DST/minuit/année |
+| T14 | CSV échappé et anti-formules | HIST-001, PERF-003, TEST-004 |
+| T15 | JSON prévisualisé avec contrôle de changement | PERF-004, TEST-004 : multi-fenêtre |
+| T16 | Cloud trois versions, conflits explicites | TEST-003, PERF-004 : réseau concurrent |
+| T17 | Archive et projection distinctes | SYS-001, TEST-003 : contrats séparés |
+| T18 | Widgets et lecteur sans moteur | SYS-001, SYS-003 : pas d’écriture distante |
+| T19 | Titres privés par défaut | DS-001, SYS-002, SYS-003, TEST-005 |
+| T20 | Notifications/Calendrier facultatifs | POLISH-002, TEST-005 : refus sans blocage |
+| T21 | Auto-start après sauvegarde uniquement | ARCH-001, MENU-002, TEST-004 |
+| T22 | Profils appliqués explicitement | MENU-001, IOS-001, SYS-003 |
+| T23 | Préparer sans démarrer | TASK-001, MENU-001, IOS-002 |
+| T24 | Menu/Mini/contrôles déjà existants | MENU-001/002, MAC-001, SYS-003 : perfectionnement |
+| T25 | Aucune gamification imposée | DS-001, HIST-001, POLISH-001 : revue produit |
 
-**Vérifications Apple ciblées utilisées pour le cadrage** :
-- [CKSyncEngine](https://developer.apple.com/documentation/cloudkit/cksyncengine) planifie des transferts et gère certains réessais ; les conflits demandent une logique applicative. Il ne résout pas la propriété d’un moteur ni la disponibilité instantanée.
-- [EventKit : niveaux d’accès](https://developer.apple.com/documentation/eventkit/accessing-calendar-using-eventkit-and-eventkitui) distingue écriture seule et accès complet ; lecture/réconciliation/corrections nécessitent de vérifier le niveau adapté sur chaque plateforme. Permission facultative et proportionnée.
-- [Live Activities](https://developer.apple.com/documentation/activitykit/displaying-live-data-with-live-activities) et [mises à jour APNs](https://developer.apple.com/documentation/activitykit/starting-and-updating-live-activities-with-activitykit-push-notifications) sont des surfaces système, pas une exécution permanente ; une notification peut ne pas être reçue. Aucune infrastructure serveur ajoutée dans le plan de base.
-- [Widgets interactifs](https://developer.apple.com/documentation/widgetkit/adding-interactivity-to-widgets-and-live-activities) et [Controls](https://developer.apple.com/documentation/widgetkit/creating-controls-to-perform-actions-across-the-system) imposent de vérifier contexte d’exécution, disponibilité et contraintes de la plateforme avant de modifier les Intents existants.
-- [Handoff](https://developer.apple.com/documentation/foundation/implementing-handoff-in-your-app) transporte le contexte d’une activité, pas les données persistantes ni un verrou distribué.
-- [Liquid Glass](https://developer.apple.com/documentation/swiftui/applying-liquid-glass-to-custom-views) doit rester cohérent avec les composants système et les réglages d’accessibilité ; aucune refonte de l’identité actuelle n’est requise.
+## Traçabilité des recommandations U, V, W
 
-**Règle de clôture** : un ID devient DONE uniquement pour son périmètre prouvé : migrations éventuelles, vérifications ciblées, builds/tests appropriés et parcours réels requis consignés dans VALIDATION. Lever B-01/B-02 n’achève pas les recettes associées. Aucun développement ne doit effacer les données pour résoudre une erreur ni étendre implicitement les contrats d’AGENTS. La présente mission s’arrête à la cohérence documentaire de ROADMAP.
+IDs sans tiret = audit 30/11, à ne pas confondre avec les IDs historiques de l’ancienne roadmap. « Fusionnée » signifie intégrée à l’unité de travail citée, pas rejetée. Aucune recommandation déclarée résolue pendant la consolidation.
 
-## Checkpoint reconstruction Aevora — 29/11/2026
+| Origine | Disposition | Destination / justification |
+| --- | --- | --- |
+| U01 | Intégrée | DS-001 tokens sémantiques |
+| U02 | Fusionnée | TASK-001 + A11Y-001, reflow B02 |
+| U03 | Intégrée | HIST-001 Bilan/Sessions |
+| U04 | Intégrée | MENU-001 + MENU-002 |
+| U05 | Intégrée | MAC-002 + IPAD-001 |
+| U06 | Fusionnée | A11Y-001, B16 |
+| U07 | Fusionnée | ARCH-002 + DS-001 |
+| U08 | Intégrée | DS-002 ; icône préservée, pas d’asset refait sans besoin |
+| U09 | Intégrée | SYS-001, carte distante synthétique |
+| U10 | Intégrée | MAC-003 scène Settings |
+| V01 | Intégrée | TEST-003/004/005 et SYS-001/003/004, recettes signées |
+| V02 | Fusionnée | MENU-001/002 avec U04 |
+| V03 | Intégrée | TASK-001 recherche, IOS-002 adaptation |
+| V04 | Fusionnée | TASK-001 détail projet/tâche |
+| V05 | Intégrée | HIST-001 année navigable |
+| V06 | Intégrée sous condition | SYS-002, identité sûre des pauses avant contrôle |
+| V07 | Reportée | FUT-007, nouveau contrat de sauvegarde séparé |
+| V08 | Reportée | FUT-008, protocole suppression nécessaire |
+| V09 | À étudier | MAC-004 option globale opt-in |
+| V10 | Reportée | FUT-001/002, modes métier distincts à confirmer |
+| W01 | Fusionnée | CORE-001 avec B01 |
+| W02 | Intégrée | ARCH-001 commandes |
+| W03 | Intégrée | CORE-002 attribution |
+| W04 | Intégrée | TEST-006 UI ciblée |
+| W05 | Intégrée | PERF-001 profilage réel |
+| W06 | Fusionnée | HIST-001 avec U03/B14 |
+| W07 | Intégrée après mesures | PERF-003 valeurs immuables, isolation préservée |
+| W08 | Intégrée | PERF-002, B06/B15 et projection suspendue |
+| W09 | Intégrée après mesures | PERF-004 JSON |
+| W10 | Intégrée | SYS-004 + TEST-005 diagnostics facultatifs |
+| W11 | Fusionnée | ARCH-001 + SYS-003 avec B11 |
+| W12 | Intégrée progressivement | ARCH-003 ; migration Swift 6 intégrale écartée faute de bénéfice démontré |
+| W13 | Reportée | FUT-009 ; CI de parité conservée, package supplémentaire non justifié |
 
-Projet natif restauré à la racine, cibles app/widget/tests, identité et ressources harmonisées. Package de validation renommé AevoraCore et conservé ; contrats SwiftData, snapshots, clés de préférences, anciens liens et identités des Intents préservés. Sources et données Mac sauvegardées hors projet. Anciennes données iPhone non bloquantes selon nouvelle mission.
+## Arbitrages produit et technique
 
-B-01 reste BLOCKED pour les profils macOS et la recette complète, E-04 pour le transport réel entre appareils. Aucun nouveau statut DONE pour les fonctions cloud ou tests natifs non exécutés. Les archives Release non signées ne valident pas Q-05/TestFlight. La signature physique iOS et l’association extension/App Group sont désormais prouvées. Les étapes cloud suivantes restent dépendantes d’E-04 ; ne pas activer un transfert du minuteur pour compenser ces blocages.
+Conserver sans reconstruction : moteur/machine à états, runtime, migrations, fins idempotentes, profils/cycles/immersion, sauvegarde/fusion et calculs historiques. Perfectionner présentations, navigation, commandes et intégrations déjà codées. Corriger B01/B02/B03/B08/B09/B15/B16/B18 ; sécuriser/reproduire les risques B10/B11/B12/B17 ; mesurer B06 et les coûts ; valider B04 et les intégrations. B05 demande une décision de sémantique, B07 une décision de préférence, B13 des diagnostics et B14 un meilleur découpage vérifié.
 
+Étudier séparément les options Mac (MAC-004), protocoles cloud/Watch/Flow/planification/purge (Future Backlog). Écarter pour ce programme : reconstruction du moteur, seconde machine de présentation persistée, duplication Mac/iOS des services, migration Swift 6 globale « pour moderniser », package pour chaque dossier, gamification obligatoire, nouveau gestionnaire de projets généraliste. Réévaluer seulement sur problème et bénéfice démontrés.
 
-## Checkpoint audit Post-Rebuild — 29/11/2026
+## Chaînes de dépendances et risques
 
-Tests Xcode simulateur : **83/83**, SwiftPM : **81 tests / 11 suites**, après correction de cinq configurations de test qui héritaient implicitement de CloudKit. App et extension iOS Debug ainsi qu’archive Release officiellement signées, droits/profils concordants. Assemblage Release Mac réussi uniquement sans signature officielle. App Group : aller-retour fichier isolé validé sur simulateur et iPhone ; compte iCloud disponible et aller-retour CloudKit Development avec nettoyage validés sur iPhone. Suite physique complète : 85/85, dont deux sondes temporaires ensuite retirées ; partage depuis le processus widget reste à vérifier.
+- TEST-001 → CORE-002 → ARCH-001 → MENU-001 → MENU-002 : attribution sûre avant multiplication des départs.
+- ARCH-002 → DS-001 → DS-002/003 → refontes : vocabulaire et états stables avant propagation graphique.
+- TEST-003 → SYS-001 : capacité signée/convergence avant promesse distante ; les refontes locales peuvent continuer sans schéma Production.
+- TEST-002 → PERF-001 → PERF-003/004 : mesures avant calculs/requêtes/JSON ; PERF-002 protège tombstones et changements d’état.
+- TEST-004/005/006 + accessibilité/localisation → POLISH → RELEASE : critères par périmètre, puis autorisation explicite de livraison.
 
-B-01 reste BLOCKED : profil Mac de l’app absent, Xcode qualifie l’équipe de personnelle malgré les profils iOS existants ; adhésion payante à vérifier côté compte. Le profil Mac widget existe. Tests hôte Mac bloqués EPERM. E-04 reste BLOCKED : transport isolé Development prouvé sur iPhone, mais convergence applicative à deux appareils, conflits et hors ligne non testés. Q-05 reste ouvert : export TestFlight local réellement tenté, bloqué par absence des deux profils App Store ; Production non validé. Aucune production modifiée, aucune nouvelle fonctionnalité. Preuves détaillées et limites dans VALIDATION, section Audit Post-Rebuild.
+Risques majeurs : attribution non atomique, rejeu d’effet, changement accidentel d’un contrat v4/v1/V1/V2, fausse preuve de vie distante, suppression de tombstone, fuite de titre, perte de brouillon/fin entre fenêtres, cache statistique périmé après import/fuseau, capacité Production supposée d’après Development. Mesures et tests ciblés précèdent chaque changement ; aucun nettoyage de données pour réparer un environnement.
 
+## Correspondance de l’ancienne roadmap
 
-## Candidat bêta iPhone/iPad — 29/11/2026
+Les statuts historiques ne sont pas réutilisés automatiquement. Cette table conserve les intentions sans recréer les fonctionnalités déjà codées. Les lignes d’origine et leurs critères restent intégralement dans l’archive.
 
-Corrections vérifiées : saisie/clavier et compteur compact en paysage, exclusion des fusions cloud pendant un intervalle et des erreurs obsolètes, suppression des envois/écritures identiques, résumé du jour optimisé sans changement de périodes. Six tests natifs de synchronisation ajoutés ; bilan final **89/89 simulateur et 89/89 iPhone physique**, **81 tests SwiftPM**. Médiane du scénario synthétique 50 000 sessions : **1 114,82 → 534,68 ms** ; aucune mesure d’énergie/allocations revendiquée. Manifestes PrivacyInfo app/widget ajoutés et vérifiés dans l’archive.
-
-Recette iPhone/iPad : interruption/conservation/abandon, historique, titre, cycle N1, réconciliation au retour premier plan, pause auto et absence de focus auto, relance avec échéance conservée, clavier et paysage. Notifications/Live Activity observées sur simulateur uniquement ; permissions réelles, son/tactile, galerie widget et Raccourcis restent ouverts. Q-02 progresse sans clôture globale. Le protocole actif cloud et la propriété du minuteur ne sont pas étendus.
-
-Livrable local : `Delivery/Aevora-1.0-1-iOS.xcarchive.zip`, signé Development, dSYM et manifestes contrôlés ; `Delivery/Verification.json` et `Delivery/README.md`. Le ZIP évite les attributs FinderInfo rajoutés par iCloud Drive aux bundles décompressés. **Q-05/TestFlight reste bloqué** : `No Accounts` même avec signature automatique autorisée à mettre à jour les profils, profils App Store app/widget absents. **E-04 reste bloqué** : aucun accès de gestion pour inspecter Production, convergence applicative à deux appareils non exécutée. B-01 signature Mac/adhésion courante et B-02 Instruments restent ouverts. Aucun téléversement ni déploiement Production exécuté. Voir VALIDATION pour preuves et limites exactes.
-
-Complément recette : création projet/tâche, préparation sans départ et correction/corbeille/restauration UI validées sur données synthétiques ; sauvegarde/import/profils UI restent non testés après interruption de l’agent par limite d’usage. Aucun statut DONE supplémentaire.
-
-## Incrément C-01/C-07 — 30 novembre 2026
-
-Décision et schéma préparé : [ACTIVE_SESSION_PROTOCOL.md](ACTIVE_SESSION_PROTOCOL.md). Première version strictement en lecture seule, un propriétaire par session, slots distincts par appareil pour les démarrages indépendants ; aucun arbitrage global ni commande/transfert. La proposition initiale de contrôle ci-dessus reste une piste pour C-08/C-09, pas une capacité implémentée. C-01 limité à ce sous-protocole et C-07 sont codés ; recettes signées et schéma Production restent ouverts. E-04 : l’utilisateur rapporte avoir corrigé le problème Production et confirme la sync historique ; ce témoignage ne constitue pas une recette de la nouvelle projection. Preuves exécutées dans VALIDATION.md.
+| Ancien ID | Décision / nouvelle destination |
+| --- | --- |
+| D-01 | Socle déjà implémenté ; conserver, non-régression TEST-001/004 ; pas de nouvelle implémentation sous autre nom. |
+| D-02 | Socle déjà implémenté ; conserver, non-régression TEST-001/004 ; pas de nouvelle implémentation sous autre nom. |
+| D-06 | Socle déjà implémenté ; conserver, non-régression TEST-001/004 ; pas de nouvelle implémentation sous autre nom. |
+| D-07 | Socle déjà implémenté ; conserver, non-régression TEST-001/004 ; pas de nouvelle implémentation sous autre nom. |
+| V-01 | TEST-004 cycle de vie réel. |
+| V-02 | TEST-004 erreur disque et réessai. |
+| V-05 | TEST-004 import/conflit/annulation UI. |
+| B-01 | Signature Development acquise historiquement ; recettes TEST-003/005 restent ouvertes (distinct de B01). |
+| D-03 | Socle déjà implémenté ; conserver, non-régression TEST-001/004 ; pas de nouvelle implémentation sous autre nom. |
+| D-04 | Socle déjà implémenté ; conserver, non-régression TEST-001/004 ; pas de nouvelle implémentation sous autre nom. |
+| D-08 | Socle déjà implémenté ; conserver, non-régression TEST-001/004 ; pas de nouvelle implémentation sous autre nom. |
+| T-01 | PERF-001/002/003, TEST-006 et POLISH-002 : mesures, prévention et diagnostic existant à perfectionner. |
+| F-01 | DS-002 : raffinement du cadran existant. |
+| F-02 | MAC-001, MAC-002 : Mini et immersion existants. |
+| F-03 | MAC-004 : raccourcis globaux à étudier. |
+| V-06 | IOS-003 et TEST-005 sons/haptique réels. |
+| F-04 | FUT-002 : chronomètre libre reporté. |
+| F-05 | FUT-010 : repère de reprise facultatif reporté. |
+| E-04 | TEST-003 : convergence réelle toujours à prouver. |
+| C-01 | Protocole lecture seule implémenté ; SYS-001 pour preuve ; exclusivité/commandes/transfert futurs FUT-003/004. |
+| C-02 | État sync déjà codé ; MAC-003, IOS-002, TEST-003 perfectionnent/valident. |
+| C-03 | FUT-007 : profils cloud reportés, migration/version explicites. |
+| C-04 | FUT-007 : préférences cloud sélectives reportées. |
+| C-05 | FUT-007 : versions privées/rétention reportées. |
+| C-06 | FUT-007 : récupération versionnée reportée ; récupération locale actuelle TEST-004. |
+| C-07 | Projection lecture seule codée ; SYS-001, aucune reconstruction. |
+| C-08 | FUT-003 contrôle distant reporté. |
+| C-09 | FUT-004 transfert reporté. |
+| C-10 | FUT-009 transport incrémental conditionné aux mesures. |
+| V-04 | TEST-005 EventKit/notifications réels. |
+| K-01 | FUT-005 : Calendrier avancé reporté ; défaut/recette du périmètre actuel TEST-005. |
+| K-02 | FUT-005 : Calendrier avancé reporté ; défaut/recette du périmètre actuel TEST-005. |
+| K-03 | FUT-005 : Calendrier avancé reporté ; défaut/recette du périmètre actuel TEST-005. |
+| K-04 | FUT-005 : Calendrier avancé reporté ; défaut/recette du périmètre actuel TEST-005. |
+| K-05 | FUT-005 : Calendrier avancé reporté ; défaut/recette du périmètre actuel TEST-005. |
+| K-06 | FUT-005 : Calendrier avancé reporté ; défaut/recette du périmètre actuel TEST-005. |
+| D-05 | Socle déjà implémenté ; conserver, non-régression TEST-001/004 ; pas de nouvelle implémentation sous autre nom. |
+| S-01 | Calculs/statistiques déjà implémentés ; HIST-001/PERF-003 perfectionnent, TEST-004 préserve les règles. |
+| S-02 | Calculs/statistiques déjà implémentés ; HIST-001/PERF-003 perfectionnent, TEST-004 préserve les règles. |
+| S-03 | Calculs/statistiques déjà implémentés ; HIST-001/PERF-003 perfectionnent, TEST-004 préserve les règles. |
+| S-04 | Calculs/statistiques déjà implémentés ; HIST-001/PERF-003 perfectionnent, TEST-004 préserve les règles. |
+| S-05 | Calculs/statistiques déjà implémentés ; HIST-001/PERF-003 perfectionnent, TEST-004 préserve les règles. |
+| S-06 | Calculs/statistiques déjà implémentés ; HIST-001/PERF-003 perfectionnent, TEST-004 préserve les règles. |
+| S-07 | FUT-010 : observations explicables reportées. |
+| U-04 | DS-001/002/003, MENU-001/002, MAC-002/003, TASK-001, HIST-001, IOS-001/002, POLISH-001 : refonte consolidée sans recopier les anciens lots. |
+| U-05 | DS-001/002/003, MENU-001/002, MAC-002/003, TASK-001, HIST-001, IOS-001/002, POLISH-001 : refonte consolidée sans recopier les anciens lots. |
+| L-01 | L10N-001 : étendre l’ancienne consigne quatre langues aux sept déjà présentes, vérifier par lot. |
+| U-01 | DS-001/002/003, MENU-001/002, MAC-002/003, TASK-001, HIST-001, IOS-001/002, POLISH-001 : refonte consolidée sans recopier les anciens lots. |
+| U-06 | DS-001/002/003, MENU-001/002, MAC-002/003, TASK-001, HIST-001, IOS-001/002, POLISH-001 : refonte consolidée sans recopier les anciens lots. |
+| U-03 | DS-001/002/003, MENU-001/002, MAC-002/003, TASK-001, HIST-001, IOS-001/002, POLISH-001 : refonte consolidée sans recopier les anciens lots. |
+| U-07 | DS-001/002/003, MENU-001/002, MAC-002/003, TASK-001, HIST-001, IOS-001/002, POLISH-001 : refonte consolidée sans recopier les anciens lots. |
+| U-08 | DS-001/002/003, MENU-001/002, MAC-002/003, TASK-001, HIST-001, IOS-001/002, POLISH-001 : refonte consolidée sans recopier les anciens lots. |
+| U-02 | DS-001/002/003, MENU-001/002, MAC-002/003, TASK-001, HIST-001, IOS-001/002, POLISH-001 : refonte consolidée sans recopier les anciens lots. |
+| L-02 | L10N-001 : étendre l’ancienne consigne quatre langues aux sept déjà présentes, vérifier par lot. |
+| V-03 | A11Y-001/002, L10N-001 et TEST-002 : matrice UI complète. |
+| U-09 | DS-001/002/003, MENU-001/002, MAC-002/003, TASK-001, HIST-001, IOS-001/002, POLISH-001 : refonte consolidée sans recopier les anciens lots. |
+| Q-04 | POLISH-001 : contrôler icône existante, aucune refonte demandée. |
+| E-01 | SYS-002/003/004 et TEST-005 : surfaces/intégrations déjà codées, recette physique et perfectionnement. |
+| E-02 | SYS-002/003/004 et TEST-005 : surfaces/intégrations déjà codées, recette physique et perfectionnement. |
+| E-03 | SYS-002/003/004 et TEST-005 : surfaces/intégrations déjà codées, recette physique et perfectionnement. |
+| A-01 | SYS-002/003/004 et TEST-005 : surfaces/intégrations déjà codées, recette physique et perfectionnement. |
+| A-02 | SYS-002/003/004 et TEST-005 : surfaces/intégrations déjà codées, recette physique et perfectionnement. |
+| A-03 | SYS-002/003/004 et TEST-005 : surfaces/intégrations déjà codées, recette physique et perfectionnement. |
+| A-04 | SYS-002/003/004 et TEST-005 : surfaces/intégrations déjà codées, recette physique et perfectionnement. |
+| A-05 | SYS-002/003/004 et TEST-005 : surfaces/intégrations déjà codées, recette physique et perfectionnement. |
+| A-06 | FUT-006 : Watch reportée. |
+| A-07 | FUT-006 + FUT-003 : commandes Watch reportées. |
+| Q-01 | RELEASE-001/002, TEST-004 et L10N-001 : support effectif, mise à jour et préparation distribution sans autorisation implicite. |
+| V-07 | PERF-001 puis PERF-003/004. |
+| B-02 | PERF-001 : ancien blocage Instruments Cocoa 513 à réexaminer (distinct de B02). |
+| T-02 | PERF-001/002/003, TEST-006 et POLISH-002 : mesures, prévention et diagnostic existant à perfectionner. |
+| P-01 | PERF-001/002/003, TEST-006 et POLISH-002 : mesures, prévention et diagnostic existant à perfectionner. |
+| P-02 | PERF-001/002/003, TEST-006 et POLISH-002 : mesures, prévention et diagnostic existant à perfectionner. |
+| Q-02 | RELEASE-001/002, TEST-004 et L10N-001 : support effectif, mise à jour et préparation distribution sans autorisation implicite. |
+| Q-03 | RELEASE-001/002, TEST-004 et L10N-001 : support effectif, mise à jour et préparation distribution sans autorisation implicite. |
+| Q-05 | RELEASE-001/002, TEST-004 et L10N-001 : support effectif, mise à jour et préparation distribution sans autorisation implicite. |
+| Q-06 | RELEASE-001/002, TEST-004 et L10N-001 : support effectif, mise à jour et préparation distribution sans autorisation implicite. |

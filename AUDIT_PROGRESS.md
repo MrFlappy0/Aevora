@@ -1,3 +1,5 @@
+> **Référence historique, conservée à son emplacement.** Ce rapport décrit le lot daté ci-dessous ; ses blocages et instructions de livraison ne sont pas l’état actuel. Lire [CURRENT_STATE](CURRENT_STATE.md) et [LOCAL_DEVELOPMENT](LOCAL_DEVELOPMENT.md). Aucun livrable historique n’est une preuve de l’archive courante.
+
 # Audit production — 29 novembre 2026
 
 ## Résultat et périmètre

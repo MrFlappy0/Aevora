@@ -1,3 +1,5 @@
+> **Référence historique, conservée à son emplacement.** Ce rapport décrit le lot daté ci-dessous ; ses blocages et instructions de livraison ne sont pas l’état actuel. Lire [CURRENT_STATE](../CURRENT_STATE.md) et [LOCAL_DEVELOPMENT](../LOCAL_DEVELOPMENT.md). Aucun livrable historique n’est une preuve de l’archive courante.
+
 # Aevora — candidat bêta 1.0 (1)
 
 L’archive locale corrigée est fournie. **Aevora 1.0 (1) a été téléversée avec succès par l’utilisateur sur TestFlight interne le 29/11/2026 à 16:19 Paris**, depuis Organizer (capture « App upload complete »). Le traitement Apple et l’installation TestFlight restent à confirmer. Ce dossier contient le candidat Development initial, pas un export App Store resigné.

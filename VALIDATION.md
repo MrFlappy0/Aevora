@@ -1,5 +1,7 @@
 # Carnet de validation
 
+> Journal de preuves historiques, non trié intégralement par heure. Une entrée décrit uniquement le lot et la destination cités ; un ancien blocage peut être dépassé par une entrée ultérieure. Synthèse actuelle : [CURRENT_STATE.md](CURRENT_STATE.md). Procédures courantes : [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md). Dernière mission : [Consolidation documentaire](#consolidation-documentaire--30-novembre-2026), sans build/test applicatif. Les résultats de l’audit 30/11 sont référencés ci-dessous, pas réexécutés.
+
 ## Barre de menus Mac vivante & Mini-minuteur (F-02), cohérence UI, Concentration (A-05), Handoff (A-04) et passe visuelle simulateur (V-03) — 29 novembre 2026
 
 - **Périmètre implémenté (`F-02`, `A-04`, `A-05` passés en `VALIDATION REQUIRED` dans `ROADMAP.md`, `V-03` conservé en `VALIDATION REQUIRED` pour les axes restants) :**
@@ -735,3 +737,70 @@ Livraison : `0631522` commité/poussé, `git release` a préparé 2.0 (4) mais s
 ### 30 novembre — Visibilité du protocole dans Xcode
 
 ACTIVE_SESSION_PROTOCOL.md existait bien à la racine du dépôt et dans Git, mais sans référence persistante au navigateur Xcode. Ajout d’une PBXFileReference au groupe racine uniquement, sans appartenance aux cibles ni phase de compilation/ressources. XcodeGlob retrouve Aevora/ACTIVE_SESSION_PROTOCOL.md ; fichier local et syntaxe du projet contrôlés, git diff --check réussi. Documentation/référence uniquement : aucun build ni test requis, aucun tag TestFlight. Modification utilisateur ICLOUD_PRODUCTION.md préservée.
+
+## Consolidation documentaire — 30 novembre 2026
+
+**Mission préparatoire, Markdown seulement.** Aucun build, RunAllTests, test SwiftPM, benchmark, preview ou parcours appareil exécuté ; aucun résultat applicatif actuel revendiqué. DOC-001 couvre la documentation, toutes les tâches de développement restent ouvertes. Rapport : [CONSOLIDATION_REPORT.md](CONSOLIDATION_REPORT.md).
+
+### Référence historique importée, sans réexécution
+
+L’[audit du 30 novembre](audit-2026-11-30.md), sections R et N, rapporte builds Mac et simulateur réussis, 145 tests Mac, 145 tests simulateur et 97 tests SwiftPM / 12 suites réussis, parité des snapshots et aucun warning/error trouvé dans ses deux logs. Benchmark explicitement activé : 50 000 sessions, sept itérations Debug, médiane agrégats/recherche 473,81 ms (min 463,41, max 502,68), 11 000 résultats ; CSV 333,58 ms / 4 140 044 octets / 50 001 lignes. Ces résultats appartiennent à cet audit, dont les validations n’avaient pas été ajoutées ici lors de sa mission restreinte. Aucune mesure CPU/RAM/énergie ou preuve d’intégration physique n’en découle. Les 145 tests sur deux plateformes ne sont pas 290 scénarios distincts.
+
+### Vérifications documentaires exécutées
+
+- Git initial relevé avant modification : ` M Aevora.xcodeproj/project.pbxproj`, ` M ICLOUD_PRODUCTION.md`, `A  audit-2026-11-30.md`. Aucun commit/push/tag/stash/reset ni action sur l’index.
+- Inventaire des 11 Markdown initiaux ; conservation des procédures et rapports historiques. Anciennes ROADMAP/CURRENT_STATE/LOCAL_DEVELOPMENT copiées intégralement dans une archive unique ; égalité des empreintes avec les originaux initiaux vérifiée.
+- Lectures ciblées Xcode du code et lecture seule configurations/scripts/ressources pour distinguer mécanismes présents, risques et validations manquantes. B01–B18 non clôturés. DocumentationSearch Liquid Glass consultée ; aucune nouvelle API ajoutée.
+- Contrôle Python réussi : **54 tâches**, champs requis/références valides et **87 dépendances sans cycle** ; présence de B01–B18, T01–T25, U01–U10, V01–V10 et W01–W13 ; comptages par phase/priorité dans le rapport.
+- **51 liens locaux Markdown et ancres actifs vérifiés**, aucun lien cassé ; références des copies historiques archivées explicitement à résoudre depuis la racine, hors lecture active. Références Xcode existantes conservées à leur emplacement, aucun ajout dans le projet.
+- SHA-256 initial/final des 89 fichiers pertinents : aucun changement hors Markdown ; `project.pbxproj`, ICLOUD_PRODUCTION, ACTIVE_SESSION_PROTOCOL et audit intégral inchangés octet par octet ; audit toujours identique dans l’index. Les Swift, configurations, entitlements, catalogues et ressources contrôlés restent inchangés. Aucun accès aux magasins de données utilisateur ni export personnel.
+- Diff Git final relu et `git diff --check` exécuté. Limites : contrôles documentaires et statiques, aucune validation des futures interfaces ni d’une intégration matérielle. Les scripts de contrôle et empreintes de cette mission sont temporaires dans `/private/tmp/aevora_doc_check.py` et `/private/tmp/aevora-consolidation-initial.json`, pas ajoutés au projet.
+
+### Recette de non-régression pour la transformation future — à exécuter
+
+Ce protocole est **planifié**, pas testé dans cette entrée. Pour chaque lot, consigner date/build/commit ou arbre modifié, destination/OS/matériel, scénario, résultat, artefact et limite. Marquer Implémenté avant Validé tant qu’un critère applicable manque.
+
+| Domaine / tâches | Cas obligatoires selon périmètre | Niveau de preuve nécessaire |
+| --- | --- | --- |
+| Baseline TEST-001 | BuildProject Mac et simulateur, suites Xcode, SwiftPM, parité ; conserver tests existants | Exécution réelle, nombres et erreurs consignés ; benchmark uniquement si activé |
+| Moteur/attribution ARCH-001, CORE-001/002 | Suspension/segments, échéance/relance, pause restaurée, fin disque en échec/réessai, attribution échouée, auto-start après save, rejeu | Swift Testing + fermeture fenêtres Mac et reprise appareil ; aucune donnée personnelle |
+| Données TEST-004 | Migration historique, correction, corbeille, CSV complet/anti-formules, JSON fusion/conflits/annulation et changement d’état entre fenêtres | Bases isolées, fichiers synthétiques, tests sur disque et UI ciblée |
+| Présentation TEST-002, A11Y-001/002, L10N-001 | Écrans petit/grand, clair/sombre, AX5, sept langues, clavier/VoiceOver, Reduce Motion/Transparency et ratios de contraste | Captures datées + interactions et voix réelle ; preview seule identifiée comme telle |
+| Menu/Mini MENU-002, MAC-001 | Préparer puis journée complète sans fenêtre principale, fermeture, Spaces/écrans/clavier, erreur save | Mac réel, mêmes compteurs/identités et aucun moteur secondaire |
+| Cloud TEST-003, SYS-001 | Compte/environnement signés, deux sens, hors ligne/conflits/corbeille/compte ; projection/outbox/opt-out/horloges et aucun historique lecteur | Deux appareils, délais mesurés ; configuration Development ≠ Production ; accord schéma séparé |
+| Apple TEST-005, SYS-002/003/004 | EventKit refus/révocation/notes déplacées/longue suspension/crash ; sons/notifications/aperçu ; widgets/Activity stale/force quit/Intents à froid ; Handoff/filtre | Produit signé installé et interactions physiques ; limites iOS explicites |
+| Performance PERF-001…004, TEST-006 | Lancement/repos/actif, vrai écran historique, import proche 20 Mo, plusieurs heures, RAM/réveils/hitches/réseau | Instruments et protocole comparable ; budgets décidés après baseline, aucun gain supposé |
+| Release RELEASE-001/002 | Archive/profils/droits/privacy/dSYM, mise à jour conservant données, métadonnées/captures, disponibilités annoncées | Revue go/no-go avant autorisation ; après accord seulement, envoi/traitement/installation prouvés |
+
+## Référencement documentaire Xcode — 30 novembre 2026
+
+Instruction complémentaire autorisant uniquement les références documentaires dans project.pbxproj. État Git relu avant intervention ; tous les changements de consolidation et les modifications utilisateur préexistantes conservés.
+
+- Ajout de trois références racines : DESIGN_SYSTEM.md, TRANSFORMATION_PROGRESS.md, CONSOLIDATION_REPORT.md. Les dix documents actifs nommés par l’utilisateur sont présents à la racine du navigateur.
+- Groupe classique Archives ajouté, avec références vers la copie historique consolidée et Delivery/README.md ; fichiers physiques non déplacés. Rapports d’audit déjà référencés conservés sans doublon ni déplacement de référence préexistante.
+- `plutil` parse le projet avant/après ; comparaison structurelle : cinq PBXFileReference et un PBXGroup ajoutés, seuls les enfants du groupe principal enrichis. Tous les objets préexistants, réglages, targets et phases de compilation/ressources identiques à l’état avant cette intervention. Aucun PBXBuildFile ajouté ni appartenance des Markdown aux targets.
+- XcodeGlob confirme **15 documents Markdown visibles**, sans troncature, contre 10 avant ajout ; XcodeRead ouvre DESIGN_SYSTEM et le README historique via le navigateur ; XcodeLS vérifie les documents actifs à la racine. La première recherche immédiatement après écriture reflétait encore l’ancien index ; une recherche ultérieure confirme la prise en compte effective.
+- Règle permanente de visibilité des futurs documents ajoutée à AGENTS, avec exception ciblée au mandat de configuration. Aucun Swift, donnée, entitlement, ressource graphique ou autre réglage changé. Contrôle `git diff --check` ; aucun build/test nécessaire pour ces seules références, aucune opération Git mutante ni livraison.
+
+## Workflow Git/versionnement/livraison — 30 novembre 2026
+
+Mandat complémentaire permanent : commits/push ordinaires autorisés après validation et contrôle des conséquences ; remplace l’interdiction initiale. TestFlight interdit durant cette mission ; milestone de livraison, App Store et schéma Production sous autorisations distinctes. Source : [RELEASE_WORKFLOW.md](RELEASE_WORKFLOW.md).
+
+### Infrastructure réellement inspectée
+
+- Git local : main, HEAD ff89b4f, origin/main initialement aligné ; origin HTTPS MrFlappy0/Aevora, quatre tags TestFlight ; historique jusqu’aux commits de configuration 6ab62cd et f5d887c. `git ls-remote origin` réussi : main ff89b4f, b4 déréférencé d979e34, b3 d4ac1f6, deux tags 2.0/b2 pointent f735a6d. Aucun tag créé.
+- GitHub connecté : dépôt privé, default_branch main, droits push/admin ; statut combiné de ff89b4f vide. Ce résultat ne certifie ni absence d’exécution Xcode Cloud ni configuration des triggers Apple.
+- Alias git release, hook local post-commit, script de release, garde CI, manifest Cloud, scheme partagé, signature/versions, ExportOptions, fichiers Delivery, historique ICLOUD/VALIDATION lus. Aucun GitHub Actions versionné ; aucun script/hook/scheme/signature/version modifié. Local app/widget/tests : six valeurs 2.0 et six builds 4.
+- Script : main propre et parité, bump local, commit historique, tag et push ; pas de builds/tests locaux ni upload explicite, pas de push atomique. Hook main auto-push non bloquant : neutralisé ponctuellement pour le commit contrôlé. Manifeste = association, pas triggers.
+- Documentation Apple locale consultée via DocumentationSearch : Configuring start conditions et Setting the next build number for Xcode Cloud builds. Distinction explicitée entre numéro local du tag et CI_BUILD_NUMBER/build distribué. Compteur serveur et configuration réelle non lus.
+- Confirmation de l’absence de triggers branche/PR distribuant demandée au propriétaire. Sans réponse/proof serveur, aucun push ne peut être déclaré sûr ; commit local possible avec auto-push désactivé. Aucun accès API Xcode Cloud/ASC disponible pour inspecter les workflows.
+
+### Portée documentaire et protection
+
+RELEASE_WORKFLOW créé, règles AGENTS remplacées et détails Git retirés de LOCAL_DEVELOPMENT au profit d’un renvoi. Références ajoutées dans CURRENT_STATE/PROJECT_CONTEXT/ROADMAP/TRANSFORMATION_PROGRESS ; rapport de consolidation complété. GIT-001, CI-001/002, VERSION-001 et TESTFLIGHT-001 ouverts, aucun workflow distant déclaré validé.
+
+Référence RELEASE_WORKFLOW ajoutée à la racine Xcode uniquement, hors targets et phases ; plutil et comparaison structurelle avant/après. Code/configuration/signature/scripts et documents protégés comparés par empreintes ; audit utilisateur déjà indexé et ICLOUD_PRODUCTION exclus du commit. Références Xcode utilisateur d’audit conservées dans le worktree et exclues du blob sélectionné pour le commit, pour ne pas incorporer leur travail préexistant. L’audit reste localement disponible mais sa publication distante dépend du lot propriétaire.
+
+Vérifications documentation : liens/ancres, IDs/dépendances/comptages, index Xcode, absence de marqueurs de secrets/artefacts dans le lot et git diff --check. Aucun build/test applicatif nécessaire ni lancé : Markdown et références uniquement ; résultats 145/145/97 toujours historiques. Aucune livraison ni modification serveur.
+
+Commit et synchronisation : préparer un commit Conventional Commit de la consolidation complète avec index temporaire, puis réconcilier les seules entrées du lot dans l’index normal ; audit indexé et changements utilisateur restent séparés. Relever SHA réel et état du push après exécution ; aucun succès réseau ne doit être supposé.

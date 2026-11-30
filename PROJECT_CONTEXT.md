@@ -5,7 +5,7 @@
 - iOS/macOS ; Swift, SwiftUI, Observation, Foundation, SwiftData ; Charts pour l’historique.
 - App : `Aevora` ; extension : `AevoraWidgets/` ; tests Xcode : `AevoraTests`. SwiftPM : `AevoraCore` → `AevoraTests`, sans dépendance externe.
 - Entrée `AevoraApp.swift` : stockage partagé, services après ouverture, hôte de tests isolé. `ContentView.swift` : navigation, commandes, préférences, liens `pomodoro://`.
-- Intégrations : EventKit, UserNotifications, CloudKit privé, AppIntents au premier plan, WidgetKit, ActivityKit.
+- Intégrations : EventKit, UserNotifications, CloudKit privé, AppIntents dans le processus principal (modes foreground/background selon commande), WidgetKit, ActivityKit.
 - Chemins : **F/** = `Aevora/Features/Focus/` ; **H/** = `Aevora/Features/History/` ; **R/** = `Aevora/Features/Settings/` ; **S/** = `Aevora/Services/` ; **M/** = `Aevora/Models/`. Autres chemins depuis la racine. Suites : §6.
 
 ## 2. Task Routing Index
@@ -71,7 +71,7 @@ Dépendances conditionnelles : uniquement si le comportement touché les travers
 | Import/cloud, validation/conflits, référence atomique, exclusions | [AGENTS.md](AGENTS.md) : LocalBackup, CloudMerge/CloudSyncService |
 | Moteur/callback unique, snapshots publics et copies identiques, extension sans écriture, hôte isolé | [AGENTS.md](AGENTS.md) : TimerRuntime, TimerSurfaces, AevoraApp |
 | Signature, App Group, autonomie locale, réactivation des capacités | [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md) |
-| Règles/priorités métier | [ROADMAP.md](ROADMAP.md) |
+| Développement futur | [ROADMAP.md](ROADMAP.md) ; invariants permanents : AGENTS |
 | Procédures, cas réellement exécutés, limites système | [VALIDATION.md](VALIDATION.md) |
 
 ## 6. Validation Index
@@ -109,3 +109,45 @@ Suites Swift Testing dans `AevoraTests/` ; fichier homonyme sauf `TimerSessionTe
 Équipe `C5W2TS5D3V`, app `com.theonoel.Aevora`, extension `com.theonoel.Aevora.Widgets`, groupe `group.com.theonoel.Aevora`, CloudKit `iCloud.com.theonoel.Aevora`. Droits par plateforme dans `Configuration/`, environnement CloudKit Development ; export TestFlight préparé pour Production sans exécution. Les anciens schémas SwiftData, clés et identités de commandes restent des contrats de compatibilité. Les liens `aevora://` et `pomodoro://` sont acceptés.
 
 Preuves et limites : VALIDATION.md ; profils/signature, étapes de distribution et dépendances Cloud-First : LOCAL_DEVELOPMENT.md et ROADMAP.md. Ne jamais assimiler archive non signée à archive distribuable.
+
+## Vision produit et architecture cible — décision documentaire du 30/11/2026
+
+**Aevora — Quiet Sophistication. Minimaliste en surface, sophistiquée en profondeur.** Concentration premium native ; démarrage immédiat, outils avancés progressivement révélés. Préserver nom, icône, anneau, accent bleu, calme et absence de gamification imposée. Le détail graphique appartient à DESIGN_SYSTEM ; l’état livré appartient à CURRENT_STATE.
+
+La structure actuelle reste la base. Séparer d’abord les responsabilités **logiquement**, dans les cibles existantes. Une séparation physique devient utile quand deux compositions évoluent réellement indépendamment : futures vues macOS/iOS/iPadOS dans les dossiers de Features concernés ; composants partagés seulement pour une sémantique commune. Aucun renommage massif, target plateforme supplémentaire ou package d’architecture requis. AevoraCore reste un banc de validation, pas un nouveau moteur lié à l’app.
+
+```mermaid
+flowchart TD
+    Mac[macOS Workspace / Menu / Mini / Settings] --> Presentation[Présentation partagée et états dérivés]
+    Phone[iOS onglets et parcours tactiles] --> Presentation
+    Pad[iPadOS colonnes adaptatives] --> Presentation
+    DS[Design System sémantique] --> Mac
+    DS --> Phone
+    DS --> Pad
+    DS --> System[Widgets / Activity / Controls]
+    Presentation --> Commands[Commandes métier communes dans le processus app]
+    Intents[App Intents / liens / Handoff] --> Commands
+    Commands --> Coordinator[Coordinateur partagé existant]
+    Coordinator --> Core[TimerSessionModel et préparation]
+    Coordinator --> Runtime[TimerRuntime unique]
+    Runtime --> History[SessionHistoryStore]
+    History --> Models[Models / SwiftData local]
+    Models --> Stats[Calculs sur valeurs immuables]
+    Stats --> Presentation
+    Coordinator --> Services[EventKit / Notifications / sauvegarde et sync]
+    Services --> Models
+    Runtime --> Surfaces[TimerSurfaces projections dédupliquées]
+    Surfaces --> System
+    Runtime --> Remote[ActiveSessionSync séparé]
+    Remote --> Reader[Lecture distante sans moteur]
+```
+
+Core : transitions/temps/identités ; Models : schémas et attribution ; Services : effets et transport ; Shared Presentation : permissions de commande et libellés dérivés, sans second état métier ; Shared Components/Design System : tokens, cadran et composants sémantiques. macOS : sélection, sidebar/toolbar/inspecteurs, menu autonome, fenêtres et clavier. iOS : onglets, accessoire, gestes et safe areas. iPadOS : colonnes refluant selon largeur de fenêtre, pointeur et clavier ; aucun test par modèle d’appareil pour déterminer le layout.
+
+La façade de commandes doit d’abord sécuriser l’attribution et les réessais, puis supprimer la duplication des parcours ; ne pas simplement rebaptiser CalendarCoordinator. TimerSessionModel garde sa responsabilité cohérente et son snapshot compatible. SwiftData reste dans son isolation ; un traitement hors MainActor reçoit des valeurs copiées et applique un résultat seulement si sa génération est encore courante. Aucune commande distante ni migration de contrat autorisée par ce diagramme.
+
+Suites ajoutées à l’index existant : CloudSyncServiceTests, ActiveSessionProjectionTests, ActiveSessionSyncTests, SpotlightIndexerTests, LocalizationTests. Transports contrôlés et ressources seulement ; aucune certification des services Apple.
+
+## Infrastructure de développement
+
+Git et livraison : [RELEASE_WORKFLOW.md](RELEASE_WORKFLOW.md), source unique des procédures et autorisations. Le manifeste Xcode Cloud associe le produit, sans définir ses triggers. Script de release et garde de parité existants conservés ; aucune CI parallèle. main stable et branche temporaire dédiée à la transformation ; la séparation des branches ne change pas les cibles ni l’architecture produit. Commits/push ordinaires autorisés, TestFlight/App Store/schéma Production sous autorisations distinctes. Les Markdown actifs sont référencés à la racine du navigateur Xcode, hors targets/ressources.
