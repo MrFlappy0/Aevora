@@ -24,10 +24,12 @@ enum AevoraCommands {
         }
         coordinator.configureRuntime(container: container)
         coordinator.runtime?.process()
-        coordinator.focusRequest = UUID()
         let focusCommand: FocusCommand
         switch command {
         case .start:
+            if case .failure(.tooLongUTF8(let actualBytes, let maxBytes)) = TitleValidation.validateOptional(title) {
+                throw FocusIntentError.titleTooLong(actualBytes: actualBytes, maxBytes: maxBytes)
+            }
             focusCommand = .startFocus(
                 attribution: .none,
                 fallbackTitle: title,
@@ -38,11 +40,21 @@ enum AevoraCommands {
         case .resume:
             focusCommand = .resume
         }
-        return try coordinator.execute(
-            focusCommand,
-            context: FocusCommandContext(commandID: commandID),
-            in: container.mainContext
-        )
+        coordinator.focusRequest = UUID()
+        do {
+            return try coordinator.execute(
+                focusCommand,
+                context: FocusCommandContext(commandID: commandID),
+                in: container.mainContext
+            )
+        } catch let error as FocusStartPreparationError {
+            switch error {
+            case .taskMissing: throw FocusIntentError.taskMissing
+            case .projectMissing: throw FocusIntentError.projectMissing
+            case .titleTooLong(let actualBytes, let maxBytes):
+                throw FocusIntentError.titleTooLong(actualBytes: actualBytes, maxBytes: maxBytes)
+            }
+        }
     }
 }
 

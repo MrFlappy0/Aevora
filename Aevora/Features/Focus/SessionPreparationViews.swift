@@ -131,6 +131,13 @@ private struct FocusProfileEditor: View {
         NavigationStack {
             Form {
                 TextField("Nom du profil", text: $profile.name)
+                if !TitleValidation.normalize(profile.name).isEmpty,
+                   let issue = profile.nameValidationIssue {
+                    Text(issue.localizedDescription)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Stepper("Concentration : \(profile.focusMinutes) min", value: $profile.focusMinutes, in: 1...180)
                 Stepper("Pause : \(profile.breakMinutes) min", value: $profile.breakMinutes, in: 1...30)
                 Text("Le nom peut contenir jusqu’à 60 caractères.").font(.caption).foregroundStyle(.secondary)
@@ -143,7 +150,7 @@ private struct FocusProfileEditor: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Enregistrer") {
-                        profile.name = profile.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                        profile.name = TitleValidation.normalize(profile.name)
                         onSave(profile)
                         dismiss()
                     }
@@ -177,7 +184,7 @@ struct RecentTasksView: View {
         let deleted = Set(organization.filter { $0.deletedAt != nil }.map(\.sessionID))
         let recent = TaskSuggestions.uniqueTitles(sessions.filter { $0.sessionID.map { !deleted.contains($0) } ?? true }.map(\.title))
         let suggestions = TaskSuggestions.uniqueTitles(pinned + recent, limit: 28)
-        let title = taskName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let title = TitleValidation.normalize(taskName)
         HStack(spacing: 12) {
             if !suggestions.isEmpty {
                 Menu {
@@ -201,10 +208,12 @@ struct RecentTasksView: View {
             Spacer(minLength: 0)
             if !title.isEmpty {
                 Button {
-                    let values = TaskSuggestions.togglingPin(title, in: pinned)
                     do {
+                        let values = try TaskSuggestions.togglePin(title, in: pinned)
                         storedPins = try JSONEncoder().encode(TaskSuggestions.uniqueTitles(values, limit: 20))
                         saveError = nil
+                    } catch let issue as TitleValidation.Issue {
+                        saveError = issue.localizedDescription
                     } catch { saveError = String(localized: "Impossible d’épingler la tâche.") }
                 } label: {
                     Image(systemName: TaskSuggestions.contains(title, in: pinned) ? "pin.fill" : "pin")
@@ -214,6 +223,9 @@ struct RecentTasksView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(TaskSuggestions.contains(title, in: pinned) ? "Désépingler la tâche" : "Épingler la tâche")
             }
+        }
+        .onChange(of: taskName) { _, _ in
+            if saveError != nil { saveError = nil }
         }
         if let saveError { Text(saveError).font(.caption).foregroundStyle(.red) }
     }

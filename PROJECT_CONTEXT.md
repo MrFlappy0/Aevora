@@ -19,11 +19,11 @@ Dépendances conditionnelles : uniquement si le comportement touché les travers
 | Cycles, enchaînement | F/TimerSessionModel.swift ; F/SessionPreparation.swift | S/TimerRuntime.swift si démarrage automatique ; R/SettingsScreen.swift si réglage | TimerSessionTests ; SessionPreparationTests ; EcosystemTests pour sauvegarde avant enchaînement |
 | Historique, correction, corbeille, CSV | H/HistoryScreen.swift | H/HistorySummary.swift si filtre/export ; M/OrganizationModels.swift si correction/corbeille ; S/SessionHistoryStore.swift si ingestion | HistorySummaryTests ; OrganizationDataTests selon mutation |
 | Statistiques, périodes, projets | H/HistorySummary.swift ; H/HistoryProjectSummary.swift | H/HistoryScreen.swift si présentation ; M/OrganizationModels.swift si attribution | HistorySummaryTests ; OrganizationDataTests ; performance uniquement sur demande |
-| Tâches, projets, estimations | F/TaskQueueScreen.swift ; M/OrganizationModels.swift | ContentView.swift si sélection/départ ; F/SessionPreparationViews.swift si présentation ; H/HistoryProjectSummary.swift si réalisé | OrganizationDataTests ; parcours sélectionner sans démarrer, renommer, terminer |
+| Tâches, projets, estimations | F/TaskQueueScreen.swift ; M/OrganizationModels.swift ; S/TitleValidation.swift | ContentView.swift si sélection/départ ; F/SessionPreparationViews.swift si présentation ; H/HistoryProjectSummary.swift si réalisé | OrganizationDataTests ; TitleValidationTests ; parcours sélectionner sans démarrer, renommer, terminer |
 | Calendrier | S/CalendarCoordinator.swift ; S/CalendarManager.swift | F/TimerSessionModel.swift si file persistée ; ContentView.swift ou R/SettingsScreen.swift si activation | TimerSessionTests pour file ; EventKit réel pour permissions/reprise |
 | Notifications, sons | S/NotificationManager.swift ; S/NotificationTone.swift | ContentView.swift si réconciliation ; R/SettingsScreen.swift si préférences ; coordinateur si fin sans fenêtre | NotificationManagerTests ; OrganizationDataTests pour PCM ; livraison réelle |
 | iCloud | S/CloudSyncService.swift ; S/CloudMerge.swift ; R/CloudSyncScreen.swift | S/LocalBackup.swift si représentation/application ; S/AppPersistence.swift si conteneur ; signature si capacité | EcosystemTests pour fusion pure ; CloudKit signé entre appareils |
-| Sauvegardes JSON | S/LocalBackup.swift ; R/BackupScreen.swift | M/OrganizationModels.swift si identités/liens ; ContentView.swift si disponibilité de restauration | OrganizationDataTests ; parcours import/conflit/annulation |
+| Sauvegardes JSON | S/LocalBackup.swift ; S/TitleValidation.swift ; R/BackupScreen.swift | M/OrganizationModels.swift si identités/liens ; ContentView.swift si disponibilité de restauration | OrganizationDataTests ; TitleValidationTests ; parcours import/conflit/annulation |
 | Widgets | S/TimerSurfaces.swift ; AevoraWidgets/AevoraWidgets.swift | Deux TimerSurfaceSnapshot.swift si contrat ; S/FocusLaunchRequest.swift si lien ; signature/App Group si partage | TimerSurfaceTests ; EcosystemTests pour liens ; extension réelle |
 | Live Activities / Dynamic Island | S/TimerSurfaces.swift ; AevoraWidgets/ | S/TimerSurfaceSnapshot.swift si contenu ; S/FocusLaunchRequest.swift (FocusSurfaceCommand) et ContentView.swift pour liens suspendre/reprendre au premier plan ; configuration/signature si activation | TimerSurfaceTests pour snapshot seulement ; parcours iOS réel |
 | App Intents | S/AevoraIntents.swift ; S/FocusSelectionIntents.swift | S/CalendarCoordinator.swift pour commande ; S/AppPersistence.swift pour disponibilité ; M/OrganizationModels.swift pour attribution | BuildProject ; parcours Raccourcis ; EcosystemTests ne couvre pas l’exécution AppIntents |
@@ -41,7 +41,7 @@ Dépendances conditionnelles : uniquement si le comportement touché les travers
 | Exécution et traitement des fins hors fenêtres | `TimerRuntime`, configuré une seule fois par `CalendarCoordinator.configureRuntime(container:)` |
 | Stockage local | `AppPersistence.shared.container` : ModelContainer SwiftData, ouverture récupérable ; injection par AevoraApp |
 | Historique enregistré | `PomodoroSession` ; écriture idempotente : `SessionHistoryStore.saveIfNeeded` |
-| Organisation | `FocusTask`, `FocusProject`, `SessionOrganization` dans OrganizationModels ; `OrganizationStore.capture` fige l’attribution au départ (UI, enchaînement ou Intent) |
+| Organisation | `FocusTask`, `FocusProject`, `SessionOrganization` dans OrganizationModels ; `OrganizationStore.capture` fige l’attribution au départ (UI, enchaînement ou Intent) ; bornes UTF-8 communes dans `S/TitleValidation.swift` |
 | Préférences et profils | UserDefaults/AppStorage ; règles de préparation dans SessionPreparation |
 | Requêtes et agrégats | HistoryScreen possède ses @Query ; HistorySummary/HistoryProjectSummary calculent à partir des données enregistrées |
 | Calendrier / notifications | CalendarManager : accès EventKit ; coordinateur : opérations et reprise. NotificationManager : autorisation et planification sérielle |
@@ -146,7 +146,7 @@ Core : transitions/temps/identités ; Models : schémas et attribution ; Service
 
 La façade de commandes doit d’abord sécuriser l’attribution et les réessais, puis supprimer la duplication des parcours ; ne pas simplement rebaptiser CalendarCoordinator. TimerSessionModel garde sa responsabilité cohérente et son snapshot compatible. SwiftData reste dans son isolation ; un traitement hors MainActor reçoit des valeurs copiées et applique un résultat seulement si sa génération est encore courante. Aucune commande distante ni migration de contrat autorisée par ce diagramme.
 
-Suites ajoutées à l’index existant : CloudSyncServiceTests, ActiveSessionProjectionTests, ActiveSessionSyncTests, SpotlightIndexerTests, LocalizationTests, FocusCommandTests, FocusPresentationTests. Transports contrôlés et ressources seulement ; aucune certification des services Apple.
+Suites ajoutées à l’index existant : CloudSyncServiceTests, ActiveSessionProjectionTests, ActiveSessionSyncTests, SpotlightIndexerTests, LocalizationTests, FocusCommandTests, FocusPresentationTests, TitleValidationTests. Transports contrôlés et ressources seulement ; aucune certification des services Apple.
 
 ## Infrastructure de développement
 

@@ -49,6 +49,12 @@ struct FocusScreen: View {
         "\(presentation.phase)-\(isImmersed)"
     }
     private var stateTint: Color { presentation.semanticTone.color }
+    private var taskTitleValidationError: String? {
+        guard case .failure(let issue) = TitleValidation.validateOptional(taskName) else {
+            return nil
+        }
+        return issue.localizedDescription
+    }
     private var actionTitle: LocalizedStringKey {
         presentation.primaryAction?.titleKey ?? (isBreak ? "Pause" : "Suspendre")
     }
@@ -354,6 +360,12 @@ struct FocusScreen: View {
                     .textFieldStyle(.plain)
                     .padding(.bottom, 8)
                     .id("focusTaskField")
+                if let taskTitleValidationError {
+                    Text(taskTitleValidationError)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 RecentTasksView(taskName: $taskName)
                 Divider()
                 Menu {

@@ -577,13 +577,19 @@ final class CalendarCoordinator {
                 save: save ?? saveContext
             )
         } else {
-            let trimmed = fallbackTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-            prepared = PreparedFocusStart(
-                sessionID: UUID(),
-                taskTitle: trimmed.isEmpty ? String(localized: "Session de concentration") : trimmed,
-                attribution: .none,
-                organization: nil
-            )
+            switch TitleValidation.validateOptional(fallbackTitle) {
+            case .success(let normalized):
+                prepared = PreparedFocusStart(
+                    sessionID: UUID(),
+                    taskTitle: normalized ?? String(localized: "Session de concentration"),
+                    attribution: .none,
+                    organization: nil
+                )
+            case .failure(.tooLongUTF8(let actualBytes, let maxBytes)):
+                throw FocusStartPreparationError.titleTooLong(actualBytes: actualBytes, maxBytes: maxBytes)
+            case .failure(let issue):
+                throw issue
+            }
         }
 
         activatePreparedFocus(prepared, focusDuration: focusMinutes, breakDuration: breakMinutes, now: now)
@@ -611,6 +617,19 @@ final class CalendarCoordinator {
             _ = timerSession.advance(to: now, focusMinutes: focusMinutes, breakMinutes: breakMinutes)
             return
         }
+        let resolvedTitle: String
+        if timerSession.state == .ready {
+            switch TitleValidation.validateOptional(taskName) {
+            case .success(let normalized):
+                resolvedTitle = normalized ?? String(localized: "Session de concentration")
+            case .failure(let issue):
+                appMessage = issue.localizedDescription
+                return
+            }
+        } else {
+            let trimmed = TitleValidation.normalize(taskName)
+            resolvedTitle = trimmed.isEmpty ? String(localized: "Session de concentration") : trimmed
+        }
         let wasRunning = timerSession.isRunning
         if timerSession.state == .ready {
             timerSession.configureCycle(cyclesEnabled ? TimerCycle(
@@ -620,11 +639,10 @@ final class CalendarCoordinator {
                 autoStartFocus: autoStartFocus
             ) : nil)
         }
-        let trimmed = taskName.trimmingCharacters(in: .whitespacesAndNewlines)
         timerSession.startOrPause(
             focusMinutes: focusMinutes,
             breakMinutes: breakMinutes,
-            taskTitle: trimmed.isEmpty ? String(localized: "Session de concentration") : trimmed,
+            taskTitle: resolvedTitle,
             calendarIdentifier: selectedCalendarIdentifier,
             now: now
         )

@@ -62,7 +62,7 @@ nonisolated struct LocalBackup: Codable, Equatable, Sendable {
                     && Set(projects.map(\.id)).count == projects.count
                     && Set(organization.map(\.sessionID)).count == organization.count, String(localized: "identités en double."))
         func validTitle(_ value: String) -> Bool {
-            !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && value.utf8.count <= 32_768
+            TitleValidation.isValidArchiveRequired(value)
         }
         let projectIDs = Set(projects.map(\.id))
         let taskIDs = Set(tasks.map(\.id))
@@ -75,7 +75,7 @@ nonisolated struct LocalBackup: Codable, Equatable, Sendable {
         try require(organization.allSatisfy {
             ($0.taskID.map { taskIDs.contains($0) } ?? true)
                 && ($0.projectID.map { projectIDs.contains($0) } ?? true)
-                && $0.projectName.utf8.count <= 32_768
+                && TitleValidation.isValidArchiveOptional($0.projectName)
         }, String(localized: "attribution invalide."))
         try require((1...180).contains(preferences.focusMinutes) && (1...30).contains(preferences.breakMinutes)
                     && (0...2).contains(preferences.appearanceMode) && (0...720).contains(preferences.dailyGoalMinutes),

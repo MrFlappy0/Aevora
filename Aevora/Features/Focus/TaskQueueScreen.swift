@@ -345,10 +345,25 @@ private struct TaskEditor: View {
         _estimate = State(initialValue: task?.estimatedSessions ?? 1)
     }
 
+    private var validationIssue: TitleValidation.Issue? {
+        if case .failure(let issue) = TitleValidation.validateRequired(title) {
+            return issue
+        }
+        return nil
+    }
+
     var body: some View {
         NavigationStack {
             Form {
                 TextField("Titre de la tâche", text: $title)
+                if !TitleValidation.normalize(title).isEmpty,
+                   case .tooLongUTF8 = validationIssue,
+                   let message = validationIssue?.localizedDescription {
+                    Text(message)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Picker("Projet", selection: $projectID) {
                     Text("Sans projet").tag(nil as UUID?)
                     ForEach(projects) { Text($0.name).tag(Optional($0.id)) }
@@ -363,7 +378,7 @@ private struct TaskEditor: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Annuler", role: .cancel) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Enregistrer") { save() }.disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    Button("Enregistrer") { save() }.disabled(validationIssue != nil)
                 }
             }
         }
@@ -371,19 +386,19 @@ private struct TaskEditor: View {
     }
 
     private func save() {
-        let item = task ?? FocusTask(title: "", position: position)
-        let previous = (item.title, item.projectID, item.estimatedSessions)
-        item.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        item.projectID = projectID
-        item.estimatedSessions = estimate
-        if task == nil { context.insert(item) }
         do {
-            try context.save()
+            try OrganizationStore.saveTask(
+                task,
+                title: title,
+                projectID: projectID,
+                estimatedSessions: estimate,
+                position: position,
+                in: context
+            )
+            errorMessage = nil
             CloudSyncService.shared.scheduleSync()
             dismiss()
         } catch {
-            if task == nil { context.delete(item) }
-            else { item.title = previous.0; item.projectID = previous.1; item.estimatedSessions = previous.2 }
             errorMessage = error.localizedDescription
         }
     }
@@ -397,12 +412,27 @@ private struct ProjectEditorScreen: View {
     @State private var editing: FocusProject?
     @State private var errorMessage: String?
 
+    private var validationIssue: TitleValidation.Issue? {
+        if case .failure(let issue) = TitleValidation.validateRequired(name) {
+            return issue
+        }
+        return nil
+    }
+
     var body: some View {
         NavigationStack {
             Form {
                 Section(editing == nil ? "Nouveau projet" : "Renommer le projet") {
                     TextField("Nom du projet", text: $name)
-                    Button("Enregistrer") { save() }.disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    if !TitleValidation.normalize(name).isEmpty,
+                       case .tooLongUTF8 = validationIssue,
+                       let message = validationIssue?.localizedDescription {
+                        Text(message)
+                            .font(.caption)
+                            .foregroundStyle(.red)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Button("Enregistrer") { save() }.disabled(validationIssue != nil)
                     if editing != nil {
                         Button("Annuler le renommage") { editing = nil; name = "" }
                     }
@@ -427,17 +457,13 @@ private struct ProjectEditorScreen: View {
     }
 
     private func save() {
-        let project = editing ?? FocusProject(name: "")
-        let previous = project.name
-        project.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if editing == nil { context.insert(project) }
         do {
-            try context.save()
+            try OrganizationStore.saveProject(editing, name: name, in: context)
             CloudSyncService.shared.scheduleSync()
             editing = nil
             name = ""
+            errorMessage = nil
         } catch {
-            if editing == nil { context.delete(project) } else { project.name = previous }
             errorMessage = error.localizedDescription
         }
     }

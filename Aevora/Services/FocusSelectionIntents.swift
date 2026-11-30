@@ -2,8 +2,9 @@ import AppIntents
 import Foundation
 import SwiftData
 
-enum FocusIntentError: Error, CustomLocalizedStringResourceConvertible {
+enum FocusIntentError: Error, Equatable, CustomLocalizedStringResourceConvertible {
     case storageUnavailable, profileMissing, taskMissing, projectMissing, timerBusy
+    case titleTooLong(actualBytes: Int, maxBytes: Int)
     var localizedStringResource: LocalizedStringResource {
         switch self {
         case .storageUnavailable: "Ouvre Aevora pour réessayer l’ouverture du stockage local."
@@ -11,6 +12,8 @@ enum FocusIntentError: Error, CustomLocalizedStringResourceConvertible {
         case .taskMissing: "Cette tâche n’existe plus ou est terminée. Choisis une autre tâche."
         case .projectMissing: "Ce projet a été supprimé. Choisis un autre projet."
         case .timerBusy: "Un intervalle est déjà en cours ou attend son enregistrement. Termine-le avant de démarrer une autre concentration."
+        case .titleTooLong(let actualBytes, let maxBytes):
+            "Ce texte est trop long (\(actualBytes) octets UTF-8 sur \(maxBytes) maximum)."
         }
     }
 }
@@ -131,6 +134,8 @@ struct FocusTaskQuery: EntityStringQuery {
             switch error {
             case .taskMissing: throw FocusIntentError.taskMissing
             case .projectMissing: throw FocusIntentError.projectMissing
+            case .titleTooLong(let actualBytes, let maxBytes):
+                throw FocusIntentError.titleTooLong(actualBytes: actualBytes, maxBytes: maxBytes)
             }
         }
 

@@ -621,7 +621,14 @@ private struct HistoryTitleEditor: View {
     }
 
     private var trimmedTitle: String {
-        title.trimmingCharacters(in: .whitespacesAndNewlines)
+        TitleValidation.normalize(title)
+    }
+
+    private var validationIssue: TitleValidation.Issue? {
+        if case .failure(let issue) = TitleValidation.validateRequired(title) {
+            return issue
+        }
+        return nil
     }
 
     var body: some View {
@@ -629,6 +636,14 @@ private struct HistoryTitleEditor: View {
             Form {
                 Section("Titre de la session") {
                     TextField("Titre", text: $title)
+                    if !trimmedTitle.isEmpty,
+                       case .tooLongUTF8 = validationIssue,
+                       let message = validationIssue?.localizedDescription {
+                        Text(message)
+                            .font(.caption)
+                            .foregroundStyle(.red)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     Text("Cette correction concerne uniquement l’historique. La durée mesurée et l’événement Calendrier sont conservés.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
@@ -656,7 +671,7 @@ private struct HistoryTitleEditor: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Enregistrer") { save() }
-                        .disabled(trimmedTitle.isEmpty)
+                        .disabled(validationIssue != nil)
                 }
             }
         }
@@ -667,6 +682,7 @@ private struct HistoryTitleEditor: View {
         do {
             try OrganizationStore.correctHistory(trimmedTitle, projectChoice: projectChoice,
                                                   session: session, in: modelContext)
+            saveError = nil
             dismiss()
         } catch { saveError = error.localizedDescription }
     }

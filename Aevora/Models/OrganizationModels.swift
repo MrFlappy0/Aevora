@@ -77,6 +77,7 @@ nonisolated enum FocusAttributionTarget: Codable, Equatable, Sendable {
 nonisolated enum FocusStartPreparationError: Error, Equatable, LocalizedError, Sendable {
     case taskMissing
     case projectMissing
+    case titleTooLong(actualBytes: Int, maxBytes: Int)
 
     var errorDescription: String? {
         switch self {
@@ -84,6 +85,8 @@ nonisolated enum FocusStartPreparationError: Error, Equatable, LocalizedError, S
             String(localized: "Cette tâche n’existe plus ou est terminée. Choisis une autre tâche.")
         case .projectMissing:
             String(localized: "Ce projet a été supprimé. Choisis un autre projet.")
+        case .titleTooLong(let actualBytes, let maxBytes):
+            TitleValidation.Issue.tooLongUTF8(actualBytes: actualBytes, maxBytes: maxBytes).localizedDescription
         }
     }
 }
@@ -103,6 +106,17 @@ nonisolated struct PreparedFocusStart: Equatable, Sendable {
 }
 
 @MainActor enum OrganizationStore {
+    private static func validatedOptionalTitle(_ rawValue: String) throws -> String? {
+        switch TitleValidation.validateOptional(rawValue) {
+        case .success(let normalized):
+            return normalized
+        case .failure(.tooLongUTF8(let actualBytes, let maxBytes)):
+            throw FocusStartPreparationError.titleTooLong(actualBytes: actualBytes, maxBytes: maxBytes)
+        case .failure(let issue):
+            throw issue
+        }
+    }
+
     static func prepareFocusStart(
         target: FocusAttributionTarget,
         fallbackTitle: String,
@@ -112,10 +126,10 @@ nonisolated struct PreparedFocusStart: Equatable, Sendable {
         let defaultTitle = String(localized: "Session de concentration")
         switch target {
         case .none:
-            let trimmed = fallbackTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+            let normalizedFallback = try validatedOptionalTitle(fallbackTitle)
             return PreparedFocusStart(
                 sessionID: sessionID,
-                taskTitle: trimmed.isEmpty ? defaultTitle : trimmed,
+                taskTitle: normalizedFallback ?? defaultTitle,
                 attribution: .none,
                 organization: nil
             )
@@ -125,6 +139,7 @@ nonisolated struct PreparedFocusStart: Equatable, Sendable {
             guard let task = try context.fetch(descriptor).first, task.completedAt == nil else {
                 throw FocusStartPreparationError.taskMissing
             }
+            let normalizedTaskTitle = try validatedOptionalTitle(task.title)
             let project: FocusProject?
             if let projectID = task.projectID {
                 var projectDescriptor = FetchDescriptor<FocusProject>(predicate: #Predicate { $0.id == projectID })
@@ -133,16 +148,16 @@ nonisolated struct PreparedFocusStart: Equatable, Sendable {
             } else {
                 project = nil
             }
-            let trimmedTitle = task.title.trimmingCharacters(in: .whitespacesAndNewlines)
+            let normalizedProjectName = try validatedOptionalTitle(project?.name ?? "")
             return PreparedFocusStart(
                 sessionID: sessionID,
-                taskTitle: trimmedTitle.isEmpty ? defaultTitle : trimmedTitle,
+                taskTitle: normalizedTaskTitle ?? defaultTitle,
                 attribution: .task(task.id),
                 organization: SessionOrganizationSnapshot(
                     sessionID: sessionID,
                     taskID: task.id,
                     projectID: project?.id,
-                    projectName: project?.name ?? ""
+                    projectName: normalizedProjectName ?? ""
                 )
             )
         case .project(let projectID):
@@ -151,11 +166,9 @@ nonisolated struct PreparedFocusStart: Equatable, Sendable {
             guard let project = try context.fetch(projectDescriptor).first else {
                 throw FocusStartPreparationError.projectMissing
             }
-            let trimmedFallback = fallbackTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-            let trimmedProject = project.name.trimmingCharacters(in: .whitespacesAndNewlines)
-            let resolvedTitle = !trimmedFallback.isEmpty
-                ? trimmedFallback
-                : (!trimmedProject.isEmpty ? trimmedProject : defaultTitle)
+            let normalizedProjectName = try validatedOptionalTitle(project.name)
+            let normalizedFallback = try validatedOptionalTitle(fallbackTitle)
+            let resolvedTitle = normalizedFallback ?? normalizedProjectName ?? defaultTitle
             return PreparedFocusStart(
                 sessionID: sessionID,
                 taskTitle: resolvedTitle,
@@ -164,7 +177,7 @@ nonisolated struct PreparedFocusStart: Equatable, Sendable {
                     sessionID: sessionID,
                     taskID: nil,
                     projectID: project.id,
-                    projectName: project.name
+                    projectName: normalizedProjectName ?? ""
                 )
             )
         }
@@ -294,17 +307,79 @@ nonisolated struct PreparedFocusStart: Equatable, Sendable {
         }
     }
 
+    @discardableResult
+    static func saveTask(
+        _ task: FocusTask? = nil,
+        title: String,
+        projectID: UUID?,
+        estimatedSessions: Int,
+        position: Int,
+        in context: ModelContext,
+        save: (ModelContext) throws -> Void = { try $0.save() }
+    ) throws -> FocusTask {
+        let validatedTitle = try TitleValidation.validateRequired(title).get()
+        let clampedEstimate = min(max(estimatedSessions, 1), 999)
+        let item = task ?? FocusTask(title: validatedTitle, projectID: projectID,
+                                     estimatedSessions: clampedEstimate, position: position)
+        let previous = (item.title, item.projectID, item.estimatedSessions)
+        item.title = validatedTitle
+        item.projectID = projectID
+        item.estimatedSessions = clampedEstimate
+        if task == nil { context.insert(item) }
+        do {
+            try save(context)
+            return item
+        } catch {
+            if task == nil {
+                context.delete(item)
+            } else {
+                item.title = previous.0
+                item.projectID = previous.1
+                item.estimatedSessions = previous.2
+            }
+            throw error
+        }
+    }
+
+    @discardableResult
+    static func saveProject(
+        _ project: FocusProject? = nil,
+        name: String,
+        in context: ModelContext,
+        save: (ModelContext) throws -> Void = { try $0.save() }
+    ) throws -> FocusProject {
+        let validatedName = try TitleValidation.validateRequired(name).get()
+        let item = project ?? FocusProject(name: validatedName)
+        let previous = item.name
+        item.name = validatedName
+        if project == nil { context.insert(item) }
+        do {
+            try save(context)
+            return item
+        } catch {
+            if project == nil {
+                context.delete(item)
+            } else {
+                item.name = previous
+            }
+            throw error
+        }
+    }
+
     static func correctHistory(_ title: String, projectChoice: String, session: PomodoroSession,
                                in context: ModelContext,
                                save: (ModelContext) throws -> Void = { try $0.save() }) throws {
         if projectChoice == "keep" { try correctTitle(title, session: session, in: context, save: save); return }
+        let projects = try context.fetch(FetchDescriptor<FocusProject>())
+        let project = projects.first { $0.id.uuidString == projectChoice }
+        if let projectName = project?.name {
+            _ = try TitleValidation.validateOptional(projectName).get()
+        }
         let oldID = session.sessionID
         let entries = try context.fetch(FetchDescriptor<SessionOrganization>())
         let existing = entries.first { $0.sessionID == session.sessionID }
-        let projects = try context.fetch(FetchDescriptor<FocusProject>())
         let entry = try metadata(for: session, in: context)
         let oldProject = (entry.projectID, entry.projectName)
-        let project = projects.first { $0.id.uuidString == projectChoice }
         entry.projectID = project?.id
         entry.projectName = project?.name ?? ""
         do { try correctTitle(title, session: session, in: context, save: save) } catch {
@@ -317,10 +392,17 @@ nonisolated struct PreparedFocusStart: Equatable, Sendable {
 
     static func correctTitle(_ title: String, session: PomodoroSession, in context: ModelContext,
                              save: (ModelContext) throws -> Void = { try $0.save() }) throws {
-        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty else { throw LocalBackup.BackupError.invalid(String(localized: "titre ou identité manquante.")) }
+        let validatedTitle: String
+        switch TitleValidation.validateRequired(title) {
+        case .success(let normalized):
+            validatedTitle = normalized
+        case .failure(.empty):
+            throw LocalBackup.BackupError.invalid(String(localized: "titre ou identité manquante."))
+        case .failure(let issue):
+            throw issue
+        }
         let old = session.title
-        session.title = title
+        session.title = validatedTitle
         do { try save(context) } catch { session.title = old; throw error }
     }
 }

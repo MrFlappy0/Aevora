@@ -2,6 +2,19 @@
 
 > Journal de preuves historiques, non trié intégralement par heure. Une entrée décrit uniquement le lot et la destination cités ; un ancien blocage peut être dépassé par une entrée ultérieure. Synthèse actuelle : [CURRENT_STATE.md](CURRENT_STATE.md). Procédures courantes : [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md). Dernière mission : [Consolidation documentaire](#consolidation-documentaire--30-novembre-2026), sans build/test applicatif. Les résultats de l’audit 30/11 sont référencés ci-dessous, pas réexécutés.
 
+## Phase 02 — `CORE-003` Harmonisation de la validation des titres (`transform/quiet-sophistication`, 30 novembre 2026)
+
+- **Périmètre implémenté (`TitleValidation.swift`, `OrganizationModels.swift`, `SessionPreparation.swift`, `LocalBackup.swift`, `CalendarCoordinator.swift`, `FocusSelectionIntents.swift`, `AevoraIntents.swift`, `FocusScreen.swift`, `TaskQueueScreen.swift`, `HistoryScreen.swift`, `SessionPreparationViews.swift`, `Package.swift`, `Localizable.xcstrings`, `TitleValidationTests.swift`) :**
+  - Politique unique `TitleValidation` (`Services/TitleValidation.swift`) : normalisation par retrait des blancs de bord (`normalize`), limite `maxUTF8Bytes = 32_768` et `maxProfileCharacters = 60` (`FocusProfile`), sans jamais tronquer destructivement la saisie ou les données existantes.
+  - Application cohérente aux frontières de persistance et de démarrage : `OrganizationStore.saveTask` / `saveProject` (transactionnels avec rollback si échec disque), `OrganizationStore.prepareFocusStart`, `correctTitle` / `correctHistory`, `TaskSuggestions.togglePin` (désépinglage d’anciens titres longs préservé), `LocalBackup.validate`, `CalendarCoordinator.startFocus` / `toggleTimer`, `FocusSelectionCommands` et `AevoraCommands` (`FocusIntentError: Equatable` + `.titleTooLong`).
+  - Erreurs inline localisées sans perte de brouillon dans `FocusScreen`, `TaskQueueScreen` (`TaskEditor`, `ProjectEditorScreen`), `HistoryScreen` (`HistoryTitleEditor`) et `SessionPreparationViews` (`FocusProfileEditor`, `RecentTasksView`), tout en conservant lisibles et modifiables à la baisse les anciens enregistrements dépassant 32 768 octets.
+- **Tests, localisations et parité exécutés après dernière modification de code :**
+  - `swift test` (`AevoraCore`) : **116/116 tests dans 15 suites réussis** (`1,067 s`), dont 4 tests unitaires dans `TitleValidationTests`.
+  - `RunAllTests` (`iPhone 18 Pro`, iOS 27.2) : **182/182 tests réussis, 0 échec, 0 ignoré** (dont 12 exécutions `TitleValidationTests` incluant les 7 langues).
+  - `RunAllTests` (`My Mac`, macOS 27.2) : **182/182 tests réussis, 0 échec, 0 ignoré**.
+  - `./ci_scripts/ci_post_clone.sh` : **parité `TimerSurfaceSnapshot.swift` OK**. `XcodeListNavigatorIssues` : **0 issue**.
+  - Catalogue `Aevora/Localizable.xcstrings` (669 clés × 7 langues : `fr`, `en`, `vi`, `es`, `nl`, `de`, `zh-Hans`) : **0 clé manquante ni `new` / `needs_review`** pour les 3 nouveaux messages de validation.
+
 ## Phase 02 — `ARCH-002` États de présentation dérivés, navigation typée et `AppSceneCoordinator` (`transform/quiet-sophistication`, 30 novembre 2026)
 
 - **Périmètre implémenté (`FocusPresentation.swift`, `AppSceneCoordinator.swift`, `FocusContinuity.swift`, `FocusLaunchRequest.swift`, `ContentView.swift`, `FocusScreen.swift`, `MenuTimerView.swift`, `Package.swift`, `FocusPresentationTests.swift`) :**

@@ -8,7 +8,10 @@ nonisolated struct FocusProfile: Codable, Identifiable, Equatable, Sendable {
 
     func duplicate() -> Self {
         let suffix = String(localized: "copie")
-        return .init(id: UUID().uuidString, name: String(name.prefix(max(0, 59 - suffix.count))) + " " + suffix,
+        let maxBase = max(0, TitleValidation.maxProfileCharacters - 1 - suffix.count)
+        let base = TitleValidation.normalize(name)
+        let candidate = base.isEmpty ? suffix : "\(String(base.prefix(maxBase))) \(suffix)"
+        return .init(id: UUID().uuidString, name: candidate,
                      focusMinutes: focusMinutes, breakMinutes: breakMinutes)
     }
 
@@ -18,9 +21,16 @@ nonisolated struct FocusProfile: Codable, Identifiable, Equatable, Sendable {
         .init(id: "revision", name: String(localized: "Révision"), focusMinutes: 45, breakMinutes: 10)
     ]
 
+    var nameValidationIssue: TitleValidation.Issue? {
+        if case .failure(let issue) = TitleValidation.validateProfileName(name) {
+            return issue
+        }
+        return nil
+    }
+
     var isValid: Bool {
-        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && name.count <= 60 && (1...180).contains(focusMinutes) && (1...30).contains(breakMinutes)
+        nameValidationIssue == nil
+            && (1...180).contains(focusMinutes) && (1...30).contains(breakMinutes)
     }
 
     static func read(_ data: Data) -> [Self] {
@@ -42,14 +52,19 @@ nonisolated enum TaskSuggestions {
         return titles.contains { titleKey($0) == key }
     }
 
-    static func togglingPin(_ title: String, in pins: [String]) -> [String] {
-        let value = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !value.isEmpty else { return pins }
+    static func togglePin(_ title: String, in pins: [String]) throws -> [String] {
+        let value = TitleValidation.normalize(title)
+        guard !value.isEmpty else { throw TitleValidation.Issue.empty }
         if contains(value, in: pins) {
             let key = titleKey(value)
             return pins.filter { titleKey($0) != key }
         }
-        return uniqueTitles([value] + pins, limit: 20)
+        let validated = try TitleValidation.validateRequired(value).get()
+        return uniqueTitles([validated] + pins, limit: 20)
+    }
+
+    static func togglingPin(_ title: String, in pins: [String]) -> [String] {
+        (try? togglePin(title, in: pins)) ?? pins
     }
 
     static func uniqueTitles(_ titles: [String], limit: Int = 8) -> [String] {
