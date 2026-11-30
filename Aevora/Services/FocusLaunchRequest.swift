@@ -1,8 +1,8 @@
 import Foundation
 
 /// Explicit surface commands target an existing focus; they never start an interval.
-nonisolated struct FocusSurfaceCommand {
-    enum Action: String {
+nonisolated struct FocusSurfaceCommand: Equatable, Sendable {
+    enum Action: String, Equatable, Sendable {
         case pause, resume
     }
 

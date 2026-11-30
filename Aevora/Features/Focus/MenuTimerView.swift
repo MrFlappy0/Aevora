@@ -57,24 +57,15 @@ struct MacTimerCommands: Commands {
     let isStorageAvailable: Bool
     @Binding var showsMenuBarTimer: Bool
     @Environment(\.openWindow) private var openWindow
+    @AppStorage("focusMinutes") private var focusMinutes = 25
+    @AppStorage("breakMinutes") private var breakMinutes = 5
     private var timer: TimerSessionModel { CalendarCoordinator.shared.timerSession }
 
-    private var primaryTitle: LocalizedStringKey {
-        if timer.pendingCompletion != nil { return "Réessayer l’enregistrement" }
-        if timer.isRunning { return "Suspendre" }
-        if timer.state == .ready { return "Démarrer" }
-        return timer.state == .breakReady ? "Commencer la pause" : "Reprendre"
-    }
-
-    private var canAddTime: Bool {
-        timer.pendingCompletion == nil && !timer.isBreak && timer.hasStarted
-            && timer.remainingSeconds > 0 && timer.remainingSeconds <= 175 * 60
-            && (timer.deadline.map { $0 > .now } ?? true)
-    }
-
     var body: some Commands {
+        let presentation = FocusPresentation(session: timer, focusMinutes: focusMinutes, breakMinutes: breakMinutes)
+        let primaryTitle: LocalizedStringKey = presentation.primaryAction?.titleKey ?? "Suspendre"
         CommandMenu("Minuteur") {
-            Button(primaryTitle, systemImage: timer.pendingCompletion != nil ? "arrow.clockwise" : timer.isRunning ? "pause.fill" : "play.fill") {
+            Button(primaryTitle, systemImage: presentation.primaryActionSymbolName) {
                 MacTimerActions.toggle()
             }
             .keyboardShortcut(.return, modifiers: [.command, .shift])
@@ -82,7 +73,7 @@ struct MacTimerCommands: Commands {
 
             Button("Ajouter 5 minutes", systemImage: "plus") { MacTimerActions.addFiveMinutes() }
                 .keyboardShortcut("5", modifiers: [.command, .option])
-                .disabled(!isStorageAvailable || !canAddTime)
+                .disabled(!isStorageAvailable || !presentation.canExtendByFiveMinutes)
 
             Divider()
             Button("Ouvrir le minuteur", systemImage: "timer") {
@@ -106,32 +97,35 @@ struct MacTimerCommands: Commands {
 /// Identifiable even at rest, without periodic updates until an interval is active.
 struct MenuBarTimerLabel: View {
     let isTestHost: Bool
+    @AppStorage("focusMinutes") private var focusMinutes = 25
+    @AppStorage("breakMinutes") private var breakMinutes = 5
     private var timer: TimerSessionModel { CalendarCoordinator.shared.timerSession }
 
     var body: some View {
-        if isTestHost || timer.state == .ready {
+        let presentation = FocusPresentation(session: timer, focusMinutes: focusMinutes, breakMinutes: breakMinutes)
+        if isTestHost || presentation.phase == .ready {
             HStack(spacing: 4) {
                 Image(systemName: "timer")
                 Text("Aevora")
             }
-        } else if timer.pendingCompletion != nil {
+        } else if presentation.isPendingCompletionSave {
             HStack(spacing: 4) {
                 Image(systemName: "exclamationmark.triangle.fill")
                 Text("Aevora")
             }
-        } else if timer.isRunning {
+        } else if presentation.isRunning {
             TimelineView(.periodic(from: .now, by: 1)) { context in
-                let seconds = timer.deadline.map { max(0, Int(ceil($0.timeIntervalSince(context.date)))) } ?? timer.remainingSeconds
+                let live = FocusPresentation(session: timer, focusMinutes: focusMinutes, breakMinutes: breakMinutes, now: context.date)
                 HStack(spacing: 4) {
-                    Image(systemName: timer.isBreak ? "leaf.fill" : "timer")
-                    Text(Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond)))
+                    Image(systemName: live.stateSymbolName)
+                    Text(Duration.seconds(live.displayedSeconds).formatted(.time(pattern: .minuteSecond)))
                         .monospacedDigit()
                 }
             }
         } else {
             HStack(spacing: 4) {
-                Image(systemName: timer.isBreak ? "leaf.fill" : "pause.fill")
-                Text(Duration.seconds(timer.remainingSeconds).formatted(.time(pattern: .minuteSecond)))
+                Image(systemName: presentation.stateSymbolName)
+                Text(Duration.seconds(presentation.displayedSeconds).formatted(.time(pattern: .minuteSecond)))
                     .monospacedDigit()
             }
         }
@@ -140,6 +134,7 @@ struct MenuBarTimerLabel: View {
 
 struct MenuTimerView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage("focusMinutes") private var focusMinutes = 25
     @AppStorage("breakMinutes") private var breakMinutes = 5
     let timer: TimerSessionModel
     let onOpen: () -> Void
@@ -147,31 +142,19 @@ struct MenuTimerView: View {
     let onToggle: () -> Void
     let onAddFiveMinutes: () -> Void
 
-    private var stateTint: Color {
-        if timer.pendingCompletion != nil || timer.state == .focusPaused || timer.state == .breakPaused {
-            return .orange
-        }
-        if timer.isBreak { return .green }
-        return .accentColor
-    }
-
-    private var stateSymbol: String {
-        if timer.pendingCompletion != nil { return "exclamationmark.triangle.fill" }
-        if timer.state == .focusPaused || timer.state == .breakPaused { return "pause.fill" }
-        if timer.isBreak { return "leaf.fill" }
-        return "timer"
-    }
-
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
-            let expired = timer.deadline.map { $0 <= context.date } ?? false
-            let seconds = timer.deadline.map { max(0, Int(ceil($0.timeIntervalSince(context.date)))) } ?? timer.remainingSeconds
-            let progress = timer.intervalProgress(breakMinutes: breakMinutes, now: context.date)
-            let canAddFive = timer.hasStarted && !timer.isBreak && !expired && timer.pendingCompletion == nil
-                && seconds > 0 && seconds <= 175 * 60
+            let presentation = FocusPresentation(
+                session: timer,
+                focusMinutes: focusMinutes,
+                breakMinutes: breakMinutes,
+                now: context.date
+            )
+            let stateTint = presentation.semanticTone.color
+            let seconds = presentation.displayedSeconds
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 8) {
-                    Label(timer.isBreak ? "Pause" : "Concentration", systemImage: stateSymbol)
+                    Label(presentation.badgeTitleKey, systemImage: presentation.stateSymbolName)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(stateTint)
                         .padding(.horizontal, 10)
@@ -179,19 +162,15 @@ struct MenuTimerView: View {
                         .background(stateTint.opacity(0.12), in: Capsule())
                         .accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 4)
-                    Text(timer.pendingCompletion != nil ? "Enregistrement à réessayer"
-                         : expired ? "Intervalle terminé. Finalisation en cours."
-                         : timer.isRunning ? "En cours"
-                         : timer.state == .ready ? "Prêt à démarrer"
-                         : timer.state == .breakReady ? "Pause prête" : "En pause")
+                    Text(presentation.detailedStatusKey)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.trailing)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                if timer.hasStarted && !timer.isBreak && !timer.sessionTitle.isEmpty {
-                    Text(verbatim: timer.sessionTitle)
+                if presentation.isActiveInterval && !presentation.isBreak && !presentation.activeTitle.isEmpty {
+                    Text(verbatim: presentation.activeTitle)
                         .font(.subheadline.weight(.medium))
                         .lineLimit(2)
                 }
@@ -204,20 +183,20 @@ struct MenuTimerView: View {
                             .accessibilityLabel("Temps restant")
                             .accessibilityValue("\(seconds / 60) minutes et \(seconds % 60) secondes")
                         Spacer(minLength: 8)
-                        if let deadline = timer.deadline, timer.isRunning, !expired {
+                        if let deadline = timer.deadline, presentation.isRunning {
                             Label("Fin à \(deadline.formatted(date: .omitted, time: .shortened))", systemImage: "clock")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
                     }
-                    if timer.hasStarted && timer.pendingCompletion == nil {
-                        ProgressView(value: progress)
+                    if presentation.isActiveInterval && !presentation.isPendingCompletionSave {
+                        ProgressView(value: presentation.progress)
                             .tint(stateTint)
                             .accessibilityHidden(true)
                     }
                 }
 
-                if timer.pendingCompletion != nil {
+                if presentation.isPendingCompletionSave {
                     Button {
                         MacTimerActions.retryPendingSave()
                     } label: {
@@ -226,15 +205,10 @@ struct MenuTimerView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
-                } else if !expired {
+                } else if let primaryAction = presentation.primaryAction {
                     Button(action: onToggle) {
-                        Label(
-                            timer.isRunning ? "Suspendre"
-                            : timer.state == .breakReady ? "Commencer la pause"
-                            : timer.state == .ready ? "Démarrer" : "Reprendre",
-                            systemImage: timer.isRunning ? "pause.fill" : "play.fill"
-                        )
-                        .frame(maxWidth: .infinity)
+                        Label(primaryAction.titleKey, systemImage: presentation.primaryActionSymbolName)
+                            .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(stateTint)
@@ -242,7 +216,7 @@ struct MenuTimerView: View {
                 }
 
                 HStack(spacing: 8) {
-                    if canAddFive {
+                    if presentation.canExtendByFiveMinutes {
                         Button("+5 min", action: onAddFiveMinutes)
                             .buttonStyle(.bordered)
                     }
@@ -302,23 +276,9 @@ struct MiniTimerView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("focusMinutes") private var focusMinutes = 25
     @AppStorage("breakMinutes") private var breakMinutes = 5
     private var timer: TimerSessionModel { CalendarCoordinator.shared.timerSession }
-
-    private var stateTint: Color {
-        if timer.pendingCompletion != nil || timer.state == .focusPaused || timer.state == .breakPaused {
-            return .orange
-        }
-        if timer.isBreak { return .green }
-        return .accentColor
-    }
-
-    private var stateSymbol: String {
-        if timer.pendingCompletion != nil { return "exclamationmark.triangle.fill" }
-        if timer.state == .focusPaused || timer.state == .breakPaused { return "pause.fill" }
-        if timer.isBreak { return "leaf.fill" }
-        return "timer"
-    }
 
     var body: some View {
         Group {
@@ -337,15 +297,18 @@ struct MiniTimerView: View {
     }
 
     private func content(now: Date) -> some View {
-        let expired = timer.deadline.map { $0 <= now } ?? false
-        let seconds = timer.deadline.map { max(0, Int(ceil($0.timeIntervalSince(now)))) } ?? timer.remainingSeconds
-        let progress = timer.intervalProgress(breakMinutes: breakMinutes, now: now)
-        let canAddFive = timer.hasStarted && !timer.isBreak && !expired && timer.pendingCompletion == nil
-            && seconds > 0 && seconds <= 175 * 60
+        let presentation = FocusPresentation(
+            session: timer,
+            focusMinutes: focusMinutes,
+            breakMinutes: breakMinutes,
+            now: now
+        )
+        let stateTint = presentation.semanticTone.color
+        let seconds = presentation.displayedSeconds
 
         return VStack(spacing: 12) {
             HStack(spacing: 6) {
-                Label(timer.isBreak ? "Pause" : "Concentration", systemImage: stateSymbol)
+                Label(presentation.badgeTitleKey, systemImage: presentation.stateSymbolName)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(stateTint)
                     .padding(.horizontal, 8)
@@ -383,10 +346,10 @@ struct MiniTimerView: View {
                     Circle()
                         .stroke(stateTint.opacity(0.18), lineWidth: 5)
                     Circle()
-                        .trim(from: 0, to: timer.hasStarted ? progress : 1)
+                        .trim(from: 0, to: presentation.isActiveInterval ? presentation.progress : 1)
                         .stroke(stateTint, style: StrokeStyle(lineWidth: 5, lineCap: .round))
                         .rotationEffect(.degrees(-90))
-                    Image(systemName: stateSymbol)
+                    Image(systemName: presentation.stateSymbolName)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(stateTint)
                 }
@@ -399,16 +362,13 @@ struct MiniTimerView: View {
                         .contentTransition(reduceMotion ? .identity : .numericText())
                         .accessibilityLabel("Temps restant")
                         .accessibilityValue("\(seconds / 60) minutes et \(seconds % 60) secondes")
-                    if timer.hasStarted && !timer.isBreak && !timer.sessionTitle.isEmpty {
-                        Text(verbatim: timer.sessionTitle)
+                    if presentation.isActiveInterval && !presentation.isBreak && !presentation.activeTitle.isEmpty {
+                        Text(verbatim: presentation.activeTitle)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     } else {
-                        Text(timer.pendingCompletion != nil ? "Enregistrement à réessayer"
-                             : timer.isRunning ? "En cours"
-                             : timer.state == .ready ? "Prêt à démarrer"
-                             : timer.state == .breakReady ? "Pause prête" : "En pause")
+                        Text(presentation.compactStatusKey)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -418,7 +378,7 @@ struct MiniTimerView: View {
             }
 
             HStack(spacing: 8) {
-                if timer.pendingCompletion != nil {
+                if presentation.isPendingCompletionSave {
                     Button {
                         MacTimerActions.retryPendingSave()
                     } label: {
@@ -427,22 +387,17 @@ struct MiniTimerView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(.orange)
-                } else if !expired {
+                } else if let primaryAction = presentation.primaryAction {
                     Button {
                         MacTimerActions.toggle()
                     } label: {
-                        Label(
-                            timer.isRunning ? "Suspendre"
-                            : timer.state == .breakReady ? "Commencer la pause"
-                            : timer.state == .ready ? "Démarrer" : "Reprendre",
-                            systemImage: timer.isRunning ? "pause.fill" : "play.fill"
-                        )
-                        .frame(maxWidth: .infinity)
+                        Label(primaryAction.titleKey, systemImage: presentation.primaryActionSymbolName)
+                            .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(stateTint)
                 }
-                if canAddFive {
+                if presentation.canExtendByFiveMinutes {
                     Button("+5 min") {
                         MacTimerActions.addFiveMinutes()
                     }

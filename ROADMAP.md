@@ -121,7 +121,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### ARCH-002 — Dériver les états de présentation et typer la navigation
 
-- Statut : Prêt à implémenter (`ARCH-001` validé).
+- Statut : Validé (30/11/2026, périmètre contrôlé) - `FocusPresentation`, `FocusPresentationPhase`, `FocusSemanticTone`, `FocusPrimaryAction`, `AppRoute` et `AppIncomingURL` (`Services/FocusPresentation.swift`), `FocusLaunchRequest` / `FocusContinuity` adaptés vers `AppRoute` avec compatibilité `tab: Int` et anciens liens `aevora://` / `pomodoro://`, extraction de `AppSceneCoordinator` + `AppSceneEffects` (`Services/AppSceneCoordinator.swift`) réduisant `ContentView.swift` (882 → 499 lignes) tout en conservant `TimerSessionModel` comme unique moteur d’état et en unifiant `FocusScreen`, `ActiveSessionBar`, `MacTimerCommands`, `MenuBarTimerLabel`, `MenuTimerView` et `MiniTimerView` sur les mêmes états dérivés. SwiftPM 112/112 (14 suites), Xcode `My Mac` 170/170, Xcode `iPhone 18 Pro` 170/170 (dont 6 nouveaux tests `FocusPresentationTests` + `AppSceneCoordinatorTests`), parité snapshots et 7 langues verts ; aucune régression visuelle ni second runtime.
 - Priorité : P2. Plateforme : Toutes.
 - Objectif / contexte : Entiers de navigation, booléens et effets système dans ContentView : isoler routes et présentation pour réduire les couplages.
 - Dépendances : ARCH-001. Fichiers concernés : ContentView ; FocusScreen ; RemoteSessionView ; AevoraApp (symboles exacts à relire au début du lot).

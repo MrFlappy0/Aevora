@@ -1,11 +1,7 @@
 import SwiftUI
 import SwiftData
-import EventKit
 #if canImport(CoreSpotlight)
 import CoreSpotlight
-#endif
-#if canImport(AppIntents)
-import AppIntents
 #endif
 
 struct ContentView: View {
@@ -21,187 +17,158 @@ struct ContentView: View {
     @AppStorage("notificationSoundEnabled") private var notificationSoundEnabled = true
     @AppStorage("notificationTone.v1") private var notificationTone = "system"
     @AppStorage("notificationsEnabled") private var notificationsEnabled = false
-    let notificationManager: NotificationManager
     @AppStorage("calendarEnabled") private var calendarEnabled = false
-    @AppStorage("selectedCalendarIdentifier") private var selectedCalendarIdentifier = ""
-    let calendarCoordinator: CalendarCoordinator
-    private var calendarManager: CalendarManager { calendarCoordinator.calendarManager }
     @AppStorage("calendarBreaksEnabled") private var calendarBreaksEnabled = true
-
-    private var timerSession: TimerSessionModel { calendarCoordinator.timerSession }
-
-    private var remainingSeconds: Int { timerSession.remainingSeconds }
-    private var activeSessionID: UUID? { timerSession.sessionID }
-    private var activeCalendarEventIdentifier: String? { timerSession.calendarEventIdentifier }
-    private var isRunning: Bool { timerSession.isRunning }
-    private var isIntervalStarted: Bool { timerSession.hasStarted }
-    private var isBreak: Bool { timerSession.isBreak }
+    @AppStorage("selectedCalendarIdentifier") private var selectedCalendarIdentifier = ""
     @AppStorage("hapticFeedbackEnabled") private var hapticFeedbackEnabled = false
-    @State private var resumeAfterInterruption = false
-    @State private var taskName = ""
-    @AppStorage("selectedFocusTaskID") private var selectedTaskID = ""
-    @State private var selectedTab = 0
-    @State private var showBreakRecommendation = false
-    @State private var showInterruptionChoices = false
-    @State private var activeFocusFilter = FocusFilterState.load()
-    @State private var lastAppliedFocusFilterProfileID: String?
+
+    let notificationManager: NotificationManager
+    let calendarCoordinator: CalendarCoordinator
+    @State private var sceneCoordinator: AppSceneCoordinator
+
+    init(notificationManager: NotificationManager, calendarCoordinator: CalendarCoordinator) {
+        self.notificationManager = notificationManager
+        self.calendarCoordinator = calendarCoordinator
+        _sceneCoordinator = State(
+            initialValue: AppSceneCoordinator(
+                notificationManager: notificationManager,
+                calendarCoordinator: calendarCoordinator
+            )
+        )
+    }
+
+    private var calendarManager: CalendarManager { calendarCoordinator.calendarManager }
+    private var timerSession: TimerSessionModel { calendarCoordinator.timerSession }
+    private var currentPresentation: FocusPresentation {
+        FocusPresentation(
+            session: timerSession,
+            focusMinutes: focusMinutes,
+            breakMinutes: breakMinutes
+        )
+    }
+
     private var appMessage: String? {
         get { calendarCoordinator.appMessage }
         nonmutating set { calendarCoordinator.appMessage = newValue }
     }
 
-
     @ViewBuilder private var selectedScreen: some View {
-        switch selectedTab {
-        case 1: HistoryScreen(onStartFocus: { selectedTab = 0 })
-        case 2: settingsScreen
-        case 3: taskQueueScreen
-        default: focusScreen
+        switch sceneCoordinator.selectedRoute {
+        case .focus:
+            focusScreen
+        case .history:
+            HistoryScreen(onStartFocus: { sceneCoordinator.selectedRoute = .focus })
+        case .settings:
+            settingsScreen
+        case .tasks:
+            taskQueueScreen
         }
     }
 
     private var focusScreen: some View {
-        FocusScreen(
-                focusMinutes: dialMinutes,
-                deadline: timerSession.deadline,
-                remainingSeconds: remainingSeconds,
-                isIntervalStarted: isIntervalStarted,
-                isRunning: isRunning,
-                isBreak: isBreak,
-                isPaused: timerSession.state == .focusPaused || timerSession.state == .breakPaused,
-                hasPendingCompletion: timerSession.pendingCompletion != nil,
-                activeProgress: timerSession.intervalProgress(breakMinutes: breakMinutes),
-                cycle: timerSession.cycle,
-                completedFocusCount: timerSession.completedFocusCount,
-                completion: timerSession.lastCompletion,
-                taskName: Binding(
-                    get: { isIntervalStarted && !isBreak ? timerSession.sessionTitle : taskName },
-                    set: { selectedTaskID = ""; taskName = $0 }
-                ),
-                onStartPause: toggleTimer,
-                onReset: requestInterruption,
-                onNewFocus: {
-                    let prepared = (try? calendarCoordinator.execute(
-                        .prepareFocusAfterBreak(focusMinutes: focusMinutes),
-                        in: modelContext
-                    ).didExecute) ?? false
-                    guard prepared else { return }
-                    if let id = UUID(uuidString: selectedTaskID),
-                       let task = try? modelContext.fetch(FetchDescriptor<FocusTask>(predicate: #Predicate { $0.id == id })).first,
-                       task.completedAt == nil {
-                        taskName = task.title
-                    } else {
-                        if !selectedTaskID.isEmpty { selectedTaskID = "" }
-                        taskName = timerSession.lastCompletion?.title ?? taskName
-                    }
-                },
-                onSelectProfile: { profile in
-                    guard timerSession.state == .ready, timerSession.pendingCompletion == nil else { return }
-                    focusMinutes = profile.focusMinutes
-                    breakMinutes = profile.breakMinutes
-                    _ = try? calendarCoordinator.execute(
-                        .setFocusDuration(minutes: profile.focusMinutes, updateCalendar: calendarEnabled),
-                        in: modelContext
-                    )
-                },
-                onOpenSettings: { selectedTab = 2 },
-                onAddTime: addFiveMinutes,
-                onOpenTasks: { selectedTab = 3 }
-            )
-    }
-
-    private var canPrepareTask: Bool {
-        timerSession.pendingCompletion == nil && (timerSession.state == .ready || timerSession.state == .breakReady)
+        let presentation = currentPresentation
+        return FocusScreen(
+            focusMinutes: dialMinutes,
+            deadline: timerSession.deadline,
+            presentation: presentation,
+            cycle: timerSession.cycle,
+            completedFocusCount: timerSession.completedFocusCount,
+            completion: timerSession.lastCompletion,
+            taskName: Binding(
+                get: { presentation.isActiveInterval && !presentation.isBreak ? timerSession.sessionTitle : sceneCoordinator.taskName },
+                set: { sceneCoordinator.updateDraftTaskTitle($0) }
+            ),
+            onStartPause: { sceneCoordinator.toggleTimer(in: modelContext) },
+            onReset: { sceneCoordinator.requestInterruption(in: modelContext) },
+            onNewFocus: { sceneCoordinator.prepareNewFocusAfterBreak(in: modelContext) },
+            onSelectProfile: { sceneCoordinator.selectProfile($0, in: modelContext) },
+            onOpenSettings: { sceneCoordinator.selectedRoute = .settings },
+            onAddTime: { sceneCoordinator.addFiveMinutes(in: modelContext) },
+            onOpenTasks: { sceneCoordinator.selectedRoute = .tasks }
+        )
     }
 
     private var taskQueueScreen: some View {
-        TaskQueueScreen(canPrepare: canPrepareTask, activeFocusProjectID: activeFocusFilter.projectID) { task in
-            guard canPrepareTask else { return }
-            if timerSession.state == .breakReady {
-                let prepared = (try? calendarCoordinator.execute(
-                    .prepareFocusAfterBreak(focusMinutes: focusMinutes),
-                    in: modelContext
-                ).didExecute) ?? false
-                guard prepared else { return }
-            }
-            selectedTaskID = task.id.uuidString
-            taskName = task.title
-            selectedTab = 0
+        TaskQueueScreen(
+            canPrepare: currentPresentation.canPrepareTaskOrProfile,
+            activeFocusProjectID: sceneCoordinator.activeFocusFilter.projectID
+        ) { task in
+            sceneCoordinator.prepareTask(task, in: modelContext)
         }
     }
 
     private var settingsScreen: some View {
         SettingsScreen(
-                focusMinutes: $focusMinutes,
-                breakMinutes: $breakMinutes,
-                appearanceMode: $appearanceMode,
-                calendarEnabled: $calendarEnabled,
-                calendarBreaksEnabled: $calendarBreaksEnabled,
-                selectedCalendarIdentifier: $selectedCalendarIdentifier,
-                calendarManager: calendarManager,
-                notificationsEnabled: $notificationsEnabled,
-                notificationManager: notificationManager,
-                canRestoreData: { timerSession.state == .ready && timerSession.pendingCompletion == nil }
-            )
+            focusMinutes: $focusMinutes,
+            breakMinutes: $breakMinutes,
+            appearanceMode: $appearanceMode,
+            calendarEnabled: $calendarEnabled,
+            calendarBreaksEnabled: $calendarBreaksEnabled,
+            selectedCalendarIdentifier: $selectedCalendarIdentifier,
+            calendarManager: calendarManager,
+            notificationsEnabled: $notificationsEnabled,
+            notificationManager: notificationManager,
+            canRestoreData: { currentPresentation.canRestoreBackup }
+        )
     }
 
     @ViewBuilder private var appNavigation: some View {
         #if os(macOS)
+        let presentation = currentPresentation
         NavigationSplitView {
-            List(selection: Binding<Int?>(get: { selectedTab }, set: { selectedTab = $0 ?? 0 })) {
-                Label("Concentration", systemImage: "timer").tag(0)
-                Label("Tâches", systemImage: "checklist").tag(3)
-                Label("Historique", systemImage: "clock").tag(1)
-                Label("Réglages", systemImage: "gearshape").tag(2)
+            List(selection: Binding<AppRoute?>(
+                get: { sceneCoordinator.selectedRoute },
+                set: { sceneCoordinator.selectedRoute = $0 ?? .focus }
+            )) {
+                Label("Concentration", systemImage: "timer").tag(AppRoute.focus)
+                Label("Tâches", systemImage: "checklist").tag(AppRoute.tasks)
+                Label("Historique", systemImage: "clock").tag(AppRoute.history)
+                Label("Réglages", systemImage: "gearshape").tag(AppRoute.settings)
             }
             .listStyle(.sidebar)
             .navigationTitle("Aevora")
             .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 240)
         } detail: {
             selectedScreen
-                .safeAreaInset(edge: .bottom) { sessionBar }
+                .safeAreaInset(edge: .bottom) { sessionBar(presentation: presentation) }
         }
         .frame(minWidth: 480, minHeight: 440)
         #else
-        TabView(selection: $selectedTab) {
-            Tab("Concentration", systemImage: "timer", value: 0) { focusScreen }
-            Tab("Tâches", systemImage: "checklist", value: 3) { taskQueueScreen }
-            Tab("Historique", systemImage: "clock", value: 1) {
-                HistoryScreen(onStartFocus: { selectedTab = 0 })
+        let presentation = currentPresentation
+        TabView(selection: $sceneCoordinator.selectedRoute) {
+            Tab("Concentration", systemImage: "timer", value: AppRoute.focus) { focusScreen }
+            Tab("Tâches", systemImage: "checklist", value: AppRoute.tasks) { taskQueueScreen }
+            Tab("Historique", systemImage: "clock", value: AppRoute.history) {
+                HistoryScreen(onStartFocus: { sceneCoordinator.selectedRoute = .focus })
             }
-            Tab("Réglages", systemImage: "gearshape", value: 2) { settingsScreen }
+            Tab("Réglages", systemImage: "gearshape", value: AppRoute.settings) { settingsScreen }
         }
-        .tabViewBottomAccessory(isEnabled: selectedTab != 0 && isIntervalStarted) { sessionBar }
+        .tabViewBottomAccessory(isEnabled: sceneCoordinator.selectedRoute != .focus && presentation.isActiveInterval) {
+            sessionBar(presentation: presentation)
+        }
         #endif
     }
 
-    @ViewBuilder private var sessionBar: some View {
-        if selectedTab != 0 && isIntervalStarted {
+    @ViewBuilder private func sessionBar(presentation: FocusPresentation) -> some View {
+        if sceneCoordinator.selectedRoute != .focus && presentation.isActiveInterval {
+            let title = presentation.isBreak
+                ? String(localized: "Pause")
+                : (presentation.activeTitle.isEmpty ? String(localized: "Concentration") : presentation.activeTitle)
             #if os(iOS)
             ActiveSessionBar(
-                title: isBreak ? "Pause" : (timerSession.sessionTitle.isEmpty ? "Concentration" : timerSession.sessionTitle),
-                remainingSeconds: remainingSeconds,
-                progress: timerSession.intervalProgress(breakMinutes: breakMinutes),
-                isRunning: isRunning,
-                isBreak: isBreak,
-                needsSaving: timerSession.pendingCompletion != nil,
-                isBreakReady: timerSession.state == .breakReady,
+                title: title,
+                presentation: presentation,
                 isTabAccessory: true,
-                onOpen: { selectedTab = 0 },
-                onToggle: toggleTimer
+                onOpen: { sceneCoordinator.selectedRoute = .focus },
+                onToggle: { sceneCoordinator.toggleTimer(in: modelContext) }
             )
             #else
             ActiveSessionBar(
-                title: isBreak ? "Pause" : (timerSession.sessionTitle.isEmpty ? "Concentration" : timerSession.sessionTitle),
-                remainingSeconds: remainingSeconds,
-                progress: timerSession.intervalProgress(breakMinutes: breakMinutes),
-                isRunning: isRunning,
-                isBreak: isBreak,
-                needsSaving: timerSession.pendingCompletion != nil,
-                isBreakReady: timerSession.state == .breakReady,
+                title: title,
+                presentation: presentation,
                 isTabAccessory: false,
-                onOpen: { selectedTab = 0 },
-                onToggle: toggleTimer
+                onOpen: { sceneCoordinator.selectedRoute = .focus },
+                onToggle: { sceneCoordinator.toggleTimer(in: modelContext) }
             )
             .padding(.horizontal, 16).padding(.vertical, 10)
             #endif
@@ -210,543 +177,180 @@ struct ContentView: View {
 
     private var mainTabs: some View {
         appNavigation
-        .preferredColorScheme(appearanceMode == 1 ? .light : appearanceMode == 2 ? .dark : nil)
-        .tint(.blue)
-        .onOpenURL { url in
-            guard ["aevora", "pomodoro"].contains(url.scheme ?? "") else { return }
-            selectedTab = 0
-            if url.host == "focus" {
-                if let command = FocusSurfaceCommand(url: url) {
-                    _ = calendarCoordinator.handleSurfaceCommand(command)
-                }
-                return
+            .preferredColorScheme(appearanceMode == 1 ? .light : appearanceMode == 2 ? .dark : nil)
+            .tint(.blue)
+            .onOpenURL { url in
+                _ = sceneCoordinator.handleOpenURL(url, modelContext: modelContext)
             }
-            if let request = FocusLaunchRequest(url: url) {
-                guard timerSession.state == .ready, timerSession.pendingCompletion == nil else { return }
-                if let id = request.profileID {
-                    guard let profile = FocusProfile.read(storedProfiles).first(where: { $0.id == id }) else {
-                        appMessage = String(localized: "Ce profil n’existe plus. Choisis un autre profil dans Aevora.")
-                        return
-                    }
-                    focusMinutes = profile.focusMinutes
-                    breakMinutes = profile.breakMinutes
-                    do { try AevoraCommands.execute(.start, minutes: profile.focusMinutes) }
-                    catch { appMessage = error.localizedDescription }
-                } else {
-                    do { try AevoraCommands.execute(.start, minutes: request.minutes) }
-                    catch { appMessage = error.localizedDescription }
-                }
+            .onChange(of: calendarCoordinator.focusRequest) { _, _ in
+                sceneCoordinator.handleFocusWindowRequest()
             }
-        }
-        .onChange(of: calendarCoordinator.focusRequest) { _, _ in
-            selectedTab = 0
-            if timerSession.sessionID != nil {
-                taskName = timerSession.sessionTitle
-                if case .task(let taskID) = timerSession.activeAttributionTarget {
-                    selectedTaskID = taskID.uuidString
-                } else {
-                    selectedTaskID = ""
-                }
+            .onChange(of: storedProfiles) { _, _ in
+                sceneCoordinator.handleProfilesChanged(modelContext: modelContext)
             }
-        }
-        .onChange(of: storedProfiles) { _, _ in
-            TimerSurfaces.shared.publishProfiles()
-            syncSpotlight()
-        }
-        .onChange(of: spotlightIndexingEnabled) { _, _ in syncSpotlight() }
-        .onChange(of: selectedTab) { previous, _ in
-            if previous == 3 { syncSpotlight() }
-        }
-        #if canImport(CoreSpotlight)
-        .onContinueUserActivity(CSSearchableItemActionType) { activity in
-            handleSpotlightActivity(activity)
-        }
-        #endif
-        .userActivity(FocusHandoffPayload.activityType, isActive: selectedTab == 0 || selectedTab == 3) { activity in
-            configureHandoffActivity(activity)
-        }
-        .onContinueUserActivity(FocusHandoffPayload.activityType) { activity in
-            handleHandoffActivity(activity)
-        }
-        .onReceive(NotificationCenter.default.publisher(for: FocusFilterState.didChangeNotification)) { _ in
-            Task { await refreshFocusFilter() }
-        }
-        .onChange(of: liveActivitiesEnabled) { _, _ in TimerSurfaces.shared.reconcile(timerSession) }
-        .onChange(of: surfaceTaskTitleEnabled) { _, _ in TimerSurfaces.shared.reconcile(timerSession) }
-        .onChange(of: scenePhase) { _, phase in
-            guard phase == .active else { return }
-            calendarCoordinator.runtime?.process()
-            syncSpotlight()
-            Task { await refreshFocusFilter() }
-            Task { await CloudSyncService.shared.synchronize(source: .event) }
-            Task { await ActiveSessionSync.shared.synchronize() }
-            if timerSession.shouldRecommendBreak() { showBreakRecommendation = true }
-            TimerSurfaces.shared.reconcile(timerSession, force: true)
-            calendarManager.loadIfAuthorized()
-            reconcileNotifications(force: true)
-            Task {
-                await calendarCoordinator.processPendingCalendarDeletions()
-                await calendarCoordinator.processPendingCalendarUpdates()
-                await calendarCoordinator.processPendingCalendarFinalizations()
+            .onChange(of: spotlightIndexingEnabled) { _, _ in
+                Task { await sceneCoordinator.syncSpotlight(modelContext: modelContext) }
             }
-            if calendarEnabled,
-               isIntervalStarted,
-               !isBreak,
-               activeCalendarEventIdentifier == nil,
-               let sessionID = activeSessionID {
-                calendarCoordinator.scheduleCalendarEventCreation(sessionID: sessionID, selectedCalendarIdentifier: selectedCalendarIdentifier)
+            .onChange(of: sceneCoordinator.selectedRoute) { previous, current in
+                sceneCoordinator.handleRouteChange(from: previous, to: current, modelContext: modelContext)
             }
-        }
-        .onChange(of: calendarManager.hasFullAccess) { _, hasAccess in
-            guard hasAccess else { return }
-            Task {
-                await calendarCoordinator.processPendingCalendarDeletions()
-                await calendarCoordinator.processPendingCalendarUpdates()
-                await calendarCoordinator.processPendingCalendarFinalizations()
+            #if canImport(CoreSpotlight)
+            .onContinueUserActivity(CSSearchableItemActionType) { activity in
+                _ = sceneCoordinator.handleSpotlightActivity(activity, modelContext: modelContext)
             }
-            if calendarEnabled,
-               isIntervalStarted,
-               !isBreak,
-               activeCalendarEventIdentifier == nil,
-               let sessionID = activeSessionID {
-                calendarCoordinator.scheduleCalendarEventCreation(sessionID: sessionID, selectedCalendarIdentifier: selectedCalendarIdentifier)
+            #endif
+            .userActivity(FocusHandoffPayload.activityType, isActive: sceneCoordinator.selectedRoute.isHandoffEligible) { activity in
+                sceneCoordinator.configureHandoffActivity(activity)
             }
-        }
-        .onChange(of: calendarBreaksEnabled) { _, enabled in
-            if !enabled { calendarCoordinator.cancelPendingBreakCreations() }
-        }
-        .onChange(of: calendarEnabled) { _, isEnabled in
-            if !isEnabled {
-                calendarCoordinator.cancelPendingCalendarCreations()
-                return
+            .onContinueUserActivity(FocusHandoffPayload.activityType) { activity in
+                _ = sceneCoordinator.handleHandoffActivity(activity, modelContext: modelContext)
             }
-            guard
-                  calendarManager.hasFullAccess,
-                  isIntervalStarted,
-                  !isBreak,
-                  activeCalendarEventIdentifier == nil,
-                  let sessionID = activeSessionID else { return }
-            calendarCoordinator.scheduleCalendarEventCreation(sessionID: sessionID, selectedCalendarIdentifier: selectedCalendarIdentifier)
-        }
-
+            .onReceive(NotificationCenter.default.publisher(for: FocusFilterState.didChangeNotification)) { _ in
+                Task { await sceneCoordinator.refreshFocusFilter(modelContext: modelContext) }
+            }
+            .onChange(of: liveActivitiesEnabled) { _, _ in TimerSurfaces.shared.reconcile(timerSession) }
+            .onChange(of: surfaceTaskTitleEnabled) { _, _ in TimerSurfaces.shared.reconcile(timerSession) }
+            .onChange(of: scenePhase) { _, phase in
+                guard phase == .active else { return }
+                Task { await sceneCoordinator.handleSceneDidBecomeActive(modelContext: modelContext) }
+            }
+            .onChange(of: calendarManager.hasFullAccess) { _, hasAccess in
+                guard hasAccess else { return }
+                sceneCoordinator.handleCalendarAccessGranted()
+            }
+            .onChange(of: calendarBreaksEnabled) { _, enabled in
+                sceneCoordinator.handleCalendarBreaksPreferenceChanged(isEnabled: enabled)
+            }
+            .onChange(of: calendarEnabled) { _, isEnabled in
+                sceneCoordinator.handleCalendarPreferenceChanged(isEnabled: isEnabled)
+            }
     }
 
     var body: some View {
         lifecycleObservedTabs
-        .alert(isBreak ? "Réinitialiser la pause ?" : "Terminer cette concentration ?", isPresented: $showInterruptionChoices) {
-            if !isBreak {
-                Button("Terminer et conserver") {
-                    _ = try? calendarCoordinator.execute(
-                        .finishEarlyAndKeep(breakDuration: breakMinutes),
-                        in: modelContext
-                    )
+            .alert(
+                timerSession.isBreak ? "Réinitialiser la pause ?" : "Terminer cette concentration ?",
+                isPresented: $sceneCoordinator.showInterruptionChoices
+            ) {
+                if !timerSession.isBreak {
+                    Button("Terminer et conserver") {
+                        sceneCoordinator.confirmFinishEarlyAndKeep(in: modelContext)
+                    }
                 }
+                Button("Abandonner sans enregistrer", role: .destructive) {
+                    sceneCoordinator.confirmAbandonAndReset(in: modelContext)
+                }
+                Button("Continuer", role: .cancel) {}
+            } message: {
+                Text(
+                    timerSession.isBreak
+                        ? "Cette pause ne crée aucune entrée dans l’historique."
+                        : "\(timerSession.interruptionMinutes() ?? 1) min seront enregistrées. Abandonner ne conserve aucune entrée et remet le cycle à zéro. Le temps est figé pendant ce choix."
+                )
             }
-            Button("Abandonner sans enregistrer", role: .destructive, action: resetTimer)
-            Button("Continuer", role: .cancel) {}
-        } message: {
-            Text(isBreak ? "Cette pause ne crée aucune entrée dans l’historique." : "\(timerSession.interruptionMinutes() ?? 1) min seront enregistrées. Abandonner ne conserve aucune entrée et remet le cycle à zéro. Le temps est figé pendant ce choix.")
-        }
-        .sheet(isPresented: $showBreakRecommendation, onDismiss: {
-            if timerSession.shouldRecommendBreak() { timerSession.deferBreakRecommendation() }
-        }) {
-            BreakRecommendationScreen(
-                onChoose: { minutes in startRecommendedBreak(minutes: minutes) },
-                onDismiss: {
-                    showBreakRecommendation = false
-                    timerSession.deferBreakRecommendation()
-                }
-            )
-        }
-        .task { await handleInitialAppearance() }
-        .task(id: timerSession.recommendationDeferredUntil) {
-            guard let due = timerSession.recommendationDeferredUntil else { return }
-            do {
-                try await Task.sleep(for: .seconds(max(0, due.timeIntervalSinceNow)))
-                if timerSession.shouldRecommendBreak() { showBreakRecommendation = true }
-            } catch { }
-        }
-        #if os(iOS)
-        .sensoryFeedback(.success, trigger: timerSession.lastCompletion?.id) { _, newValue in
-            hapticFeedbackEnabled && newValue != nil && scenePhase == .active
-        }
-        #endif
-        .alert("Aevora", isPresented: Binding(
-            get: { appMessage != nil },
-            set: { if !$0 { appMessage = nil } }
-        )) {
-            if timerSession.pendingCompletion != nil {
-                Button("Réessayer l’enregistrement") {
-                    appMessage = nil
-                    _ = try? calendarCoordinator.execute(.retryPendingSave, in: modelContext)
-                }
+            .sheet(isPresented: $sceneCoordinator.showBreakRecommendation, onDismiss: {
+                if timerSession.shouldRecommendBreak() { timerSession.deferBreakRecommendation() }
+            }) {
+                BreakRecommendationScreen(
+                    onChoose: { minutes in
+                        sceneCoordinator.startRecommendedBreak(minutes: minutes, in: modelContext)
+                    },
+                    onDismiss: {
+                        sceneCoordinator.showBreakRecommendation = false
+                        timerSession.deferBreakRecommendation()
+                    }
+                )
             }
-            Button(String(localized: "OK"), role: .cancel) { appMessage = nil }
-        } message: {
-            Text(appMessage ?? "")
-        }
+            .task { await sceneCoordinator.handleInitialAppearance(modelContext: modelContext) }
+            .task(id: timerSession.recommendationDeferredUntil) {
+                guard let due = timerSession.recommendationDeferredUntil else { return }
+                do {
+                    try await Task.sleep(for: .seconds(max(0, due.timeIntervalSinceNow)))
+                    if timerSession.shouldRecommendBreak() { sceneCoordinator.showBreakRecommendation = true }
+                } catch {}
+            }
+            #if os(iOS)
+            .sensoryFeedback(.success, trigger: timerSession.lastCompletion?.id) { _, newValue in
+                hapticFeedbackEnabled && newValue != nil && scenePhase == .active
+            }
+            #endif
+            .alert("Aevora", isPresented: Binding(
+                get: { appMessage != nil },
+                set: { if !$0 { appMessage = nil } }
+            )) {
+                if timerSession.pendingCompletion != nil {
+                    Button("Réessayer l’enregistrement") {
+                        sceneCoordinator.retryPendingSave(in: modelContext)
+                    }
+                }
+                Button(String(localized: "OK"), role: .cancel) { appMessage = nil }
+            } message: {
+                Text(appMessage ?? "")
+            }
     }
 
     private var lifecycleObservedTabs: some View {
         mainTabs
-        .onChange(of: timerSession.deadline) { _, _ in
-            reconcileNotifications()
-        }
-        .onChange(of: notificationTone) { _, _ in reconcileNotifications(force: true) }
-        .onChange(of: notificationSoundEnabled) { _, _ in
-            reconcileNotifications(force: true)
-        }
-        .onChange(of: notificationsEnabled) { _, enabled in
-            if enabled {
-                Task {
-                    let granted = await notificationManager.requestAuthorization()
-                    guard notificationsEnabled else { return }
-                    if !granted { notificationsEnabled = false }
-                    reconcileNotifications()
+            .onChange(of: timerSession.deadline) { _, _ in
+                sceneCoordinator.reconcileNotifications()
+            }
+            .onChange(of: notificationTone) { _, _ in
+                sceneCoordinator.reconcileNotifications(force: true)
+            }
+            .onChange(of: notificationSoundEnabled) { _, _ in
+                sceneCoordinator.reconcileNotifications(force: true)
+            }
+            .onChange(of: notificationsEnabled) { _, enabled in
+                if enabled {
+                    Task {
+                        let granted = await notificationManager.requestAuthorization()
+                        guard notificationsEnabled else { return }
+                        if !granted { notificationsEnabled = false }
+                        sceneCoordinator.reconcileNotifications()
+                    }
+                } else {
+                    sceneCoordinator.reconcileNotifications()
                 }
-            } else {
-                reconcileNotifications()
             }
-        }
-        .onChange(of: focusMinutes) { _, newValue in
-            guard !isRunning, !isBreak else { return }
-            _ = try? calendarCoordinator.execute(
-                .setFocusDuration(minutes: newValue, updateCalendar: calendarEnabled),
-                in: modelContext
-            )
-        }
-        .onChange(of: timerSession.lastCompletion?.id) { _, _ in
-            if timerSession.shouldRecommendBreak() { showBreakRecommendation = true }
-        }
-        .onChange(of: showInterruptionChoices) { _, visible in
-            guard !visible, resumeAfterInterruption else { return }
-            resumeAfterInterruption = false
-            if timerSession.state == .focusPaused || timerSession.state == .breakPaused {
-                _ = try? calendarCoordinator.execute(.resume, in: modelContext)
+            .onChange(of: focusMinutes) { _, newValue in
+                sceneCoordinator.applyFocusDurationChange(newValue, in: modelContext)
             }
-        }
-    }
-
-    private func startRecommendedBreak(minutes: Int) {
-        showBreakRecommendation = false
-        let outcome = (try? calendarCoordinator.execute(
-            .startRecommendedBreak(
-                minutes: minutes,
-                addToCalendar: calendarEnabled && calendarBreaksEnabled,
-                calendarIdentifier: selectedCalendarIdentifier
-            ),
-            in: modelContext
-        )) ?? .rejected(.notApplicable)
-        guard outcome.didExecute else {
-            appMessage = String(localized: "Une session est déjà en cours. Termine-la avant de démarrer cette pause.")
-            return
-        }
-    }
-
-    private func handleInitialAppearance() async {
-        calendarCoordinator.configureRuntime(container: modelContext.container)
-        configureSurfaces()
-        if timerSession.state == .ready {
-            _ = try? calendarCoordinator.execute(
-                .setFocusDuration(minutes: focusMinutes, updateCalendar: false),
-                in: modelContext
-            )
-        }
-        if timerSession.sessionID != nil {
-            taskName = timerSession.sessionTitle
-            if case .task(let taskID) = timerSession.activeAttributionTarget {
-                selectedTaskID = taskID.uuidString
-            } else {
-                selectedTaskID = ""
+            .onChange(of: timerSession.lastCompletion?.id) { _, _ in
+                if timerSession.shouldRecommendBreak() { sceneCoordinator.showBreakRecommendation = true }
             }
-        } else if taskName.isEmpty, let completed = timerSession.lastCompletion {
-            taskName = completed.title
-        }
-        reconcileNotifications()
-        if let recoveryMessage = timerSession.recoveryMessage {
-            appMessage = recoveryMessage
-        }
-        calendarManager.loadIfAuthorized()
-        if calendarManager.hasFullAccess, selectedCalendarIdentifier.isEmpty,
-           let defaultCalendar = calendarManager.store.defaultCalendarForNewEvents {
-            selectedCalendarIdentifier = defaultCalendar.calendarIdentifier
-        }
-
-        await calendarCoordinator.processPendingCalendarDeletions()
-        await calendarCoordinator.processPendingCalendarUpdates()
-        await calendarCoordinator.processPendingCalendarFinalizations()
-        if timerSession.shouldRecommendBreak() {
-            showBreakRecommendation = true
-        }
-
-        if isIntervalStarted,
-           !isBreak,
-           calendarEnabled,
-           activeCalendarEventIdentifier == nil,
-           let sessionID = activeSessionID {
-            calendarCoordinator.scheduleCalendarEventCreation(sessionID: sessionID, selectedCalendarIdentifier: selectedCalendarIdentifier)
-        }
-    }
-
-    private func configureSurfaces() {
-        TimerSurfaces.shared.reconcile(timerSession, force: true)
-        syncSpotlight()
-        Task { await refreshFocusFilter() }
-    }
-
-    private func syncSpotlight() {
-        let enabled = spotlightIndexingEnabled
-        let profiles = storedProfiles
-        Task {
-            await SpotlightIndexer.sync(enabled: enabled, profilesData: profiles, modelContext: modelContext)
-        }
-    }
-
-    private func refreshFocusFilter() async {
-        var resolved = FocusFilterState.load()
-        #if canImport(AppIntents)
-        if let current = try? await AevoraFocusFilterIntent.current {
-            resolved = FocusFilterState(profileID: current.profile?.id, projectID: current.project?.id)
-            FocusFilterState.store(resolved)
-        }
-        #endif
-        activeFocusFilter = resolved
-        guard let profileID = resolved.profileID else {
-            lastAppliedFocusFilterProfileID = nil
-            return
-        }
-        guard profileID != lastAppliedFocusFilterProfileID,
-              timerSession.state == .ready,
-              timerSession.pendingCompletion == nil else { return }
-        if let profile = FocusProfile.read(storedProfiles).first(where: { $0.id == profileID }) {
-            focusMinutes = profile.focusMinutes
-            breakMinutes = profile.breakMinutes
-            _ = try? calendarCoordinator.execute(
-                .setFocusDuration(minutes: profile.focusMinutes, updateCalendar: false),
-                in: modelContext
-            )
-            lastAppliedFocusFilterProfileID = profileID
-        }
-    }
-
-    private func configureHandoffActivity(_ activity: NSUserActivity) {
-        activity.isEligibleForHandoff = true
-        let displayTask = surfaceTaskTitleEnabled && !taskName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            ? taskName.trimmingCharacters(in: .whitespacesAndNewlines)
-            : nil
-        activity.title = displayTask ?? (selectedTab == 3 ? String(localized: "Tâches") : String(localized: "Concentration"))
-        let payload = FocusHandoffPayload(
-            tab: selectedTab,
-            focusMinutes: timerSession.state == .ready ? focusMinutes : nil,
-            profileID: activeFocusFilter.profileID,
-            taskID: UUID(uuidString: selectedTaskID),
-            projectID: activeFocusFilter.projectID,
-            updatedAt: .now
-        )
-        activity.userInfo = payload.userInfo()
-        activity.needsSave = true
-    }
-
-    private func handleHandoffActivity(_ activity: NSUserActivity) {
-        guard let payload = FocusHandoffPayload(userInfo: activity.userInfo) else { return }
-        selectedTab = payload.tab
-        guard canPrepareTask else { return }
-        if timerSession.state == .breakReady {
-            let prepared = (try? calendarCoordinator.execute(
-                .prepareFocusAfterBreak(focusMinutes: focusMinutes),
-                in: modelContext
-            ).didExecute) ?? false
-            guard prepared else { return }
-        }
-        if let profileID = payload.profileID,
-           let profile = FocusProfile.read(storedProfiles).first(where: { $0.id == profileID }) {
-            focusMinutes = profile.focusMinutes
-            breakMinutes = profile.breakMinutes
-            _ = try? calendarCoordinator.execute(
-                .setFocusDuration(minutes: profile.focusMinutes, updateCalendar: false),
-                in: modelContext
-            )
-        } else if let minutes = payload.focusMinutes {
-            focusMinutes = minutes
-            _ = try? calendarCoordinator.execute(
-                .setFocusDuration(minutes: minutes, updateCalendar: false),
-                in: modelContext
-            )
-        }
-        if let taskID = payload.taskID {
-            let tasks = (try? modelContext.fetch(FetchDescriptor<FocusTask>())) ?? []
-            if let task = tasks.first(where: { $0.id == taskID && $0.completedAt == nil }) {
-                selectedTaskID = task.id.uuidString
-                taskName = task.title
+            .onChange(of: sceneCoordinator.showInterruptionChoices) { _, visible in
+                sceneCoordinator.handleInterruptionDialogVisibilityChange(visible, in: modelContext)
             }
-        }
-    }
-
-    #if canImport(CoreSpotlight)
-    private func handleSpotlightActivity(_ activity: NSUserActivity) {
-        guard let target = SpotlightTarget(userActivity: activity) else { return }
-        selectedTab = 0
-        guard canPrepareTask else { return }
-        if timerSession.state == .breakReady {
-            let prepared = (try? calendarCoordinator.execute(
-                .prepareFocusAfterBreak(focusMinutes: focusMinutes),
-                in: modelContext
-            ).didExecute) ?? false
-            guard prepared else { return }
-        }
-        switch target {
-        case .profile(let id):
-            guard let profile = FocusProfile.read(storedProfiles).first(where: { $0.id == id }) else {
-                appMessage = String(localized: "Ce profil n’existe plus. Choisis un autre profil dans Aevora.")
-                return
-            }
-            focusMinutes = profile.focusMinutes
-            breakMinutes = profile.breakMinutes
-            _ = try? calendarCoordinator.execute(
-                .setFocusDuration(minutes: profile.focusMinutes, updateCalendar: false),
-                in: modelContext
-            )
-        case .task(let taskID):
-            let tasks = (try? modelContext.fetch(FetchDescriptor<FocusTask>())) ?? []
-            guard let task = tasks.first(where: { $0.id == taskID && $0.completedAt == nil }) else {
-                appMessage = String(localized: "Cette tâche n’est plus ouverte. Choisis-en une autre dans ta file.")
-                return
-            }
-            selectedTaskID = task.id.uuidString
-            taskName = task.title
-        }
-    }
-    #endif
-
-    private func reconcileNotifications(force: Bool = false) {
-        notificationManager.reconcile(
-            enabled: notificationsEnabled,
-            deadline: timerSession.deadline,
-            isBreak: timerSession.isBreak,
-            force: force
-        )
     }
 
     private var dialMinutes: Binding<Int> {
         Binding(
-            get: {
-                if isIntervalStarted && !isBreak {
-                    return max(1, Int(ceil(Double(remainingSeconds) / 60)))
-                }
-                return focusMinutes
-            },
-            set: { newValue in
-                guard !isRunning, !isBreak else { return }
-                let minutes = min(max(newValue, 1), 180)
-                if !isIntervalStarted {
-                    focusMinutes = minutes
-                }
-                _ = try? calendarCoordinator.execute(
-                    .setFocusDuration(minutes: minutes, updateCalendar: calendarEnabled),
-                    in: modelContext
-                )
-            }
+            get: { sceneCoordinator.dialMinutesValue(presentation: currentPresentation) },
+            set: { sceneCoordinator.applyDialMinutes($0, in: modelContext) }
         )
     }
-
-    private func toggleTimer() {
-        if timerSession.pendingCompletion != nil {
-            _ = try? calendarCoordinator.execute(.retryPendingSave, in: modelContext)
-            return
-        }
-        guard timerSession.state == .ready else {
-            _ = try? calendarCoordinator.execute(.toggle(fallbackTitle: taskName), in: modelContext)
-            return
-        }
-        let target: FocusAttributionTarget = UUID(uuidString: selectedTaskID).map(FocusAttributionTarget.task) ?? .none
-        do {
-            let outcome = try calendarCoordinator.execute(
-                .startFocus(attribution: target, fallbackTitle: taskName),
-                in: modelContext
-            )
-            if outcome.didExecute {
-                taskName = timerSession.sessionTitle
-            }
-        } catch let error as FocusStartPreparationError {
-            if case .taskMissing = error {
-                selectedTaskID = ""
-                taskName = ""
-            }
-            appMessage = error.localizedDescription
-        } catch {
-            appMessage = String(localized: "L’attribution de la concentration n’a pas pu être enregistrée : ") + error.localizedDescription
-        }
-    }
-
-    private func requestInterruption() {
-        guard timerSession.pendingCompletion == nil else { return }
-        resumeAfterInterruption = isRunning
-        if isRunning {
-            _ = try? calendarCoordinator.execute(.pause, in: modelContext)
-        }
-        guard timerSession.pendingCompletion == nil else {
-            resumeAfterInterruption = false
-            return
-        }
-        showInterruptionChoices = true
-    }
-
-    private func addFiveMinutes() {
-        _ = try? calendarCoordinator.execute(
-            .extendByFiveMinutes(updateCalendar: calendarEnabled),
-            in: modelContext
-        )
-    }
-
-    private func resetTimer() {
-        _ = try? calendarCoordinator.execute(
-            .abandonAndReset(focusDuration: focusMinutes, breakDuration: breakMinutes),
-            in: modelContext
-        )
-    }
-
-
 }
-
 
 #Preview {
     ContentView(notificationManager: NotificationManager(), calendarCoordinator: CalendarCoordinator())
         .modelContainer(for: PomodoroSchemaV2.models, inMemory: true)
 }
 
-
 private struct ActiveSessionBar: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let title: String
-    let remainingSeconds: Int
-    var progress: Double = 1
-    let isRunning: Bool
-    var isBreak: Bool = false
-    let needsSaving: Bool
-    let isBreakReady: Bool
+    let presentation: FocusPresentation
     var isTabAccessory: Bool = false
     let onOpen: () -> Void
     let onToggle: () -> Void
 
-    private var stateTint: Color {
-        if needsSaving { return .orange }
-        if !isRunning && !isBreakReady { return .orange }
-        if isBreak { return .green }
-        return .accentColor
-    }
-
-    private var stateSymbol: String {
-        if needsSaving { return "exclamationmark.triangle.fill" }
-        if !isRunning && !isBreakReady { return "pause.fill" }
-        if isBreak { return "leaf.fill" }
-        return "timer"
-    }
-
-    private var statusDescription: String {
-        if needsSaving { return String(localized: "Enregistrement à réessayer") }
-        if isRunning { return String(localized: "En cours") }
-        return isBreakReady ? String(localized: "Pause prête") : String(localized: "En pause")
+    private var stateTint: Color { presentation.semanticTone.color }
+    private var stateSymbol: String { presentation.stateSymbolName }
+    private var remainingSeconds: Int { presentation.displayedSeconds }
+    private var needsSaving: Bool { presentation.isPendingCompletionSave }
+    private var toggleAccessibilityLabel: LocalizedStringKey {
+        presentation.primaryAction?.titleKey ?? "Suspendre"
     }
 
     var body: some View {
@@ -764,7 +368,7 @@ private struct ActiveSessionBar: View {
                             Text(title)
                                 .font((isTabAccessory ? Font.footnote : Font.subheadline).weight(.semibold))
                                 .lineLimit(dynamicTypeSize.isAccessibilitySize && !isTabAccessory ? nil : 1)
-                            Text(needsSaving ? "Enregistrement à réessayer" : isRunning ? "En cours" : isBreakReady ? "Pause prête" : "En pause")
+                            Text(presentation.compactStatusKey)
                                 .font(isTabAccessory ? .caption2 : .caption)
                                 .foregroundStyle(needsSaving ? .orange : .secondary)
                                 .lineLimit(1)
@@ -783,7 +387,7 @@ private struct ActiveSessionBar: View {
                         .accessibilityValue("\(remainingSeconds / 60) minutes et \(remainingSeconds % 60) secondes")
                 }
                 Button(action: onToggle) {
-                    Image(systemName: needsSaving ? "arrow.clockwise" : isRunning ? "pause.fill" : "play.fill")
+                    Image(systemName: presentation.primaryActionSymbolName)
                         .font((isTabAccessory ? Font.caption : Font.subheadline).weight(.semibold))
                         .foregroundStyle(stateTint)
                         .frame(width: isTabAccessory ? 32 : 36, height: isTabAccessory ? 32 : 36)
@@ -792,7 +396,7 @@ private struct ActiveSessionBar: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(needsSaving ? "Réessayer l’enregistrement" : isRunning ? "Suspendre" : isBreakReady ? "Commencer la pause" : "Reprendre")
+                .accessibilityLabel(toggleAccessibilityLabel)
             }
             .padding(.leading, isTabAccessory ? 12 : 12)
             .padding(.trailing, isTabAccessory ? 8 : 8)
@@ -804,7 +408,7 @@ private struct ActiveSessionBar: View {
                         Capsule().fill(stateTint.opacity(0.15))
                         Capsule()
                             .fill(stateTint.opacity(0.85))
-                            .frame(width: proxy.size.width * min(max(progress, 0), 1))
+                            .frame(width: proxy.size.width * presentation.progress)
                     }
                 }
                 .frame(height: isTabAccessory ? 2 : 3)
@@ -850,12 +454,12 @@ private struct ActiveSessionBar: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text(verbatim: title + ", " + statusDescription))
+            .accessibilityLabel(Text(verbatim: title + ", " + presentation.compactStatusDescription))
             .accessibilityValue("\(remainingSeconds / 60) minutes et \(remainingSeconds % 60) secondes")
             .accessibilityHint("Revenir au minuteur")
 
             Button(action: onToggle) {
-                Image(systemName: needsSaving ? "arrow.clockwise" : isRunning ? "pause.fill" : "play.fill")
+                Image(systemName: presentation.primaryActionSymbolName)
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(stateTint)
                     .frame(width: 32, height: 32)
@@ -864,7 +468,7 @@ private struct ActiveSessionBar: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(needsSaving ? "Réessayer l’enregistrement" : isRunning ? "Suspendre" : isBreakReady ? "Commencer la pause" : "Reprendre")
+            .accessibilityLabel(toggleAccessibilityLabel)
         }
         .padding(.leading, 16)
         .padding(.trailing, 4)
@@ -873,9 +477,22 @@ private struct ActiveSessionBar: View {
 }
 
 #Preview("Commandes de session") {
-    ActiveSessionBar(title: "Préparer la présentation", remainingSeconds: 1125, progress: 0.75,
-                     isRunning: true, isBreak: false, needsSaving: false, isBreakReady: false,
-                     onOpen: {}, onToggle: {})
-        .padding(20)
-        .frame(width: 420, height: 130)
+    let deadline = Date.now.addingTimeInterval(1125)
+    ActiveSessionBar(
+        title: "Préparer la présentation",
+        presentation: FocusPresentation(
+            state: .focusing,
+            hasPendingCompletion: false,
+            remainingSeconds: 1125,
+            deadline: deadline,
+            focusMinutes: 25,
+            breakMinutes: 5,
+            progress: 0.75,
+            sessionTitle: "Préparer la présentation"
+        ),
+        onOpen: {},
+        onToggle: {}
+    )
+    .padding(20)
+    .frame(width: 420, height: 130)
 }

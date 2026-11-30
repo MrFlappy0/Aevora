@@ -2,6 +2,20 @@
 
 > Journal de preuves historiques, non trié intégralement par heure. Une entrée décrit uniquement le lot et la destination cités ; un ancien blocage peut être dépassé par une entrée ultérieure. Synthèse actuelle : [CURRENT_STATE.md](CURRENT_STATE.md). Procédures courantes : [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md). Dernière mission : [Consolidation documentaire](#consolidation-documentaire--30-novembre-2026), sans build/test applicatif. Les résultats de l’audit 30/11 sont référencés ci-dessous, pas réexécutés.
 
+## Phase 02 — `ARCH-002` États de présentation dérivés, navigation typée et `AppSceneCoordinator` (`transform/quiet-sophistication`, 30 novembre 2026)
+
+- **Périmètre implémenté (`FocusPresentation.swift`, `AppSceneCoordinator.swift`, `FocusContinuity.swift`, `FocusLaunchRequest.swift`, `ContentView.swift`, `FocusScreen.swift`, `MenuTimerView.swift`, `Package.swift`, `FocusPresentationTests.swift`) :**
+  - `AppRoute` (`.focus`, `.history`, `.settings`, `.tasks` avec adaptateur `init(handoffTab:)` et `isHandoffEligible`) et `AppIncomingURL` (validation stricte avant bascule de route : les liens invalides/inconnus ne changent plus l’onglet actif).
+  - `FocusPresentation`, `FocusPresentationPhase`, `FocusSemanticTone`, `FocusPrimaryAction` dérivant affichage, progression, libellés, symboles SF, teintes et permissions de commande depuis l’état unique `TimerSessionModel`, partagés entre `FocusScreen`, `ActiveSessionBar`, `MacTimerCommands`, `MenuBarTimerLabel`, `MenuTimerView` et `MiniTimerView` sans aucun second moteur.
+  - `AppSceneCoordinator` + `AppSceneEffects` extrayant de `ContentView` (882 → 499 lignes) la coordination de scène, liens entrants, Handoff, Spotlight, reprise au premier plan, filtre de Concentration et interruption annulée/confirmée tout en conservant `Localizable.xcstrings` intact sur les 7 langues.
+- **Tests et builds exécutés après dernière modification :**
+  - `swift test` (`AevoraCore`) : **112/112 tests dans 14 suites réussis** (`1,079 s`), dont 3 nouveaux tests unitaires `FocusPresentationTests`.
+  - `BuildProject(buildForTesting: true)` (`iPhone 18 Pro`, iOS 27.2) : **réussi, 0 erreur** (`BuildProject-Log-20261130-212846.txt`).
+  - `BuildProject(buildForTesting: true)` (`My Mac`, macOS 27.2) : **réussi, 0 erreur** (`BuildProject-Log-20261130-213021.txt`).
+  - `RunAllTests` (`My Mac`, macOS 27.2) : **170/170 tests réussis, 0 échec, 0 ignoré** (`Test-Aevora-2026.11.30_21-31-08-+0100.xcresult`), dont `FocusPresentationTests` (3) et `AppSceneCoordinatorTests` (3).
+  - `RunAllTests` (`iPhone 18 Pro`, iOS 27.2) : **170/170 tests réussis, 0 échec, 0 ignoré** (`Test-Aevora-2026.11.30_21-31-22-+0100.xcresult`).
+  - `./ci_scripts/ci_post_clone.sh` : **parité `TimerSurfaceSnapshot.swift` OK**. Catalogues `.xcstrings` (3 app inspectés × 7 langues) : 0 clé manquante ni `new` / `needs_review`.
+
 ## Phase 02 — `ARCH-001` Unification des commandes métier et rejeu (`transform/quiet-sophistication`, 30 novembre 2026)
 
 - **Périmètre implémenté (`FocusCommands.swift`, `CalendarCoordinator.swift`, `TimerSessionModel.swift`, `TimerRuntime.swift`, `TimerSurfaceSnapshot.swift` app + widget, `FocusLaunchRequest.swift`, `AevoraIntents.swift`, `FocusSelectionIntents.swift`, `AevoraApp.swift`, `MenuTimerView.swift`, `ContentView.swift`, `AevoraLiveActivity.swift`, `AevoraWidgets.swift`, `Package.swift`, `Localizable.xcstrings` app + widget) :**

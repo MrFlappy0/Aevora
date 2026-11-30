@@ -50,6 +50,10 @@ nonisolated struct FocusHandoffPayload: Equatable, Sendable {
     let projectID: UUID?
     let updatedAt: Date
 
+    var route: AppRoute {
+        AppRoute(handoffTab: tab)
+    }
+
     init(
         tab: Int = 0,
         focusMinutes: Int? = nil,
@@ -58,7 +62,7 @@ nonisolated struct FocusHandoffPayload: Equatable, Sendable {
         projectID: UUID? = nil,
         updatedAt: Date = .now
     ) {
-        self.tab = tab == 3 ? 3 : 0
+        self.tab = AppRoute(handoffTab: tab).rawValue
         if let focusMinutes, (1...180).contains(focusMinutes) {
             self.focusMinutes = focusMinutes
         } else {
@@ -69,6 +73,24 @@ nonisolated struct FocusHandoffPayload: Equatable, Sendable {
         self.taskID = taskID
         self.projectID = projectID
         self.updatedAt = updatedAt
+    }
+
+    init(
+        route: AppRoute,
+        focusMinutes: Int? = nil,
+        profileID: String? = nil,
+        taskID: UUID? = nil,
+        projectID: UUID? = nil,
+        updatedAt: Date = .now
+    ) {
+        self.init(
+            tab: route == .tasks ? AppRoute.tasks.rawValue : AppRoute.focus.rawValue,
+            focusMinutes: focusMinutes,
+            profileID: profileID,
+            taskID: taskID,
+            projectID: projectID,
+            updatedAt: updatedAt
+        )
     }
 
     func userInfo() -> [AnyHashable: Any] {

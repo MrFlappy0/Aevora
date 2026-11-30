@@ -146,7 +146,7 @@ Core : transitions/temps/identités ; Models : schémas et attribution ; Service
 
 La façade de commandes doit d’abord sécuriser l’attribution et les réessais, puis supprimer la duplication des parcours ; ne pas simplement rebaptiser CalendarCoordinator. TimerSessionModel garde sa responsabilité cohérente et son snapshot compatible. SwiftData reste dans son isolation ; un traitement hors MainActor reçoit des valeurs copiées et applique un résultat seulement si sa génération est encore courante. Aucune commande distante ni migration de contrat autorisée par ce diagramme.
 
-Suites ajoutées à l’index existant : CloudSyncServiceTests, ActiveSessionProjectionTests, ActiveSessionSyncTests, SpotlightIndexerTests, LocalizationTests, FocusCommandTests. Transports contrôlés et ressources seulement ; aucune certification des services Apple.
+Suites ajoutées à l’index existant : CloudSyncServiceTests, ActiveSessionProjectionTests, ActiveSessionSyncTests, SpotlightIndexerTests, LocalizationTests, FocusCommandTests, FocusPresentationTests. Transports contrôlés et ressources seulement ; aucune certification des services Apple.
 
 ## Infrastructure de développement
 

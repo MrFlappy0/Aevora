@@ -21,13 +21,7 @@ struct FocusScreen: View {
     @FocusState private var isTaskFocused: Bool
     @Binding var focusMinutes: Int
     let deadline: Date?
-    let remainingSeconds: Int
-    let isIntervalStarted: Bool
-    let isRunning: Bool
-    let isBreak: Bool
-    let isPaused: Bool
-    let hasPendingCompletion: Bool
-    var activeProgress: Double = 1
+    let presentation: FocusPresentation
     let cycle: TimerCycle?
     let completedFocusCount: Int
     let completion: CompletedFocusInterval?
@@ -40,22 +34,23 @@ struct FocusScreen: View {
     var onAddTime: () -> Void = {}
     var onOpenTasks: () -> Void = {}
 
-    private var displayedSeconds: Int { isIntervalStarted ? remainingSeconds : focusMinutes * 60 }
-    private var isImmersed: Bool { isIntervalStarted && !hasPendingCompletion && (immersionOverride ?? immersionAutomatically) }
+    private var displayedSeconds: Int { presentation.displayedSeconds }
+    private var isIntervalStarted: Bool { presentation.isActiveInterval }
+    private var isRunning: Bool { presentation.isRunning }
+    private var isBreak: Bool { presentation.isBreak }
+    private var isPaused: Bool { presentation.isPaused }
+    private var hasPendingCompletion: Bool { presentation.isPendingCompletionSave }
+    private var activeProgress: Double { presentation.progress }
+    private var isImmersed: Bool {
+        isIntervalStarted && !hasPendingCompletion && (immersionOverride ?? immersionAutomatically)
+    }
     private var stateAnimation: Animation? { reduceMotion ? nil : .snappy(duration: 0.24) }
     private var transitionToken: String {
-        "\(isIntervalStarted)-\(isRunning)-\(isPaused)-\(isBreak)-\(hasPendingCompletion)-\(isImmersed)"
+        "\(presentation.phase)-\(isImmersed)"
     }
-    private var stateTint: Color {
-        if hasPendingCompletion || isPaused { return .orange }
-        if isBreak { return .green }
-        return .accentColor
-    }
+    private var stateTint: Color { presentation.semanticTone.color }
     private var actionTitle: LocalizedStringKey {
-        if hasPendingCompletion { return "Réessayer l’enregistrement" }
-        if isRunning { return "Suspendre" }
-        if isPaused { return "Reprendre" }
-        return isBreak ? "Commencer la pause" : "Démarrer"
+        presentation.primaryAction?.titleKey ?? (isBreak ? "Pause" : "Suspendre")
     }
 
     var body: some View {
@@ -71,7 +66,7 @@ struct FocusScreen: View {
                             RemoteSessionView(enabled: ActiveSessionSync.shared.isEnabled,
                                               sessions: ActiveSessionSync.shared.remoteSessions,
                                               failure: ActiveSessionSync.shared.failure,
-                                              localActive: isRunning || isPaused || hasPendingCompletion)
+                                              localActive: presentation.hasActiveLocalWork)
                             header
                             if usesCompactTimer { compactTimer }
                             if !isImmersed, isBreak, !hasPendingCompletion, let completion {
@@ -98,7 +93,7 @@ struct FocusScreen: View {
                                     DurationDial(
                                         minutes: $focusMinutes,
                                         displayedSeconds: displayedSeconds,
-                                        isAdjustable: !isRunning && !isBreak && !hasPendingCompletion,
+                                        isAdjustable: presentation.isFocusDurationAdjustable,
                                         isBreak: isBreak,
                                         isIntervalStarted: isIntervalStarted,
                                         isPaused: isPaused,
@@ -213,7 +208,7 @@ struct FocusScreen: View {
                 .font(.system(.largeTitle, weight: .light).monospacedDigit())
                 .accessibilityLabel("Temps restant")
                 .accessibilityValue("\(displayedSeconds / 60) minutes et \(displayedSeconds % 60) secondes")
-            if !isRunning && !isBreak && !hasPendingCompletion {
+            if presentation.isFocusDurationAdjustable {
                 Stepper("Durée : \(focusMinutes) min", value: $focusMinutes, in: 1...180)
             }
         }
@@ -235,7 +230,7 @@ struct FocusScreen: View {
                     Button("+5 min", action: onAddTime)
                         .buttonStyle(.bordered)
                         .buttonBorderShape(.capsule)
-                        .disabled(displayedSeconds <= 0 || displayedSeconds > 175 * 60)
+                        .disabled(!presentation.canExtendByFiveMinutes)
                         .accessibilityHint("Ajoute cinq minutes restantes, sans changer le temps déjà concentré. Limite : 180 minutes restantes.")
                 }
             } else if !isImmersed, let deadline, isRunning {
@@ -256,22 +251,13 @@ struct FocusScreen: View {
 
     @ViewBuilder
     private var statusPill: some View {
-        if hasPendingCompletion {
-            Label("Enregistrement à réessayer", systemImage: "exclamationmark.triangle.fill")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.orange)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 5)
-                .background(Color.orange.opacity(0.14), in: Capsule())
-        } else if isIntervalStarted {
-            let label: LocalizedStringKey = isPaused ? "En pause" : isBreak ? "Pause" : "Concentration"
-            let symbol = isPaused ? "pause.fill" : isBreak ? "leaf.fill" : "timer"
-            Label(label, systemImage: symbol)
+        if isIntervalStarted {
+            Label(presentation.pillStatusKey, systemImage: presentation.stateSymbolName)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(stateTint)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 5)
-                .background(stateTint.opacity(0.12), in: Capsule())
+                .background(stateTint.opacity(hasPendingCompletion ? 0.14 : 0.12), in: Capsule())
         }
     }
 
@@ -412,7 +398,7 @@ struct FocusScreen: View {
             : AnyLayout(HStackLayout(spacing: 12))
         return layout {
             Button(action: onStartPause) {
-                Label(actionTitle, systemImage: hasPendingCompletion ? "arrow.clockwise" : isRunning ? "pause.fill" : "play.fill")
+                Label(actionTitle, systemImage: presentation.primaryActionSymbolName)
                     .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8)
             }
             .buttonStyle(.borderedProminent)
@@ -427,7 +413,7 @@ struct FocusScreen: View {
                         .frame(minHeight: 28)
                 }
                 .buttonStyle(.bordered).controlSize(.large).tint(.primary)
-                .disabled(hasPendingCompletion)
+                .disabled(!presentation.canAbandonOrFinish)
                 .accessibilityLabel("Terminer ou abandonner")
                 .keyboardShortcut("r", modifiers: .command)
             }
@@ -510,34 +496,151 @@ struct FocusScreen: View {
     }
 }
 
+extension FocusSemanticTone {
+    var color: Color {
+        switch self {
+        case .focus: return .accentColor
+        case .recovery: return .green
+        case .attention: return .orange
+        }
+    }
+}
+
+extension FocusPrimaryAction {
+    var titleKey: LocalizedStringKey {
+        switch self {
+        case .retrySave: return "Réessayer l’enregistrement"
+        case .startFocus: return "Démarrer"
+        case .pause: return "Suspendre"
+        case .resume: return "Reprendre"
+        case .startBreak: return "Commencer la pause"
+        }
+    }
+}
+
+extension FocusPresentation {
+    var badgeTitleKey: LocalizedStringKey {
+        isBreak ? "Pause" : "Concentration"
+    }
+
+    var pillStatusKey: LocalizedStringKey {
+        if isPendingCompletionSave { return "Enregistrement à réessayer" }
+        if isPaused { return "En pause" }
+        return isBreak ? "Pause" : "Concentration"
+    }
+
+    var detailedStatusKey: LocalizedStringKey {
+        switch phase {
+        case .pendingCompletionSave: return "Enregistrement à réessayer"
+        case .awaitingFinalization: return "Intervalle terminé. Finalisation en cours."
+        case .focusing, .takingBreak: return "En cours"
+        case .ready: return "Prêt à démarrer"
+        case .breakReady: return "Pause prête"
+        case .focusPaused, .breakPaused: return "En pause"
+        }
+    }
+
+    var compactStatusKey: LocalizedStringKey {
+        switch phase {
+        case .pendingCompletionSave: return "Enregistrement à réessayer"
+        case .focusing, .takingBreak, .awaitingFinalization: return "En cours"
+        case .breakReady: return "Pause prête"
+        case .ready: return "Prêt à démarrer"
+        case .focusPaused, .breakPaused: return "En pause"
+        }
+    }
+
+    var compactStatusDescription: String {
+        switch phase {
+        case .pendingCompletionSave: return String(localized: "Enregistrement à réessayer")
+        case .focusing, .takingBreak, .awaitingFinalization: return String(localized: "En cours")
+        case .breakReady: return String(localized: "Pause prête")
+        case .ready: return String(localized: "Prêt à démarrer")
+        case .focusPaused, .breakPaused: return String(localized: "En pause")
+        }
+    }
+}
+
 #Preview {
-    FocusScreen(focusMinutes: .constant(25), deadline: nil, remainingSeconds: 1500,
-                isIntervalStarted: false, isRunning: false, isBreak: false, isPaused: false,
-                hasPendingCompletion: false, cycle: nil, completedFocusCount: 0, completion: nil,
-                taskName: .constant(""), onStartPause: {}, onReset: {}, onNewFocus: {},
-                onSelectProfile: { _ in }, onOpenSettings: {})
-        .modelContainer(for: PomodoroSchemaV2.models, inMemory: true)
-        .frame(width: 400, height: 650).tint(.blue)
+    FocusScreen(
+        focusMinutes: .constant(25),
+        deadline: nil,
+        presentation: FocusPresentation(
+            state: .ready,
+            hasPendingCompletion: false,
+            remainingSeconds: 1500,
+            deadline: nil,
+            focusMinutes: 25,
+            breakMinutes: 5,
+            progress: 1
+        ),
+        cycle: nil,
+        completedFocusCount: 0,
+        completion: nil,
+        taskName: .constant(""),
+        onStartPause: {},
+        onReset: {},
+        onNewFocus: {},
+        onSelectProfile: { _ in },
+        onOpenSettings: {}
+    )
+    .modelContainer(for: PomodoroSchemaV2.models, inMemory: true)
+    .frame(width: 400, height: 650).tint(.blue)
 }
 
 #Preview("Petite fenêtre — grands textes") {
-    FocusScreen(focusMinutes: .constant(25), deadline: nil, remainingSeconds: 1500,
-                isIntervalStarted: false, isRunning: false, isBreak: false, isPaused: false,
-                hasPendingCompletion: false, cycle: nil, completedFocusCount: 0, completion: nil,
-                taskName: .constant("Préparer les questions pour demain"), onStartPause: {}, onReset: {}, onNewFocus: {},
-                onSelectProfile: { _ in }, onOpenSettings: {})
-        .modelContainer(for: PomodoroSchemaV2.models, inMemory: true)
-        .environment(\.dynamicTypeSize, .accessibility5)
-        .frame(width: 360, height: 480)
+    FocusScreen(
+        focusMinutes: .constant(25),
+        deadline: nil,
+        presentation: FocusPresentation(
+            state: .ready,
+            hasPendingCompletion: false,
+            remainingSeconds: 1500,
+            deadline: nil,
+            focusMinutes: 25,
+            breakMinutes: 5,
+            progress: 1
+        ),
+        cycle: nil,
+        completedFocusCount: 0,
+        completion: nil,
+        taskName: .constant("Préparer les questions pour demain"),
+        onStartPause: {},
+        onReset: {},
+        onNewFocus: {},
+        onSelectProfile: { _ in },
+        onOpenSettings: {}
+    )
+    .modelContainer(for: PomodoroSchemaV2.models, inMemory: true)
+    .environment(\.dynamicTypeSize, .accessibility5)
+    .frame(width: 360, height: 480)
 }
 
 #Preview("Session en cours") {
-    FocusScreen(focusMinutes: .constant(25), deadline: Date.now.addingTimeInterval(1125),
-                remainingSeconds: 1125, isIntervalStarted: true, isRunning: true,
-                isBreak: false, isPaused: false, hasPendingCompletion: false,
-                cycle: TimerCycle(sessionsBeforeLongBreak: 4, longBreakMinutes: 15, autoStart: false),
-                completedFocusCount: 1, completion: nil, taskName: .constant("Préparer la présentation"),
-                onStartPause: {}, onReset: {}, onNewFocus: {}, onSelectProfile: { _ in }, onOpenSettings: {})
-        .modelContainer(for: PomodoroSchemaV2.models, inMemory: true)
-        .frame(width: 400, height: 600).tint(.blue)
+    let deadline = Date.now.addingTimeInterval(1125)
+    FocusScreen(
+        focusMinutes: .constant(25),
+        deadline: deadline,
+        presentation: FocusPresentation(
+            state: .focusing,
+            hasPendingCompletion: false,
+            remainingSeconds: 1125,
+            deadline: deadline,
+            focusMinutes: 25,
+            breakMinutes: 5,
+            progress: 0.25,
+            sessionTitle: "Préparer la présentation"
+        ),
+        cycle: TimerCycle(sessionsBeforeLongBreak: 4, longBreakMinutes: 15, autoStart: false),
+        completedFocusCount: 1,
+        completion: nil,
+        taskName: .constant("Préparer la présentation"),
+        onStartPause: {},
+        onReset: {},
+        onNewFocus: {},
+        onSelectProfile: { _ in },
+        onOpenSettings: {}
+    )
+    .modelContainer(for: PomodoroSchemaV2.models, inMemory: true)
+    .frame(width: 400, height: 600).tint(.blue)
 }

@@ -6,7 +6,7 @@
 
 | Domaine existant | Preuve disponible | Limite / suite |
 | --- | --- | --- |
-| Moteur unique, échéance absolue, segments actifs, cycles, auto-start indépendant, +5 min, recommandation/report, restauration, fin idempotente, frontière de commandes unifiée (`FocusCommands`) | Code, `CORE-001`/`CORE-002`/`ARCH-001` validés (périmètre contrôlé) ; suites métier et tests d’intégration | Endurance et surfaces système physiques (`TEST-005`) à recetter |
+| Moteur unique, échéance absolue, segments actifs, cycles, auto-start indépendant, +5 min, recommandation/report, restauration, fin idempotente, frontière de commandes unifiée (`FocusCommands`), présentation dérivée & routes typées (`FocusPresentation`, `AppSceneCoordinator`) | Code, `CORE-001`/`CORE-002`/`ARCH-001`/`ARCH-002` validés (périmètre contrôlé) ; suites métier et tests d’intégration | Endurance et surfaces système physiques (`TEST-005`) à recetter |
 | Préparation, profils/préféré, titres récents/épinglés, immersion | Code ; modèles/préférences testés | Parcours complets à revalider ; profils et épingles locaux |
 | Tâches/projets, estimations, ordre, filtre projet, gestes iOS | Code et tests de données ; recettes synthétiques datées | Recherche et détail dédiés absents ; B02 AX5 ; B17 borne des titres |
 | Historique, jours/semaine/mois/année/personnalisé, comparaisons, moyennes/rythmes, heatmap, objectifs, répartition projet/tâche | Code et calculs testés | UI bilan/sessions encore mêlée ; preview B14 ; sélection heatmap B16 ; tout l’historique chargé |
