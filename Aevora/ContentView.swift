@@ -336,15 +336,16 @@ struct ContentView: View {
 }
 
 private struct ActiveSessionBar: View {
+    @Environment(\.aevoraPalette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let title: String
     let presentation: FocusPresentation
     var isTabAccessory: Bool = false
     let onOpen: () -> Void
     let onToggle: () -> Void
 
-    private var stateTint: Color { presentation.semanticTone.color }
+    private var role: AevoraSemanticRole { presentation.semanticRole }
+    private var stateTint: Color { palette.statusText(for: role) }
     private var stateSymbol: String { presentation.stateSymbolName }
     private var remainingSeconds: Int { presentation.displayedSeconds }
     private var needsSaving: Bool { presentation.isPendingCompletionSave }
@@ -354,22 +355,23 @@ private struct ActiveSessionBar: View {
 
     var body: some View {
         let content = VStack(spacing: isTabAccessory ? 2 : 0) {
-            HStack(spacing: isTabAccessory ? 10 : 12) {
+            HStack(spacing: isTabAccessory ? 10 : AevoraSpacing.sm) {
                 Button(action: onOpen) {
-                    HStack(spacing: isTabAccessory ? 8 : 10) {
+                    HStack(spacing: isTabAccessory ? AevoraSpacing.xs : 10) {
                         Image(systemName: stateSymbol)
                             .font((isTabAccessory ? Font.caption : Font.subheadline).weight(.semibold))
                             .foregroundStyle(stateTint)
                             .frame(width: isTabAccessory ? 28 : 34, height: isTabAccessory ? 28 : 34)
-                            .background(stateTint.opacity(0.14), in: Circle())
+                            .background(palette.badgeFill(for: role), in: Circle())
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: isTabAccessory ? 1 : 3) {
                             Text(title)
                                 .font((isTabAccessory ? Font.footnote : Font.subheadline).weight(.semibold))
+                                .foregroundStyle(palette.textPrimary)
                                 .lineLimit(dynamicTypeSize.isAccessibilitySize && !isTabAccessory ? nil : 1)
                             Text(presentation.compactStatusKey)
                                 .font(isTabAccessory ? .caption2 : .caption)
-                                .foregroundStyle(needsSaving ? .orange : .secondary)
+                                .foregroundStyle(needsSaving ? palette.statusText(for: .attention) : palette.textSecondary)
                                 .lineLimit(1)
                         }
                     }
@@ -381,6 +383,7 @@ private struct ActiveSessionBar: View {
                 if !dynamicTypeSize.isAccessibilitySize && !needsSaving {
                     Text(Duration.seconds(remainingSeconds).formatted(.time(pattern: .minuteSecond)))
                         .font((isTabAccessory ? Font.subheadline : Font.title3).weight(.medium).monospacedDigit())
+                        .foregroundStyle(palette.textPrimary)
                         .contentTransition(.numericText())
                         .accessibilityLabel("Temps restant")
                         .accessibilityValue("\(remainingSeconds / 60) minutes et \(remainingSeconds % 60) secondes")
@@ -390,30 +393,25 @@ private struct ActiveSessionBar: View {
                         .font((isTabAccessory ? Font.caption : Font.subheadline).weight(.semibold))
                         .foregroundStyle(stateTint)
                         .frame(width: isTabAccessory ? 32 : 36, height: isTabAccessory ? 32 : 36)
-                        .background(stateTint.opacity(0.14), in: Circle())
-                        .frame(minWidth: isTabAccessory ? 34 : 44, minHeight: isTabAccessory ? 34 : 44)
+                        .background(palette.badgeFill(for: role), in: Circle())
+                        .frame(minWidth: isTabAccessory ? 34 : AevoraPlatformMetrics.minimumHitTarget, minHeight: isTabAccessory ? 34 : AevoraPlatformMetrics.minimumHitTarget)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(toggleAccessibilityLabel)
             }
-            .padding(.leading, isTabAccessory ? 12 : 12)
-            .padding(.trailing, isTabAccessory ? 8 : 8)
-            .padding(.top, isTabAccessory ? 4 : 8)
-            .padding(.bottom, isTabAccessory ? (needsSaving ? 4 : 1) : 8)
+            .padding(.leading, AevoraSpacing.sm)
+            .padding(.trailing, AevoraSpacing.xs)
+            .padding(.top, isTabAccessory ? AevoraSpacing.xxs : AevoraSpacing.xs)
+            .padding(.bottom, isTabAccessory ? (needsSaving ? AevoraSpacing.xxs : 1) : AevoraSpacing.xs)
             if !needsSaving {
-                GeometryReader { proxy in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(stateTint.opacity(0.15))
-                        Capsule()
-                            .fill(stateTint.opacity(0.85))
-                            .frame(width: proxy.size.width * presentation.progress)
-                    }
-                }
-                .frame(height: isTabAccessory ? 2 : 3)
-                .padding(.horizontal, isTabAccessory ? 20 : 16)
+                AevoraProgressTrack(
+                    progress: presentation.progress,
+                    role: role,
+                    height: isTabAccessory ? 2 : 3
+                )
+                .padding(.horizontal, isTabAccessory ? AevoraSpacing.lg : AevoraSpacing.md)
                 .padding(.bottom, isTabAccessory ? 3 : 6)
-                .accessibilityHidden(true)
             }
         }
 
@@ -423,12 +421,7 @@ private struct ActiveSessionBar: View {
             content
         } else {
             content
-                .background {
-                    if reduceTransparency {
-                        RoundedRectangle(cornerRadius: 22).fill(.background)
-                    }
-                }
-                .glassEffect(reduceTransparency ? .identity : .regular, in: RoundedRectangle(cornerRadius: 22))
+                .aevoraFloatingChrome(in: RoundedRectangle(cornerRadius: AevoraRadius.prominentCard, style: .continuous))
                 .frame(maxWidth: 600)
                 .frame(maxWidth: .infinity)
         }
@@ -437,15 +430,16 @@ private struct ActiveSessionBar: View {
     // The system accessory stays 48 pt tall. At accessibility sizes, show the
     // countdown on one line; the full title and state remain available to VoiceOver.
     private var compactAccessory: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: AevoraSpacing.xs) {
             Button(action: onOpen) {
-                HStack(spacing: 8) {
+                HStack(spacing: AevoraSpacing.xs) {
                     Image(systemName: stateSymbol)
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(stateTint)
                         .accessibilityHidden(true)
                     Text(Duration.seconds(remainingSeconds).formatted(.time(pattern: .minuteSecond)))
                         .font(.caption2.monospacedDigit())
+                        .foregroundStyle(palette.textPrimary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                 }
@@ -462,15 +456,15 @@ private struct ActiveSessionBar: View {
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(stateTint)
                     .frame(width: 32, height: 32)
-                    .background(stateTint.opacity(0.14), in: Circle())
+                    .background(palette.badgeFill(for: role), in: Circle())
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(toggleAccessibilityLabel)
         }
-        .padding(.leading, 16)
-        .padding(.trailing, 4)
+        .padding(.leading, AevoraSpacing.md)
+        .padding(.trailing, AevoraSpacing.xxs)
         .frame(height: 48)
     }
 }
@@ -494,4 +488,5 @@ private struct ActiveSessionBar: View {
     )
     .padding(20)
     .frame(width: 420, height: 130)
+    .aevoraThemed()
 }

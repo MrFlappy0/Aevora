@@ -133,6 +133,7 @@ struct MenuBarTimerLabel: View {
 }
 
 struct MenuTimerView: View {
+    @Environment(\.aevoraPalette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("focusMinutes") private var focusMinutes = 25
     @AppStorage("breakMinutes") private var breakMinutes = 5
@@ -150,21 +151,20 @@ struct MenuTimerView: View {
                 breakMinutes: breakMinutes,
                 now: context.date
             )
-            let stateTint = presentation.semanticTone.color
+            let role = presentation.semanticRole
             let seconds = presentation.displayedSeconds
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 8) {
-                    Label(presentation.badgeTitleKey, systemImage: presentation.stateSymbolName)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(stateTint)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(stateTint.opacity(0.12), in: Capsule())
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: 4)
+            VStack(alignment: .leading, spacing: AevoraSpacing.sm + 2) {
+                HStack(spacing: AevoraSpacing.xs) {
+                    AevoraStatusPill(
+                        title: presentation.badgeTitleKey,
+                        systemImage: presentation.stateSymbolName,
+                        role: role
+                    )
+                    .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: AevoraSpacing.xxs)
                     Text(presentation.detailedStatusKey)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(presentation.isPendingCompletionSave || presentation.isPaused ? palette.statusText(for: .attention) : palette.textSecondary)
                         .multilineTextAlignment(.trailing)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -172,27 +172,27 @@ struct MenuTimerView: View {
                 if presentation.isActiveInterval && !presentation.isBreak && !presentation.activeTitle.isEmpty {
                     Text(verbatim: presentation.activeTitle)
                         .font(.subheadline.weight(.medium))
+                        .foregroundStyle(palette.textPrimary)
                         .lineLimit(2)
                 }
 
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: AevoraSpacing.xs) {
                     HStack(alignment: .firstTextBaseline) {
                         Text(Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond)))
-                            .font(.system(size: 38, weight: .light).monospacedDigit())
+                            .font(.system(size: 38, weight: palette.increasedContrast ? .regular : .light).monospacedDigit())
+                            .foregroundStyle(palette.textPrimary)
                             .contentTransition(reduceMotion ? .identity : .numericText())
                             .accessibilityLabel("Temps restant")
                             .accessibilityValue("\(seconds / 60) minutes et \(seconds % 60) secondes")
-                        Spacer(minLength: 8)
+                        Spacer(minLength: AevoraSpacing.xs)
                         if let deadline = timer.deadline, presentation.isRunning {
                             Label("Fin à \(deadline.formatted(date: .omitted, time: .shortened))", systemImage: "clock")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(palette.textSecondary)
                         }
                     }
                     if presentation.isActiveInterval && !presentation.isPendingCompletionSave {
-                        ProgressView(value: presentation.progress)
-                            .tint(stateTint)
-                            .accessibilityHidden(true)
+                        AevoraProgressTrack(progress: presentation.progress, role: role, height: 5)
                     }
                 }
 
@@ -201,46 +201,40 @@ struct MenuTimerView: View {
                         MacTimerActions.retryPendingSave()
                     } label: {
                         Label("Réessayer l’enregistrement", systemImage: "arrow.clockwise")
-                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
+                    .buttonStyle(AevoraPrimaryButtonStyle(role: .attention, fullWidth: true))
                 } else if let primaryAction = presentation.primaryAction {
                     Button(action: onToggle) {
                         Label(primaryAction.titleKey, systemImage: presentation.primaryActionSymbolName)
-                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(stateTint)
-                    .controlSize(.large)
+                    .buttonStyle(AevoraPrimaryButtonStyle(role: role, fullWidth: true))
                 }
 
-                HStack(spacing: 8) {
+                HStack(spacing: AevoraSpacing.xs) {
                     if presentation.canExtendByFiveMinutes {
                         Button("+5 min", action: onAddFiveMinutes)
-                            .buttonStyle(.bordered)
+                            .buttonStyle(AevoraSecondaryButtonStyle())
                     }
                     Button(action: onOpenMiniTimer) {
                         Label("Mini-minuteur", systemImage: "macwindow.on.rectangle")
                             .labelStyle(.iconOnly)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(AevoraSecondaryButtonStyle())
                     .help("Mini-minuteur")
                     .accessibilityLabel("Mini-minuteur")
                     Button(action: onOpen) {
                         Label("Ouvrir le minuteur", systemImage: "arrow.up.forward.app")
-                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true))
                 }
 
                 Divider()
                 Text("Fermer la fenêtre laisse le minuteur actif. Quitter Aevora arrête son exécution jusqu’à la prochaine ouverture.")
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(palette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(18)
+            .padding(AevoraSpacing.md + 2)
             .frame(width: 300, alignment: .leading)
         }
     }
@@ -273,6 +267,7 @@ struct MenuTimerAccess: View {
 
 /// Opt-in floating compact timer window on macOS sharing the single coordinator engine.
 struct MiniTimerView: View {
+    @Environment(\.aevoraPalette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismiss) private var dismiss
@@ -291,7 +286,7 @@ struct MiniTimerView: View {
             }
         }
         .frame(width: 248)
-        .background(.ultraThinMaterial)
+        .aevoraFloatingChrome(in: RoundedRectangle(cornerRadius: AevoraRadius.card, style: .continuous))
         .gesture(WindowDragGesture())
         .allowsWindowActivationEvents(true)
     }
@@ -303,18 +298,19 @@ struct MiniTimerView: View {
             breakMinutes: breakMinutes,
             now: now
         )
-        let stateTint = presentation.semanticTone.color
+        let role = presentation.semanticRole
+        let statusTint = palette.statusText(for: role)
+        let progressTint = palette.progressColor(for: role)
         let seconds = presentation.displayedSeconds
 
-        return VStack(spacing: 12) {
+        return VStack(spacing: AevoraSpacing.sm) {
             HStack(spacing: 6) {
-                Label(presentation.badgeTitleKey, systemImage: presentation.stateSymbolName)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(stateTint)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(stateTint.opacity(0.14), in: Capsule())
-                Spacer(minLength: 4)
+                AevoraStatusPill(
+                    title: presentation.badgeTitleKey,
+                    systemImage: presentation.stateSymbolName,
+                    role: role
+                )
+                Spacer(minLength: AevoraSpacing.xxs)
                 Button {
                     showMainWindow()
                 } label: {
@@ -324,7 +320,7 @@ struct MiniTimerView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(palette.textSecondary)
                 .help("Ouvrir le minuteur")
                 .accessibilityLabel("Ouvrir le minuteur")
                 Button {
@@ -336,78 +332,73 @@ struct MiniTimerView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(palette.textSecondary)
                 .help("Fermer")
                 .accessibilityLabel("Fermer")
             }
 
-            HStack(spacing: 14) {
+            HStack(spacing: AevoraSpacing.sm + 2) {
                 ZStack {
                     Circle()
-                        .stroke(stateTint.opacity(0.18), lineWidth: 5)
+                        .stroke(palette.progressTrack(for: role), lineWidth: 5)
                     Circle()
                         .trim(from: 0, to: presentation.isActiveInterval ? presentation.progress : 1)
-                        .stroke(stateTint, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                        .stroke(progressTint, style: StrokeStyle(lineWidth: 5, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                     Image(systemName: presentation.stateSymbolName)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(stateTint)
+                        .foregroundStyle(statusTint)
                 }
                 .frame(width: 44, height: 44)
                 .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond)))
-                        .font(.system(size: 32, weight: .light).monospacedDigit())
+                        .font(.system(size: 32, weight: palette.increasedContrast ? .regular : .light).monospacedDigit())
+                        .foregroundStyle(palette.textPrimary)
                         .contentTransition(reduceMotion ? .identity : .numericText())
                         .accessibilityLabel("Temps restant")
                         .accessibilityValue("\(seconds / 60) minutes et \(seconds % 60) secondes")
                     if presentation.isActiveInterval && !presentation.isBreak && !presentation.activeTitle.isEmpty {
                         Text(verbatim: presentation.activeTitle)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(palette.textSecondary)
                             .lineLimit(1)
                     } else {
                         Text(presentation.compactStatusKey)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(presentation.isPendingCompletionSave || presentation.isPaused ? palette.statusText(for: .attention) : palette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 Spacer(minLength: 0)
             }
 
-            HStack(spacing: 8) {
+            HStack(spacing: AevoraSpacing.xs) {
                 if presentation.isPendingCompletionSave {
                     Button {
                         MacTimerActions.retryPendingSave()
                     } label: {
                         Label("Réessayer", systemImage: "arrow.clockwise")
-                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.orange)
+                    .buttonStyle(AevoraPrimaryButtonStyle(role: .attention, fullWidth: true, minHeight: AevoraPlatformMetrics.minControlHeight))
                 } else if let primaryAction = presentation.primaryAction {
                     Button {
                         MacTimerActions.toggle()
                     } label: {
                         Label(primaryAction.titleKey, systemImage: presentation.primaryActionSymbolName)
-                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(stateTint)
+                    .buttonStyle(AevoraPrimaryButtonStyle(role: role, fullWidth: true, minHeight: AevoraPlatformMetrics.minControlHeight))
                 }
                 if presentation.canExtendByFiveMinutes {
                     Button("+5 min") {
                         MacTimerActions.addFiveMinutes()
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(AevoraSecondaryButtonStyle())
                 }
             }
-            .controlSize(.regular)
-            .buttonBorderShape(.capsule)
         }
-        .padding(14)
+        .padding(AevoraSpacing.sm + 2)
     }
 
     private func showMainWindow() {

@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 
 struct FocusProfilesSettings: View {
+    @Environment(\.aevoraPalette) private var palette
     @AppStorage("focusProfiles.v1") private var storedProfiles = Data()
     @AppStorage("preferredFocusProfileID.v1") private var preferredProfileID = ""
     @State private var editingProfile: FocusProfile?
@@ -17,23 +18,21 @@ struct FocusProfilesSettings: View {
                         Button {
                             editingProfile = profile
                         } label: {
-                            HStack(spacing: 8) {
+                            HStack(spacing: AevoraSpacing.xs) {
                                 if isPreferred {
                                     Image(systemName: "star.fill")
                                         .font(.caption.weight(.semibold))
-                                        .foregroundStyle(.orange)
+                                        .foregroundStyle(palette.statusText(for: .attention))
                                         .accessibilityHidden(true)
                                 }
                                 Text(profile.name)
                                     .font(.body.weight(isPreferred ? .semibold : .regular))
-                                    .foregroundStyle(.primary)
-                                Spacer(minLength: 8)
-                                Text("\(profile.focusMinutes) min · pause \(profile.breakMinutes) min")
-                                    .font(.caption.weight(.medium).monospacedDigit())
-                                    .foregroundStyle(.secondary)
-                                    .padding(.horizontal, 9)
-                                    .padding(.vertical, 4)
-                                    .background(.quaternary.opacity(0.65), in: Capsule())
+                                    .foregroundStyle(palette.textPrimary)
+                                Spacer(minLength: AevoraSpacing.xs)
+                                AevoraStatusPill(
+                                    title: "\(profile.focusMinutes) min · pause \(profile.breakMinutes) min",
+                                    role: .neutral
+                                )
                             }
                             .contentShape(Rectangle())
                         }
@@ -68,7 +67,7 @@ struct FocusProfilesSettings: View {
             } footer: {
                 Text("Choisis un profil sur l’écran de concentration avant de démarrer. Le menu de chaque profil permet de le dupliquer, le déplacer ou le marquer comme préféré. Aucun changement n’est appliqué à une session active.")
             }
-            if let saveError { Text(saveError).foregroundStyle(.red) }
+            if let saveError { AevoraErrorBanner(message: saveError) }
         }
         .formStyle(.grouped)
         .navigationTitle("Profils de session")
@@ -118,6 +117,7 @@ struct FocusProfilesSettings: View {
 }
 
 private struct FocusProfileEditor: View {
+    @Environment(\.aevoraPalette) private var palette
     @Environment(\.dismiss) private var dismiss
     @State private var profile: FocusProfile
     let onSave: (FocusProfile) -> Void
@@ -135,7 +135,7 @@ private struct FocusProfileEditor: View {
                    let issue = profile.nameValidationIssue {
                     Text(issue.localizedDescription)
                         .font(.caption)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(palette.statusText(for: .destructive))
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Stepper("Concentration : \(profile.focusMinutes) min", value: $profile.focusMinutes, in: 1...180)
@@ -163,6 +163,7 @@ private struct FocusProfileEditor: View {
 }
 
 struct RecentTasksView: View {
+    @Environment(\.aevoraPalette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Binding var taskName: String
     @AppStorage("pinnedFocusTasks.v1") private var storedPins = Data()
@@ -216,9 +217,11 @@ struct RecentTasksView: View {
                         saveError = issue.localizedDescription
                     } catch { saveError = String(localized: "Impossible d’épingler la tâche.") }
                 } label: {
-                    Image(systemName: TaskSuggestions.contains(title, in: pinned) ? "pin.fill" : "pin")
-                        .frame(minWidth: 44, minHeight: 44)
-                        .background(Color.primary.opacity(0.05), in: Circle())
+                    let isPinned = TaskSuggestions.contains(title, in: pinned)
+                    Image(systemName: isPinned ? "pin.fill" : "pin")
+                        .foregroundStyle(isPinned ? palette.statusText(for: .focus) : palette.textSecondary)
+                        .frame(minWidth: AevoraPlatformMetrics.minimumHitTarget, minHeight: AevoraPlatformMetrics.minimumHitTarget)
+                        .background(isPinned ? palette.selectionFill : palette.surfaceSecondary, in: Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(TaskSuggestions.contains(title, in: pinned) ? "Désépingler la tâche" : "Épingler la tâche")
@@ -227,6 +230,6 @@ struct RecentTasksView: View {
         .onChange(of: taskName) { _, _ in
             if saveError != nil { saveError = nil }
         }
-        if let saveError { Text(saveError).font(.caption).foregroundStyle(.red) }
+        if let saveError { AevoraErrorBanner(message: saveError) }
     }
 }

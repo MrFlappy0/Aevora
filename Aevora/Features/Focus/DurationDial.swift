@@ -457,68 +457,45 @@ struct DurationDial: View {
     // MARK: - AX3–AX5 Accessible Linear Dial
 
     private var accessibleLinearDial: some View {
-        VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
-            Text(timeString)
-                .font(.largeTitle.weight(.light).monospacedDigit())
-                .foregroundStyle(palette.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityLabel(isAdjustable ? "Durée de concentration" : (isBreak ? "Temps restant de pause" : "Temps de concentration restant"))
-                .accessibilityValue(accessibilityTime)
-
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule()
-                        .fill(palette.progressTrack(for: role))
-                    if !hasPendingCompletion {
-                        Capsule()
-                            .fill(ringTint)
-                            .frame(width: max(8, geo.size.width * arcFraction))
-                    }
-                }
-            }
-            .frame(height: 10)
-            .accessibilityHidden(true)
-
-            if !isAdjustable || hasPendingCompletion || isPaused {
-                Text(statusSubtitleKey)
-                    .font(.callout.weight(.medium))
-                    .foregroundStyle(subtitleColor)
+        AevoraCardSurface(cornerRadius: AevoraRadius.card, padding: AevoraPlatformMetrics.cardPadding) {
+            VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
+                Text(timeString)
+                    .font(.largeTitle.weight(.light).monospacedDigit())
+                    .foregroundStyle(palette.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
-            }
+                    .accessibilityLabel(isAdjustable ? "Durée de concentration" : (isBreak ? "Temps restant de pause" : "Temps de concentration restant"))
+                    .accessibilityValue(accessibilityTime)
 
-            if isAdjustable {
-                VStack(alignment: .leading, spacing: AevoraSpacing.xs) {
-                    Text("Durée : \(minutes) min")
-                        .font(.subheadline.weight(.medium).monospacedDigit())
-                        .foregroundStyle(palette.textSecondary)
+                AevoraProgressTrack(
+                    progress: hasPendingCompletion ? 0 : arcFraction,
+                    role: role,
+                    height: 10
+                )
+
+                if !isAdjustable || hasPendingCompletion || isPaused {
+                    Text(statusSubtitleKey)
+                        .font(.callout.weight(.medium))
+                        .foregroundStyle(subtitleColor)
                         .fixedSize(horizontal: false, vertical: true)
+                }
 
-                    Stepper("Durée de concentration", value: $minutes, in: AevoraDialScale.minMinutes...AevoraDialScale.maxMinutes)
-                        .labelsHidden()
+                if isAdjustable {
+                    VStack(alignment: .leading, spacing: AevoraSpacing.xs) {
+                        Text("Durée : \(minutes) min")
+                            .font(.subheadline.weight(.medium).monospacedDigit())
+                            .foregroundStyle(palette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
 
-                    Button(action: openDurationEditor) {
-                        Label("Modifier", systemImage: "keyboard")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(palette.interactiveSecondaryText())
-                            .padding(.horizontal, AevoraSpacing.md)
-                            .padding(.vertical, AevoraSpacing.xs)
-                            .frame(maxWidth: .infinity, minHeight: AevoraPlatformMetrics.minControlHeight)
-                            .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous))
-                            .overlay {
-                                RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous)
-                                    .strokeBorder(palette.border, lineWidth: palette.increasedContrast ? 1.25 : 0.75)
-                            }
+                        Stepper("Durée de concentration", value: $minutes, in: AevoraDialScale.minMinutes...AevoraDialScale.maxMinutes)
+                            .labelsHidden()
+
+                        Button(action: openDurationEditor) {
+                            Label("Modifier", systemImage: "keyboard")
+                        }
+                        .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true))
                     }
-                    .buttonStyle(.plain)
                 }
             }
-        }
-        .padding(AevoraPlatformMetrics.cardPadding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(palette.surfacePrimary, in: RoundedRectangle(cornerRadius: AevoraRadius.card, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: AevoraRadius.card, style: .continuous)
-                .strokeBorder(palette.border, lineWidth: palette.increasedContrast ? 1.5 : 0.75)
         }
     }
 
@@ -554,15 +531,12 @@ struct DurationDial: View {
                 Button("Annuler") {
                     showDurationEditor = false
                 }
-                .buttonStyle(.bordered)
-                .frame(maxWidth: .infinity, minHeight: AevoraPlatformMetrics.minControlHeight)
+                .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true))
 
                 Button("Enregistrer") {
                     applyDurationInput()
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(palette.interactivePrimaryFill(for: .focus))
-                .frame(maxWidth: .infinity, minHeight: AevoraPlatformMetrics.minControlHeight)
+                .buttonStyle(AevoraPrimaryButtonStyle(role: .focus, fullWidth: true, minHeight: AevoraPlatformMetrics.minControlHeight))
             }
         }
         .padding(AevoraSpacing.md)
