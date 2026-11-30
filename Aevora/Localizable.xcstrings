@@ -7919,6 +7919,46 @@
         }
       }
     },
+    "Compte iCloud modifié. Réactive le partage pour ce compte." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Der iCloud-Account hat sich geändert. Aktiviere die Freigabe für diesen Account erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Your iCloud account has changed. Enable sharing again for this account."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "La cuenta de iCloud ha cambiado. Reactiva el uso compartido para esta cuenta."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "De iCloud-account is gewijzigd. Schakel delen opnieuw in voor deze account."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Tài khoản iCloud đã thay đổi. Hãy bật lại chia sẻ cho tài khoản này."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloud 账户已更改。请为此账户重新启用共享。"
+          }
+        }
+      }
+    },
     "Compte iCloud requis" : {
       "localizations" : {
         "de" : {
@@ -10126,6 +10166,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "上次合并"
+          }
+        }
+      }
+    },
+    "Dernière lecture iCloud" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Letzter iCloud-Abruf"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Last iCloud Check"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Última consulta a iCloud"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Laatste controle van iCloud"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Lần đọc iCloud gần nhất"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "上次读取 iCloud 的时间"
           }
         }
       }
@@ -12984,6 +13064,46 @@
         }
       }
     },
+    "Estimation en lecture seule — aucune commande distante" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Schreibgeschützte Schätzung — keine Fernsteuerung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Read-only estimate — no remote controls"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Estimación de solo lectura — sin controles remotos"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Schatting, alleen-lezen – geen bediening op afstand"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ước tính chỉ đọc – không có lệnh điều khiển từ xa"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "只读估算时间——无远程控制功能"
+          }
+        }
+      }
+    },
     "Estimations et réalisé" : {
       "localizations" : {
         "de" : {
@@ -15649,6 +15769,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不可用"
+          }
+        }
+      }
+    },
+    "Information ancienne ou horloge décalée. Ouvre l’appareil propriétaire pour confirmer." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Die Informationen sind veraltet oder die Geräteuhren weichen ab. Öffne Aevora auf dem steuernden Gerät zur Bestätigung."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Information is old or device clocks differ. Open Aevora on the owner device to confirm."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Información antigua o reloj desajustado. Abre Aevora en el dispositivo de origen para confirmar."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Verouderde informatie of afwijkende klok. Open Aevora op het bronapparaat om dit te bevestigen."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Thông tin đã cũ hoặc đồng hồ bị lệch. Hãy mở thiết bị chủ để xác nhận."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "信息已过时或时钟存在偏差。请打开主设备上的App以确认。"
           }
         }
       }
@@ -21035,6 +21195,46 @@
         }
       }
     },
+    "Partage facultatif avec ton compte iCloud : identifiants, type d’appareil, concentration ou pause, suspension et échéance. Aucun titre de tâche. Active ce choix sur chaque appareil." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Optionale Freigabe über deinen iCloud-Account: Kennungen, Gerätetyp, Konzentration oder Pause, Unterbrechungsstatus und Endzeit. Keine Aufgabentitel. Aktiviere diese Option auf jedem Gerät."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Optional sharing through your iCloud account: identifiers, device type, focus or break, paused state, and end time. Task titles are excluded. Enable this option on each device."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Uso compartido opcional con tu cuenta de iCloud: identificadores, tipo de dispositivo, concentración o descanso, suspensión y hora de finalización. No se comparten títulos de tareas. Activa esta opción en cada dispositivo."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Optioneel delen via je iCloud-account: identificatiecodes, apparaattype, concentratie of pauze, onderbreking en eindtijd. Geen taaktitels. Schakel deze optie op elk apparaat in."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Chia sẻ tùy chọn qua tài khoản iCloud của bạn: mã định danh, loại thiết bị, tập trung hoặc nghỉ, trạng thái tạm dừng và thời điểm kết thúc. Không chia sẻ tiêu đề tác vụ. Hãy bật tùy chọn này trên từng thiết bị."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "可选择通过你的 iCloud 账户共享：标识符、设备类型、专注或休息状态、暂停状态和结束时间。不共享任务标题。请在每台设备上启用此选项。"
+          }
+        }
+      }
+    },
     "Partage widgets" : {
       "localizations" : {
         "de" : {
@@ -21123,6 +21323,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "分享"
+          }
+        }
+      }
+    },
+    "Partager et consulter l’état actif" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aktiven Status teilen und anzeigen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Share and View Active State"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Compartir y consultar el estado activo"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Deel en bekijk de actieve status"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Chia sẻ và xem trạng thái đang hoạt động"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "共享和查看当前状态"
           }
         }
       }
@@ -23631,6 +23871,46 @@
         }
       }
     },
+    "Projection iCloud indisponible. Dernières informations potentiellement périmées." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloud-Anzeige nicht verfügbar. Die letzten Informationen sind möglicherweise veraltet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloud projection unavailable. The latest information may be out of date."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Proyección de iCloud no disponible. La información más reciente puede estar desactualizada."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloud-weergave niet beschikbaar. De laatste informatie is mogelijk verouderd."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Không thể xem trạng thái từ iCloud. Thông tin gần nhất có thể đã cũ."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "无法获取 iCloud 状态。最近的信息可能已过时。"
+          }
+        }
+      }
+    },
     "Projet" : {
       "localizations" : {
         "de" : {
@@ -23861,6 +24141,46 @@
         }
       }
     },
+    "Publié par le propriétaire" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Vom steuernden Gerät veröffentlicht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Published by Owner"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Publicado por el dispositivo de origen"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Gepubliceerd door het bronapparaat"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Thiết bị chủ đã đăng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "主设备发布时间"
+          }
+        }
+      }
+    },
     "Quitter le mode immersion" : {
       "localizations" : {
         "de" : {
@@ -24041,6 +24361,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜索任务"
+          }
+        }
+      }
+    },
+    "Reçu sur cet appareil" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Auf diesem Gerät empfangen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Received on This Device"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Recibido en este dispositivo"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ontvangen op dit apparaat"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Đã nhận trên thiết bị này"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "本机接收时间"
           }
         }
       }
@@ -26301,6 +26661,46 @@
         }
       }
     },
+    "Session active entre appareils" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aktive Sitzung auf mehreren Geräten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Active Session Across Devices"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Sesión activa entre dispositivos"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Actieve sessie op meerdere apparaten"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Phiên đang hoạt động giữa các thiết bị"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "跨设备当前时段"
+          }
+        }
+      }
+    },
     "Session de concentration" : {
       "localizations" : {
         "de" : {
@@ -26435,6 +26835,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "专注记录无效。"
+          }
+        }
+      }
+    },
+    "Session sur un autre appareil" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Sitzung auf einem anderen Gerät"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Session on Another Device"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Sesión en otro dispositivo"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Sessie op een ander apparaat"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Phiên trên thiết bị khác"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "另一台设备上的时段"
           }
         }
       }
@@ -26619,6 +27059,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已保存的专注"
+          }
+        }
+      }
+    },
+    "Sessions indépendantes en cours. Chaque appareil conserve son minuteur et son historique." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Es laufen unabhängige Sitzungen. Jedes Gerät behält seinen eigenen Timer und Verlauf."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Independent sessions are running. Each device keeps its own timer and history."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Hay sesiones independientes en curso. Cada dispositivo conserva su temporizador y su historial."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Er zijn afzonderlijke sessies actief. Elk apparaat behoudt zijn eigen timer en geschiedenis."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Các phiên độc lập đang diễn ra. Mỗi thiết bị giữ bộ hẹn giờ và lịch sử riêng."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "多个独立时段正在进行。每台设备保留各自的计时器和历史记录。"
           }
         }
       }
@@ -27588,6 +28068,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "暂停计时器"
+          }
+        }
+      }
+    },
+    "Suspendu" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Angehalten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Paused"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Suspendido"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Onderbroken"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Đã tạm dừng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "已暂停"
           }
         }
       }
@@ -30857,6 +31377,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用导入的版本"
+          }
+        }
+      }
+    },
+    "Vérification toutes les 30 secondes lorsque l’app s’exécute. Livraison et réveil non garantis ; après fermeture ou arrêt forcé, les informations peuvent rester anciennes. Aucun transfert de propriété." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Abruf alle 30 Sekunden, während die App läuft. Übertragung und Aufwecken der App sind nicht garantiert. Nach dem Schließen oder erzwungenen Beenden können die Informationen veraltet bleiben. Die Steuerung kann nicht übertragen werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Checks every 30 seconds while the app is running. Delivery and app wake-up aren’t guaranteed; information may remain outdated after the app is closed or force-quit. Ownership cannot be transferred."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Se comprueba cada 30 segundos mientras la app está en ejecución. No se garantizan la entrega ni la activación de la app; al cerrarla o forzar su cierre, la información puede quedar desactualizada. No se transfiere el control de la sesión."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Controle elke 30 seconden terwijl de app actief is. Aflevering en het wekken van de app zijn niet gegarandeerd. Na sluiten of geforceerd stoppen kan de informatie verouderd blijven. De sessie wordt niet overgedragen."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Kiểm tra mỗi 30 giây khi ứng dụng đang chạy. Không đảm bảo thông tin được gửi đến hoặc ứng dụng được đánh thức; sau khi đóng hoặc buộc thoát, thông tin có thể vẫn cũ. Không chuyển quyền sở hữu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "App运行时每30秒检查一次。不保证信息送达或App被唤醒；关闭或强制退出后，信息可能仍然过时。不转移控制权。"
           }
         }
       }

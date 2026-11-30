@@ -46,6 +46,7 @@ Dépendances conditionnelles : uniquement si le comportement touché les travers
 | Requêtes et agrégats | HistoryScreen possède ses @Query ; HistorySummary/HistoryProjectSummary calculent à partir des données enregistrées |
 | Calendrier / notifications | CalendarManager : accès EventKit ; coordinateur : opérations et reprise. NotificationManager : autorisation et planification sérielle |
 | Archives et cloud | LocalBackup/BackupStore : contrat, validation, fusion/application. CloudSyncService : transport privé et référence locale ; CloudMerge : fusion à trois versions |
+| Projection de session distante | `ActiveSessionSync` : outbox/révisions/compte et CloudKit privé distinct ; `ActiveSessionProjection` + `RemoteSessionInbox` : contrat public validé ; `RemoteSessionView` : lecture seule. Voir ACTIVE_SESSION_PROTOCOL.md |
 | Surfaces système | TimerSurfaces publie une projection ; snapshots/widgets ne sont pas propriétaires du moteur |
 
 ## 4. Critical Dependency Map
@@ -58,6 +59,7 @@ Dépendances conditionnelles : uniquement si le comportement touché les travers
 - `HistoryScreen → @Query → HistorySummary / HistoryProjectSummary` ; indépendant des ticks.
 - `CalendarCoordinator → CalendarManager → EventKit` ⇢ [intégration activée et permission].
 - Runtime / ContentView → `NotificationManager / TimerSurfaces` ⇢ [préférences, transition, retour au premier plan].
+- `TimerRuntime → ActiveSessionSync.capture → ActiveSessionCloudTransport` ⇢ [consentement actif séparé, capacité signée] ; `RemoteSessionInbox → RemoteSessionView`, aucun chemin vers commandes/historique du lecteur.
 - `CloudSyncService → CloudMerge + LocalBackup/BackupStore → SwiftData` ⇢ [sync activée et configuration signée] ; session active et préférences exclues.
 - `TimerSurfaces → TimerSurfaceSnapshot → AevoraWidgets` ⇢ [App Group disponible] ; liens → `FocusLaunchRequest → ContentView`.
 

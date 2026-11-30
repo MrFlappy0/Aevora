@@ -18,7 +18,7 @@
 | **Bundle IDs** | App : `com.theonoel.Aevora` · Extension : `com.theonoel.Aevora.Widgets` |
 | **Capacités partagées** | App Group : `group.com.theonoel.Aevora` · CloudKit privé : `iCloud.com.theonoel.Aevora` |
 | **Cibles SDK / déploiement** | iOS 27.2 / macOS 27.2 (Xcode 27.2) |
-| **Derniers résultats de tests** | **127/127** tests Xcode sur simulateur, iPhone physique et Mac · **91/91** tests SwiftPM (`AevoraCore`, 11 suites) · Builds Xcode signés iOS/macOS : **0 erreur, aucun avertissement émis** |
+| **Derniers résultats de tests** | **145/145** tests Xcode sur simulateur et Mac pour C-07 (iPhone physique non retesté) · **97/97** tests SwiftPM (`AevoraCore`, 12 suites) · Builds Xcode signés iOS/macOS : **0 erreur, aucun avertissement émis** |
 
 ---
 
@@ -142,3 +142,7 @@ Ce que fait `git release` : vérifie branche `main` + dépôt propre + parité `
 
 ### Complément menu Mac / iCloud Production — 29 novembre
 Menu natif Minuteur, raccourcis et visibilité persistante ajoutés ; 127/127 tests Mac et simulateur. Voir AUDIT_PROGRESS.md pour les limites visuelles. La capture confirme le type PomodoroArchive absent de Production : suivre ICLOUD_PRODUCTION.md, sans déploiement avant autorisation explicite. Tag testflight-2.0-b3 poussé et vérifié sur origin (d4ac1f6) : déclencheur Xcode Cloud transmis ; archive et disponibilité TestFlight non encore vérifiées.
+
+### Incrément de projection active — 30 novembre 2026
+
+C-01/C-07 : projection minimale séparée de l’archive, consentement explicite dans Réglages → iCloud, titres exclus, concentration/pause/suspension en lecture seule, propriétaire et dates visibles, conflits de sessions indépendantes signalés. Aucun moteur lecteur, commande distante, transfert ou changement des snapshots historiques/widgets. Protocole et schéma nouveau à autoriser : [ACTIVE_SESSION_PROTOCOL.md](ACTIVE_SESSION_PROTOCOL.md). La correction de la sync historique Production est confirmée par l’utilisateur ; transport de session active iPhone/Mac non validé. Voir VALIDATION.md pour builds/tests exécutés et limites.

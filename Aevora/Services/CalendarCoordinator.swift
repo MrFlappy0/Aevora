@@ -31,6 +31,7 @@ final class CalendarCoordinator {
             }
         }, publish: { [weak self] in
             guard let self else { return }
+            ActiveSessionSync.shared.capture(timerSession)
             TimerSurfaces.shared.reconcile(timerSession)
             NotificationManager.shared.reconcile(
                 enabled: UserDefaults.standard.bool(forKey: "notificationsEnabled"),
@@ -42,6 +43,7 @@ final class CalendarCoordinator {
             Task { await self?.processPendingCalendarFinalizations() }
         })
         TimerSurfaces.shared.publishProfiles()
+        ActiveSessionSync.shared.configure(timer: timerSession)
         runtime?.start()
     }
     private var pendingCalendarCreations: [UUID: UUID] = [:]

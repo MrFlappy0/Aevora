@@ -273,6 +273,7 @@ struct ContentView: View {
             syncSpotlight()
             Task { await refreshFocusFilter() }
             Task { await CloudSyncService.shared.synchronize(source: .event) }
+            Task { await ActiveSessionSync.shared.synchronize() }
             if timerSession.shouldRecommendBreak() { showBreakRecommendation = true }
             TimerSurfaces.shared.reconcile(timerSession, force: true)
             calendarManager.loadIfAuthorized()

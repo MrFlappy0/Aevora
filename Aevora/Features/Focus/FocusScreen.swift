@@ -68,6 +68,10 @@ struct FocusScreen: View {
                     ScrollView {
                         VStack(spacing: isImmersed ? 28 : 24) {
                             if isImmersed { Spacer(minLength: 8) }
+                            RemoteSessionView(enabled: ActiveSessionSync.shared.isEnabled,
+                                              sessions: ActiveSessionSync.shared.remoteSessions,
+                                              failure: ActiveSessionSync.shared.failure,
+                                              localActive: isRunning || isPaused || hasPendingCompletion)
                             header
                             if usesCompactTimer { compactTimer }
                             if !isImmersed, isBreak, !hasPendingCompletion, let completion {

@@ -55,6 +55,7 @@ struct CloudSyncScreen: View {
 
     var body: some View {
         Form {
+            ActiveSessionSharingSection()
             Section("Synchronisation facultative") {
                 Toggle("Synchroniser avec iCloud", isOn: Binding(get: { sync.isEnabled }, set: { sync.setEnabled($0) }))
                     .disabled(!sync.isAvailable)
