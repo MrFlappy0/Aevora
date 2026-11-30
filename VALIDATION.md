@@ -804,3 +804,11 @@ Référence RELEASE_WORKFLOW ajoutée à la racine Xcode uniquement, hors target
 Vérifications documentation : liens/ancres, IDs/dépendances/comptages, index Xcode, absence de marqueurs de secrets/artefacts dans le lot et git diff --check. Aucun build/test applicatif nécessaire ni lancé : Markdown et références uniquement ; résultats 145/145/97 toujours historiques. Aucune livraison ni modification serveur.
 
 Commit et synchronisation : préparer un commit Conventional Commit de la consolidation complète avec index temporaire, puis réconcilier les seules entrées du lot dans l’index normal ; audit indexé et changements utilisateur restent séparés. Relever SHA réel et état du push après exécution ; aucun succès réseau ne doit être supposé.
+
+### Résultat de sauvegarde Git du complément
+
+Commit documentaire créé : `5cb00bb6ecd7aff5d2adfd65cb9c9a8e628ac28c` — `docs: consolidate Aevora roadmap, design system and release workflow`. Auto-push neutralisé ; sélection dans index temporaire puis réconciliation des seules entrées du lot. 14 fichiers, dont projet limité aux références ajoutées par l’agent ; audit/ICLOUD/référence d’audit utilisateur exclus. Première tentative d’écriture d’objets Git bloquée par le sandbox, commit ensuite réussi avec l’exécution autorisée ; aucun échec de validation contourné.
+
+État après commit : ` M Aevora.xcodeproj/project.pbxproj`, ` M ICLOUD_PRODUCTION.md`, `A  audit-2026-11-30.md`, soit les trois changements utilisateur initiaux préservés ; contenu indexé de l’audit identique. Aucun autre fichier de code/script/signature/version changé. XcodeGlob confirme 16 Markdown visibles, RELEASE_WORKFLOW à la racine ; projet parsé, seul ajout documentaire autorisé au complément.
+
+**Push non effectué à ce stade** : pas d’accès aux conditions des workflows Apple ; confirmation propriétaire demandée et non encore reçue. main distante lue à ff89b4f avant commit. L’autorisation de push ordinaire reste permanente mais ne lève pas la condition de ne pas risquer une distribution non autorisée. Prochaine action : confirmer tous les triggers distribuant, puis `git push origin HEAD:refs/heads/main` et comparer SHA distante/locale ; aucun tag. Ce relevé sera lui-même sauvegardé dans un commit documentaire de suivi, dont le SHA se retrouve dans `git log`, sans auto-référence artificielle.
