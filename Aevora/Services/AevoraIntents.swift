@@ -1,5 +1,6 @@
 import AppIntents
 import Foundation
+import SwiftData
 
 enum AevoraCommand: String {
     case start, pause, resume
@@ -8,9 +9,15 @@ enum AevoraCommand: String {
 /// Commands are idempotent: replaying "pause" never resumes a paused interval.
 @MainActor
 enum AevoraCommands {
-    static func execute(_ command: AevoraCommand, minutes: Int = 25, title: String = "") throws {
-        let coordinator = CalendarCoordinator.shared
-        guard let container = AppPersistence.shared.container else {
+    static func execute(
+        _ command: AevoraCommand,
+        minutes: Int = 25,
+        title: String = "",
+        container: ModelContainer? = nil,
+        coordinator: CalendarCoordinator? = nil
+    ) throws {
+        let coordinator = coordinator ?? CalendarCoordinator.shared
+        guard let container = container ?? AppPersistence.shared.container else {
             throw FocusIntentError.storageUnavailable
         }
         coordinator.configureRuntime(container: container)
@@ -20,7 +27,12 @@ enum AevoraCommands {
         switch command {
         case .start:
             guard timer.state == .ready, timer.pendingCompletion == nil else { return }
-            coordinator.toggleTimer(taskName: title, focusDuration: min(max(minutes, 1), 180))
+            _ = try coordinator.startFocus(
+                attribution: .none,
+                fallbackTitle: title,
+                focusDuration: min(max(minutes, 1), 180),
+                in: container.mainContext
+            )
         case .pause:
             guard timer.isRunning else { return }
             coordinator.toggleTimer(taskName: timer.sessionTitle)

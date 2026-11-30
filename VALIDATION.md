@@ -2,6 +2,19 @@
 
 > Journal de preuves historiques, non trié intégralement par heure. Une entrée décrit uniquement le lot et la destination cités ; un ancien blocage peut être dépassé par une entrée ultérieure. Synthèse actuelle : [CURRENT_STATE.md](CURRENT_STATE.md). Procédures courantes : [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md). Dernière mission : [Consolidation documentaire](#consolidation-documentaire--30-novembre-2026), sans build/test applicatif. Les résultats de l’audit 30/11 sont référencés ci-dessous, pas réexécutés.
 
+## Phase 02 — `CORE-002` Attribution durable au départ (`transform/quiet-sophistication`, 30 novembre 2026)
+
+- **Périmètre implémenté (`OrganizationModels.swift`, `TimerSessionModel.swift`, `CalendarCoordinator.swift`, `FocusSelectionIntents.swift`, `AevoraIntents.swift`, `ContentView.swift`, `MenuTimerView.swift`, `AevoraApp.swift`) :**
+  - `FocusAttributionTarget` (`.none`, `.task(UUID)`, `.project(UUID)`), `FocusStartPreparationError`, `OrganizationStore.prepareFocusStart` / `capture` / `prepareAndCaptureFocusStart` (avec rollback `context.delete` en cas d’échec `save` et assainissement d’un `projectID` supprimé), et `OrganizationStore.pruneUnactivatedPreparations` au démarrage pour nettoyer d’éventuelles lignes orphelines après interruption avant activation.
+  - `TimerSessionModel.activeAttributionTarget` persisté de façon additive dans `TimerSnapshot` (format 4 conservé) et protégé pendant l’intervalle + `pendingCompletion` + `autoStartFocus`, réinitialisé sur `reset` / `prepareFocusAfterBreak`.
+  - `CalendarCoordinator.startFocus(...)` (point d’entrée unique depuis `ContentView`, `FocusSelectionCommands`, `AevoraCommands`, `MacTimerActions`, `MiniTimerView`, `TimerSurfaceLiveActivityBridge` et `autoStartFocus` dans `TimerRuntime`) valide l’attribution et persiste `SessionOrganization` **avant** d’activer le minuteur ou de planifier un événement Calendrier, sans réécrire les sessions passées.
+- **Tests et builds exécutés après dernière modification :**
+  - `swift test` (`AevoraCore`) : **104/104 tests dans 12 suites réussis** (dont 4 nouveaux tests unitaires `CORE-002` dans `OrganizationDataTests`).
+  - `BuildProject` (`iPhone 18 Pro`, iOS 27.2) : **réussi, 0 erreur** (`BuildProject-Log-20261130-200541.txt`).
+  - `BuildProject` (`My Mac`, macOS 27.2) : **réussi, 0 erreur** (`BuildProject-Log-20261130-200508.txt`).
+  - `RunSomeTests` (`OrganizationDataTests`, `FocusStartAttributionIntegrationTests`, `SessionLifecycleTests`, `EcosystemTests`, `TimerSessionTests`, `LocalizationTests`) : **68/68 réussis** sur `iPhone 18 Pro` et **68/68 réussis** sur `My Mac` (dont 4 nouveaux tests d’intégration `FocusStartAttributionIntegrationTests` couvrant `startFocus`, `FocusSelectionCommands`, `AevoraCommands` et `autoStartFocus`).
+  - `./ci_scripts/ci_post_clone.sh` : **parité `TimerSurfaceSnapshot.swift` OK**. Localizable : 0 clé non traduite (1 clé obsolète marquée `stale` par Xcode).
+
 ## Barre de menus Mac vivante & Mini-minuteur (F-02), cohérence UI, Concentration (A-05), Handoff (A-04) et passe visuelle simulateur (V-03) — 29 novembre 2026
 
 - **Périmètre implémenté (`F-02`, `A-04`, `A-05` passés en `VALIDATION REQUIRED` dans `ROADMAP.md`, `V-03` conservé en `VALIDATION REQUIRED` pour les axes restants) :**

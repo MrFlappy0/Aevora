@@ -82,7 +82,14 @@ struct ContentView: View {
                 onReset: requestInterruption,
                 onNewFocus: {
                     guard timerSession.prepareFocusAfterBreak(focusMinutes: focusMinutes) else { return }
-                    taskName = timerSession.lastCompletion?.title ?? taskName
+                    if let id = UUID(uuidString: selectedTaskID),
+                       let task = try? modelContext.fetch(FetchDescriptor<FocusTask>(predicate: #Predicate { $0.id == id })).first,
+                       task.completedAt == nil {
+                        taskName = task.title
+                    } else {
+                        if !selectedTaskID.isEmpty { selectedTaskID = "" }
+                        taskName = timerSession.lastCompletion?.title ?? taskName
+                    }
                 },
                 onSelectProfile: { profile in
                     guard timerSession.state == .ready, timerSession.pendingCompletion == nil else { return }
@@ -236,7 +243,14 @@ struct ContentView: View {
         }
         .onChange(of: calendarCoordinator.focusRequest) { _, _ in
             selectedTab = 0
-            if timerSession.sessionID != nil { taskName = timerSession.sessionTitle }
+            if timerSession.sessionID != nil {
+                taskName = timerSession.sessionTitle
+                if case .task(let taskID) = timerSession.activeAttributionTarget {
+                    selectedTaskID = taskID.uuidString
+                } else {
+                    selectedTaskID = ""
+                }
+            }
         }
         .onChange(of: timerSession.pendingCompletion?.id) { _, _ in
             if let completed = timerSession.pendingCompletion {
@@ -407,6 +421,11 @@ struct ContentView: View {
             if timerSession.state == .ready { timerSession.setFocusDuration(focusMinutes) }
             if timerSession.sessionID != nil {
                 taskName = timerSession.sessionTitle
+                if case .task(let taskID) = timerSession.activeAttributionTarget {
+                    selectedTaskID = taskID.uuidString
+                } else {
+                    selectedTaskID = ""
+                }
             } else if taskName.isEmpty, let completed = timerSession.lastCompletion {
                 taskName = completed.title
             }
@@ -620,18 +639,26 @@ struct ContentView: View {
             Task { await finishInterval(completedFocus: pending) }
             return
         }
-        let previousID = timerSession.sessionID
-        calendarCoordinator.toggleTimer(taskName: taskName)
-        if !timerSession.isBreak, let id = timerSession.sessionID, id != previousID,
-           let taskID = UUID(uuidString: UserDefaults.standard.string(forKey: "selectedFocusTaskID") ?? "") {
-            do {
-                let tasks = try modelContext.fetch(FetchDescriptor<FocusTask>())
-                if let task = tasks.first(where: { $0.id == taskID && $0.completedAt == nil && $0.title == timerSession.sessionTitle }) {
-                    try OrganizationStore.capture(sessionID: id, task: task, in: modelContext)
-                }
-            } catch {
-                appMessage = String(localized: "La concentration a démarré, mais son attribution n’a pas pu être enregistrée : ") + error.localizedDescription
+        guard timerSession.state == .ready else {
+            calendarCoordinator.toggleTimer(taskName: taskName)
+            return
+        }
+        let target: FocusAttributionTarget = UUID(uuidString: selectedTaskID).map(FocusAttributionTarget.task) ?? .none
+        do {
+            _ = try calendarCoordinator.startFocus(
+                attribution: target,
+                fallbackTitle: taskName,
+                in: modelContext
+            )
+            taskName = timerSession.sessionTitle
+        } catch let error as FocusStartPreparationError {
+            if case .taskMissing = error {
+                selectedTaskID = ""
+                taskName = ""
             }
+            appMessage = error.localizedDescription
+        } catch {
+            appMessage = String(localized: "L’attribution de la concentration n’a pas pu être enregistrée : ") + error.localizedDescription
         }
     }
 

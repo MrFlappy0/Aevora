@@ -1,5 +1,6 @@
 #if os(macOS)
 import SwiftUI
+import SwiftData
 import AppKit
 
 @MainActor
@@ -11,8 +12,14 @@ enum MacTimerActions {
         let timer = coordinator.timerSession
         if timer.pendingCompletion != nil {
             coordinator.runtime?.finishPending()
+        } else if timer.state == .ready {
+            do {
+                _ = try coordinator.startFocus(attribution: .none, fallbackTitle: "", in: container.mainContext)
+            } catch {
+                coordinator.appMessage = String(localized: "L’attribution de la concentration n’a pas pu être enregistrée : ") + error.localizedDescription
+            }
         } else {
-            coordinator.toggleTimer(taskName: timer.hasStarted ? timer.sessionTitle : "")
+            coordinator.toggleTimer(taskName: timer.sessionTitle)
         }
     }
 
@@ -418,7 +425,15 @@ struct MiniTimerView: View {
                     Button {
                         let coordinator = CalendarCoordinator.shared
                         guard coordinator.timerSession.pendingCompletion == nil else { return }
-                        coordinator.toggleTimer(taskName: timer.hasStarted ? timer.sessionTitle : "")
+                        if coordinator.timerSession.state == .ready {
+                            do {
+                                _ = try coordinator.startFocus(attribution: .none, fallbackTitle: "")
+                            } catch {
+                                coordinator.appMessage = String(localized: "L’attribution de la concentration n’a pas pu être enregistrée : ") + error.localizedDescription
+                            }
+                        } else {
+                            coordinator.toggleTimer(taskName: timer.sessionTitle)
+                        }
                     } label: {
                         Label(
                             timer.isRunning ? "Suspendre"

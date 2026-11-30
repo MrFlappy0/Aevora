@@ -17011,6 +17011,7 @@
       }
     },
     "La concentration a démarré, mais son attribution n’a pas pu être enregistrée : " : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {

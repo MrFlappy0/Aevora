@@ -288,4 +288,382 @@ struct OrganizationDataTests {
         #expect(updatedFirst.completedSessions == 1)
         #expect(updatedFirst.recordedMinutes == 25)
     }
+
+    @Test func prepareAndCaptureFocusStartRejectsMissingOrCompletedTaskAndRollsBackOnSaveFailure() throws {
+        enum SaveFailure: Error { case diskFull }
+        let container = try container()
+        let context = container.mainContext
+        let project = FocusProject(name: "Aevora")
+        let openTask = FocusTask(title: "Tâche ouverte", projectID: project.id)
+        let doneTask = FocusTask(title: "Tâche terminée", projectID: project.id, completedAt: .now)
+        context.insert(project); context.insert(openTask); context.insert(doneTask)
+        try context.save()
+
+        #expect(throws: FocusStartPreparationError.taskMissing) {
+            try OrganizationStore.prepareAndCaptureFocusStart(
+                target: .task(UUID()),
+                fallbackTitle: "",
+                in: context
+            )
+        }
+        #expect(throws: FocusStartPreparationError.taskMissing) {
+            try OrganizationStore.prepareAndCaptureFocusStart(
+                target: .task(doneTask.id),
+                fallbackTitle: "",
+                in: context
+            )
+        }
+        #expect(throws: FocusStartPreparationError.projectMissing) {
+            try OrganizationStore.prepareAndCaptureFocusStart(
+                target: .project(UUID()),
+                fallbackTitle: "",
+                in: context
+            )
+        }
+        #expect(throws: SaveFailure.self) {
+            try OrganizationStore.prepareAndCaptureFocusStart(
+                target: .task(openTask.id),
+                fallbackTitle: "",
+                in: context,
+                save: { _ in throw SaveFailure.diskFull }
+            )
+        }
+        #expect(try context.fetch(FetchDescriptor<SessionOrganization>()).isEmpty)
+    }
+
+    @Test func taskAttributionTracksLiveTitleAndSanitizesDeletedProjectWithoutRewritingHistory() throws {
+        let container = try container()
+        let context = container.mainContext
+        let project = FocusProject(name: "Projet initial")
+        let task = FocusTask(title: "Titre initial", projectID: project.id)
+        let pastSession = PomodoroSession(title: "Titre initial", startedAt: Date(timeIntervalSince1970: 100), durationMinutes: 25, sessionID: UUID())
+        context.insert(project); context.insert(task); context.insert(pastSession)
+        try context.save()
+        try OrganizationStore.capture(sessionID: #require(pastSession.sessionID), task: task, in: context)
+
+        // Concurrent rename before starting a new session
+        task.title = "Titre mis à jour"
+        try context.save()
+
+        let prepared = try OrganizationStore.prepareAndCaptureFocusStart(
+            target: .task(task.id),
+            fallbackTitle: "Titre initial",
+            in: context
+        )
+        #expect(prepared.taskTitle == "Titre mis à jour")
+        #expect(prepared.organization?.projectID == project.id)
+        #expect(prepared.organization?.projectName == "Projet initial")
+        #expect(pastSession.title == "Titre initial")
+
+        // Validate backup while project exists and concurrent rename occurred.
+        let firstSession = PomodoroSession(title: prepared.taskTitle, startedAt: Date(timeIntervalSince1970: 150), durationMinutes: 25, sessionID: prepared.sessionID)
+        context.insert(firstSession)
+        try context.save()
+
+        let defaults = try #require(UserDefaults(suiteName: "CORE002Backup.\(UUID().uuidString)"))
+        let snapshot = try BackupStore.snapshot(in: context, defaults: defaults)
+        try snapshot.validate()
+
+        // Task whose project was deleted concurrently must not write an orphan projectID into SessionOrganization
+        context.delete(project)
+        try context.save()
+
+        let nextPrepared = try OrganizationStore.prepareAndCaptureFocusStart(
+            target: .task(task.id),
+            fallbackTitle: "",
+            in: context
+        )
+        #expect(nextPrepared.organization?.projectID == nil)
+        #expect(nextPrepared.organization?.projectName == "")
+    }
+
+    @Test func pruneUnactivatedPreparationsRemovesOnlyCrashOrphans() throws {
+        let container = try container()
+        let context = container.mainContext
+        let defaults = try #require(UserDefaults(suiteName: "CORE002Prune.\(UUID().uuidString)"))
+        defer { defaults.removePersistentDomain(forName: "CORE002Prune.\(UUID().uuidString)") }
+
+        let task = FocusTask(title: "Tâche")
+        context.insert(task)
+        try context.save()
+
+        let crashOrphan = try OrganizationStore.prepareAndCaptureFocusStart(target: .task(task.id), fallbackTitle: "", in: context)
+        let activeID = UUID()
+        _ = try OrganizationStore.prepareAndCaptureFocusStart(target: .task(task.id), fallbackTitle: "", sessionID: activeID, in: context)
+        let savedSession = PomodoroSession(title: "Terminée", startedAt: .now, durationMinutes: 25, sessionID: UUID())
+        context.insert(savedSession)
+        try context.save()
+        try OrganizationStore.capture(sessionID: #require(savedSession.sessionID), task: task, in: context)
+
+        let timer = TimerSessionModel(defaults: defaults)
+        timer.startOrPause(focusMinutes: 25, breakMinutes: 5, taskTitle: task.title, calendarIdentifier: "", sessionID: activeID, attributionTarget: .task(task.id))
+        #expect(timer.protectedAttributionSessionIDs == [activeID])
+
+        try OrganizationStore.pruneUnactivatedPreparations(protectedSessionIDs: timer.protectedAttributionSessionIDs, in: context)
+
+        let remainingIDs = Set(try context.fetch(FetchDescriptor<SessionOrganization>()).map(\.sessionID))
+        #expect(!remainingIDs.contains(crashOrphan.sessionID))
+        #expect(remainingIDs.contains(activeID))
+        #expect(remainingIDs.contains(try #require(savedSession.sessionID)))
+    }
+
+    @Test func timerAttributionTargetPersistsAcrossRestartAndBreakAndClearsOnReset() throws {
+        let suite = "CORE002Attribution.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let taskID = UUID()
+        let sessionID = UUID()
+        let start = Date(timeIntervalSince1970: 100_000)
+        let timer = TimerSessionModel(defaults: defaults, now: start)
+        timer.configureCycle(TimerCycle(sessionsBeforeLongBreak: 4, longBreakMinutes: 15, autoStartBreak: true, autoStartFocus: true))
+        timer.startOrPause(
+            focusMinutes: 1,
+            breakMinutes: 5,
+            taskTitle: "Focus",
+            calendarIdentifier: "",
+            sessionID: sessionID,
+            attributionTarget: .task(taskID),
+            now: start
+        )
+
+        let restored = TimerSessionModel(defaults: defaults, now: start.addingTimeInterval(30))
+        #expect(restored.activeAttributionTarget == .task(taskID))
+        #expect(restored.protectedAttributionSessionIDs == [sessionID])
+
+        _ = restored.advance(to: start.addingTimeInterval(60), focusMinutes: 1, breakMinutes: 5)
+        #expect(restored.protectedAttributionSessionIDs == [sessionID])
+        #expect(restored.activeAttributionTarget == .task(taskID))
+        restored.acknowledgeCompletion(id: sessionID)
+        #expect(restored.activeAttributionTarget == .task(taskID))
+
+        restored.startOrPause(focusMinutes: 1, breakMinutes: 5, taskTitle: "", calendarIdentifier: "", now: start.addingTimeInterval(60))
+        #expect(restored.activeAttributionTarget == .task(taskID))
+        _ = restored.advance(to: start.addingTimeInterval(360), focusMinutes: 1, breakMinutes: 5)
+        #expect(restored.state == .ready)
+        #expect(restored.activeAttributionTarget == .task(taskID))
+
+        restored.reset(focusMinutes: 25, breakMinutes: 5)
+        #expect(restored.activeAttributionTarget == nil)
+    }
 }
+
+#if !SWIFT_PACKAGE
+@Suite @MainActor
+struct FocusStartAttributionIntegrationTests {
+    private func container() throws -> ModelContainer {
+        try ModelContainer(
+            for: Schema(versionedSchema: PomodoroSchemaV2.self),
+            migrationPlan: PomodoroMigrationPlan.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        )
+    }
+
+    @Test func coordinatorStartFocusPersistsBeforeTimerActivationAndBlocksOnFailure() throws {
+        enum DiskError: Error { case unavailable }
+        let suite = "CORE002Coordinator.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let container = try container()
+        let context = container.mainContext
+        let project = FocusProject(name: "Produit")
+        let task = FocusTask(title: "Spécification", projectID: project.id)
+        context.insert(project); context.insert(task)
+        try context.save()
+
+        let timer = TimerSessionModel(defaults: defaults)
+        let coordinator = CalendarCoordinator(timerSession: timer, defaults: defaults, publishesSurfaces: false)
+        coordinator.configureRuntime(container: container)
+        defer { coordinator.runtime?.stop() }
+
+        #expect(throws: DiskError.self) {
+            try coordinator.startFocus(
+                attribution: .task(task.id),
+                fallbackTitle: "",
+                in: context,
+                save: { _ in throw DiskError.unavailable }
+            )
+        }
+        #expect(timer.state == .ready)
+        #expect(timer.sessionID == nil)
+        #expect(try context.fetch(FetchDescriptor<SessionOrganization>()).isEmpty)
+
+        task.title = "Spécification finale"
+        try context.save()
+
+        let sessionID = try #require(try coordinator.startFocus(attribution: .task(task.id), fallbackTitle: "Spécification", in: context))
+        #expect(timer.state == .focusing)
+        #expect(timer.sessionID == sessionID)
+        #expect(timer.sessionTitle == "Spécification finale")
+        let entries = try context.fetch(FetchDescriptor<SessionOrganization>())
+        #expect(entries.count == 1)
+        #expect(entries.first?.sessionID == sessionID)
+        #expect(entries.first?.taskID == task.id)
+        #expect(entries.first?.projectID == project.id)
+        #expect(entries.first?.projectName == "Produit")
+    }
+
+    @Test func focusSelectionCommandsFailAtomicallyWithoutMutatingTimerOrDefaults() throws {
+        enum DiskError: Error { case saveFailed }
+        let suite = "CORE002Intents.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let profile = FocusProfile(id: "deep", name: "Profond", focusMinutes: 50, breakMinutes: 10)
+        defaults.set(try JSONEncoder().encode([profile]), forKey: "focusProfiles.v1")
+        defaults.set(25, forKey: "focusMinutes")
+        defaults.set(5, forKey: "breakMinutes")
+
+        let container = try container()
+        let context = container.mainContext
+        let project = FocusProject(name: "Architecture")
+        let task = FocusTask(title: "Audit", projectID: project.id)
+        let completedTask = FocusTask(title: "Fait", projectID: project.id, completedAt: .now)
+        context.insert(project); context.insert(task); context.insert(completedTask)
+        try context.save()
+
+        let coordinator = CalendarCoordinator(timerSession: TimerSessionModel(defaults: defaults), defaults: defaults, publishesSurfaces: false)
+        defer { coordinator.runtime?.stop() }
+
+        #expect(throws: DiskError.self) {
+            try FocusSelectionCommands.start(
+                profileID: profile.id,
+                taskID: task.id,
+                container: container,
+                coordinator: coordinator,
+                defaults: defaults,
+                save: { _ in throw DiskError.saveFailed }
+            )
+        }
+        #expect(coordinator.timerSession.state == .ready)
+        #expect(defaults.integer(forKey: "focusMinutes") == 25)
+        #expect(defaults.integer(forKey: "breakMinutes") == 5)
+        #expect(defaults.string(forKey: "selectedFocusTaskID") == nil)
+        #expect(try context.fetch(FetchDescriptor<SessionOrganization>()).isEmpty)
+
+        #expect(throws: FocusIntentError.taskMissing) {
+            try FocusSelectionCommands.start(
+                profileID: profile.id,
+                taskID: completedTask.id,
+                container: container,
+                coordinator: coordinator,
+                defaults: defaults
+            )
+        }
+        #expect(defaults.integer(forKey: "focusMinutes") == 25)
+
+        try FocusSelectionCommands.start(
+            profileID: profile.id,
+            taskID: nil,
+            projectID: project.id,
+            container: container,
+            coordinator: coordinator,
+            defaults: defaults
+        )
+        #expect(coordinator.timerSession.state == .focusing)
+        #expect(coordinator.timerSession.sessionTitle == "Architecture")
+        #expect(defaults.integer(forKey: "focusMinutes") == 50)
+        #expect(defaults.integer(forKey: "breakMinutes") == 10)
+        #expect(defaults.string(forKey: "selectedFocusTaskID") == nil)
+        let entries = try context.fetch(FetchDescriptor<SessionOrganization>())
+        #expect(entries.count == 1)
+        #expect(entries.first?.projectID == project.id)
+        #expect(entries.first?.taskID == nil)
+    }
+
+    @Test func aevoraCommandsStartClearsTaskAttributionAndStartsCleanly() throws {
+        let suite = "CORE002AevoraCmd.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let container = try container()
+        let coordinator = CalendarCoordinator(timerSession: TimerSessionModel(defaults: defaults), defaults: defaults, publishesSurfaces: false)
+        defer { coordinator.runtime?.stop() }
+
+        try AevoraCommands.execute(.start, minutes: 35, title: "Libre", container: container, coordinator: coordinator)
+        #expect(coordinator.timerSession.state == .focusing)
+        #expect(coordinator.timerSession.sessionTitle == "Libre")
+        #expect(coordinator.timerSession.activeAttributionTarget == FocusAttributionTarget.none)
+        #expect(try container.mainContext.fetch(FetchDescriptor<SessionOrganization>()).isEmpty)
+    }
+
+    @Test func autoStartFocusUsesLiveTaskRenameAndBlocksIfTaskDeletedOrSaveFails() throws {
+        enum DiskError: Error { case autoStartSaveFailed }
+        let suite = "CORE002AutoFocus.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(1, forKey: "focusMinutes")
+        defaults.set(1, forKey: "breakMinutes")
+        defaults.set(true, forKey: "cyclesEnabled")
+        defaults.set(true, forKey: "autoStartBreak")
+        defaults.set(true, forKey: "autoStartFocus")
+
+        let container = try container()
+        let context = container.mainContext
+        let project = FocusProject(name: "Aevora")
+        let task = FocusTask(title: "Cycle 1", projectID: project.id)
+        context.insert(project); context.insert(task)
+        try context.save()
+
+        let start = Date.now
+        let timer = TimerSessionModel(defaults: defaults, now: start)
+        var failSave = false
+        let coordinator = CalendarCoordinator(
+            timerSession: timer,
+            defaults: defaults,
+            publishesSurfaces: false,
+            saveContext: { ctx in
+                if failSave { throw DiskError.autoStartSaveFailed }
+                try ctx.save()
+            }
+        )
+        coordinator.configureRuntime(container: container)
+        defer { coordinator.runtime?.stop() }
+
+        let firstID = try #require(try coordinator.startFocus(attribution: .task(task.id), fallbackTitle: "", in: context, now: start))
+        coordinator.runtime?.process(now: start.addingTimeInterval(60))
+        #expect(timer.state == .takingBreak)
+
+        // Rename task during break; next auto-started focus captures live title without rewriting first session.
+        task.title = "Cycle 2 renommé"
+        try context.save()
+        coordinator.runtime?.process(now: Date.now.addingTimeInterval(120))
+        #expect(timer.state == .focusing)
+        let secondID = try #require(timer.sessionID)
+        #expect(secondID != firstID)
+        #expect(timer.sessionTitle == "Cycle 2 renommé")
+
+        let savedSessions = try context.fetch(FetchDescriptor<PomodoroSession>())
+        #expect(savedSessions.count == 1)
+        #expect(savedSessions.first?.title == "Cycle 1")
+
+        let savedOrg = try context.fetch(FetchDescriptor<SessionOrganization>())
+        #expect(savedOrg.count == 2)
+        #expect(savedOrg.first { $0.sessionID == secondID }?.taskID == task.id)
+
+        // Complete second focus + break with save failure blocking auto-start
+        coordinator.runtime?.process(now: Date.now.addingTimeInterval(180))
+        #expect(timer.state == .takingBreak)
+        failSave = true
+        coordinator.runtime?.process(now: Date.now.addingTimeInterval(240))
+        #expect(timer.state == .ready)
+        #expect(coordinator.appMessage != nil)
+        #expect(try context.fetch(FetchDescriptor<SessionOrganization>()).count == 2)
+
+        // Complete another cycle after marking task completed -> auto-start blocked with missing-task error
+        failSave = false
+        let thirdStart = Date.now
+        _ = try coordinator.startFocus(attribution: .task(task.id), fallbackTitle: "", in: context, now: thirdStart)
+        coordinator.runtime?.process(now: thirdStart.addingTimeInterval(60))
+        #expect(timer.state == .takingBreak)
+        task.completedAt = .now
+        try context.save()
+        coordinator.appMessage = nil
+        coordinator.runtime?.process(now: Date.now.addingTimeInterval(120))
+        #expect(timer.state == .ready)
+        #expect(timer.activeAttributionTarget == nil)
+        #expect(coordinator.appMessage == FocusStartPreparationError.taskMissing.localizedDescription)
+    }
+}
+#endif

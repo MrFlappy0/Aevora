@@ -101,7 +101,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### CORE-002 — Rendre durable l’attribution au départ
 
-- Statut : Prêt à implémenter — baseline TEST-001 validée ; relire les cas ciblés avant code.
+- Statut : Validé (30/11/2026) — `FocusAttributionTarget`, `OrganizationStore.prepareFocusStart` / `prepareAndCaptureFocusStart` / `pruneUnactivatedPreparations`, `TimerSessionModel.activeAttributionTarget` (additif format 4) et `CalendarCoordinator.startFocus` valident tâche/projet et persistent `SessionOrganization` (avec rollback si échec de sauvegarde) avant toute activation du minuteur ou création d’événement Calendrier depuis la fenêtre principale, App Intents/URL, Barre des menus, Mini-minuteur, Live Activity et `autoStartFocus`, sans réécrire les sessions passées. 104/104 tests SwiftPM, 68/68 ciblés Xcode iOS & macOS (dont 8 nouveaux tests), builds iOS & macOS verts (0 erreur).
 - Priorité : P1. Plateforme : Toutes.
 - Objectif / contexte : B10/W03 : le moteur démarre avant la sauvegarde d’attribution ; risque de session incomplète après échec.
 - Dépendances : TEST-001. Fichiers concernés : ContentView ; S/FocusSelectionIntents.swift ; CalendarCoordinator ; M/OrganizationModels.swift (symboles exacts à relire au début du lot).
@@ -111,7 +111,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### ARCH-001 — Unifier les commandes métier et leur rejeu
 
-- Statut : À faire.
+- Statut : Prêt à implémenter (`CORE-002` validé).
 - Priorité : P1. Plateforme : Toutes.
 - Objectif / contexte : W02/W11/B11 : actions dispersées et bascules répétables ; créer une frontière de commande autour du propriétaire existant.
 - Dépendances : CORE-002. Fichiers concernés : S/CalendarCoordinator.swift ; TimerRuntime ; ContentView ; MenuTimerView ; Intents ; snapshots app/widget (symboles exacts à relire au début du lot).

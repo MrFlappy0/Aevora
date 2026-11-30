@@ -138,6 +138,7 @@ final class TimerSessionModel {
     private(set) var lastCompletion: CompletedFocusInterval?
     private(set) var recommendationDeferredUntil: Date?
     private(set) var currentBreakTotalSeconds: Int?
+    private(set) var activeAttributionTarget: FocusAttributionTarget?
 
     @ObservationIgnored var onTransition: (() -> Void)?
 
@@ -147,6 +148,9 @@ final class TimerSessionModel {
     var isRunning: Bool { state.isRunning }
     var isBreak: Bool { state.isBreak }
     var hasStarted: Bool { state.hasStarted }
+    var protectedAttributionSessionIDs: Set<UUID> {
+        Set([sessionID, pendingCompletion?.id].compactMap { $0 })
+    }
 
     /// Remaining fraction (0...1) for the active focus or break interval, used purely for visual progress indicators.
     func intervalProgress(breakMinutes: Int, now: Date = .now) -> Double {
@@ -211,6 +215,8 @@ final class TimerSessionModel {
         breakMinutes: Int,
         taskTitle: String,
         calendarIdentifier: String,
+        sessionID proposedSessionID: UUID = UUID(),
+        attributionTarget: FocusAttributionTarget = .none,
         now: Date = .now
     ) -> UUID? {
         if state.isRunning {
@@ -236,7 +242,8 @@ final class TimerSessionModel {
             remainingSeconds = Self.clampedMinutes(focusMinutes) * 60
             sessionStartedAt = now
             accumulatedFocusSeconds = 0
-            sessionID = UUID()
+            sessionID = proposedSessionID
+            activeAttributionTarget = attributionTarget
             sessionTitle = taskTitle
             sessionCalendarIdentifier = calendarIdentifier
             calendarEventIdentifier = nil
@@ -276,9 +283,16 @@ final class TimerSessionModel {
         guard state == .breakReady, pendingCompletion == nil else { return false }
         state = .ready
         currentBreakTotalSeconds = nil
+        activeAttributionTarget = nil
         remainingSeconds = Self.clampedMinutes(focusMinutes) * 60
         persistSnapshot()
         return true
+    }
+
+    func clearActiveAttributionTarget() {
+        guard activeAttributionTarget != nil else { return }
+        activeAttributionTarget = nil
+        persistSnapshot()
     }
 
     /// Adds remaining time without changing active time already measured or cycle progress.
@@ -434,6 +448,7 @@ final class TimerSessionModel {
         state = .ready
         lastCompletion = nil
         currentBreakTotalSeconds = nil
+        activeAttributionTarget = nil
         completedFocusCount = 0
         remainingSeconds = Self.clampedMinutes(focusMinutes) * 60
         deadline = nil
@@ -501,7 +516,8 @@ final class TimerSessionModel {
             completedFocusCount: completedFocusCount,
             lastCompletion: lastCompletion,
             recommendationDeferredUntil: recommendationDeferredUntil,
-            breakTotalSeconds: currentBreakTotalSeconds
+            breakTotalSeconds: currentBreakTotalSeconds,
+            attributionTarget: activeAttributionTarget
         )
         guard let data = try? JSONEncoder().encode(snapshot) else { return }
         defaults.set(data, forKey: storageKey)
@@ -540,6 +556,7 @@ final class TimerSessionModel {
         lastCompletion = snapshot.lastCompletion
         recommendationDeferredUntil = snapshot.recommendationDeferredUntil
         currentBreakTotalSeconds = (state == .takingBreak || state == .breakPaused) ? snapshot.breakTotalSeconds : nil
+        activeAttributionTarget = snapshot.attributionTarget
         pendingCompletion = snapshot.pendingCompletion
         pendingCalendarDeletionIdentifiers = snapshot.pendingCalendarDeletionIdentifiers
         pendingCalendarUpdates = snapshot.pendingCalendarUpdates
@@ -611,13 +628,14 @@ private struct TimerSnapshot: Codable {
     let lastCompletion: CompletedFocusInterval?
     let recommendationDeferredUntil: Date?
     let breakTotalSeconds: Int?
+    let attributionTarget: FocusAttributionTarget?
 
     private enum CodingKeys: String, CodingKey {
         case formatVersion, state, remainingSeconds, deadline, activeSegmentStartedAt, sessionStartedAt
         case accumulatedFocusSeconds, sessionID, sessionTitle, sessionCalendarIdentifier
         case calendarEventIdentifier, pendingCompletion, pendingCalendarDeletionIdentifiers, pendingCalendarUpdates
         case pendingCalendarFinalizations, focusMinutesSinceBreak, cycle, completedFocusCount
-        case lastCompletion, recommendationDeferredUntil, breakTotalSeconds
+        case lastCompletion, recommendationDeferredUntil, breakTotalSeconds, attributionTarget
     }
 
     init(
@@ -640,7 +658,8 @@ private struct TimerSnapshot: Codable {
         completedFocusCount: Int,
         lastCompletion: CompletedFocusInterval? = nil,
         recommendationDeferredUntil: Date? = nil,
-        breakTotalSeconds: Int? = nil
+        breakTotalSeconds: Int? = nil,
+        attributionTarget: FocusAttributionTarget? = nil
     ) {
         self.formatVersion = Self.currentFormatVersion
         self.state = state
@@ -664,6 +683,7 @@ private struct TimerSnapshot: Codable {
         self.lastCompletion = lastCompletion
         self.recommendationDeferredUntil = recommendationDeferredUntil
         self.breakTotalSeconds = breakTotalSeconds
+        self.attributionTarget = attributionTarget
     }
 
     init(from decoder: Decoder) throws {
@@ -689,5 +709,6 @@ private struct TimerSnapshot: Codable {
         lastCompletion = try values.decodeIfPresent(CompletedFocusInterval.self, forKey: .lastCompletion)
         recommendationDeferredUntil = try values.decodeIfPresent(Date.self, forKey: .recommendationDeferredUntil)
         breakTotalSeconds = try values.decodeIfPresent(Int.self, forKey: .breakTotalSeconds)
+        attributionTarget = try values.decodeIfPresent(FocusAttributionTarget.self, forKey: .attributionTarget)
     }
 }

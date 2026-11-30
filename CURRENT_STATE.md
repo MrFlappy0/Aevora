@@ -6,7 +6,7 @@
 
 | Domaine existant | Preuve disponible | Limite / suite |
 | --- | --- | --- |
-| Moteur unique, échéance absolue, segments actifs, cycles, auto-start indépendant, +5 min, recommandation/report, restauration, fin idempotente | Code et suites métier historiques | B01 jauge de pause restaurée ; B10 attribution après départ ; endurance à recetter |
+| Moteur unique, échéance absolue, segments actifs, cycles, auto-start indépendant, +5 min, recommandation/report, restauration, fin idempotente | Code, `CORE-001`/`CORE-002` validés ; suites métier et tests d’intégration | Endurance à recetter |
 | Préparation, profils/préféré, titres récents/épinglés, immersion | Code ; modèles/préférences testés | Parcours complets à revalider ; profils et épingles locaux |
 | Tâches/projets, estimations, ordre, filtre projet, gestes iOS | Code et tests de données ; recettes synthétiques datées | Recherche et détail dédiés absents ; B02 AX5 ; B17 borne des titres |
 | Historique, jours/semaine/mois/année/personnalisé, comparaisons, moyennes/rythmes, heatmap, objectifs, répartition projet/tâche | Code et calculs testés | UI bilan/sessions encore mêlée ; preview B14 ; sélection heatmap B16 ; tout l’historique chargé |

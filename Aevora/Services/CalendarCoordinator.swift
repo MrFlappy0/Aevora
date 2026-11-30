@@ -8,42 +8,76 @@ final class CalendarCoordinator {
     static let shared = CalendarCoordinator()
     var focusRequest = UUID()
     let calendarManager = CalendarManager()
-    let timerSession = TimerSessionModel()
+    let timerSession: TimerSessionModel
     var appMessage: String?
     private(set) var runtime: TimerRuntime?
+    private let defaults: UserDefaults
+    private let publishesSurfaces: Bool
+    private var modelContext: ModelContext?
+    private var saveContext: (ModelContext) throws -> Void
+
+    init(
+        timerSession: TimerSessionModel? = nil,
+        defaults: UserDefaults = .standard,
+        publishesSurfaces: Bool = true,
+        saveContext: @escaping (ModelContext) throws -> Void = { try $0.save() }
+    ) {
+        self.timerSession = timerSession ?? TimerSessionModel(defaults: defaults)
+        self.defaults = defaults
+        self.publishesSurfaces = publishesSurfaces
+        self.saveContext = saveContext
+    }
 
     func configureRuntime(container: ModelContainer) {
-        guard runtime == nil else { return }
         let context = container.mainContext
-        runtime = TimerRuntime(timer: timerSession, save: { completed in
+        self.modelContext = context
+        try? OrganizationStore.pruneUnactivatedPreparations(
+            protectedSessionIDs: timerSession.protectedAttributionSessionIDs,
+            in: context,
+            save: saveContext
+        )
+        guard runtime == nil else { return }
+        runtime = TimerRuntime(timer: timerSession, defaults: defaults, save: { completed in
             try SessionHistoryStore.saveIfNeeded(completed, in: context)
         }, startInterval: { [weak self] title in
             guard let self else { return }
-            toggleTimer(taskName: title)
-            if !timerSession.isBreak, let id = timerSession.sessionID,
-               let taskID = UUID(uuidString: UserDefaults.standard.string(forKey: "selectedFocusTaskID") ?? "") {
+            if timerSession.state == .ready {
+                let target = timerSession.activeAttributionTarget ?? .none
                 do {
-                    let tasks = try context.fetch(FetchDescriptor<FocusTask>())
-                    if let task = tasks.first(where: { $0.id == taskID && $0.completedAt == nil && $0.title == self.timerSession.sessionTitle }) {
-                        try OrganizationStore.capture(sessionID: id, task: task, in: context)
+                    _ = try startFocus(attribution: target, fallbackTitle: title, in: context)
+                } catch let error as FocusStartPreparationError {
+                    timerSession.clearActiveAttributionTarget()
+                    if case .task(let taskID) = target,
+                       defaults.string(forKey: "selectedFocusTaskID") == taskID.uuidString {
+                        defaults.removeObject(forKey: "selectedFocusTaskID")
                     }
-                } catch { appMessage = String(localized: "L’attribution de la concentration n’a pas pu être enregistrée : ") + error.localizedDescription }
+                    appMessage = error.localizedDescription
+                } catch {
+                    appMessage = String(localized: "L’attribution de la concentration n’a pas pu être enregistrée : ") + error.localizedDescription
+                }
+                return
             }
+            toggleTimer(taskName: title)
         }, publish: { [weak self] in
-            guard let self else { return }
+            guard let self, publishesSurfaces else { return }
             ActiveSessionSync.shared.capture(timerSession)
             TimerSurfaces.shared.reconcile(timerSession)
             NotificationManager.shared.reconcile(
-                enabled: UserDefaults.standard.bool(forKey: "notificationsEnabled"),
+                enabled: defaults.bool(forKey: "notificationsEnabled"),
                 deadline: timerSession.deadline, isBreak: timerSession.isBreak)
         }, reportError: { [weak self] message in
             if let message { self?.appMessage = message }
         }, didComplete: { [weak self] in
-            CloudSyncService.shared.scheduleSync()
-            Task { await self?.processPendingCalendarFinalizations() }
+            guard let self else { return }
+            if publishesSurfaces {
+                CloudSyncService.shared.scheduleSync()
+            }
+            Task { await self.processPendingCalendarFinalizations() }
         })
-        TimerSurfaces.shared.publishProfiles()
-        ActiveSessionSync.shared.configure(timer: timerSession)
+        if publishesSurfaces {
+            TimerSurfaces.shared.publishProfiles()
+            ActiveSessionSync.shared.configure(timer: timerSession)
+        }
         runtime?.start()
     }
     private var pendingCalendarCreations: [UUID: UUID] = [:]
@@ -160,11 +194,64 @@ final class CalendarCoordinator {
         }
     }
 
-    func toggleTimer(taskName: String, focusDuration: Int? = nil) {
-        guard timerSession.pendingCompletion == nil else { return }
-        let defaults = UserDefaults.standard
+    @discardableResult
+    func startFocus(
+        attribution: FocusAttributionTarget = .none,
+        fallbackTitle: String = "",
+        focusDuration: Int? = nil,
+        breakDuration: Int? = nil,
+        in context: ModelContext? = nil,
+        save: ((ModelContext) throws -> Void)? = nil,
+        now: Date = .now
+    ) throws -> UUID? {
+        guard timerSession.pendingCompletion == nil else { return nil }
+        let resolvedContext = context ?? modelContext
+        if attribution != .none && resolvedContext == nil {
+            throw FocusIntentError.storageUnavailable
+        }
+
         let focusMinutes = focusDuration ?? (defaults.object(forKey: "focusMinutes") == nil ? 25 : defaults.integer(forKey: "focusMinutes"))
-        let breakMinutes = defaults.object(forKey: "breakMinutes") == nil ? 5 : defaults.integer(forKey: "breakMinutes")
+        let breakMinutes = breakDuration ?? (defaults.object(forKey: "breakMinutes") == nil ? 5 : defaults.integer(forKey: "breakMinutes"))
+
+        if timerSession.isRunning, let deadline = timerSession.deadline, deadline <= now {
+            _ = timerSession.advance(to: now, focusMinutes: focusMinutes, breakMinutes: breakMinutes)
+        }
+
+        guard timerSession.state == .ready else {
+            return nil
+        }
+
+        let prepared: PreparedFocusStart
+        if let resolvedContext {
+            prepared = try OrganizationStore.prepareAndCaptureFocusStart(
+                target: attribution,
+                fallbackTitle: fallbackTitle,
+                in: resolvedContext,
+                save: save ?? saveContext
+            )
+        } else {
+            let trimmed = fallbackTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+            prepared = PreparedFocusStart(
+                sessionID: UUID(),
+                taskTitle: trimmed.isEmpty ? String(localized: "Session de concentration") : trimmed,
+                attribution: .none,
+                organization: nil
+            )
+        }
+
+        activatePreparedFocus(prepared, focusDuration: focusMinutes, breakDuration: breakMinutes, now: now)
+        return prepared.sessionID
+    }
+
+    func toggleTimer(
+        taskName: String,
+        focusDuration: Int? = nil,
+        breakDuration: Int? = nil,
+        now: Date = .now
+    ) {
+        guard timerSession.pendingCompletion == nil else { return }
+        let focusMinutes = focusDuration ?? (defaults.object(forKey: "focusMinutes") == nil ? 25 : defaults.integer(forKey: "focusMinutes"))
+        let breakMinutes = breakDuration ?? (defaults.object(forKey: "breakMinutes") == nil ? 5 : defaults.integer(forKey: "breakMinutes"))
         let cyclesEnabled = defaults.bool(forKey: "cyclesEnabled")
         let sessionsBeforeLongBreak = defaults.object(forKey: "sessionsBeforeLongBreak") == nil ? 4 : defaults.integer(forKey: "sessionsBeforeLongBreak")
         let longBreakMinutes = defaults.object(forKey: "longBreakMinutes") == nil ? 15 : defaults.integer(forKey: "longBreakMinutes")
@@ -173,7 +260,6 @@ final class CalendarCoordinator {
         let autoStartFocus = defaults.bool(forKey: "autoStartFocus")
         let calendarEnabled = defaults.bool(forKey: "calendarEnabled")
         let selectedCalendarIdentifier = defaults.string(forKey: "selectedCalendarIdentifier") ?? ""
-        let now = Date.now
         if timerSession.isRunning, let deadline = timerSession.deadline, deadline <= now {
             _ = timerSession.advance(to: now, focusMinutes: focusMinutes, breakMinutes: breakMinutes)
             return
@@ -187,16 +273,69 @@ final class CalendarCoordinator {
                 autoStartFocus: autoStartFocus
             ) : nil)
         }
+        let trimmed = taskName.trimmingCharacters(in: .whitespacesAndNewlines)
         timerSession.startOrPause(
             focusMinutes: focusMinutes,
             breakMinutes: breakMinutes,
-            taskTitle: taskName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                ? String(localized: "Session de concentration")
-                : taskName.trimmingCharacters(in: .whitespacesAndNewlines),
+            taskTitle: trimmed.isEmpty ? String(localized: "Session de concentration") : trimmed,
             calendarIdentifier: selectedCalendarIdentifier,
             now: now
         )
 
+        syncCalendarAfterTransition(
+            wasRunning: wasRunning,
+            calendarEnabled: calendarEnabled,
+            selectedCalendarIdentifier: selectedCalendarIdentifier,
+            now: now
+        )
+    }
+
+    private func activatePreparedFocus(
+        _ prepared: PreparedFocusStart,
+        focusDuration: Int,
+        breakDuration: Int,
+        now: Date
+    ) {
+        let cyclesEnabled = defaults.bool(forKey: "cyclesEnabled")
+        let sessionsBeforeLongBreak = defaults.object(forKey: "sessionsBeforeLongBreak") == nil ? 4 : defaults.integer(forKey: "sessionsBeforeLongBreak")
+        let longBreakMinutes = defaults.object(forKey: "longBreakMinutes") == nil ? 15 : defaults.integer(forKey: "longBreakMinutes")
+        TimerPreferences.migrateAutoStart(in: defaults)
+        let autoStartBreak = defaults.bool(forKey: "autoStartBreak")
+        let autoStartFocus = defaults.bool(forKey: "autoStartFocus")
+        let calendarEnabled = defaults.bool(forKey: "calendarEnabled")
+        let selectedCalendarIdentifier = defaults.string(forKey: "selectedCalendarIdentifier") ?? ""
+
+        timerSession.configureCycle(cyclesEnabled ? TimerCycle(
+            sessionsBeforeLongBreak: sessionsBeforeLongBreak,
+            longBreakMinutes: longBreakMinutes,
+            autoStartBreak: autoStartBreak,
+            autoStartFocus: autoStartFocus
+        ) : nil)
+
+        timerSession.startOrPause(
+            focusMinutes: focusDuration,
+            breakMinutes: breakDuration,
+            taskTitle: prepared.taskTitle,
+            calendarIdentifier: selectedCalendarIdentifier,
+            sessionID: prepared.sessionID,
+            attributionTarget: prepared.attribution,
+            now: now
+        )
+
+        syncCalendarAfterTransition(
+            wasRunning: false,
+            calendarEnabled: calendarEnabled,
+            selectedCalendarIdentifier: selectedCalendarIdentifier,
+            now: now
+        )
+    }
+
+    private func syncCalendarAfterTransition(
+        wasRunning: Bool,
+        calendarEnabled: Bool,
+        selectedCalendarIdentifier: String,
+        now: Date
+    ) {
         if wasRunning {
             guard !isBreak, calendarEnabled, let identifier = activeCalendarEventIdentifier else { return }
             let endDate = now.addingTimeInterval(Double(remainingSeconds))

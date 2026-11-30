@@ -75,47 +75,72 @@ struct FocusTaskQuery: EntityStringQuery {
 }
 
 @MainActor enum FocusSelectionCommands {
-    static func start(profileID: String?, taskID: UUID?, projectID: UUID? = nil) throws {
-        guard let container = AppPersistence.shared.container else { throw FocusIntentError.storageUnavailable }
-        let coordinator = CalendarCoordinator.shared
+    static func start(
+        profileID: String?,
+        taskID: UUID?,
+        projectID: UUID? = nil,
+        container: ModelContainer? = nil,
+        coordinator: CalendarCoordinator? = nil,
+        defaults: UserDefaults = .standard,
+        save: ((ModelContext) throws -> Void)? = nil
+    ) throws {
+        guard let container = container ?? AppPersistence.shared.container else { throw FocusIntentError.storageUnavailable }
+        let coordinator = coordinator ?? CalendarCoordinator.shared
         coordinator.configureRuntime(container: container)
         coordinator.runtime?.process()
         let timer = coordinator.timerSession
         guard timer.state == .ready, timer.pendingCompletion == nil else { throw FocusIntentError.timerBusy }
+
         let profile: FocusProfile?
         if let profileID {
-            guard let stored = FocusProfile.read(UserDefaults.standard.data(forKey: "focusProfiles.v1") ?? Data())
+            guard let stored = FocusProfile.read(defaults.data(forKey: "focusProfiles.v1") ?? Data())
                 .first(where: { $0.id == profileID }) else { throw FocusIntentError.profileMissing }
             profile = stored
         } else { profile = nil }
-        let task: FocusTask?
+
+        let target: FocusAttributionTarget
         if let taskID {
-            let tasks = try container.mainContext.fetch(FetchDescriptor<FocusTask>())
-            guard let stored = tasks.first(where: { $0.id == taskID && $0.completedAt == nil }) else { throw FocusIntentError.taskMissing }
-            task = stored
-        } else { task = nil }
-        let project: FocusProject?
-        if let projectID {
-            let projects = try container.mainContext.fetch(FetchDescriptor<FocusProject>())
-            guard let stored = projects.first(where: { $0.id == projectID }) else { throw FocusIntentError.projectMissing }
-            project = stored
-        } else { project = nil }
-        if let profile {
-            UserDefaults.standard.set(profile.breakMinutes, forKey: "breakMinutes")
-            UserDefaults.standard.set(profile.focusMinutes, forKey: "focusMinutes")
+            if let projectID {
+                var projectDescriptor = FetchDescriptor<FocusProject>(predicate: #Predicate { $0.id == projectID })
+                projectDescriptor.fetchLimit = 1
+                guard try !container.mainContext.fetch(projectDescriptor).isEmpty else {
+                    throw FocusIntentError.projectMissing
+                }
+            }
+            target = .task(taskID)
+        } else if let projectID {
+            target = .project(projectID)
+        } else {
+            target = .none
         }
-        coordinator.focusRequest = UUID()
-        coordinator.toggleTimer(taskName: task?.title ?? project?.name ?? "", focusDuration: profile?.focusMinutes)
-        if let id = timer.sessionID, let task {
-            try OrganizationStore.capture(sessionID: id, task: task, in: container.mainContext)
-        } else if let id = timer.sessionID, let project {
-            let entry = SessionOrganization(sessionID: id, projectID: project.id, projectName: project.name)
-            container.mainContext.insert(entry)
-            do { try container.mainContext.save() } catch {
-                container.mainContext.delete(entry)
-                throw error
+
+        do {
+            _ = try coordinator.startFocus(
+                attribution: target,
+                fallbackTitle: "",
+                focusDuration: profile?.focusMinutes,
+                breakDuration: profile?.breakMinutes,
+                in: container.mainContext,
+                save: save
+            )
+        } catch let error as FocusStartPreparationError {
+            switch error {
+            case .taskMissing: throw FocusIntentError.taskMissing
+            case .projectMissing: throw FocusIntentError.projectMissing
             }
         }
+
+        if let profile {
+            defaults.set(profile.breakMinutes, forKey: "breakMinutes")
+            defaults.set(profile.focusMinutes, forKey: "focusMinutes")
+        }
+        switch target {
+        case .task(let id):
+            defaults.set(id.uuidString, forKey: "selectedFocusTaskID")
+        case .project, .none:
+            defaults.removeObject(forKey: "selectedFocusTaskID")
+        }
+        coordinator.focusRequest = UUID()
     }
 }
 

@@ -33,7 +33,12 @@ import SwiftData
                 if timer.state == .ready {
                     let stored = UserDefaults.standard.integer(forKey: "focusMinutes")
                     let minutes = (1...180).contains(stored) ? stored : 25
-                    coordinator.toggleTimer(taskName: "", focusDuration: minutes)
+                    _ = try? coordinator.startFocus(
+                        attribution: .none,
+                        fallbackTitle: "",
+                        focusDuration: minutes,
+                        in: container.mainContext
+                    )
                 } else {
                     coordinator.toggleTimer(taskName: timer.sessionTitle)
                 }

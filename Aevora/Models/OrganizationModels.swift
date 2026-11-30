@@ -68,15 +68,204 @@ enum PomodoroMigrationPlan: SchemaMigrationPlan {
     }
 }
 
+nonisolated enum FocusAttributionTarget: Codable, Equatable, Sendable {
+    case none
+    case task(UUID)
+    case project(UUID)
+}
+
+nonisolated enum FocusStartPreparationError: Error, Equatable, LocalizedError, Sendable {
+    case taskMissing
+    case projectMissing
+
+    var errorDescription: String? {
+        switch self {
+        case .taskMissing:
+            String(localized: "Cette tâche n’existe plus ou est terminée. Choisis une autre tâche.")
+        case .projectMissing:
+            String(localized: "Ce projet a été supprimé. Choisis un autre projet.")
+        }
+    }
+}
+
+nonisolated struct SessionOrganizationSnapshot: Codable, Equatable, Sendable {
+    let sessionID: UUID
+    let taskID: UUID?
+    let projectID: UUID?
+    let projectName: String
+}
+
+nonisolated struct PreparedFocusStart: Equatable, Sendable {
+    let sessionID: UUID
+    let taskTitle: String
+    let attribution: FocusAttributionTarget
+    let organization: SessionOrganizationSnapshot?
+}
+
 @MainActor enum OrganizationStore {
-    static func capture(sessionID: UUID, task: FocusTask, in context: ModelContext) throws {
-        let existing = try context.fetch(FetchDescriptor<SessionOrganization>())
-        guard !existing.contains(where: { $0.sessionID == sessionID }) else { return }
-        let projects = try context.fetch(FetchDescriptor<FocusProject>())
-        let entry = SessionOrganization(sessionID: sessionID, taskID: task.id, projectID: task.projectID,
-                                        projectName: projects.first { $0.id == task.projectID }?.name ?? "")
+    static func prepareFocusStart(
+        target: FocusAttributionTarget,
+        fallbackTitle: String,
+        sessionID: UUID = UUID(),
+        in context: ModelContext
+    ) throws -> PreparedFocusStart {
+        let defaultTitle = String(localized: "Session de concentration")
+        switch target {
+        case .none:
+            let trimmed = fallbackTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+            return PreparedFocusStart(
+                sessionID: sessionID,
+                taskTitle: trimmed.isEmpty ? defaultTitle : trimmed,
+                attribution: .none,
+                organization: nil
+            )
+        case .task(let taskID):
+            var descriptor = FetchDescriptor<FocusTask>(predicate: #Predicate { $0.id == taskID })
+            descriptor.fetchLimit = 1
+            guard let task = try context.fetch(descriptor).first, task.completedAt == nil else {
+                throw FocusStartPreparationError.taskMissing
+            }
+            let project: FocusProject?
+            if let projectID = task.projectID {
+                var projectDescriptor = FetchDescriptor<FocusProject>(predicate: #Predicate { $0.id == projectID })
+                projectDescriptor.fetchLimit = 1
+                project = try context.fetch(projectDescriptor).first
+            } else {
+                project = nil
+            }
+            let trimmedTitle = task.title.trimmingCharacters(in: .whitespacesAndNewlines)
+            return PreparedFocusStart(
+                sessionID: sessionID,
+                taskTitle: trimmedTitle.isEmpty ? defaultTitle : trimmedTitle,
+                attribution: .task(task.id),
+                organization: SessionOrganizationSnapshot(
+                    sessionID: sessionID,
+                    taskID: task.id,
+                    projectID: project?.id,
+                    projectName: project?.name ?? ""
+                )
+            )
+        case .project(let projectID):
+            var projectDescriptor = FetchDescriptor<FocusProject>(predicate: #Predicate { $0.id == projectID })
+            projectDescriptor.fetchLimit = 1
+            guard let project = try context.fetch(projectDescriptor).first else {
+                throw FocusStartPreparationError.projectMissing
+            }
+            let trimmedFallback = fallbackTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+            let trimmedProject = project.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            let resolvedTitle = !trimmedFallback.isEmpty
+                ? trimmedFallback
+                : (!trimmedProject.isEmpty ? trimmedProject : defaultTitle)
+            return PreparedFocusStart(
+                sessionID: sessionID,
+                taskTitle: resolvedTitle,
+                attribution: .project(project.id),
+                organization: SessionOrganizationSnapshot(
+                    sessionID: sessionID,
+                    taskID: nil,
+                    projectID: project.id,
+                    projectName: project.name
+                )
+            )
+        }
+    }
+
+    static func capture(
+        _ snapshot: SessionOrganizationSnapshot,
+        in context: ModelContext,
+        save: (ModelContext) throws -> Void = { try $0.save() }
+    ) throws {
+        let sessionID = snapshot.sessionID
+        var descriptor = FetchDescriptor<SessionOrganization>(
+            predicate: #Predicate { $0.sessionID == sessionID }
+        )
+        descriptor.fetchLimit = 1
+        guard try context.fetch(descriptor).isEmpty else { return }
+        let entry = SessionOrganization(
+            sessionID: snapshot.sessionID,
+            taskID: snapshot.taskID,
+            projectID: snapshot.projectID,
+            projectName: snapshot.projectName
+        )
         context.insert(entry)
-        do { try context.save() } catch { context.delete(entry); throw error }
+        do {
+            try save(context)
+        } catch {
+            context.delete(entry)
+            throw error
+        }
+    }
+
+    static func capture(
+        sessionID: UUID,
+        task: FocusTask,
+        in context: ModelContext,
+        save: (ModelContext) throws -> Void = { try $0.save() }
+    ) throws {
+        let project: FocusProject?
+        if let projectID = task.projectID {
+            var projectDescriptor = FetchDescriptor<FocusProject>(predicate: #Predicate { $0.id == projectID })
+            projectDescriptor.fetchLimit = 1
+            project = try context.fetch(projectDescriptor).first
+        } else {
+            project = nil
+        }
+        try capture(
+            SessionOrganizationSnapshot(
+                sessionID: sessionID,
+                taskID: task.id,
+                projectID: project?.id,
+                projectName: project?.name ?? ""
+            ),
+            in: context,
+            save: save
+        )
+    }
+
+    @discardableResult
+    static func prepareAndCaptureFocusStart(
+        target: FocusAttributionTarget,
+        fallbackTitle: String,
+        sessionID: UUID = UUID(),
+        in context: ModelContext,
+        save: (ModelContext) throws -> Void = { try $0.save() }
+    ) throws -> PreparedFocusStart {
+        let prepared = try prepareFocusStart(
+            target: target,
+            fallbackTitle: fallbackTitle,
+            sessionID: sessionID,
+            in: context
+        )
+        if let organization = prepared.organization {
+            try capture(organization, in: context, save: save)
+        }
+        return prepared
+    }
+
+    /// Removes unreferenced pre-start attribution rows left behind if the process died before timer activation.
+    static func pruneUnactivatedPreparations(
+        protectedSessionIDs: Set<UUID>,
+        in context: ModelContext,
+        save: (ModelContext) throws -> Void = { try $0.save() }
+    ) throws {
+        let entries = try context.fetch(FetchDescriptor<SessionOrganization>())
+        guard !entries.isEmpty else { return }
+        let sessions = try context.fetch(FetchDescriptor<PomodoroSession>())
+        let savedIDs = Set(sessions.compactMap(\.sessionID))
+        var deletedEntries: [SessionOrganization] = []
+        for entry in entries where entry.deletedAt == nil
+            && !savedIDs.contains(entry.sessionID)
+            && !protectedSessionIDs.contains(entry.sessionID) {
+            context.delete(entry)
+            deletedEntries.append(entry)
+        }
+        guard !deletedEntries.isEmpty else { return }
+        do {
+            try save(context)
+        } catch {
+            for entry in deletedEntries { context.insert(entry) }
+            throw error
+        }
     }
 
     static func metadata(for session: PomodoroSession, in context: ModelContext) throws -> SessionOrganization {
