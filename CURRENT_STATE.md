@@ -1,6 +1,6 @@
 # État actuel d’Aevora — Guide de reprise pour les prochaines sessions
 
-> **Dernière mise à jour :** 29 novembre 2026  
+> **Dernière mise à jour :** 30 novembre 2026  
 > **À lire en premier** en début de session pour connaître immédiatement la version en cours, les fonctionnalités livrées, les commandes utiles, le pipeline Git / Xcode Cloud / TestFlight et les pièges à éviter.
 
 ---
@@ -10,15 +10,15 @@
 | Élément | Valeur |
 | --- | --- |
 | **Application** | Aevora (iOS / iPadOS / macOS — SwiftUI + SwiftData + WidgetKit + ActivityKit) |
-| **Version actuelle** | **2.0 (build 3)** dans `Aevora.xcodeproj/project.pbxproj` |
-| **Dernier tag TestFlight** | `testflight-2.0-b3` pointant sur `d4ac1f6` |
+| **Version actuelle** | **2.0 (build 4)** dans `Aevora.xcodeproj/project.pbxproj` |
+| **Dernier tag TestFlight** | `testflight-2.0-b4` pointant sur `d979e34` |
 | **Dépôt GitHub** | `https://github.com/MrFlappy0/Aevora.git` (branche principale : `main`) |
 | **E-mail Git local (obligatoire)** | `240461765+MrFlappy0@users.noreply.github.com` (protection GitHub `GH007`) |
 | **Équipe Apple / App ID** | `C5W2TS5D3V` / Apple ID App Store Connect `6840643996` |
 | **Bundle IDs** | App : `com.theonoel.Aevora` · Extension : `com.theonoel.Aevora.Widgets` |
 | **Capacités partagées** | App Group : `group.com.theonoel.Aevora` · CloudKit privé : `iCloud.com.theonoel.Aevora` |
 | **Cibles SDK / déploiement** | iOS 27.2 / macOS 27.2 (Xcode 27.2) |
-| **Derniers résultats de tests** | **145/145** tests Xcode sur simulateur et Mac pour C-07 (iPhone physique non retesté) · **97/97** tests SwiftPM (`AevoraCore`, 12 suites) · Builds Xcode signés iOS/macOS : **0 erreur, aucun avertissement émis** |
+| **Derniers résultats de tests** | **145/145** tests Xcode sur simulateur et Mac pour C-07 (iPhone physique non retesté) · **97/97** tests SwiftPM (`AevoraCore`, 12 suites) · BuildProject simulateur iOS/macOS : **aucune erreur rapportée** ; transport nouveau sur deux appareils signés non vérifié |
 
 ---
 
@@ -124,7 +124,7 @@ Ce que fait `git release` : vérifie branche `main` + dépôt propre + parité `
   - `E-04` : convergence CloudKit réelle entre **deux appareils** (hors ligne, conflits, corbeille).
   - Essais système sur matériel réel : Filtre Concentration (`A-05`) dans Réglages système, Handoff (`A-04`) entre iPhone et Mac, widgets/Control Center physiques (`A-01`/`A-02`/`E-01`/`E-02`), notifications/EventKit/haptique réels (`V-04`/`V-06`), VoiceOver vocal (`V-03`).
 - **Audit production** : corrections de concurrence iCloud/Spotlight, backoff et diagnostics cloud, mini-minuteur accessible, recherche historique mesurée ; avertissements locaux nettoyés. CloudKit Development lu sur iPhone sans mutation ; Production non inspectable sans jeton de gestion. Rapport : `AUDIT_PROGRESS.md`, preuves : `VALIDATION.md`.
-- **Évolutions futures roadmap** : `F-01` (raffinement cadran), `F-03` (raccourcis clavier globaux Mac), `C-01` (spécification protocole continuité session distante), `K-01..K-05` (Calendrier avancé).
+- **Évolutions futures roadmap** : `F-01` (raffinement cadran), `F-03` (raccourcis clavier globaux Mac), `C-01`/`C-07` (projection active codée, recette signée requise), `C-08`/`C-09` (commandes/transfert non implémentés), `K-01..K-05` (Calendrier avancé).
 
 ---
 
@@ -146,3 +146,5 @@ Menu natif Minuteur, raccourcis et visibilité persistante ajoutés ; 127/127 te
 ### Incrément de projection active — 30 novembre 2026
 
 C-01/C-07 : projection minimale séparée de l’archive, consentement explicite dans Réglages → iCloud, titres exclus, concentration/pause/suspension en lecture seule, propriétaire et dates visibles, conflits de sessions indépendantes signalés. Aucun moteur lecteur, commande distante, transfert ou changement des snapshots historiques/widgets. Protocole et schéma nouveau à autoriser : [ACTIVE_SESSION_PROTOCOL.md](ACTIVE_SESSION_PROTOCOL.md). La correction de la sync historique Production est confirmée par l’utilisateur ; transport de session active iPhone/Mac non validé. Voir VALIDATION.md pour builds/tests exécutés et limites.
+
+Livraison de cet incrément : commit fonctionnel `0631522`, release `d979e34`, tag `testflight-2.0-b4` vérifié sur origin. Déclencheur Xcode Cloud poussé ; disponibilité TestFlight et exécution Cloud non inspectées. Aucun schéma Production publié. Modification locale préexistante d’ICLOUD_PRODUCTION.md restaurée et vérifiée octet par octet.
