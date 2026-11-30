@@ -8,7 +8,7 @@ Source de vérité du futur. Présent : [CURRENT_STATE](CURRENT_STATE.md), règl
 
 Priorités : **P0** critique/sécurité/risque majeur de données démontré ; **P1** fondation ou défaut important ; **P2** amélioration substantielle ; **P3** facultatif/futur. Aucun P0 démontré actuellement ; requalifier si les reproductions découvrent un risque réel. Phase = regroupement, pas obligation d’attendre toutes les phases précédentes : les dépendances explicites gouvernent. Accessibilité/localisation et mesures s’appliquent à chaque lot, même si une phase finale consolide leur recette.
 
-Statuts : **À étudier**, **À faire**, **Prêt à implémenter** (contexte et dépendances satisfaits), **En cours**, **Implémenté** (code présent), **Validé** (critères et preuves exécutées), **Bloqué** (condition externe identifiée), **Reporté**, **Abandonné** (raison conservée). Statuts actualisés Phase 01 (30/11/2026) : DOC-001 et TEST-001 validés sur leur périmètre ; TEST-002, PERF-001 et CI-001 en cours ; GIT-001 en cours de finalisation (push main et création branche) ; tâches ciblées prêtes ; le Future Backlog reste Reporté. Aucun développement de refonte n’est déclaré achevé. Les composants déjà implémentés restent identifiés dans CURRENT_STATE : les tâches les perfectionnent ou les valident.
+Statuts : **À étudier**, **À faire**, **Prêt à implémenter** (contexte et dépendances satisfaits), **En cours**, **Implémenté** (code présent), **Validé** (critères et preuves exécutées), **Bloqué** (condition externe identifiée), **Reporté**, **Abandonné** (raison conservée). Statuts actualisés Phase 01 (30/11/2026) : DOC-001, TEST-001 et GIT-001 validés sur leur périmètre ; TEST-002, PERF-001 et CI-001 en cours ; tâches ciblées prêtes ; le Future Backlog reste Reporté. Aucun développement de refonte n’est déclaré achevé. Les composants déjà implémentés restent identifiés dans CURRENT_STATE : les tâches les perfectionnent ou les valident.
 
 Chemins abrégés : F/ = Aevora/Features/Focus/ ; H/ = Aevora/Features/History/ ; R/ = Aevora/Features/Settings/ ; S/ = Aevora/Services/ ; M/ = Aevora/Models/ ; W/ = AevoraWidgets/. Nom sans chemin : retrouver via l’index PROJECT_CONTEXT. Aucun dossier futur n’est présenté comme existant. Complexité/risque/impact/maintenance : faible, moyen, élevé ; estimations qualitatives à confirmer au cadrage, sans calendrier artificiel.
 
@@ -62,7 +62,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### GIT-001 — Éprouver Development et Milestone sans distribution
 
-- Statut : En cours — index utilisateur sauvegardé (`8a88003`), prêt pour push `main` sans tag et création de `transform/quiet-sophistication`. Priorité : P2. Plateforme : macOS/iOS, infrastructure partagée.
+- Statut : Validé (périmètre local & push GitHub sans tag : index utilisateur préservé en `8a88003`, `main` synchronisée sur `cbc0e70d63a003d6c0f3653e327f2f0b7ecf81fe` sans tag et branche `transform/quiet-sophistication` créée depuis un arbre propre ; `CI-001` serveur reste En cours). Priorité : P2. Plateforme : macOS/iOS, infrastructure partagée.
 - Objectif / contexte : Règles écrites mais stratégie de branche/points stables à exercer sur le prochain lot.
 - Dépendances : DOC-001, CI-001. Fichiers concernés : RELEASE_WORKFLOW ; AGENTS ; suivi.
 - Complexité : moyenne. Risque : moyen. Impact : élevé. Coût de maintenance : faible.

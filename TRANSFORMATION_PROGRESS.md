@@ -9,7 +9,7 @@
 | TEST-002 | **En cours** : parcours iPhone live (prêt/actif/suspendu/fin/onglets/sombre) + previews iPhone/iPad ; Mac preview timeout (>5 s), B14 preview History reproduit, matériel/Mac live restants |
 | PERF-001 | **En cours** : `xctrace` fonctionnel sous Antigravity ; SwiftPM Debug (483,20 ms) & Release (497,93 ms), traces simulateur Time Profiler (hang 1,32 s) & Allocations ; traces Release symboliquées & énergie restantes |
 | CI-001 | **En cours** : configuration `Default` confirmée par propriétaire (tags `testflight-*`, manuel `main`, iOS+macOS Build/Test/Archive, Internal Testing `Test`, aucun workflow branche/PR) ; non vérifiée directement sur serveur Apple |
-| GIT-001 | **En cours** (finalisation Phase 01) : index utilisateur sauvegardé (`8a88003`), prêt pour push `main` sans tag puis création `transform/quiet-sophistication` |
+| GIT-001 | **Validé** (périmètre Git/push sans tag) : `8a88003` + `cbc0e70` poussés sur `main` (`cbc0e70d63a003d6c0f3653e327f2f0b7ecf81fe`), branche `transform/quiet-sophistication` créée proprement ; `CI-001` serveur reste En cours |
 | VERSION-001 | **À faire** : `2.0 (4)` local vérifié ; compteurs Cloud/Apple à relever sur prochaine release autorisée |
 | DS-004 | **Prêt à implémenter** : planches haute fidélité isolées et approbation artistique obligatoire avant DS-001/propagation |
 | CORE-001/002/003, A11Y-001 | **Prêt à implémenter**, baseline acquise ; choisir un lot ciblé, préserver snapshots/données et ne pas attendre CloudKit |
@@ -17,6 +17,6 @@
 
 Résultats : Mac arm64 (`Mac17,9`, Apple M5 Pro, 24 Go, macOS 27.2.1), simulateur `iPhone 18 Pro` / `iPad Pro 13-inch (M5)` (iOS 27.2), code `96946e3` / `8a88003` (documents utilisateur seuls ajoutés). Captures TEST-002 copiées hors Git dans l’espace de travail temporaire de session (`/Users/theo/Library/.../scratch/test002/`) et traces `xctrace` dans `/private/tmp/aevora-perf-baseline/`. Aucun test sur appareil physique, transport CloudKit ou livraison TestFlight revendiqué.
 
-Git : commit utilisateur `8a88003` (`audit-2026-11-30.md` + `project.pbxproj`), faute de frappe `ICLOUD_PRODUCTION.md` annulée, doublon `Archives/RELEASE_WORKFLOW.md` désindexé. Confirmations propriétaire obtenues pour pousser `main` sans tag et préparer `transform/quiet-sophistication` après arbre propre.
+Git : commit utilisateur `8a88003` (`audit-2026-11-30.md` + `project.pbxproj`), faute de frappe `ICLOUD_PRODUCTION.md` annulée, doublon `Archives/RELEASE_WORKFLOW.md` désindexé ; `main` synchronisée sans tag à `cbc0e70d63a003d6c0f3653e327f2f0b7ecf81fe` et branche `transform/quiet-sophistication` ouverte depuis cet état propre.
 
 Prochaine mission recommandée : **DS-004** (previews haute fidélité isolées + revue artistique propriétaire) et/ou **CORE-001** (stabilisation progression des pauses restaurées) puis **CORE-002** avant `ARCH-001`. Statut Implémenté ≠ Validé ; confirmation utilisateur ≠ vérification serveur directe.
