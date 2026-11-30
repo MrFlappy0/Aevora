@@ -152,33 +152,33 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### DS-001 — Implémenter les tokens et états sémantiques
 
-- Statut : **Prêt à implémenter** (dépendance `DS-004` validée).
+- Statut : **Validé (30/11/2026)** — `Services/AevoraDesignCore.swift` (`AevoraAppearancePreference`, `AevoraDialScale`, `AevoraRGBA` avec calcul WCAG, `AevoraPaletteSpec` préservant `#0060D6` clair / `#4099FF` sombre et CTA `#116AD5` / `#13743F` / `#A24E00` ≥ 4,5:1), `DesignSystem/AevoraDesignMetrics.swift` (`AevoraSpacing`, `AevoraRadius`, `AevoraPlatformMetrics`, `AevoraMotion`), `DesignSystem/AevoraDesignTokens.swift` + copie identique `AevoraWidgets/AevoraDesignTokens.swift` (`AevoraPalette`, 10 rôles chromatiques, `.aevoraThemed()`, `.aevoraSceneTheme(appearanceMode:)` propagé dans `AevoraApp` sur fenêtre, menu et mini-minuteur), refonte `AevoraLiveActivity` / `AevoraWidgets` / `RemoteSessionView`, et tests automatisés `AevoraTests/DesignSystemTests.swift` (`122/122` SwiftPM, `189/189` Mac & iPhone 18 Pro).
 - Priorité : P1. Plateforme : Toutes.
 - Objectif / contexte : U01/U07/B03/B08/B18 : styles d’état dispersés ; appliquer DESIGN_SYSTEM sans changer l’icône ni le bleu identitaire.
 - Dépendances : ARCH-002, DS-004 (direction artistique validée). Fichiers concernés : F/FocusScreen.swift ; ContentView ; MenuTimerView ; AevoraLiveActivity ; futur dossier DesignSystem (symboles exacts à relire au début du lot).
 - Complexité : moyen. Risque : moyen. Impact utilisateur : élevé. Coût de maintenance : faible.
 - Critères d’acceptation : Tokens partagés app/extension adaptés aux capacités ; états couleur+symbole+texte ; contraste mesuré ; thème système/clair/sombre propagé à toutes scènes ; surfaces de contenu opaques lisibles.
-- Validation : Captures et contrastes clair/sombre/augmenté, toutes scènes ; B03 mesuré, B08 pause verte ; builds et parité snapshots.
+- Validation : Contraste WCAG AA vérifié par `DesignSystemTests` en clair/sombre/contraste augmenté, parité octet par octet `Aevora/DesignSystem/AevoraDesignTokens.swift` / `AevoraWidgets/AevoraDesignTokens.swift`, propagation sur toutes scènes `AevoraApp`, B08 pause verte sur Live Activity & Widgets ; builds Mac/iOS et suites complètes verts.
 
 ### DS-002 — Perfectionner le cadran et les commandes partagées
 
-- Statut : À faire.
+- Statut : **Validé (30/11/2026)** — Cadran chronographe signature 300° (`120°...420°`) dans `Features/Focus/DurationDial.swift` appuyé sur `AevoraDialScale` (échelle non linéaire 1–60 / 60–180 avec repère explicite `60` au repos et graduations actives linéaires sur 48 pas/12 divisions, suppression des halos décoratifs permanents dans `FocusScreen.swift`, retour haptique `.sensoryFeedback` sur iOS, raccourcis clavier flèches/`±1`/`±5`/Entrée, éditeur numérique borné `1...180` validé par `AevoraDurationInput` et localisé en 7 langues sans régression, bascule `AX3–AX5` vers `accessibleLinearDial` sans troncature).
 - Priorité : P2. Plateforme : Toutes.
 - Objectif / contexte : U08 : identité portée par l’anneau ; raffiner graduations, saisie directe et hiérarchie sans effets continus.
 - Dépendances : DS-001. Fichiers concernés : F/DurationDial.swift ; FocusScreen ; SessionPreparationViews (symboles exacts à relire au début du lot).
 - Complexité : moyen. Risque : faible. Impact utilisateur : élevé. Coût de maintenance : faible.
 - Critères d’acceptation : Cadran signature, progression fidèle CORE-001 ; saisie bornée clavier/VoiceOver équivalente au geste ; retours brefs ; Reduce Motion/Transparency ; aucun effet sur segments/cycles.
-- Validation : Prêt/actif/suspendu/pause, durées extrêmes, AX5 et clavier ; captures avant/après.
+- Validation : Rendus réels inspectés et OCR (`dial_ready_25_60_120`, `dial_active_light`, `dial_active_dark`, `dial_ax5`, `focus_ax5`), `DesignSystemTests` + `LocalizationTests` (`122/122` SwiftPM, `189/189` Mac & iPhone 18 Pro) et 7 langues verts.
 
 ### DS-003 — Spécifier puis vérifier les composants natifs adaptatifs
 
-- Statut : À faire.
+- Statut : **Validé (30/11/2026)** — `DesignSystem/AevoraSharedComponents.swift` (`AevoraStatusPill` capsule/rectangle multiligne AX, `AevoraPrimaryButtonStyle`, `AevoraSecondaryButtonStyle`, `AevoraCardSurface`, `AevoraSectionHeader`, `AevoraProgressTrack`, `AevoraErrorBanner`, `AevoraEmptyState`, `.aevoraFloatingChrome(in:)` avec repli opaque `reduceTransparency || increasedContrast`), intégration progressive dans `FocusScreen.swift`, `DurationDial.swift`, `BreakRecommendationScreen.swift`, `SessionPreparationViews.swift`, `ContentView.swift` (`ActiveSessionBar`) et `MenuTimerView.swift` (`MenuTimerView` / `MiniTimerView` sans `.ultraThinMaterial` ni `.tint(.orange)`), préservant moteur unique, 7 langues et cibles tactiles ≥ 44 pt sur iOS.
 - Priorité : P2. Plateforme : Toutes.
 - Objectif / contexte : Composition trop commune : stabiliser boutons, surfaces, formulaires, états vides/erreurs et motion avant propagation.
 - Dépendances : DS-001. Fichiers concernés : DesignSystem ; Shared Components ; FocusScreen ; ContentView (symboles exacts à relire au début du lot).
 - Complexité : moyen. Risque : faible. Impact utilisateur : moyen. Coût de maintenance : faible.
 - Critères d’acceptation : Composants par sémantique ; densités Mac/tactile distinctes ; un principal par état ; aucun glass imbriqué dans accessoire système ; fallback opaque ; chaînes localisées au fil de chaque lot.
-- Validation : Matrice petit/grand, allemand/chinois, AX5 et réglages d’accessibilité ; contrôle absence de layout fixe bloquant.
+- Validation : 9 rendus réels `iPhone 18 Pro` (`ds003_*.png`, fr/en/`de`/`zh-Hans`/AX5) inspectés par OCR (`0` troncature), builds `My Mac` / `iPhone 18 Pro` / `Release` macOS (`0` symbole `DesignLab`), `122/122` SwiftPM, `189/189` Mac & iOS et 7 langues `.xcstrings` verts.
 
 ## Phase 04 — macOS Menu Bar Command Center
 
