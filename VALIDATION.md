@@ -19,6 +19,8 @@
 - **Incidents de développement résolus** : nouveaux tests mémoire initialement configurés sans cloudKitDatabase.none (2 échecs), puis corrigés et verts ; chemin /tmp hors sandbox du test refusé, remplacé par temporaryDirectory + pièces jointes xcresult ; 1 résultat de rendu à outcome inconnu non compté comme réussite, remplacé par suite complète finalisée. Aucun fichier de données utilisateur supprimé.
 - **Statut** : MENU-001/MENU-002/MAC-001 **Implémenté**, pas Validé tant que la recette essentielle macOS reste ouverte. Aucune phase 05, release, version, tag, déploiement CloudKit ou TestFlight. Git du lot et prochain point de reprise dans TRANSFORMATION_PROGRESS.
 
+- **Sauvegarde Git Phase 04** : commit fonctionnel `9bedc52b29897fa9a57dd9506fa1c7eeae59fab5`, push de branche et SHA distant confirmés ; reçu et incident de ref locale dans TRANSFORMATION_PROGRESS. Archive de revue vérifiée : 40 PNG + HTML + README (42 entrées), test d’intégrité ZIP réussi, aucun artefact volumineux versionné.
+
 ## Phase 03 — `DS-001`, `DS-002`, `DS-003` Design System de production (`transform/quiet-sophistication`, 30 novembre 2026)
 
 - **Périmètre implémenté :**

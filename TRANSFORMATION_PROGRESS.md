@@ -14,6 +14,12 @@
 - **Commandes utiles** : Xcode BuildProject/RunAllTests My Mac puis iPhone 18 Pro ; `swift test --disable-sandbox` ; `sh ci_scripts/ci_post_clone.sh` ; `cmp Aevora/DesignSystem/AevoraDesignTokens.swift AevoraWidgets/AevoraDesignTokens.swift`. Pour recompter iOS, `xcrun xcresulttool get test-results summary --path <xcresult>` et lire devicesAndConfigurations (l’outil Xcode peut reprendre le compteur Mac). `xcrun xcresulttool export attachments --path <xcresult Mac> --output-path <dossier neuf>` pour les PNG, renommer via manifest.json.
 - **Prochain point exact** : ouvrir une session macOS graphique permettant l’interaction/capture, sur environnement de validation isolé ; recetter les 17 étapes menu/Mini demandées, confirmer annulation/échec-réessai/cycles/auto-start et réouverture popover/brouillon ; puis clavier/VoiceOver, veille/quitter/relance, écrans débranchés/Spaces/plein écran, traces CPU/réveils menu ouvert/fermé/repos/actif. Ne pas transformer les rendus en validation matérielle et ne pas démarrer Phase 05. Aucun obstacle de compilation connu ; outils Mac graphiques et Instruments limités dans cette session.
 
+### Reçu Git du lot Phase 04
+
+- Commit fonctionnel : `9bedc52b29897fa9a57dd9506fa1c7eeae59fab5` — `feat(macOS): implement phase 04 menu command center and mini player`, 20 fichiers sélectionnés explicitement ; index initial propre et aucun changement utilisateur préexistant. `git diff --check` et index vérifiés ; scratch/PNG/ZIP hors Git.
+- Push explicite vers `origin/transform/quiet-sophistication` réussi, SHA distant confirmé par `git ls-remote`. Aucun tag, push main, merge ni distribution. Conditions CI inchangées selon la confirmation propriétaire du 30/11 (pas de trigger branche/PR), toujours distincte d’une inspection directe des serveurs Apple.
+- Incident local après push : écriture du lock de remote-tracking refusée dans le shell restreint ; la ref serveur est bien `9bedc52b29897fa9a57dd9506fa1c7eeae59fab5`. Rafraîchissement ciblé de la ref de suivi exécuté hors shell restreint ; aucune réécriture d’historique. Le présent reçu est sauvegardé par un commit documentaire suivant ; le dernier commit se lit avec `git log -1`.
+
 | Tâche | État réel / prochaine action |
 | --- | --- |
 | DOC-001 | Validé, consolidation conservée ; ne pas recommencer |
