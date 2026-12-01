@@ -1,14 +1,23 @@
 # Aevora — état actuel
 
-## Synthèse actuelle — 01/12/2026, Phase 05 en cours
+## Synthèse actuelle — 01/12/2026, Phase 05 (revue indépendante & polish Antigravity)
 
-Autorisation explicite du propriétaire reçue après un premier essai favorable de la phase 04, sans détail des scénarios exécutés. Ses validations physiques restent ouvertes. Branche `transform/quiet-sophistication`, version **2.0 (4)** conservée.
+Branche `transform/quiet-sophistication`, version **2.0 (4)** conservée (aucun tag, release, TestFlight ni fusion `main`). Phase 06 non commencée ; options `MAC-004` maintenues en report sans ajout de service/permission.
 
-`MAC-002`, `TASK-001`, `HIST-001`, `MAC-003` : compositions de production engagées, **phase non clôturée**. Focus Mac à cadran agrandi, préparation contextuelle, reflow compact ; tables Tâches/Sessions, recherche/filtres et inspecteur de tâche ; Bilan séparé ; scène Settings indépendante avec catégories et recherche. Moteur, commandes, schémas et sauvegardes conservés. Les options complémentaires MAC-004 ont une décision initiale de report, sans ajout de service/permission.
-
-Après la dernière modification : BuildProject Debug Mac/iOS réussis, **210/210 tests Mac et 210/210 iOS**, **131 SwiftPM / 19 suites**, Release macOS signée et vérifiée, 0 issue Navigator, parité tokens/snapshots, 7 langues. Benchmark 50k Debug : médiane 509,76 ms, CSV 382,19 ms ; aucune non-régression CPU/RSS réelle prouvée pour cette phase.
-
-Revue : `~/Desktop/Aevora 3.0 — Phase 05 Review/` et archive du même nom `.zip`, intégrité contrôlée. **54 rendus contrôlés + previews natives peuplées**, pas de capture interactive Mac ; limites du rendu AppKit et matrice restante dans le rapport. DeviceInteraction ne propose pas de Mac. Restent notamment recette interactive/clavier/VoiceOver, captures interactives projets/recherche/corbeille, revue complète des variantes, performances du workspace réel. Aucun statut Validé attribué à ces tâches.
+`MAC-002`, `TASK-001`, `HIST-001`, `MAC-003` : **Implémentés — revue indépendante et polish desktop achevés, vérifications manuelles complémentaires documentées**.
+- **Améliorations livrées (`ContentView`, `FocusScreen`, `TaskQueueScreen`, `HistoryScreen`, `SettingsScreen`, `LocalizationTests`, `MacProductionRenderingTests`) :**
+  - Extraction de `ActiveSessionBarContainer` dans `ContentView.swift` (les ticks 1 Hz n’invalident plus `NavigationSplitView`, `HistoryScreen` ni `TaskQueueScreen`).
+  - Workspace Focus aligné et contextuel (presets 4 colonnes à grande largeur, panneau contextuel complet sans menus imbriqués, bouton principal proportionné, rappel `Échap` en immersion).
+  - Tâches & Inspecteur hiérarchisés (séparation préparation vs édition/achèvement, fixtures réalistes multi-projets/emoji).
+  - Bilan Historique apaisé à grande largeur, Swift Charts affinés sur séries variées, heatmap accessible avec défilement horizontal, séparation stricte des filtres Sessions.
+  - Confirmation empirique sur vraie fenêtre sombre (`live_settings_dark.png`) que la sidebar `SettingsScreen` native est lisible (artefact hors écran non répercuté dans le code).
+- **Preuves exécutées après la dernière modification de code :**
+  - `RunAllTests` **217 / 217 macOS** (`My Mac`), **217 / 217 iOS** (`iPhone 18 Pro`, iOS 27.2), **131 / 131 SwiftPM (19 suites)**, `XcodeListNavigatorIssues` : **0**.
+  - **Release macOS signée** (`BUILD SUCCEEDED`, **`0` warning**, `codesign --verify --deep --strict` valide, `0` symbole/chaîne `DesignLab`, `0` chaîne `AEVORA_ISOLATED_`), parité tokens/snapshots `cmp -s` OK, 7 langues vérifiées.
+  - **Performances (`POMODORO_BENCHMARK=1` + `xctrace`) :** 50 000 sessions médiane **486,40 ms** (CSV **337,45 ms**) ; `Time Profiler` 4 s isolé : repos `1` échantillon (`0,00 ms` Main Thread), actif `234 ms` CPU (`229 ms` MT), Historique pendant ticks `312 ms` CPU (`257 ms` MT, Mini-minuteur ouvert).
+  - **Recette macOS isolée réelle (`AEVORA_ISOLATED_*`) :** 16 captures réelles vérifiées par OCR (480×440 / 900×700 / 1180×760, conservation brouillon, sidebar, Immersion, Mini-minuteur, sombre `+5 min`, création tâche, sauvegarde réelle `Terminer et conserver`, Bilan/Sessions peuplés, Corbeille, Réglages clair/sombre).
+  - **Galerie finale Bureau (hors Git) :** `~/Desktop/Aevora 3.0 — Phase 05 Final Review/` (`188` PNG, 12 comparaisons Avant/Après, `index.html`, `VALIDATION_REPORT.md`, `SHA256.json`) + `.zip` vérifié `unzip -tq`. Galerie antérieure `Phase 05 Review` préservée intacte.
+- **Reste manuel court (non marqué `Validé` par honnêteté) :** boîte de dialogue système export CSV (`NSSavePanel`), énergie physique prolongée, parcours VoiceOver humain complet et essai visuel `AEVORA_FAIL_SAVE_FLAG=1`.
 
 ## Synthèse historique — 1 décembre 2026, Phase 04 (revue finale Antigravity)
 

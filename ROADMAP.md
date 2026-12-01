@@ -216,7 +216,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### MAC-002 — Composer le workspace Focus desktop
 
-- Statut : En cours — premier lot de composition native engagé le 01/12/2026, critères interactifs et visuels restants.
+- Statut : Implémenté (01/12/2026, revue finale Antigravity) — composition native compacte/standard/étendue, immersion (`Échap`), isolation ticks 1 Hz (`ActiveSessionBarContainer`), 217/217 Mac & iOS, 131/131 SwiftPM et recette réelle isolée (`480×440`, `900×700`, `1180×760`, conservation brouillon, sidebar, Mini-minuteur, sombre) exécutés ; vérifications manuelles complémentaires (VoiceOver humain complet, énergie prolongée, `AEVORA_FAIL_SAVE_FLAG` live) listées avant passage en `Validé`.
 - Priorité : P1. Plateforme : macOS.
 - Objectif / contexte : U05 : sidebar native existante mais colonne étroite ; exploiter la fenêtre sans dupliquer le domaine.
 - Dépendances : MENU-002, DS-003. Fichiers concernés : ContentView ; AevoraApp ; FocusScreen (symboles exacts à relire au début du lot).
@@ -226,7 +226,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### TASK-001 — Perfectionner Tasks et les détails Mac
 
-- Statut : En cours — composition de production implémentée le 01/12/2026 ; recettes clavier/VoiceOver et validation finale restantes.
+- Statut : Implémenté (01/12/2026, revue finale Antigravity) — tables multi-colonnes, filtres, recherche, inspecteur hiérarchisé et fixtures multi-projets/emoji rendus et vérifiés (`217/217` Mac & iOS, capture réelle tâches/création isolée) ; recette VoiceOver humaine complète restante avant passage en `Validé`.
 - Priorité : P2. Plateforme : macOS puis partagé.
 - Objectif / contexte : V03/V04/U02/B02 : recherche absente et ligne AX5 morcelée ; mieux exploiter les données existantes.
 - Dépendances : MAC-002, CORE-003. Fichiers concernés : F/TaskQueueScreen.swift ; H/HistoryProjectSummary.swift ; OrganizationModels en lecture (symboles exacts à relire au début du lot).
@@ -236,7 +236,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### HIST-001 — Séparer Bilan et Sessions sans changer les calculs
 
-- Statut : En cours — composition de production implémentée le 01/12/2026, table triable/chargement progressif, heatmap jours/mois/année et previews peuplées compilées et inspectées ; recettes clavier/VoiceOver et validation finale restantes.
+- Statut : Implémenté (01/12/2026, revue finale Antigravity) — Bilan apaisé, Swift Charts réalistes, heatmap ≥ 20 pt scrollable, table Sessions isolée, benchmark 50k (`486,40 ms`, CSV `337,45 ms`), trace `xctrace` et capture réelle isolée après sauvegarde `Terminer et conserver` vérifiés ; dialogue `NSSavePanel` CSV et VoiceOver humain complet restants avant passage en `Validé`.
 - Priorité : P1. Plateforme : macOS puis partagé.
 - Objectif / contexte : U03/W06/B14 : écran mélange exploration et liste, preview fragile ; sections par responsabilité.
 - Dépendances : MAC-002. Fichiers concernés : H/HistoryScreen.swift ; HistorySummary ; HistoryProjectSummary (symboles exacts à relire au début du lot).
@@ -246,7 +246,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### MAC-003 — Créer les Réglages Mac natifs et clarifier les services
 
-- Statut : En cours — scène Settings et catégories natives implémentées ; recette et inventaire restants.
+- Statut : Implémenté (01/12/2026, revue finale Antigravity) — scène Settings native préservée avec ses clés `AppStorage` d’origine, vérification empirique de lisibilité sur vraie fenêtre sombre (`live_settings_dark.png`, contraste sidebar `0,204` / texte `1,000`, 12 catégories OCR) et Release signée `0` warning ; essai interactif humain `Cmd + ,` / VoiceOver complet restant avant passage en `Validé`.
 - Priorité : P2. Plateforme : macOS.
 - Objectif / contexte : U10/B09/B18 : réglages communs, thème incomplet et aide widget périmée.
 - Dépendances : MAC-002. Fichiers concernés : R/SettingsScreen.swift ; AevoraApp ; CloudSyncScreen ; BackupScreen (symboles exacts à relire au début du lot).

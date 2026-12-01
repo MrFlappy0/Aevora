@@ -1,16 +1,15 @@
 # Transformation Aevora — point de reprise
 
-## Reprise immédiate — Phase 05, 01/12/2026
+## Reprise immédiate — Phase 05 (revue finale Antigravity), 01/12/2026
 
-- Lots sauvegardés : `132d155` (workspace Focus/Settings), `1446461` (tables/inspecteur/historique). `8b0e619` (filtres/repli AX/réglages) et **`00910af0b8c838cc466194080cc5dda7297d8e1a`** (contrôles compacts/tri/heatmap/inspecteur/previews) poussés, SHA distant confirmé. Le reçu documentaire suivant ne modifie pas le code.
-- Fichiers principaux : ContentView, FocusScreen, DurationDial, TaskQueueScreen, HistoryScreen, SettingsScreen, AevoraApp, SessionPreparation, AevoraDesignCore ; tests DesignSystem/SessionPreparation/MacProductionRendering ; mêmes modèles et runtime.
-- Décisions : navigation native ; préparation partagée par commandes existantes ; Settings indépendant ; table Sessions n’exécute pas les agrégations de graphiques ; recherche Tâches testable ; AX passe à la liste existante ; aucune option MAC-004 activée.
-- Validation finale : builds Debug Mac/iOS, 210/210 chaque destination, 131 SwiftPM/19 suites, Release signée, parités/langues, 0 issue ; benchmark 50k 509,76 ms. 54 rendus contrôlés exportés depuis xcresult + 3 previews natives Bilan/Sessions fr et compact AX de inspectées, galerie Bureau et ZIP vérifié. Aucun parcours interactif Mac ni mesure CPU/RSS nouvelle.
-- Limites : Phase 05 encore En cours ; rapport Bureau exhaustif sur preuves/absences. Capture isolée de l’inspecteur produite ; captures interactives projets/recherche/corbeille, variantes complètes, recette clavier/VoiceOver et isolation live, mesures du workspace restent à terminer. Ne pas généraliser les succès contrôlés aux scénarios matériels.
-- **Première action exacte** : lancer le Debug final avec les deux variables AEVORA_ISOLATED_* dans une session macOS disposant des droits de capture/interactions, vérifier le magasin isolé, puis tester 480×440 → 900×700 → 1180×760 avec titre en cours ; inspecter sidebar/toolbar native et filtres Tâches. Poursuivre la matrice du rapport avant clôture des quatre tâches. Aucune phase 06.
-
-**Point de reprise Antigravity — Phase 04 (revue finale), 01/12/2026.** La roadmap Quiet Sophistication est la référence ; revue indépendante, perfectionnement UI, recette macOS isolée et profiling `PERF-001` exécutés sur `transform/quiet-sophistication`. Moteur unique, modèles SwiftData et version `2.0 (4)` conservés. Lire AGENTS → CURRENT_STATE → tâche ROADMAP ; RELEASE_WORKFLOW avant Git et DESIGN_SYSTEM pour UI.
-
+- **Lot consolidé sur `transform/quiet-sophistication`** (commit fonctionnel `f750beb1`, suite de `00910af0` / doc `370a949`) : revue indépendante et finition premium macOS sur `ContentView.swift`, `FocusScreen.swift`, `TaskQueueScreen.swift`, `HistoryScreen.swift`, `SettingsScreen.swift`, `Localizable.xcstrings`, `LocalizationTests.swift`, `MacFocusSurfaceTests.swift`, `MacProductionRenderingTests.swift`. Moteur unique, schémas SwiftData, `AppStorage`, Phase 04 et `DesignLab` strictement préservés ; `MAC-004` maintenu reporté ; aucune phase 06 engagée.
+- **Validations post-dernière édition :**
+  - Xcode `My Mac` **217/217**, Xcode `iPhone 18 Pro` (iOS 27.2) **217/217**, SwiftPM **131/131 (19 suites)**, Navigator `0` issue.
+  - Release macOS signée réussie (**`0` warning**, `codesign --verify --deep --strict`, `0` symbole `DesignLab`, `0` `AEVORA_ISOLATED_`, version `2.0 (4)`).
+  - Parité tokens/snapshots `cmp -s` OK ; 740 clés × 7 langues (`de, en, es, fr, nl, vi, zh-Hans`) OK.
+  - Benchmark 50 000 sessions : médiane **486,40 ms** (plage `467,13–542,90 ms`), CSV **337,45 ms** ; traces `xctrace` 4 s isolées (`idle.trace`, `active_focus.trace`, `active_history.trace`).
+  - Recette interactive réelle isolée (`AEVORA_ISOLATED_VALIDATION_DIR` dans conteneur sandbox + `AEVORA_ISOLATED_DEFAULTS_SUITE`) : 16 captures réelles vérifiées + 146 rendus contrôlés + 12 paires Avant/Après dans `~/Desktop/Aevora 3.0 — Phase 05 Final Review/` (+ `.zip` vérifié `unzip -tq`).
+- **Prochain point de reprise exact :** valider avec le propriétaire la courte liste manuelle restante (`NSSavePanel` CSV, VoiceOver complet, énergie physique prolongée, éventuel test visuel `AEVORA_FAIL_SAVE_FLAG=1`) pour clôturer `MAC-002`/`TASK-001`/`HIST-001`/`MAC-003` en `Validé`, puis — uniquement sur autorisation explicite — engager Phase 06 (`IOS-001`).
 
 ## Reprise historique — Phase 04
 
