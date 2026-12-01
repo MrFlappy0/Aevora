@@ -7,6 +7,7 @@ import SwiftData
 final class CalendarCoordinator {
     static let shared = CalendarCoordinator()
     var focusRequest = UUID()
+    var requestedRoute: AppRoute?
     let calendarManager = CalendarManager()
     let timerSession: TimerSessionModel
     var appMessage: String?

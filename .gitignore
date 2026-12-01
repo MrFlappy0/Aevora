@@ -9,3 +9,6 @@ xcuserdata/
 *.xcuserstate
 *.moved-aside
 *.hmap
+
+# Local visual reviews and temporary validation artifacts
+/scratch/

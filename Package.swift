@@ -12,6 +12,7 @@ let package = Package(
             path: "Aevora",
             exclude: ["PrivacyInfo.xcprivacy", "Assets.xcassets", "Localizable.xcstrings", "Aevora-InfoPlist.xcstrings", "AppShortcuts.xcstrings", "ContentView.swift", "AevoraApp.swift",
                       "Services/ActiveSessionSync.swift", "Services/AppSceneCoordinator.swift", "Features/Focus/RemoteSessionView.swift", "Services/TimerSurfaces.swift", "Services/CloudSyncService.swift", "Services/AevoraIntents.swift", "Services/FocusSelectionIntents.swift", "Services/SpotlightIndexer.swift",
+                      "Features/Focus/MenuPreparationView.swift", "Features/Focus/MacFocusControls.swift", "Features/Focus/MenuDailySummary.swift", "Features/Focus/MiniWindowAttachment.swift",
                       "Features/Focus/BreakRecommendationScreen.swift",
                       "Features/Focus/DurationDial.swift",
                       "Features/Focus/FocusScreen.swift", "Features/Focus/TaskQueueScreen.swift", "Features/Focus/MenuTimerView.swift", "Features/Focus/SessionPreparationViews.swift",

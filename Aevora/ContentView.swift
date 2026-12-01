@@ -181,6 +181,11 @@ struct ContentView: View {
             .onOpenURL { url in
                 _ = sceneCoordinator.handleOpenURL(url, modelContext: modelContext)
             }
+            .onChange(of: calendarCoordinator.requestedRoute, initial: true) { _, route in
+                guard let route else { return }
+                sceneCoordinator.selectedRoute = route
+                calendarCoordinator.requestedRoute = nil
+            }
             .onChange(of: calendarCoordinator.focusRequest) { _, _ in
                 sceneCoordinator.handleFocusWindowRequest()
             }

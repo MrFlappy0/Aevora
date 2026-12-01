@@ -6,6 +6,10 @@ import SwiftData
     @AppStorage("appearanceMode") private var appearanceMode = 0
     #if os(macOS)
     @AppStorage("menuBarTimerEnabled.v1") private var showsMenuBarTimer = true
+    @AppStorage("miniTimerFloating.v1") private var miniTimerFloating = false
+    // Draft survives popover destruction without sharing attribution with other windows.
+    @State private var menuDraft = FocusPreparationDraft()
+    @State private var menuDraftInitialized = false
     #endif
 
     // A test host must not restore a real timer, request permissions or open personal data.
@@ -18,6 +22,15 @@ import SwiftData
 
     init() {
         guard !Self.isTestHost else { return }
+        #if os(macOS)
+        TimerPreferences.migrateAutoStart()
+        let storage = AppPersistence.shared
+        _persistence = State(initialValue: storage)
+        if let container = storage.container {
+            CalendarCoordinator.shared.configureRuntime(container: container)
+            CloudSyncService.shared.configure(container: container)
+        }
+        #endif
         #if os(iOS) && canImport(AppIntents)
         TimerSurfaceLiveActivityBridge.performHandler = { action, intervalID, commandID, expectedState in
             guard let container = AppPersistence.shared.container else { return }
@@ -85,11 +98,22 @@ import SwiftData
         #if os(macOS)
         MenuBarExtra(isInserted: Self.isTestHost ? .constant(false) : $showsMenuBarTimer) {
             Group {
-                if !Self.isTestHost, persistence?.container != nil {
-                    MenuTimerAccess()
+                if !Self.isTestHost, let container = persistence?.container {
+                    MenuTimerAccess(draft: $menuDraft, initialized: $menuDraftInitialized).modelContainer(container)
                 } else {
-                    Text("Ouvre la fenêtre Aevora pour accéder au stockage.")
-                        .padding()
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Historique indisponible").font(.headline)
+                        if let message = persistence?.errorMessage {
+                            AevoraErrorBanner(message: message)
+                        }
+                        Button("Réessayer") {
+                            persistence?.load()
+                            if let container = persistence?.container {
+                                CalendarCoordinator.shared.configureRuntime(container: container)
+                            }
+                        }
+                    }
+                    .padding().frame(width: 300)
                 }
             }
             .aevoraSceneTheme(appearanceMode: appearanceMode)
@@ -100,17 +124,30 @@ import SwiftData
 
         Window("Mini-minuteur", id: "mini-timer") {
             Group {
-                if !Self.isTestHost, persistence?.container != nil {
-                    MiniTimerView()
+                if !Self.isTestHost, let container = persistence?.container {
+                    MiniTimerView().modelContainer(container)
                 } else {
-                    Text("Ouvre la fenêtre Aevora pour accéder au stockage.")
-                        .padding()
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Historique indisponible").font(.headline)
+                        if let message = persistence?.errorMessage {
+                            AevoraErrorBanner(message: message)
+                        }
+                        Button("Réessayer") {
+                            persistence?.load()
+                            if let container = persistence?.container {
+                                CalendarCoordinator.shared.configureRuntime(container: container)
+                            }
+                        }
+                    }
+                    .padding().frame(width: 300)
                 }
             }
             .aevoraSceneTheme(appearanceMode: appearanceMode)
         }
         .windowStyle(.hiddenTitleBar)
-        .windowLevel(.floating)
+        .windowLevel(miniTimerFloating ? .floating : .normal)
+        .defaultLaunchBehavior(.suppressed)
+        .windowBackgroundDragBehavior(.enabled)
         .windowResizability(.contentSize)
         #endif
     }

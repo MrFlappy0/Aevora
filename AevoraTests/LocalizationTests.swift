@@ -43,6 +43,23 @@ struct LocalizationTests {
         }
     }
 
+    @Test(arguments: ["en", "vi", "es", "nl", "de", "zh-Hans"])
+    func macCommandCenterMessagesAreLocalized(language: String) throws {
+        let locale = Locale(identifier: language)
+        let path = try #require(Bundle.main.path(forResource: language, ofType: "lproj"))
+        let languageBundle = try #require(Bundle(path: path))
+        for key in ["Conserver la session", "Terminer cette session ?",
+                    "Enregistre cette session avant d’en démarrer une autre.",
+                    "Toujours au premier plan", "Sans tâche"] {
+            let translated = languageBundle.localizedString(forKey: key, value: nil, table: "Localizable")
+            #expect(!translated.isEmpty && translated != key)
+        }
+        let retry = String(localized: "La session a changé. Vérifie son état avant de réessayer.", locale: locale)
+        #expect(!retry.isEmpty && retry != "La session a changé. Vérifie son état avant de réessayer.")
+        let keep = String(localized: "Conserver la session", locale: locale)
+        #expect(!keep.isEmpty && keep != "Conserver la session")
+    }
+
     @Test
     func spotlightTargetParsesProfileAndTaskIdentifiers() {
         let taskID = UUID()

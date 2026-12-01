@@ -39,7 +39,7 @@ enum MacTimerActions {
         _ = try? coordinator.execute(.retryPendingSave, in: container.mainContext)
     }
 
-    static func showMainWindow(using openWindow: OpenWindowAction) {
+    static func showMainWindow(using openWindow: OpenWindowAction, route: AppRoute = .focus) {
         let miniTitle = String(localized: "Mini-minuteur")
         if let window = NSApplication.shared.windows.first(where: {
             $0.canBecomeMain && !$0.isSheet && $0.identifier?.rawValue != "mini-timer" && $0.title != miniTitle
@@ -49,7 +49,11 @@ enum MacTimerActions {
             openWindow(id: "main")
         }
         NSApplication.shared.activate()
-        CalendarCoordinator.shared.focusRequest = UUID()
+        if route == .focus {
+            CalendarCoordinator.shared.focusRequest = UUID()
+        } else {
+            CalendarCoordinator.shared.requestedRoute = route
+        }
     }
 }
 
@@ -119,6 +123,7 @@ struct MenuBarTimerLabel: View {
                 HStack(spacing: 4) {
                     Image(systemName: live.stateSymbolName)
                     Text(Duration.seconds(live.displayedSeconds).formatted(.time(pattern: .minuteSecond)))
+                        .frame(minWidth: 48, alignment: .trailing)
                         .monospacedDigit()
                 }
             }
@@ -134,275 +139,173 @@ struct MenuBarTimerLabel: View {
 
 struct MenuTimerView: View {
     @Environment(\.aevoraPalette) private var palette
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.openWindow) private var openWindow
     @AppStorage("focusMinutes") private var focusMinutes = 25
     @AppStorage("breakMinutes") private var breakMinutes = 5
-    let timer: TimerSessionModel
-    let onOpen: () -> Void
-    let onOpenMiniTimer: () -> Void
-    let onToggle: () -> Void
-    let onAddFiveMinutes: () -> Void
+    @AppStorage("focusProfiles.v1") private var storedProfiles = Data()
+    @Binding private var draft: FocusPreparationDraft
+    @Binding private var initialized: Bool
+    @State private var contentHeight: CGFloat = 600
+    @State private var visible = true
+    let coordinator: CalendarCoordinator
+
+    init(coordinator: CalendarCoordinator? = nil, draft: Binding<FocusPreparationDraft>,
+         initialized: Binding<Bool> = .constant(true)) {
+        self.coordinator = coordinator ?? .shared
+        _draft = draft
+        _initialized = initialized
+    }
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-            let presentation = FocusPresentation(
-                session: timer,
-                focusMinutes: focusMinutes,
-                breakMinutes: breakMinutes,
-                now: context.date
-            )
-            let role = presentation.semanticRole
-            let seconds = presentation.displayedSeconds
-            VStack(alignment: .leading, spacing: AevoraSpacing.sm + 2) {
-                HStack(spacing: AevoraSpacing.xs) {
-                    AevoraStatusPill(
-                        title: presentation.badgeTitleKey,
-                        systemImage: presentation.stateSymbolName,
-                        role: role
-                    )
-                    .accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: AevoraSpacing.xxs)
-                    Text(presentation.detailedStatusKey)
-                        .font(.caption)
-                        .foregroundStyle(presentation.isPendingCompletionSave || presentation.isPaused ? palette.statusText(for: .attention) : palette.textSecondary)
-                        .multilineTextAlignment(.trailing)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+        Group {
+            if visible { content }
+            else { Color.clear.frame(width: 348, height: 1) }
+        }
+        .onAppear { visible = true }
+        .onDisappear { visible = false }
+    }
 
-                if presentation.isActiveInterval && !presentation.isBreak && !presentation.activeTitle.isEmpty {
+    @ViewBuilder
+    private var content: some View {
+        let timer = coordinator.timerSession
+        let profiles = FocusProfile.read(storedProfiles)
+        let minutes = profiles.first { $0.id == draft.profileID }?.focusMinutes ?? draft.minutes
+        let presentation = FocusPresentation(session: timer, focusMinutes: minutes, breakMinutes: breakMinutes)
+        ScrollView {
+            VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
+                AevoraStatusPill(title: presentation.badgeTitleKey,
+                                 systemImage: presentation.stateSymbolName,
+                                 role: presentation.semanticRole)
+                MacFocusReadout(timer: timer, focusMinutes: minutes, breakMinutes: breakMinutes)
+                if presentation.hasActiveLocalWork && !presentation.activeTitle.isEmpty {
                     Text(verbatim: presentation.activeTitle)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(palette.textPrimary)
-                        .lineLimit(2)
+                        .font(.subheadline.weight(.medium)).lineLimit(3)
                 }
-
-                VStack(alignment: .leading, spacing: AevoraSpacing.xs) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond)))
-                            .font(.system(size: 38, weight: palette.increasedContrast ? .regular : .light).monospacedDigit())
-                            .foregroundStyle(palette.textPrimary)
-                            .contentTransition(reduceMotion ? .identity : .numericText())
-                            .accessibilityLabel("Temps restant")
-                            .accessibilityValue("\(seconds / 60) minutes et \(seconds % 60) secondes")
-                        Spacer(minLength: AevoraSpacing.xs)
-                        if let deadline = timer.deadline, presentation.isRunning {
-                            Label("Fin à \(deadline.formatted(date: .omitted, time: .shortened))", systemImage: "clock")
-                                .font(.caption)
-                                .foregroundStyle(palette.textSecondary)
-                        }
-                    }
-                    if presentation.isActiveInterval && !presentation.isPendingCompletionSave {
-                        AevoraProgressTrack(progress: presentation.progress, role: role, height: 5)
-                    }
+                if let cycle = timer.cycle {
+                    Text("Cycle : \(timer.completedFocusCount + 1) / \(cycle.sessionsBeforeLongBreak)")
+                        .font(.caption).foregroundStyle(palette.textSecondary)
                 }
-
-                if presentation.isPendingCompletionSave {
-                    Button {
-                        MacTimerActions.retryPendingSave()
-                    } label: {
-                        Label("Réessayer l’enregistrement", systemImage: "arrow.clockwise")
-                    }
-                    .buttonStyle(AevoraPrimaryButtonStyle(role: .attention, fullWidth: true))
-                } else if let primaryAction = presentation.primaryAction {
-                    Button(action: onToggle) {
-                        Label(primaryAction.titleKey, systemImage: presentation.primaryActionSymbolName)
-                    }
-                    .buttonStyle(AevoraPrimaryButtonStyle(role: role, fullWidth: true))
+                Text(presentation.detailedStatusKey)
+                    .font(.caption).foregroundStyle(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if presentation.phase == .ready {
+                    MenuPreparationView(draft: $draft)
                 }
-
-                HStack(spacing: AevoraSpacing.xs) {
-                    if presentation.canExtendByFiveMinutes {
-                        Button("+5 min", action: onAddFiveMinutes)
-                            .buttonStyle(AevoraSecondaryButtonStyle())
-                    }
-                    Button(action: onOpenMiniTimer) {
-                        Label("Mini-minuteur", systemImage: "macwindow.on.rectangle")
-                            .labelStyle(.iconOnly)
+                MacFocusControls(coordinator: coordinator, presentation: presentation, draft: draft)
+                Divider()
+                MenuDailySummary {
+                    MacTimerActions.showMainWindow(using: openWindow, route: .history)
+                }
+                Divider()
+                HStack {
+                    Button("Mini-minuteur", systemImage: "macwindow.on.rectangle") {
+                        openWindow(id: "mini-timer")
                     }
                     .buttonStyle(AevoraSecondaryButtonStyle())
-                    .help("Mini-minuteur")
-                    .accessibilityLabel("Mini-minuteur")
-                    Button(action: onOpen) {
-                        Label("Ouvrir le minuteur", systemImage: "arrow.up.forward.app")
+                    Button("Ouvrir le minuteur", systemImage: "arrow.up.forward.app") {
+                        MacTimerActions.showMainWindow(using: openWindow)
                     }
                     .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true))
                 }
-
-                Divider()
-                Text("Fermer la fenêtre laisse le minuteur actif. Quitter Aevora arrête son exécution jusqu’à la prochaine ouverture.")
-                    .font(.caption2)
-                    .foregroundStyle(palette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(AevoraSpacing.md + 2)
-            .frame(width: 300, alignment: .leading)
+            .padding(AevoraSpacing.md)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+        }
+        .frame(width: 348)
+        .frame(height: min(contentHeight, 600))
+        .foregroundStyle(palette.textPrimary)
+        .background(palette.surfacePrimary)
+        .onAppear {
+            coordinator.runtime?.process()
+            guard !initialized else { return }
+            draft.minutes = focusMinutes
+            // Explicit profile selection applies it; the preferred profile is marked in the picker.
+            initialized = true
         }
     }
 }
 
 struct MenuTimerAccess: View {
-    @Environment(\.openWindow) private var openWindow
-
-    var body: some View {
-        MenuTimerView(
-            timer: CalendarCoordinator.shared.timerSession,
-            onOpen: showWindow,
-            onOpenMiniTimer: {
-                openWindow(id: "mini-timer")
-                NSApplication.shared.activate()
-            },
-            onToggle: {
-                MacTimerActions.toggle()
-            },
-            onAddFiveMinutes: {
-                MacTimerActions.addFiveMinutes()
-            }
-        )
-    }
-
-    private func showWindow() {
-        MacTimerActions.showMainWindow(using: openWindow)
-    }
+    @Binding var draft: FocusPreparationDraft
+    @Binding var initialized: Bool
+    var body: some View { MenuTimerView(draft: $draft, initialized: $initialized) }
 }
 
-/// Opt-in floating compact timer window on macOS sharing the single coordinator engine.
+/// The singleton scene owns only a size preference, never timer state.
 struct MiniTimerView: View {
     @Environment(\.aevoraPalette) private var palette
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismiss) private var dismiss
     @AppStorage("focusMinutes") private var focusMinutes = 25
     @AppStorage("breakMinutes") private var breakMinutes = 5
-    private var timer: TimerSessionModel { CalendarCoordinator.shared.timerSession }
+    @AppStorage("miniTimerExpanded.v1") private var expanded = false
+    @AppStorage("miniTimerFloating.v1") private var floating = false
+    var coordinator: CalendarCoordinator = .shared
+    @State private var contentHeight: CGFloat = 210
+    @State private var visible = true
 
     var body: some View {
         Group {
-            if timer.isRunning {
-                TimelineView(.periodic(from: .now, by: 1)) { context in
-                    content(now: context.date)
-                }
-            } else {
-                content(now: .now)
-            }
+            if visible { content }
+            else { Color.clear.frame(width: expanded ? 320 : 260, height: 1) }
         }
-        .frame(width: 248)
-        .aevoraFloatingChrome(in: RoundedRectangle(cornerRadius: AevoraRadius.card, style: .continuous))
-        .gesture(WindowDragGesture())
+        .onAppear { visible = true }
+        .onDisappear { visible = false }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        let timer = coordinator.timerSession
+        let presentation = FocusPresentation(session: timer, focusMinutes: focusMinutes, breakMinutes: breakMinutes)
+        ScrollView {
+            VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
+                HStack {
+                    AevoraStatusPill(title: presentation.badgeTitleKey,
+                                     systemImage: presentation.stateSymbolName,
+                                     role: presentation.semanticRole)
+                    Spacer(minLength: 4)
+                    Button { expanded.toggle() } label: {
+                        Label(expanded ? "Réduire" : "Développer", systemImage: expanded ? "chevron.up" : "chevron.down")
+                            .labelStyle(.iconOnly)
+                    }
+                    .help(expanded ? "Réduire" : "Développer")
+                    Button { dismiss() } label: { Label("Fermer", systemImage: "xmark").labelStyle(.iconOnly) }
+                        .help("Fermer")
+                }
+                .buttonStyle(.borderless)
+                MacFocusReadout(timer: timer, focusMinutes: focusMinutes, breakMinutes: breakMinutes, compact: !expanded)
+                if !presentation.activeTitle.isEmpty {
+                    Text(verbatim: presentation.activeTitle).font(.caption)
+                        .foregroundStyle(palette.textSecondary).lineLimit(expanded ? 3 : 1)
+                        .help(timer.sessionTitle)
+                }
+                if expanded || presentation.isPendingCompletionSave {
+                    Text(presentation.detailedStatusKey).font(.caption)
+                        .foregroundStyle(palette.textSecondary).fixedSize(horizontal: false, vertical: true)
+                    MacFocusControls(coordinator: coordinator, presentation: presentation,
+                                     draft: FocusPreparationDraft(minutes: focusMinutes))
+                } else {
+                    MacFocusControls(coordinator: coordinator, presentation: presentation,
+                                     draft: FocusPreparationDraft(minutes: focusMinutes), compact: true)
+                }
+                if expanded {
+                    Toggle("Toujours au premier plan", isOn: $floating).font(.caption)
+                    Button("Ouvrir le minuteur", systemImage: "arrow.up.forward.app") {
+                        MacTimerActions.showMainWindow(using: openWindow)
+                    }
+                    .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true))
+                }
+            }
+            .foregroundStyle(palette.textPrimary)
+            .padding(AevoraSpacing.sm + 2)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+        }
+        .frame(height: min(contentHeight, 600))
+        .frame(width: expanded ? 320 : 260)
+        .aevoraFloatingChrome(in: RoundedRectangle(cornerRadius: AevoraRadius.card))
         .allowsWindowActivationEvents(true)
-    }
-
-    private func content(now: Date) -> some View {
-        let presentation = FocusPresentation(
-            session: timer,
-            focusMinutes: focusMinutes,
-            breakMinutes: breakMinutes,
-            now: now
-        )
-        let role = presentation.semanticRole
-        let statusTint = palette.statusText(for: role)
-        let progressTint = palette.progressColor(for: role)
-        let seconds = presentation.displayedSeconds
-
-        return VStack(spacing: AevoraSpacing.sm) {
-            HStack(spacing: 6) {
-                AevoraStatusPill(
-                    title: presentation.badgeTitleKey,
-                    systemImage: presentation.stateSymbolName,
-                    role: role
-                )
-                Spacer(minLength: AevoraSpacing.xxs)
-                Button {
-                    showMainWindow()
-                } label: {
-                    Image(systemName: "arrow.up.forward.app")
-                        .font(.caption.weight(.semibold))
-                        .frame(width: 28, height: 28)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(palette.textSecondary)
-                .help("Ouvrir le minuteur")
-                .accessibilityLabel("Ouvrir le minuteur")
-                Button {
-                    dismiss()
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.caption.weight(.semibold))
-                        .frame(width: 28, height: 28)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(palette.textSecondary)
-                .help("Fermer")
-                .accessibilityLabel("Fermer")
-            }
-
-            HStack(spacing: AevoraSpacing.sm + 2) {
-                ZStack {
-                    Circle()
-                        .stroke(palette.progressTrack(for: role), lineWidth: 5)
-                    Circle()
-                        .trim(from: 0, to: presentation.isActiveInterval ? presentation.progress : 1)
-                        .stroke(progressTint, style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                    Image(systemName: presentation.stateSymbolName)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(statusTint)
-                }
-                .frame(width: 44, height: 44)
-                .accessibilityHidden(true)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond)))
-                        .font(.system(size: 32, weight: palette.increasedContrast ? .regular : .light).monospacedDigit())
-                        .foregroundStyle(palette.textPrimary)
-                        .contentTransition(reduceMotion ? .identity : .numericText())
-                        .accessibilityLabel("Temps restant")
-                        .accessibilityValue("\(seconds / 60) minutes et \(seconds % 60) secondes")
-                    if presentation.isActiveInterval && !presentation.isBreak && !presentation.activeTitle.isEmpty {
-                        Text(verbatim: presentation.activeTitle)
-                            .font(.caption)
-                            .foregroundStyle(palette.textSecondary)
-                            .lineLimit(1)
-                    } else {
-                        Text(presentation.compactStatusKey)
-                            .font(.caption)
-                            .foregroundStyle(presentation.isPendingCompletionSave || presentation.isPaused ? palette.statusText(for: .attention) : palette.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                Spacer(minLength: 0)
-            }
-
-            HStack(spacing: AevoraSpacing.xs) {
-                if presentation.isPendingCompletionSave {
-                    Button {
-                        MacTimerActions.retryPendingSave()
-                    } label: {
-                        Label("Réessayer", systemImage: "arrow.clockwise")
-                    }
-                    .buttonStyle(AevoraPrimaryButtonStyle(role: .attention, fullWidth: true, minHeight: AevoraPlatformMetrics.minControlHeight))
-                } else if let primaryAction = presentation.primaryAction {
-                    Button {
-                        MacTimerActions.toggle()
-                    } label: {
-                        Label(primaryAction.titleKey, systemImage: presentation.primaryActionSymbolName)
-                    }
-                    .buttonStyle(AevoraPrimaryButtonStyle(role: role, fullWidth: true, minHeight: AevoraPlatformMetrics.minControlHeight))
-                }
-                if presentation.canExtendByFiveMinutes {
-                    Button("+5 min") {
-                        MacTimerActions.addFiveMinutes()
-                    }
-                    .buttonStyle(AevoraSecondaryButtonStyle())
-                }
-            }
-        }
-        .padding(AevoraSpacing.sm + 2)
-    }
-
-    private func showMainWindow() {
-        MacTimerActions.showMainWindow(using: openWindow)
+        .background(MiniWindowAttachment())
+        .onAppear { coordinator.runtime?.process() }
     }
 }
 #endif

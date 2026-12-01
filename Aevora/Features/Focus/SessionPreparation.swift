@@ -113,3 +113,58 @@ nonisolated enum DurationPresets {
         parse(value) ?? [25, 45, 60, 90]
     }
 }
+
+/// A surface owns only a preparation draft. Profile identities are resolved again at
+/// the explicit start, so editing/deleting a profile elsewhere never starts stale settings.
+nonisolated struct FocusPreparationDraft: Equatable {
+    var title = ""
+    var taskID: UUID?
+    var profileID: String?
+    var minutes = 25
+
+    func startCommand(profiles: [FocusProfile], breakMinutes: Int) throws -> FocusCommand {
+        let profile: FocusProfile?
+        if let profileID {
+            guard let value = profiles.first(where: { $0.id == profileID && $0.isValid }) else {
+                throw PreparationIssue.profileUnavailable
+            }
+            profile = value
+        } else {
+            profile = nil
+        }
+        _ = try TitleValidation.validateOptional(title).get()
+        return .startFocus(
+            attribution: taskID.map(FocusAttributionTarget.task) ?? .none,
+            fallbackTitle: title,
+            focusDuration: profile?.focusMinutes ?? minutes,
+            breakDuration: profile?.breakMinutes ?? breakMinutes
+        )
+    }
+
+    enum PreparationIssue: LocalizedError {
+        case profileUnavailable
+        var errorDescription: String? {
+            String(localized: "Ce profil n’existe plus. Choisis un autre profil dans Aevora.")
+        }
+    }
+}
+
+/// Captures a transition, rather than a live toggle, for delayed confirmation buttons.
+nonisolated struct FocusSurfaceConfirmation {
+    let generation: UInt64
+    let state: TimerState
+    let sessionID: UUID?
+    let commandID: String
+
+    @MainActor init(timer: TimerSessionModel) {
+        generation = timer.transitionGeneration
+        state = timer.state
+        sessionID = timer.sessionID
+        commandID = UUID().uuidString
+    }
+
+    func context(now: Date = .now) -> FocusCommandContext {
+        FocusCommandContext(commandID: commandID, expectedState: state,
+                            expectedSessionID: sessionID, expectedGeneration: generation, now: now)
+    }
+}

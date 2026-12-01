@@ -184,7 +184,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### MENU-001 — Préparer et démarrer depuis le Command Center
 
-- Statut : À faire.
+- Statut : **Implémenté — recette macOS réelle et matérielle restante** (01/12/2026). Builds Debug Mac/iOS et Release Mac réussis ; 201 cas Mac, 200 iOS, 125 SwiftPM/17 suites ; rendus contrôlés uniquement. Voir VALIDATION et TRANSFORMATION_PROGRESS.
 - Priorité : P1. Plateforme : macOS.
 - Objectif / contexte : U04/V02 : le popover démarre seulement avec durée enregistrée et titre générique ; autonomie quotidienne prioritaire.
 - Dépendances : ARCH-001, DS-002. Fichiers concernés : F/MenuTimerView.swift ; AevoraApp ; SessionPreparation (symboles exacts à relire au début du lot).
@@ -194,7 +194,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### MENU-002 — Achever tous les états du menu
 
-- Statut : À faire.
+- Statut : **Implémenté — recette macOS réelle et matérielle restante** (01/12/2026). Builds Debug Mac/iOS et Release Mac réussis ; 201 cas Mac, 200 iOS, 125 SwiftPM/17 suites ; rendus contrôlés uniquement. Voir VALIDATION et TRANSFORMATION_PROGRESS.
 - Priorité : P1. Plateforme : macOS.
 - Objectif / contexte : Menu incomplet après départ : permettre de conserver, abandonner et enchaîner sans ouvrir le workspace.
 - Dépendances : MENU-001. Fichiers concernés : MenuTimerView ; commandes communes ; HistorySummary (symboles exacts à relire au début du lot).
@@ -204,7 +204,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### MAC-001 — Raffiner le mini-minuteur et les fenêtres discrètes
 
-- Statut : À faire.
+- Statut : **Implémenté — recette macOS réelle et matérielle restante** (01/12/2026). Builds Debug Mac/iOS et Release Mac réussis ; 201 cas Mac, 200 iOS, 125 SwiftPM/17 suites ; rendus contrôlés uniquement. Voir VALIDATION et TRANSFORMATION_PROGRESS.
 - Priorité : P2. Plateforme : macOS.
 - Objectif / contexte : Mini existant limité : rendre commandes/fenêtres prévisibles et accessibles.
 - Dépendances : MENU-002, DS-003. Fichiers concernés : MiniTimerView dans MenuTimerView ; AevoraApp (symboles exacts à relire au début du lot).

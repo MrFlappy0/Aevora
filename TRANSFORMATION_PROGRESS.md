@@ -1,6 +1,18 @@
 # Transformation Aevora — point de reprise
 
-**Reprise Antigravity & Phase 01 du 30/11/2026.** La roadmap Quiet Sophistication est la référence ; aucun code applicatif, moteur, modèle SwiftData ou version `2.0 (4)` modifié. Lire AGENTS → CURRENT_STATE → tâche ROADMAP ; RELEASE_WORKFLOW avant Git et DESIGN_SYSTEM pour UI.
+**Point de reprise Codex — Phase 04, 01/12/2026.** La roadmap Quiet Sophistication est la référence ; surfaces macOS de production implémentées, moteur/modèles SwiftData et version `2.0 (4)` conservés. Lire AGENTS → CURRENT_STATE → tâche ROADMAP ; RELEASE_WORKFLOW avant Git et DESIGN_SYSTEM pour UI.
+
+
+## Reprise immédiate — Phase 04
+
+- **Dernier lot** : MENU-001, MENU-002 et MAC-001 implémentés en production. Pas Validé : recette Mac réelle/matérielle et performance toujours ouvertes. Aucune phase 05 engagée.
+- **Branche / base** : `transform/quiet-sophistication`, base propre et synchronisée `16a73e9e38fd813016ea05b9c2c5d87093be2e49`. SHA du lot consigné après commit dans le reçu Git ci-dessous. Version **2.0 (4)** inchangée.
+- **Fichiers** : AevoraApp/ContentView, MenuTimerView, MenuPreparationView, MacFocusControls, MenuDailySummary, MiniWindowAttachment, SessionPreparation (brouillon/contexte de confirmation), CalendarCoordinator (route uniquement), MacFocusSurfaceTests/MacProductionRenderingTests/LocalizationTests, catalogue app, Package.swift (exclusions UI), .gitignore (scratch), documents de suivi. Aucun changement TimerSessionModel/TimerRuntime/SwiftData/CloudKit/contrats snapshots/tokens/signature.
+- **Décisions** : brouillon du menu dans la scène App, conservé dans le processus et indépendant des fenêtres ; profil résolu au départ, tâche validée/capturée par OrganizationStore ; confirmations sans suspension implicite, commandID/session/génération capturés ; uniquement commandes explicites ; lecture quotidienne bornée hors ticks ; timelines visibles/actives seulement et contenu retiré à la disparition ; fenêtre Mini singleton, flottement opt-in, position récupérable et contenu défilant ; aucun timer de présentation concurrent.
+- **Preuves exécutées** : BuildProject Mac/iOS ; Release Mac signé hors shell restreint ; 201 cas Mac, 200 iOS, 125 SwiftPM/17 suites ; parité snapshots/tokens ; six locales cibles 0 new/needs_review et sept bundles compilés ; 40 rendus AppKit contrôlés inspectés (pas de capture app interactive). Détails, incidents et limites dans VALIDATION.
+- **Artefacts hors Git** : `scratch/phase04/index.html`, 40 PNG et pièces jointes ; `~/Desktop/Aevora 3.0 — Phase 04 Review` et ZIP voisin. Les fixtures sont dans le test de rendu, sans point d’entrée fictif dans le produit.
+- **Commandes utiles** : Xcode BuildProject/RunAllTests My Mac puis iPhone 18 Pro ; `swift test --disable-sandbox` ; `sh ci_scripts/ci_post_clone.sh` ; `cmp Aevora/DesignSystem/AevoraDesignTokens.swift AevoraWidgets/AevoraDesignTokens.swift`. Pour recompter iOS, `xcrun xcresulttool get test-results summary --path <xcresult>` et lire devicesAndConfigurations (l’outil Xcode peut reprendre le compteur Mac). `xcrun xcresulttool export attachments --path <xcresult Mac> --output-path <dossier neuf>` pour les PNG, renommer via manifest.json.
+- **Prochain point exact** : ouvrir une session macOS graphique permettant l’interaction/capture, sur environnement de validation isolé ; recetter les 17 étapes menu/Mini demandées, confirmer annulation/échec-réessai/cycles/auto-start et réouverture popover/brouillon ; puis clavier/VoiceOver, veille/quitter/relance, écrans débranchés/Spaces/plein écran, traces CPU/réveils menu ouvert/fermé/repos/actif. Ne pas transformer les rendus en validation matérielle et ne pas démarrer Phase 05. Aucun obstacle de compilation connu ; outils Mac graphiques et Instruments limités dans cette session.
 
 | Tâche | État réel / prochaine action |
 | --- | --- |
@@ -26,4 +38,4 @@ Résultats : Mac arm64 (`Mac17,9`, Apple M5 Pro, 24 Go, macOS 27.2.1), simulateu
 
 Git : commit utilisateur `8a88003` (`audit-2026-11-30.md` + `project.pbxproj`), faute de frappe `ICLOUD_PRODUCTION.md` annulée, doublon `Archives/RELEASE_WORKFLOW.md` désindexé ; `main` synchronisée sans tag à `cbc0e70d63a003d6c0f3653e327f2f0b7ecf81fe` et branche `transform/quiet-sophistication` ouverte depuis cet état propre (`9206248` `CORE-001`, `a13abe6` `CORE-002`, `0393de3` `ARCH-001`, `8c10925` `ARCH-002`, `7e8a9c5` `CORE-003`, `bd4070c` `DS-004`, `398cfc0` `DS-001`, `ac80175` `DS-002`, `8d386cf` `DS-003`).
 
-Prochaine action requise : démarrer la **Phase 04 (`MENU-001`, `MENU-002`, `MAC-001`)** — Menu Bar Command Center autonome et Mini-minuteur macOS — sur `transform/quiet-sophistication` (Phase 02 `CORE-001`..`CORE-003`/`ARCH-001`..`ARCH-002` et Phase 03 `DS-004`/`DS-001`..`DS-003` validés ; confirmation utilisateur `CI-001` ≠ vérification serveur directe).
+Prochaine action requise : **recette interactive et matérielle Phase 04**, selon le point de reprise du 01/12 ci-dessus. Code implémenté ; aucune validation physique ni phase 05 implicite.
