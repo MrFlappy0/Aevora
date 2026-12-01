@@ -1,5 +1,23 @@
 # Carnet de validation
 
+## Phase 06 · Fixed Focus Layout — Correctif ergonomique iPhone (`FocusScreen.swift`, 1 décembre 2026)
+
+- **Problème résolu (`FocusScreen.swift`, branche `#if !os(macOS)` uniquement) :** l’écran principal **Concentration** autorisait un défilement et un rebond vertical inutiles sur iPhone en taille standard (car `geometry.size.height - 24` ignorait la hauteur de `.safeAreaInset(edge: .bottom)`), provoquant des conflits de gestes avec le cadran, des mouvements verticaux parasites et des risques de rapprochement/recouvrement avec la barre inférieure `.bar`.
+- **Architecture appliquée (`mobileWorkspace`, `mobileLandscapeBody`, `mobilePresetsGrid`) :**
+  - Mesure exacte des hauteurs des commandes inférieures (`mobileSingleControlHeight` / `mobileStackedControlsHeight`) pour calculer `availableViewportHeight = max(0, geometry.size.height - effectiveControlsHeight)`, et mesure de la hauteur intrinsèque `mobileContentHeight` avant l’alignement `.frame(minHeight:)` (sans boucle de rétroaction).
+  - Adaptation proportionnelle de `dialSize` (`172...308 pt`), `stackSpacing`, `verticalPadding` et `completionCard(..., compactPadding: isTightLayout)`, et garde `showsMobileActiveMetaRow` évitant tout slot vide en récupération prête / immersion.
+  - Désactivation conditionnelle du défilement et du rebond (`.scrollDisabled(!requiresVerticalScroll)`, `.scrollBounceBehavior(.basedOnSize)`, `.scrollIndicators(...)`, retour sur `focusTopAnchor` dès `!needed`) tout en conservant le défilement dès que `mobileContentHeight > availableViewportHeight + 1` (`AX3–AX5`, petites hauteurs, erreur de sauvegarde volumineuse, titres très longs), dans les sheets et sur les onglets `Tâches`, `Historique` et `Réglages`.
+  - En paysage (`mobileLandscapeBody`), seuil des presets 1 ligne abaissé à `availableWidth >= 276` et désactivation conditionnelle du défilement latéral via `requiresLandscapeScroll` (`landscapeTrailingContentHeight <= landscapeTrailingViewportHeight + 1`).
+- **Preuves exécutées après la dernière édition (`FocusScreen.swift` / `iPhoneProductionRenderingTests.swift`) :**
+  - **Tests Xcode `RunAllTests` :** **234 / 234 iOS** (`iPhone 18 Pro`, iOS 27.2, `Test-Aevora-2026.12.01_22-03-04-+0100.xcresult`) et **234 / 234 macOS** (`My Mac`, macOS 27.2.1, `Test-Aevora-2026.12.01_22-05-33-+0100.xcresult`) — `0` échec, `0` ignoré.
+  - **SwiftPM (`swift test --disable-sandbox`) :** **131 / 131 tests dans 19 suites (`0` échec)**.
+  - **Builds Release & Parité :** Release macOS et Release iOS (`xcodebuild -configuration Release`, logs `/private/tmp/aevora-ff-rel-{mac,ios}.log`) `BUILD SUCCEEDED`, `0` warning dans l’application, `0` symbole `DesignLab`, version `2.0 (4)`, `ci_post_clone.sh` (`SNAPSHOT_PARITY_OK`) et `cmp -s` `AevoraDesignTokens.swift` (`TOKENS_PARITY_OK`).
+  - **Validation interactive réelle sur 3 simulateurs (`DeviceInteraction`) :**
+    - `iPhone 18 Pro` (`402×874`, FR clair & sombre) : **`0,0 pt` de déplacement vertical** sur balayage dans les **7 états** (Prêt `y = 236,7 pt`, Actif `y = 267,7 pt`, Immersion `y = 227,7 pt`, Suspendu `y = 252,7 pt`, Récupération prête `y = 210,0 pt`, Récupération active `y = 227,7 pt`, Récupération suspendue `y = 235,0 pt`) ainsi qu’en Prêt Paysage (`4` presets sur 1 ligne à `y = 90,0 pt`, panneau droit fixe `0,0 pt`) et Actif Paysage (`0,0 pt`) ; rotation directe du cadran `25 → 53 min` préservée ; erreur `AEVORA_FAIL_SAVE_FLAG` + réessai propre ; défilement conservé dans la sheet de préparation et les onglets `Tâches`/`Historique`/`Réglages`.
+    - `iPhone 17e` (`390×844`, FR clair) : Prêt portrait, Prêt paysage (4 presets 1 ligne à `y = 90,0 pt`), Actif, Suspendu et Récupération prête (`completionCard` + cadran `05:00` + 2 boutons avec `43,0 pt` libres au-dessus de `.bar`) tous fixes à **`0,0 pt` de delta sur balayage**.
+    - `iPhone 18 Pro Max` (`440×956`, DE sombre) : Prêt, Actif et Récupération prête en taille standard fixes (`0,0 pt`) ; bascule en **`AX5`** active le défilement conditionnel (`-330,0 pt` en Prêt, `-86,6 pt` en Actif) permettant d’atteindre l’ensemble des commandes sans troncature ; retour en taille standard réactive immédiatement le mode fixe (`0,0 pt`).
+  - **Galerie avant/après Bureau (hors Git) :** `~/Desktop/Aevora 3.0 — Phase 06 Fixed Focus/` (`16` avant, `25` après, `40` rendus contrôlés, `README.md`) + `~/Desktop/Aevora 3.0 — Phase 06 Fixed Focus.zip` vérifié `unzip -tq`.
+
 ## Phase 06 — Revue indépendante, perfectionnement iPhone & recettes finales (Antigravity, 1 décembre 2026)
 
 - **Revue technique & artistique (`IOS-001`, `IOS-002`, `IOS-003` — moteurs, schémas, macOS et `DesignLab` strictement préservés ; phase 07 non engagée) :**

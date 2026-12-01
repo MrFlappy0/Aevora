@@ -1,5 +1,19 @@
 # Aevora — état actuel
 
+## Synthèse actuelle — 01/12/2026, Phase 06 · Fixed Focus Layout (correctif ergonomique iPhone)
+
+Branche `transform/quiet-sophistication`, version **2.0 (4)** conservée (aucun changement de version/build, tag, TestFlight, déploiement CloudKit Production ou fusion `main`). Phase 07 non engagée ; moteur unique (`TimerSessionModel`), runtime, commandes, modèles SwiftData, Design System, 7 langues, parité app/extension et surfaces macOS strictement préservés.
+
+- **Correction livrée (`FocusScreen.swift`, `iPhoneProductionRenderingTests.swift`) :**
+  - **Écran Concentration iPhone fixe et adaptatif lorsque le contenu tient :** mesure exacte des contrôles bas (`.safeAreaInset(edge: .bottom)` simple ou empilé, sans boucle géométrique avec `.frame(minHeight:)`), adaptation dynamique de `dialSize` (`172...308 pt`), `stackSpacing`, `verticalPadding` et `completionCard(compactPadding:)` à `availableViewportHeight`, suppression de l’espaceur fantôme dans `showsMobileActiveMetaRow`, et désactivation conditionnelle du défilement/rebond (`.scrollDisabled(!requiresVerticalScroll)` + `.scrollBounceBehavior(.basedOnSize)` + réinitialisation sur ancre haute).
+  - **Paysage iPhone fixe (`mobileLandscapeBody`) & presets 1 ligne :** seuil des 4 presets sur une rangée abaissé à `availableWidth >= 276` et défilement du panneau droit désactivé lorsque `landscapeTrailingContentHeight <= landscapeTrailingViewportHeight + 1`.
+  - **Exceptions conditionnelles préservées :** défilement conservé dès que le contenu déborde réellement (`Dynamic Type AX3–AX5`, petites hauteurs, bannière d’erreur de sauvegarde volumineuse, titres longs), dans les sheets de préparation/tâches/profils et sur les onglets `Tâches`, `Historique` et `Réglages`.
+- **Preuves exécutées après la toute dernière modification de code :**
+  - **Tests Xcode & SwiftPM :** `RunAllTests` **234 / 234 iOS** (`iPhone 18 Pro`, iOS 27.2) et **234 / 234 macOS** (`My Mac`, macOS 27.2.1), **131 / 131 SwiftPM (19 suites)**, `0` échec, `0` ignoré.
+  - **Builds & Parité :** Debug + Release iOS & macOS réussis (`0` warning dans `FocusScreen.swift` et l’app ; `0` symbole `DesignLab` en Release ; version `2.0 (4)`), `ci_post_clone.sh` (`SNAPSHOT_PARITY_OK`) et `cmp -s` tokens (`TOKENS_PARITY_OK`).
+  - **Recettes interactives simulateurs isolées (`AEVORA_ISOLATED_*`, 25 captures après-correctif + 16 avant) :** `iPhone 18 Pro` (`402×874` FR clair/sombre — 7 états portrait + Prêt/Actif paysage à **`0,0 pt` de déplacement vertical sur balayage**, rotation cadran `25 → 53 min` intacte, erreur réelle `AEVORA_FAIL_SAVE_FLAG` + réessai propre, défilement sheet & onglets conservé), `iPhone 17e` (`390×844` FR clair — Prêt portrait/paysage, Actif, Suspendu et Récupération prête avec `43,0 pt` libres et **`0,0 pt` de déplacement vertical**), `iPhone 18 Pro Max` (`440×956` DE sombre — standard fixe **`0,0 pt`** et **`AX5` défilant automatiquement** `-330,0 pt` / `-86,6 pt` puis retour immédiat à **`0,0 pt`** au passage en `large`).
+  - **Galerie avant/après Bureau (hors Git) :** `~/Desktop/Aevora 3.0 — Phase 06 Fixed Focus/` (`16` avant, `25` après simulateur, `40` rendus contrôlés, `README.md`) + `Aevora 3.0 — Phase 06 Fixed Focus.zip` vérifié `unzip -tq`.
+
 ## Synthèse actuelle — 01/12/2026, Phase 06 (revue indépendante & polish iPhone Antigravity)
 
 Branche `transform/quiet-sophistication`, version **2.0 (4)** conservée (aucun changement de version/build, tag, TestFlight, déploiement CloudKit Production ou fusion `main`). Phase 07 non engagée ; moteurs (`TimerSessionModel`, `TimerRuntime`, `CalendarCoordinator`, `FocusCommands`, `FocusPresentation`, `FocusCommandLedger`), modèles SwiftData, sauvegardes, contrats CloudKit et `DesignLab` strictement préservés ; aucun fichier spécifique macOS modifié.

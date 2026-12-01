@@ -163,7 +163,7 @@ struct iPhoneProductionRenderingTests {
                 ),
                 cycle: nil,
                 completedFocusCount: 0,
-                completion: state == .breakReady && !pending ? sampleCompletion : nil,
+                completion: state.isBreak && !pending ? sampleCompletion : nil,
                 taskName: .constant(state == .ready ? readyTitle : "Écriture du chapitre"),
                 onStartPause: {},
                 onReset: {},
@@ -192,10 +192,14 @@ struct iPhoneProductionRenderingTests {
                 ("active", .focusing),
                 ("paused", .focusPaused),
                 ("recovery-ready", .breakReady),
-                ("recovery-active", .takingBreak)
+                ("recovery-active", .takingBreak),
+                ("recovery-paused", .breakPaused)
             ] {
                 try await render(focus(state), name: "controlled-focus-\(name)-\(mode)", dark: dark)
             }
+            defaults.set(true, forKey: "immersionAutomatically")
+            try await render(focus(.focusing), name: "controlled-focus-immersed-\(mode)", dark: dark)
+            defaults.set(false, forKey: "immersionAutomatically")
             defaults.set(primaryTask.id.uuidString, forKey: "selectedFocusTaskID")
             try await render(
                 focus(.ready, readyTitle: primaryTask.title),
@@ -228,6 +232,7 @@ struct iPhoneProductionRenderingTests {
 
         for (name, size) in [
             ("small", CGSize(width: 375, height: 667)),
+            ("17e", CGSize(width: 390, height: 844)),
             ("large", CGSize(width: 440, height: 956)),
             ("landscape", CGSize(width: 874, height: 402))
         ] {
@@ -235,6 +240,11 @@ struct iPhoneProductionRenderingTests {
             try await render(focus(.focusing), name: "controlled-focus-active-\(name)", size: size)
             try await render(focus(.breakReady), name: "controlled-focus-recovery-ready-\(name)", size: size)
         }
+        try await render(
+            focus(.ready, readyTitle: "Préparer et finaliser l’audit ergonomique complet sur iPhone avec titre exceptionnellement long pour vérifier le défilement conditionnel"),
+            name: "controlled-focus-ready-long-title",
+            size: CGSize(width: 375, height: 667)
+        )
 
         for (name, type) in [
             ("ax3", DynamicTypeSize.accessibility3),

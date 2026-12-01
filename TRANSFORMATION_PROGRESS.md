@@ -1,5 +1,12 @@
 # Transformation Aevora — point de reprise
 
+## Reprise immédiate — Phase 06 · Fixed Focus Layout (01/12/2026)
+
+- **Correctif ciblé sur `transform/quiet-sophistication`** (suite de `ce52e48`) : `Aevora/Features/Focus/FocusScreen.swift` (composition iPhone fixe/adaptative lorsque tout tient + défilement conditionnel sur débordement réel) et `AevoraTests/iPhoneProductionRenderingTests.swift` (couverture rendus `immersed`, `recovery-paused`, `17e` et titre long `375×667`). Moteur, schémas SwiftData, Design System, 7 langues, parité app/extension et macOS inchangés ; Phase 07 non engagée.
+- **Validations post-dernière édition :**
+  - Xcode `iPhone 18 Pro` (iOS 27.2) **234/234**, Xcode `My Mac` (macOS 27.2.1) **234/234**, SwiftPM **131/131 (19 suites)** ; `ci_post_clone.sh` + `cmp -s` tokens OK ; Release iOS & macOS `BUILD SUCCEEDED` (`0` symbole `DesignLab`, `2.0 (4)`).
+  - Recette simulateurs multi-tailles (`iPhone 18 Pro`, `iPhone 17e`, `iPhone 18 Pro Max` FR/DE, clair/sombre, portrait/paysage, standard vs `AX5`, `AEVORA_FAIL_SAVE_FLAG`) : `0,0 pt` de dérive sur balayage vertical dans les 7 états standard ; rotation cadran `25 → 53 min` intacte ; défilement automatique vérifié en `AX5` ; galerie Bureau `~/Desktop/Aevora 3.0 — Phase 06 Fixed Focus/` (+ `.zip` vérifié `unzip -tq`).
+
 ## Reprise immédiate — Phase 06 (revue indépendante & polish iPhone Antigravity), 01/12/2026
 
 - **Lot consolidé sur `transform/quiet-sophistication`** (suite de `10d63b7` / `2015a53`) : revue indépendante et finition iPhone sur `TimerSurfaceSnapshot.swift` (app + widget), `FocusScreen.swift`, `DurationDial.swift`, `SessionPreparation.swift`, `SessionPreparationViews.swift`, `TaskQueueScreen.swift`, `HistoryScreen.swift`, `HistorySummary.swift`, `ContentView.swift`, `SettingsScreen.swift`, `AevoraSharedComponents.swift`, `Localizable.xcstrings`, `project.pbxproj`, `LocalizationTests.swift` et `iPhoneProductionRenderingTests.swift`. Moteurs, schémas SwiftData, `DesignLab` et surfaces spécifiques macOS strictement préservés ; phase 07 non engagée.

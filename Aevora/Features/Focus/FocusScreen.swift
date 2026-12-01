@@ -25,6 +25,13 @@ struct FocusScreen: View {
     @State private var showsMobilePreparation = false
     @State private var immersionOverride: Bool?
     @State private var commandHapticTick = 0
+    #if !os(macOS)
+    @State private var mobileSingleControlHeight: CGFloat = 0
+    @State private var mobileStackedControlsHeight: CGFloat = 0
+    @State private var mobileContentHeight: CGFloat = 0
+    @State private var landscapeTrailingViewportHeight: CGFloat = 0
+    @State private var landscapeTrailingContentHeight: CGFloat = 0
+    #endif
     @FocusState private var isTaskFocused: Bool
     @Binding var focusMinutes: Int
     let deadline: Date?
@@ -241,17 +248,69 @@ struct FocusScreen: View {
     }
 
     #if !os(macOS)
+    private var showsMobileActiveMetaRow: Bool {
+        guard isIntervalStarted && !hasPendingCompletion else { return false }
+        if !isBreak { return true }
+        return !isImmersed && ((deadline != nil && isRunning) || isPaused)
+    }
+
     private var mobileWorkspace: some View {
         GeometryReader { geometry in
             let isAXLinearDial = dynamicTypeSize >= .accessibility3
             let usesCompactTimer = geometry.size.height > 10 && geometry.size.height < 430
             let isLandscapeNow = usesCompactTimer && geometry.size.width > geometry.size.height && !dynamicTypeSize.isAccessibilitySize
-            let isSmallHeight = geometry.size.height > 10 && geometry.size.height < 580
+            let hasStackedBottomControls = presentation.primaryAction != nil && presentation.canAbandonOrFinish
+            let measuredControlsHeight = hasStackedBottomControls ? mobileStackedControlsHeight : mobileSingleControlHeight
+            let fallbackControlsHeight: CGFloat = isTaskFocused ? 0 : (hasStackedBottomControls ? 130 : 74)
+            let effectiveControlsHeight: CGFloat = isTaskFocused
+                ? 0
+                : (measuredControlsHeight > 0 ? measuredControlsHeight : fallbackControlsHeight)
+            let availableViewportHeight = max(0, geometry.size.height - effectiveControlsHeight)
+            let hasCompletionBanner = !isImmersed && isBreak && !hasPendingCompletion && completion != nil
+            let hasCycleSection = !isImmersed && cycle != nil
+            let isSmallHeight = availableViewportHeight > 10 && availableViewportHeight < 520
+            let isTightLayout = availableViewportHeight > 10 && (
+                availableViewportHeight < 540
+                || (hasCompletionBanner && availableViewportHeight < 620)
+                || (hasCycleSection && availableViewportHeight < 600)
+            )
+            let stackSpacing: CGFloat = isImmersed
+                ? (isSmallHeight ? AevoraSpacing.lg : AevoraSpacing.xl + 4)
+                : (isTightLayout ? AevoraSpacing.sm : AevoraSpacing.md)
+            let verticalPadding: CGFloat = isTightLayout ? AevoraSpacing.xs : (isSmallHeight ? AevoraSpacing.sm : AevoraSpacing.md)
             let availableWidth = max(200, geometry.size.width - 48)
-            let targetDialMax: CGFloat = isIntervalStarted
-                ? (isImmersed ? 304 : ((isBreak && !hasPendingCompletion && completion != nil) ? 248 : 274))
-                : (isSmallHeight ? min(232, max(188, geometry.size.height * 0.40)) : min(256, max(196, geometry.size.height * 0.43)))
-            let dialSize = max(180, min(targetDialMax, availableWidth))
+            let referenceHeight = availableViewportHeight > 10 ? availableViewportHeight : geometry.size.height
+            let rawDialTarget: CGFloat = {
+                if isImmersed {
+                    return min(308, max(204, referenceHeight * 0.56))
+                }
+                if isIntervalStarted {
+                    if hasPendingCompletion {
+                        return min(244, max(180, referenceHeight - 280))
+                    }
+                    if hasCompletionBanner && hasCycleSection {
+                        return min(220, max(172, referenceHeight * 0.34))
+                    }
+                    if hasCompletionBanner {
+                        let cardReserve: CGFloat = (!isRunning && !isPaused) ? 325 : 270
+                        return min(248, max(180, referenceHeight - cardReserve))
+                    }
+                    if hasCycleSection {
+                        return min(244, max(180, referenceHeight * 0.42))
+                    }
+                    return min(274, max(192, referenceHeight * 0.48))
+                }
+                let readyReserve: CGFloat = (showDurationPresets ? 210 : 160) + (hasCycleSection ? 96 : 0)
+                return min(260, max(184, referenceHeight - readyReserve))
+            }()
+            let dialSize = max(172, min(rawDialTarget, availableWidth))
+            let requiresVerticalScroll: Bool = {
+                guard geometry.size.height > 10 else { return false }
+                if isAXLinearDial {
+                    return mobileContentHeight == 0 || mobileContentHeight > availableViewportHeight + 1
+                }
+                return mobileContentHeight > availableViewportHeight + 1
+            }()
 
             Group {
                 if isLandscapeNow {
@@ -259,10 +318,7 @@ struct FocusScreen: View {
                 } else {
                     ScrollViewReader { scrollProxy in
                         ScrollView {
-                            VStack(spacing: isImmersed ? AevoraSpacing.xl + 4 : (isSmallHeight ? AevoraSpacing.sm : AevoraSpacing.md)) {
-                                if isIntervalStarted && !isBreak && !hasPendingCompletion && !dynamicTypeSize.isAccessibilitySize {
-                                    Spacer(minLength: 4)
-                                }
+                            VStack(spacing: stackSpacing) {
                                 RemoteSessionView(
                                     enabled: ActiveSessionSync.shared.isEnabled,
                                     sessions: ActiveSessionSync.shared.remoteSessions,
@@ -296,11 +352,11 @@ struct FocusScreen: View {
                                 )
                                 .frame(maxWidth: isAXLinearDial ? .infinity : nil)
 
-                                if isIntervalStarted && !hasPendingCompletion {
+                                if showsMobileActiveMetaRow {
                                     activeMetaRow(includeExtendButton: true)
                                 }
                                 if !isImmersed, isBreak, !hasPendingCompletion, let completion {
-                                    completionCard(completion)
+                                    completionCard(completion, compactPadding: isTightLayout)
                                 }
                                 if !isIntervalStarted {
                                     if showDurationPresets {
@@ -311,29 +367,54 @@ struct FocusScreen: View {
                                 if !isImmersed, let cycle {
                                     cycleProgress(cycle)
                                 }
-                                if isIntervalStarted && !isBreak && !hasPendingCompletion && !dynamicTypeSize.isAccessibilitySize {
-                                    Spacer(minLength: 4)
-                                }
                             }
                             .padding(.horizontal, AevoraPlatformMetrics.contentHorizontalMargin)
-                            .padding(.vertical, isSmallHeight ? AevoraSpacing.sm : AevoraSpacing.md)
+                            .padding(.vertical, verticalPadding)
                             .frame(maxWidth: 460)
-                            .frame(minHeight: (isIntervalStarted && !isBreak && !hasPendingCompletion && !dynamicTypeSize.isAccessibilitySize) ? max(0, geometry.size.height - 24) : 0)
+                            .onGeometryChange(for: CGFloat.self) { proxy in
+                                proxy.size.height
+                            } action: { newHeight in
+                                if abs(mobileContentHeight - newHeight) > 0.5 {
+                                    mobileContentHeight = newHeight
+                                }
+                            }
+                            .frame(minHeight: requiresVerticalScroll ? 0 : availableViewportHeight, alignment: .center)
                             .frame(maxWidth: .infinity)
+                            .id("focusTopAnchor")
                             .animation(stateAnimation, value: transitionToken)
                         }
+                        .scrollDisabled(!requiresVerticalScroll)
+                        .scrollBounceBehavior(.basedOnSize)
+                        .scrollIndicators(requiresVerticalScroll ? .automatic : .hidden)
                         .clipped()
                         .scrollDismissesKeyboard(.interactively)
-                        .safeAreaInset(edge: .bottom) {
+                        .safeAreaInset(edge: .bottom, spacing: 0) {
                             if !isTaskFocused {
                                 controls(fullWidth: true)
                                     .padding(.horizontal, 24)
                                     .padding(.vertical, 12)
                                     .frame(maxWidth: 460)
                                     .frame(maxWidth: .infinity)
+                                    .onGeometryChange(for: CGFloat.self) { proxy in
+                                        proxy.size.height
+                                    } action: { newHeight in
+                                        guard newHeight > 0 else { return }
+                                        if hasStackedBottomControls {
+                                            if abs(mobileStackedControlsHeight - newHeight) > 0.5 {
+                                                mobileStackedControlsHeight = newHeight
+                                            }
+                                        } else if abs(mobileSingleControlHeight - newHeight) > 0.5 {
+                                            mobileSingleControlHeight = newHeight
+                                        }
+                                    }
                                     .background(.bar)
                                     .buttonBorderShape(.capsule)
                                     .animation(stateAnimation, value: transitionToken)
+                            }
+                        }
+                        .onChange(of: requiresVerticalScroll) { _, needed in
+                            if !needed {
+                                scrollProxy.scrollTo("focusTopAnchor", anchor: .top)
                             }
                         }
                         .onChange(of: geometry.size.height) { _, _ in
@@ -350,6 +431,8 @@ struct FocusScreen: View {
 
     private func mobileLandscapeBody(geometry: GeometryProxy) -> some View {
         let trailingWidth = min(360, max(260, geometry.size.width * 0.43))
+        let requiresLandscapeScroll = landscapeTrailingViewportHeight > 10
+            && landscapeTrailingContentHeight > landscapeTrailingViewportHeight + 1
         return HStack(spacing: 0) {
             VStack(spacing: AevoraSpacing.sm) {
                 Spacer(minLength: 4)
@@ -373,7 +456,9 @@ struct FocusScreen: View {
                         height: 6
                     )
                     .frame(maxWidth: 220)
-                    activeMetaRow(includeExtendButton: false)
+                    if showsMobileActiveMetaRow {
+                        activeMetaRow(includeExtendButton: false)
+                    }
                 }
                 Spacer(minLength: 4)
             }
@@ -387,37 +472,63 @@ struct FocusScreen: View {
                 .allowsHitTesting(false)
 
             VStack(spacing: 0) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
-                        RemoteSessionView(
-                            enabled: ActiveSessionSync.shared.isEnabled,
-                            sessions: ActiveSessionSync.shared.remoteSessions,
-                            failure: ActiveSessionSync.shared.failure,
-                            localActive: presentation.hasActiveLocalWork
-                        )
-                        if hasPendingCompletion {
-                            let bundle = Bundle.aevoraLocalized(for: locale)
-                            AevoraErrorBanner(
-                                message: String(localized: "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. ", bundle: bundle, locale: locale)
-                                    + String(localized: "Enregistre cette session avant d’en démarrer une autre.", bundle: bundle, locale: locale),
-                                role: .attention
+                ScrollViewReader { landscapeScrollProxy in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
+                            RemoteSessionView(
+                                enabled: ActiveSessionSync.shared.isEnabled,
+                                sessions: ActiveSessionSync.shared.remoteSessions,
+                                failure: ActiveSessionSync.shared.failure,
+                                localActive: presentation.hasActiveLocalWork
                             )
-                        }
-                        if !isIntervalStarted {
-                            if showDurationPresets {
-                                mobilePresetsGrid(availableWidth: trailingWidth - (AevoraSpacing.md * 2))
+                            if hasPendingCompletion {
+                                let bundle = Bundle.aevoraLocalized(for: locale)
+                                AevoraErrorBanner(
+                                    message: String(localized: "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. ", bundle: bundle, locale: locale)
+                                        + String(localized: "Enregistre cette session avant d’en démarrer une autre.", bundle: bundle, locale: locale),
+                                    role: .attention
+                                )
                             }
-                            mobilePreparationSummaryCard
-                        } else if !isImmersed, isBreak, !hasPendingCompletion, let completion {
-                            completionCard(completion)
+                            if !isIntervalStarted {
+                                if showDurationPresets {
+                                    mobilePresetsGrid(availableWidth: trailingWidth - (AevoraSpacing.md * 2))
+                                }
+                                mobilePreparationSummaryCard
+                            } else if !isImmersed, isBreak, !hasPendingCompletion, let completion {
+                                completionCard(completion, compactPadding: true)
+                            }
+                            if !isImmersed, let cycle {
+                                cycleProgress(cycle)
+                            }
                         }
-                        if !isImmersed, let cycle {
-                            cycleProgress(cycle)
+                        .padding(.horizontal, AevoraSpacing.md)
+                        .padding(.vertical, AevoraSpacing.sm)
+                        .onGeometryChange(for: CGFloat.self) { proxy in
+                            proxy.size.height
+                        } action: { newHeight in
+                            if abs(landscapeTrailingContentHeight - newHeight) > 0.5 {
+                                landscapeTrailingContentHeight = newHeight
+                            }
+                        }
+                        .id("focusLandscapeTopAnchor")
+                    }
+                    .onGeometryChange(for: CGFloat.self) { proxy in
+                        max(0, proxy.size.height - proxy.safeAreaInsets.top - proxy.safeAreaInsets.bottom)
+                    } action: { newHeight in
+                        if abs(landscapeTrailingViewportHeight - newHeight) > 0.5 {
+                            landscapeTrailingViewportHeight = newHeight
                         }
                     }
-                    .padding(AevoraSpacing.md)
+                    .scrollDisabled(!requiresLandscapeScroll)
+                    .scrollBounceBehavior(.basedOnSize)
+                    .scrollIndicators(requiresLandscapeScroll ? .automatic : .hidden)
+                    .scrollDismissesKeyboard(.interactively)
+                    .onChange(of: requiresLandscapeScroll) { _, needed in
+                        if !needed {
+                            landscapeScrollProxy.scrollTo("focusLandscapeTopAnchor", anchor: .top)
+                        }
+                    }
                 }
-                .scrollDismissesKeyboard(.interactively)
 
                 Rectangle()
                     .fill(palette.borderSubtle)
@@ -438,14 +549,14 @@ struct FocusScreen: View {
     @ViewBuilder
     private func mobilePresetsGrid(availableWidth: CGFloat) -> some View {
         let presets = DurationPresets.read(durationPresets)
-        let usesSingleRow = !dynamicTypeSize.isAccessibilitySize && presets.count <= 4 && availableWidth >= 300
+        let usesSingleRow = !dynamicTypeSize.isAccessibilitySize && presets.count <= 4 && availableWidth >= 276
         let gridColumns = dynamicTypeSize.isAccessibilitySize
             ? [GridItem(.adaptive(minimum: 120), spacing: 8)]
             : [GridItem(.adaptive(minimum: 74), spacing: 8)]
 
         Group {
             if usesSingleRow {
-                HStack(spacing: 8) {
+                HStack(spacing: availableWidth >= 300 ? 8 : 6) {
                     ForEach(presets, id: \.self) { value in
                         mobilePresetPill(value)
                     }
@@ -470,7 +581,7 @@ struct FocusScreen: View {
             .minimumScaleFactor(isAX ? 1.0 : 0.78)
             .fixedSize(horizontal: false, vertical: isAX)
             .foregroundStyle(isSelected ? palette.interactivePrimaryLabel : palette.textPrimary)
-            .padding(.horizontal, isAX ? AevoraSpacing.sm : 8)
+            .padding(.horizontal, isAX ? AevoraSpacing.sm : 6)
             .padding(.vertical, isAX ? AevoraSpacing.xs : 0)
             .frame(maxWidth: .infinity, minHeight: AevoraPlatformMetrics.minControlHeight)
 
@@ -1597,9 +1708,13 @@ struct FocusScreen: View {
         return "Une pause est prête. Reprends quand tu le souhaites."
     }
 
-    private func completionCard(_ completed: CompletedFocusInterval) -> some View {
-        AevoraCardSurface(cornerRadius: AevoraRadius.card, padding: AevoraPlatformMetrics.cardPadding, secondary: false) {
-            VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
+    private func completionCard(_ completed: CompletedFocusInterval, compactPadding: Bool = false) -> some View {
+        AevoraCardSurface(
+            cornerRadius: AevoraRadius.card,
+            padding: compactPadding ? AevoraSpacing.sm : AevoraPlatformMetrics.cardPadding,
+            secondary: false
+        ) {
+            VStack(alignment: .leading, spacing: compactPadding ? AevoraSpacing.xs : AevoraSpacing.sm) {
                 HStack(spacing: AevoraSpacing.xs) {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(palette.symbolColor(for: .recovery))
