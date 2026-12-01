@@ -56,7 +56,7 @@ Dossier attendu : `~/Desktop/Aevora 3.0 — Phase 06 Review/`, galerie HTML auto
 
 ## Sauvegarde et continuité
 
-Lots poussés : `22a05fd751452872069efe653ae470f9218459b1` (Focus/navigation/haptique), `09f04feac7aabf5ba04b57f481cef937364427c9` (Tâches/Historique/tests). Un dernier lot conserve les corrections issues des captures : état vide tactile, presets lisibles, clavier AX et protection des proportions Mac. Aucun changement de version/build, tag ou publication.
+Lots poussés : `22a05fd751452872069efe653ae470f9218459b1` (Focus/navigation/haptique), `09f04feac7aabf5ba04b57f481cef937364427c9` (Tâches/Historique/tests). Dernier commit fonctionnel poussé : `2015a53b2f7a2780e942f3e6be9049e56774dcd1`, SHA distant confirmé et arbre propre. Ce lot conserve les corrections issues des captures : état vide tactile, presets lisibles, clavier AX et protection des proportions Mac. Aucun changement de version/build, tag ou publication.
 
 ## Reprise
 

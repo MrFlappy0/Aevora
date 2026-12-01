@@ -2,7 +2,7 @@
 
 ## Sauvegarde Phase 06 — lots de production
 
-Premier lot poussé : `22a05fd751452872069efe653ae470f9218459b1` (Focus/navigation/haptique). Deuxième lot poussé : `09f04feac7aabf5ba04b57f481cef937364427c9` (Tâches/Historique/tests de rendu). Les SHA distants ont été comparés après chaque push. Troisième lot : corrections finales issues des captures et rapport, sans artefacts volumineux.
+Premier lot poussé : `22a05fd751452872069efe653ae470f9218459b1` (Focus/navigation/haptique). Deuxième lot poussé : `09f04feac7aabf5ba04b57f481cef937364427c9` (Tâches/Historique/tests de rendu). Les SHA distants ont été comparés après chaque push. Troisième lot poussé et SHA distant confirmé : `2015a53b2f7a2780e942f3e6be9049e56774dcd1` — corrections finales issues des captures et rapport, sans artefacts volumineux. Arbre propre après push.
 
 ## Reprise immédiate — Phase 06 (Codex), 1 décembre 2026
 
