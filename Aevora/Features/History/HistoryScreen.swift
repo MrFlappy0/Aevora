@@ -32,6 +32,7 @@ struct HistoryScreen: View {
     @State private var additionalMobileSessions = 0
     #endif
     @State private var heatmapYearOffset = 0
+    @State private var hasWideMobileOverview = false
     private var showsOverview: Bool {
         !showsSessions && !showTrash
     }
@@ -508,15 +509,22 @@ struct HistoryScreen: View {
                         }
                     )
                 } else if !showTrash {
-                    mobilePeriodChartCard(
-                        week: week,
-                        monthly: monthly,
-                        chartUnit: chartUnit,
-                        calendar: calendar,
-                        interval: interval
-                    )
+                    let insightLayout = hasWideMobileOverview && !dynamicTypeSize.isAccessibilitySize
+                        ? AnyLayout(HStackLayout(alignment: .top, spacing: AevoraSpacing.md))
+                        : AnyLayout(VStackLayout(spacing: AevoraSpacing.md))
+                    insightLayout {
+                        mobilePeriodChartCard(
+                            week: week,
+                            monthly: monthly,
+                            chartUnit: chartUnit,
+                            calendar: calendar,
+                            interval: interval
+                        )
+                        .frame(maxWidth: .infinity)
 
-                    mobileComparisonAndAveragesCard(comparison: comparison, averages: averages)
+                        mobileComparisonAndAveragesCard(comparison: comparison, averages: averages)
+                            .frame(maxWidth: .infinity)
+                    }
 
                     if !heatmapDays.isEmpty || averages.sessionCount > 0 {
                         mobileInsightsLinksSection(
@@ -540,12 +548,15 @@ struct HistoryScreen: View {
                     mobileExportsCard(filtered: filtered, reportText: reportText, limit: limit)
                 }
             }
+            .frame(maxWidth: 960)
+            .frame(maxWidth: .infinity)
             .padding(.horizontal, AevoraPlatformMetrics.contentHorizontalMargin)
             .padding(.top, AevoraSpacing.xs)
             .padding(.bottom, AevoraSpacing.xl)
         }
         .background(palette.canvas)
         .scrollDismissesKeyboard(.interactively)
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 900 } action: { hasWideMobileOverview = $0 }
         .onChange(of: customStart) { _, _ in selectedDay = nil; chartSelection = nil }
         .onChange(of: customEnd) { _, _ in selectedDay = nil; chartSelection = nil }
     }

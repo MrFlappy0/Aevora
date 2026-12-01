@@ -184,6 +184,7 @@ struct ContentView: View {
             }
             Tab("Réglages", systemImage: "gearshape", value: AppRoute.settings) { settingsScreen }
         }
+        .tabViewStyle(.sidebarAdaptable)
         .tabViewBottomAccessory(isEnabled: hasActiveSessionBar) {
             ActiveSessionBarContainer(
                 timerSession: timerSession,

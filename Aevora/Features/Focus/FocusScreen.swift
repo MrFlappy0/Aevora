@@ -313,7 +313,9 @@ struct FocusScreen: View {
             }()
 
             Group {
-                if isLandscapeNow {
+                if geometry.size.width >= 760 && geometry.size.height >= 500 && !dynamicTypeSize.isAccessibilitySize && !isImmersed {
+                    padWorkspace(size: geometry.size)
+                } else if isLandscapeNow {
                     mobileLandscapeBody(geometry: geometry)
                 } else {
                     ScrollViewReader { scrollProxy in
@@ -427,6 +429,77 @@ struct FocusScreen: View {
                 }
             }
         }
+    }
+
+    /// Touch-first composition sized from this window, including the space left by the tab sidebar.
+    private func padWorkspace(size: CGSize) -> some View {
+        let sync = ActiveSessionSync.shared
+        let hasRemoteContext = sync.isEnabled && (!sync.remoteSessions.isEmpty || sync.failure != nil)
+        let hasContext = !isIntervalStarted || hasPendingCompletion || cycle != nil
+            || (isBreak && completion != nil) || hasRemoteContext
+        let panelWidth = hasContext ? min(380, max(320, size.width * 0.38)) : 0
+        let diameter = min(360, max(220, min(size.width - panelWidth - 80, size.height - 310)))
+        return HStack(alignment: .top, spacing: AevoraSpacing.lg) {
+            ScrollView {
+                VStack(spacing: AevoraSpacing.lg) {
+                    header
+                    DurationDial(
+                        minutes: $focusMinutes,
+                        displayedSeconds: displayedSeconds,
+                        isAdjustable: presentation.isFocusDurationAdjustable,
+                        isBreak: isBreak,
+                        isIntervalStarted: isIntervalStarted,
+                        isPaused: isPaused,
+                        hasPendingCompletion: hasPendingCompletion,
+                        activeProgress: activeProgress,
+                        prominence: 1.3
+                    )
+                    .frame(width: diameter, height: diameter)
+                    if isIntervalStarted && !hasPendingCompletion {
+                        activeMetaRow(includeExtendButton: false)
+                    }
+                    controls(fullWidth: true, includeExtendButton: isIntervalStarted && !hasPendingCompletion && !isBreak)
+                }
+                .frame(maxWidth: 480)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, AevoraSpacing.lg)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+
+            if hasContext {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: AevoraSpacing.lg) {
+                        RemoteSessionView(
+                            enabled: ActiveSessionSync.shared.isEnabled,
+                            sessions: ActiveSessionSync.shared.remoteSessions,
+                            failure: ActiveSessionSync.shared.failure,
+                            localActive: presentation.hasActiveLocalWork
+                        )
+                        if hasPendingCompletion {
+                            let bundle = Bundle.aevoraLocalized(for: locale)
+                            AevoraErrorBanner(
+                                message: String(localized: "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. ", bundle: bundle, locale: locale)
+                                    + String(localized: "Enregistre cette session avant d’en démarrer une autre.", bundle: bundle, locale: locale),
+                                role: .attention
+                            )
+                        } else if !isIntervalStarted {
+                            AevoraSectionHeader(title: "Préparation")
+                            preparationView(isDesktopPanel: false)
+                        } else if isBreak, let completion {
+                            completionCard(completion)
+                        }
+                        if let cycle { cycleProgress(cycle) }
+                    }
+                    .padding(AevoraSpacing.lg)
+                }
+                .scrollDismissesKeyboard(.interactively)
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(width: panelWidth)
+                .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: AevoraRadius.compact))
+            }
+        }
+        .padding(.horizontal, AevoraSpacing.lg)
+        .padding(.vertical, AevoraSpacing.md)
     }
 
     private func mobileLandscapeBody(geometry: GeometryProxy) -> some View {

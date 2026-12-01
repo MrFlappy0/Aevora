@@ -300,13 +300,15 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### IPAD-001 — Composer la navigation et les domaines iPad
 
-- Statut : À faire.
+- Statut : En cours — premières compositions implémentées ; critères d’acceptation non validés.
 - Priorité : P2. Plateforme : iPadOS.
 - Objectif / contexte : Branche iPhone actuelle : exploiter largeur et fenêtres par contenu.
 - Dépendances : IOS-002. Fichiers concernés : ContentView ; FocusScreen ; TaskQueueScreen ; HistoryScreen (symboles exacts à relire au début du lot).
 - Complexité : élevé. Risque : moyen. Impact utilisateur : élevé. Coût de maintenance : moyen.
 - Critères d’acceptation : Véritable adaptation iPadOS portrait/paysage, tactile prioritaire, multitâche (Split View, Slide Over, Stage Manager) et fenêtre redimensionnable — ne pas reprendre le workspace macOS transposé tel quel comme expérience iPadOS définitive ; colonnes sidebar/contenu/détail conditionnelles ; Focus préparation latérale, Tasks détail, History graphiques lisibles ; narrow une colonne ; panneaux facultatifs ; aucun moteur supplémentaire.
 - Validation : Split View/Stage Manager selon capacités, fenêtre étroite/large, rotation, deux fenêtres ; sélection stable et aucun chevauchement.
+
+- Reprise du 01/12/2026 : navigation adaptable, Focus tactile à préparation latérale, inspecteur Tâches natif et Bilan en deux zones ; recettes synthétiques partielles iPad 13 et 11 pouces, réserves dans VALIDATION. IPAD-002 et validations physiques antérieures restent ouvertes.
 
 ### IPAD-002 — Achever clavier, pointeur et multitâche iPad
 

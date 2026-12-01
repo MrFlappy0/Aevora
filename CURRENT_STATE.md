@@ -1,6 +1,20 @@
 # Aevora — état actuel
 
-## Synthèse actuelle — 01/12/2026, Phase 06 · Fixed Focus Layout (correctif ergonomique iPhone)
+## Phase 07 — reprise iPadOS, 1 décembre 2026
+
+`IPAD-001` **En cours, critères non validés** ; `IPAD-002` **À faire**. La reprise utilisateur autorise la poursuite iPadOS sans fermer les validations physiques antérieures. Base `f40c1f0d062a07ff26db10938699c990a6296b71`, branche `transform/quiet-sophistication`, version `2.0 (4)` inchangée.
+
+- Navigation `sidebarAdaptable` initiale conservée, sélection du coordinateur et moteur partagé inchangés.
+- Focus : composition tactile propre aux fenêtres offrant au moins 760×500 points, préparation latérale et commandes existantes ; contexte absent masqué pendant la concentration. Repli mobile en faible largeur/hauteur, immersion et grand texte.
+- Tâches : inspecteur natif adaptatif avec sélection unique ; Historique : graphe et moyennes côte à côte dès 900 points, largeur de lecture bornée à 960 points et repli vertical, notamment au grand texte.
+- Recette synthétique isolée sur simulateurs iPad Pro 13 et 11 pouces M5 / iPadOS 27.2 : sidebar, accessoire suspendre/reprendre, portrait/paysage, préparation Focus, détail Tâches, historique peuplé et fenêtre 375×570 exécutés. Retour de l’inspecteur compact vers large : panneau vide corrigé et réouverture vérifiée ; le système ferme le détail au passage compact, continuité restant à approfondir avec IPAD-002. Preuves détaillées et limites dans [VALIDATION.md](VALIDATION.md), captures/hiérarchies hors Git dans `scratch/phase07/interactive/`.
+- Après dernière édition : BuildProject iPad 11 et My Mac réussis ; RunAllTests **234/234 sur iPad 11** et **234/234 sur My Mac**, sans échec ni test ignoré. Parité snapshots/tokens et `git diff --check` OK. Détails et chemins des journaux dans VALIDATION.
+- Restent ouverts : matrice tailles/langues/accessibilité, multifenêtre, continuité édition/focus au redimensionnement, clavier/pointeur/VoiceOver, performances, galerie et archive finales Phase 07. Aucun résultat matériel ni recette complète Split View/Slide Over/Stage Manager déduit du redimensionnement simulé.
+- Les 16 changements utilisateur indexés des ressources widget sont préservés. Aucun changement de moteur, persistance, version, signature ou distribution.
+
+Les points de reprise Phase 06 et antérieurs ci-dessous sont historiques ; leurs réserves non levées restent ouvertes.
+
+## Synthèse historique — 01/12/2026, Phase 06 · Fixed Focus Layout (correctif ergonomique iPhone)
 
 Branche `transform/quiet-sophistication`, version **2.0 (4)** conservée (aucun changement de version/build, tag, TestFlight, déploiement CloudKit Production ou fusion `main`). Phase 07 non engagée ; moteur unique (`TimerSessionModel`), runtime, commandes, modèles SwiftData, Design System, 7 langues, parité app/extension et surfaces macOS strictement préservés.
 
@@ -14,7 +28,7 @@ Branche `transform/quiet-sophistication`, version **2.0 (4)** conservée (aucun 
   - **Recettes interactives simulateurs isolées (`AEVORA_ISOLATED_*`, 25 captures après-correctif + 16 avant) :** `iPhone 18 Pro` (`402×874` FR clair/sombre — 7 états portrait + Prêt/Actif paysage à **`0,0 pt` de déplacement vertical sur balayage**, rotation cadran `25 → 53 min` intacte, erreur réelle `AEVORA_FAIL_SAVE_FLAG` + réessai propre, défilement sheet & onglets conservé), `iPhone 17e` (`390×844` FR clair — Prêt portrait/paysage, Actif, Suspendu et Récupération prête avec `43,0 pt` libres et **`0,0 pt` de déplacement vertical**), `iPhone 18 Pro Max` (`440×956` DE sombre — standard fixe **`0,0 pt`** et **`AX5` défilant automatiquement** `-330,0 pt` / `-86,6 pt` puis retour immédiat à **`0,0 pt`** au passage en `large`).
   - **Galerie avant/après Bureau (hors Git) :** `~/Desktop/Aevora 3.0 — Phase 06 Fixed Focus/` (`16` avant, `25` après simulateur, `40` rendus contrôlés, `README.md`) + `Aevora 3.0 — Phase 06 Fixed Focus.zip` vérifié `unzip -tq`.
 
-## Synthèse actuelle — 01/12/2026, Phase 06 (revue indépendante & polish iPhone Antigravity)
+## Synthèse historique — 01/12/2026, Phase 06 (revue indépendante & polish iPhone Antigravity)
 
 Branche `transform/quiet-sophistication`, version **2.0 (4)** conservée (aucun changement de version/build, tag, TestFlight, déploiement CloudKit Production ou fusion `main`). Phase 07 non engagée ; moteurs (`TimerSessionModel`, `TimerRuntime`, `CalendarCoordinator`, `FocusCommands`, `FocusPresentation`, `FocusCommandLedger`), modèles SwiftData, sauvegardes, contrats CloudKit et `DesignLab` strictement préservés ; aucun fichier spécifique macOS modifié.
 

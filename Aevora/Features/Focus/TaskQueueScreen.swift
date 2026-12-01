@@ -167,29 +167,35 @@ struct TaskQueueScreen: View {
             }
             .sheet(item: $editingTask) { task in TaskEditor(task: task, position: task.position) }
             #if os(iOS)
-            .sheet(item: $inspectingTask) { task in
-                NavigationStack {
-                    TaskWorkspaceInspector(
-                        task: task,
-                        projectName: projects.first(where: { $0.id == task.projectID })?.name,
-                        completedSessions: counts[task.id, default: 0],
-                        recordedMinutes: recordedMinutes(for: task.id),
-                        canPrepare: canPrepare,
-                        isPrepared: selectedTaskID == task.id.uuidString,
-                        lastSessionDate: lastSessionDate(for: task.id),
-                        onPrepare: { inspectingTask = nil; onSelect(task) },
-                        onEdit: { inspectingTask = nil; editingTask = task },
-                        onToggleCompleted: { toggleCompleted(task) }
-                    )
-                    .navigationTitle("Détails de la tâche")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Terminé") { inspectingTask = nil }
+            .inspector(isPresented: Binding(
+                get: { inspectingTask != nil },
+                set: { if !$0 { inspectingTask = nil } }
+            )) {
+                if let task = inspectingTask {
+                    NavigationStack {
+                        TaskWorkspaceInspector(
+                            task: task,
+                            projectName: projects.first(where: { $0.id == task.projectID })?.name,
+                            completedSessions: counts[task.id, default: 0],
+                            recordedMinutes: recordedMinutes(for: task.id),
+                            canPrepare: canPrepare,
+                            isPrepared: selectedTaskID == task.id.uuidString,
+                            lastSessionDate: lastSessionDate(for: task.id),
+                            onPrepare: { inspectingTask = nil; onSelect(task) },
+                            onEdit: { inspectingTask = nil; editingTask = task },
+                            onToggleCompleted: { toggleCompleted(task) }
+                        )
+                        .navigationTitle("Détails de la tâche")
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Terminé") { inspectingTask = nil }
+                            }
                         }
                     }
+                    .inspectorColumnWidth(min: 300, ideal: 340, max: 420)
+                    .presentationDragIndicator(.visible)
                 }
-                .presentationDragIndicator(.visible)
             }
             #endif
             .sheet(isPresented: $showProjects) { ProjectEditorScreen() }

@@ -1,6 +1,20 @@
 # Transformation Aevora — point de reprise
 
-## Reprise immédiate — Phase 06 · Fixed Focus Layout (01/12/2026)
+## Phase 07 — reprise iPadOS, 1 décembre 2026
+
+`IPAD-001` **En cours, critères non validés** ; `IPAD-002` **À faire**. La reprise utilisateur autorise la poursuite iPadOS sans fermer les validations physiques antérieures. Base `f40c1f0d062a07ff26db10938699c990a6296b71`, branche `transform/quiet-sophistication`, version `2.0 (4)` inchangée.
+
+- Navigation `sidebarAdaptable` initiale conservée, sélection du coordinateur et moteur partagé inchangés.
+- Focus : composition tactile propre aux fenêtres offrant au moins 760×500 points, préparation latérale et commandes existantes ; contexte absent masqué pendant la concentration. Repli mobile en faible largeur/hauteur, immersion et grand texte.
+- Tâches : inspecteur natif adaptatif avec sélection unique ; Historique : graphe et moyennes côte à côte dès 900 points, largeur de lecture bornée à 960 points et repli vertical, notamment au grand texte.
+- Recette synthétique isolée sur simulateurs iPad Pro 13 et 11 pouces M5 / iPadOS 27.2 : sidebar, accessoire suspendre/reprendre, portrait/paysage, préparation Focus, détail Tâches, historique peuplé et fenêtre 375×570 exécutés. Retour de l’inspecteur compact vers large : panneau vide corrigé et réouverture vérifiée ; le système ferme le détail au passage compact, continuité restant à approfondir avec IPAD-002. Preuves détaillées et limites dans [VALIDATION.md](VALIDATION.md), captures/hiérarchies hors Git dans `scratch/phase07/interactive/`.
+- Après dernière édition : BuildProject iPad 11 et My Mac réussis ; RunAllTests **234/234 sur iPad 11** et **234/234 sur My Mac**, sans échec ni test ignoré. Parité snapshots/tokens et `git diff --check` OK. Détails et chemins des journaux dans VALIDATION.
+- Restent ouverts : matrice tailles/langues/accessibilité, multifenêtre, continuité édition/focus au redimensionnement, clavier/pointeur/VoiceOver, performances, galerie et archive finales Phase 07. Aucun résultat matériel ni recette complète Split View/Slide Over/Stage Manager déduit du redimensionnement simulé.
+- Les 16 changements utilisateur indexés des ressources widget sont préservés. Aucun changement de moteur, persistance, version, signature ou distribution.
+
+Les points de reprise Phase 06 et antérieurs ci-dessous sont historiques ; leurs réserves non levées restent ouvertes.
+
+## Reprise historique — Phase 06 · Fixed Focus Layout (01/12/2026)
 
 - **Correctif ciblé sur `transform/quiet-sophistication`** (suite de `ce52e48`) : `Aevora/Features/Focus/FocusScreen.swift` (composition iPhone fixe/adaptative lorsque tout tient + défilement conditionnel sur débordement réel) et `AevoraTests/iPhoneProductionRenderingTests.swift` (couverture rendus `immersed`, `recovery-paused`, `17e` et titre long `375×667`). Moteur, schémas SwiftData, Design System, 7 langues, parité app/extension et macOS inchangés ; Phase 07 non engagée.
 - **Validations post-dernière édition :**
