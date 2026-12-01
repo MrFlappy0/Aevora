@@ -12,6 +12,10 @@ import UserNotifications
 struct SettingsScreen: View {
     @State private var searchText = ""
     @State private var selectedCategory: SettingsCategory? = .timer
+    #if os(macOS)
+    @AppStorage("menuBarTimerEnabled.v1") private var menuBarTimerEnabled = true
+    @AppStorage("miniTimerFloating.v1") private var miniTimerFloating = false
+    #endif
     @AppStorage("immersionAutomatically") private var immersionAutomatically = false
     @Binding var focusMinutes: Int
     @Binding var breakMinutes: Int
@@ -194,7 +198,12 @@ struct SettingsScreen: View {
             }
         case .notifications: notificationsEnabled ? String(localized: "Alertes activées") : String(localized: "Alertes désactivées")
         case .calendar: calendarEnabled ? String(localized: "Ajout des sessions activé") : String(localized: "Ajout des sessions désactivé")
-        case .surfaces: String(localized: "Dynamic Island, widgets et Raccourcis")
+        case .surfaces:
+            #if os(macOS)
+            String(localized: "Widgets et Raccourcis")
+            #else
+            String(localized: "Dynamic Island, widgets et Raccourcis")
+            #endif
         case .icloud: cloudSync.syncState.shortStatus
         case .information: String(localized: "Stockage et version")
         case .help: String(localized: "Démarrer, reprendre et comprendre les autorisations")
@@ -318,6 +327,12 @@ struct SettingsScreen: View {
                 Text("Masque ces éléments pour garder uniquement le minuteur, ta tâche et les commandes.")
                     .font(.caption).foregroundStyle(.secondary)
             }
+            #if os(macOS)
+            Section("Mini-minuteur") {
+                Toggle("Afficher dans la barre des menus", isOn: $menuBarTimerEnabled)
+                Toggle("Toujours au premier plan", isOn: $miniTimerFloating)
+            }
+            #endif
             Section("Langue") {
                 LabeledContent("Langue active", value: currentLanguageName)
                 systemSettingsButton
@@ -634,7 +649,11 @@ struct SettingsScreen: View {
                    calendarBreaksEnabled: .constant(true), selectedCalendarIdentifier: .constant(""),
                    calendarManager: CalendarManager(), notificationsEnabled: .constant(false),
                    notificationManager: NotificationManager())
+        #if os(macOS)
+        .frame(width: 820, height: 620)
+        #else
         .frame(width: 600, height: 760)
+        #endif
         .tint(.blue)
 }
 

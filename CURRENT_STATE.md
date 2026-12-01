@@ -1,6 +1,16 @@
 # Aevora — état actuel
 
-## Synthèse actuelle — 1 décembre 2026, Phase 04 (revue finale Antigravity)
+## Synthèse actuelle — 01/12/2026, Phase 05 en cours
+
+Autorisation explicite du propriétaire reçue après un premier essai favorable de la phase 04, sans détail des scénarios exécutés. Ses validations physiques restent ouvertes. Branche `transform/quiet-sophistication`, version **2.0 (4)** conservée.
+
+`MAC-002`, `TASK-001`, `HIST-001`, `MAC-003` : compositions de production engagées, **phase non clôturée**. Focus Mac à cadran agrandi, préparation contextuelle, reflow compact ; tables Tâches/Sessions, recherche/filtres et inspecteur de tâche ; Bilan séparé ; scène Settings indépendante avec catégories et recherche. Moteur, commandes, schémas et sauvegardes conservés. Les options complémentaires MAC-004 ont une décision initiale de report, sans ajout de service/permission.
+
+Après la dernière modification : BuildProject Debug Mac/iOS réussis, **210/210 tests Mac et 210/210 iOS**, **131 SwiftPM / 19 suites**, Release macOS signée et vérifiée, 0 issue Navigator, parité tokens/snapshots, 7 langues. Benchmark 50k Debug : médiane 509,76 ms, CSV 382,19 ms ; aucune non-régression CPU/RSS réelle prouvée pour cette phase.
+
+Revue : `~/Desktop/Aevora 3.0 — Phase 05 Review/` et archive du même nom `.zip`, intégrité contrôlée. **52 rendus contrôlés**, pas de capture interactive Mac ; limites du rendu AppKit et matrice restante dans le rapport. DeviceInteraction ne propose pas de Mac. Restent notamment recette interactive/clavier/VoiceOver, captures inspecteurs/projets/recherche/corbeille, revue complète des variantes, performances du workspace réel. Aucun statut Validé attribué à ces tâches.
+
+## Synthèse historique — 1 décembre 2026, Phase 04 (revue finale Antigravity)
 
 `MENU-001`, `MENU-002`, `MAC-001` **implémentés et raffinés — validation physique finale restante** : Command Center macOS perfectionné (hiérarchie, titre libre, profils, tâches, 7 bilans quotidiens), Mini Player horizontal compact (`300 pt`) / développé (`324 pt`) avec repli `AX5`, correction d'une fuite `100 %` CPU / `1,82 Go` RSS dans `MenuBarTimerLabel` (`MenuTimerView.swift`) et de la boucle au repos `MenuBarExtra(isInserted:)` (`AevoraApp.swift`), déduplication de fenêtre `aevora://`, et suppression des derniers warnings Swift 6 (`0` warning Xcode). Version **2.0 (4)**, moteur unique et schémas SwiftData inchangés ; branche `transform/quiet-sophistication`.
 
@@ -10,7 +20,7 @@ Preuves nouvelles exécutées après le dernier correctif :
 - **Recette macOS isolée réelle** (`AEVORA_ISOLATED_VALIDATION_DIR`, aucune donnée personnelle modifiée) : 2 captures réelles (`screencapture -x -l` + OCR) en français (`real_fr_ready.png`, `real_fr_focusing.png` via `aevora://start?minutes=15` dans la même fenêtre) + **62 rendus AppKit contrôlés** (dont `fr`/`de`/`zh-Hans`, 7 bilans quotidiens, `AX5`, Contraste augmenté / opaque) + 14 paires Avant/Après dans `~/Desktop/Aevora 3.0 — Phase 04 Final Review` (+ `.zip` vérifié).
 - **`PERF-001` (`xctrace`, Debug isolé, M5 Pro) :** repos stable `0,0 %` CPU `ps` (`33 ms` Main Thread sur 10 s, `0` wakeup `TimelineView`) ; concentration sans fenêtre `4,3 %–9,2 %` CPU `ps` et `170–174 Mo` RSS plat (vs `100,0 %` CPU et `1 820 Mo` en 7 s avant correctif).
 
-Restent à exécuter manuellement par le propriétaire (TCC Accessibilité `-25211` / matériel requis) : clic physique sur l'icône `MenuBarExtra` (navigation clavier/`VoiceOver`, fermeture/réouverture avec brouillon), Mini Player multi-écrans / Spaces / plein écran / veille-réveil / relance et *Énergie* Release dans Moniteur d'activité (procédure dans `VALIDATION_REPORT.md` du dossier Bureau). Phase 05 non démarrée.
+Restent à exécuter manuellement par le propriétaire (TCC Accessibilité `-25211` / matériel requis) : clic physique sur l'icône `MenuBarExtra` (navigation clavier/`VoiceOver`, fermeture/réouverture avec brouillon), Mini Player multi-écrans / Spaces / plein écran / veille-réveil / relance et *Énergie* Release dans Moniteur d'activité (procédure dans `VALIDATION_REPORT.md` du dossier Bureau). Phase 05 non démarrée à la date de cette revue Phase 04.
 
 Les sections datées du 30 novembre ci-dessous conservent le contexte historique ; le présent bloc et les entrées Phase 04 de `VALIDATION.md` font autorité pour ce lot.
 

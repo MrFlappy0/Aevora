@@ -129,10 +129,11 @@ struct HistoryScreen: View {
         let deleted = deletedIDs
         let visible = showTrash ? storedSessions.filter { $0.sessionID.map { deleted.contains($0) } ?? false } : sessions
         let interval = period.dateInterval(now: now, calendar: calendar, customStart: customStart, customEnd: customEnd)
+        let monthly = period == .year || (period == .custom && (interval.map { calendar.dateComponents([.day], from: $0.start, to: $0.end).day ?? 0 } ?? 0) > 62)
         let filtered = HistorySearch.filter(visible, query: searchText.trimmingCharacters(in: .whitespacesAndNewlines)).filter { session in
             let project = session.sessionID.flatMap { metadata[$0]?.projectID?.uuidString } ?? "none"
             return (projectFilter.isEmpty || projectFilter == project)
-                && (selectedDay.map { calendar.isDate(session.startedAt, equalTo: $0, toGranularity: period == .year ? .month : .day) } ?? true)
+                && (selectedDay.map { calendar.isDate(session.startedAt, equalTo: $0, toGranularity: monthly ? .month : .day) } ?? true)
                 && (period == .all || interval.map { session.startedAt >= $0.start && session.startedAt < $0.end } == true)
         }
         return macSessions(filtered, projectChoices: HistoryProjectSummary.summaries(sessions: visible, organization: organization), metadata: metadata, limit: [10, 30, 50, 100].contains(historyDisplayLimit) ? historyDisplayLimit : 30)

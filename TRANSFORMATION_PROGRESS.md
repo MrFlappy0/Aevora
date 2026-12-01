@@ -1,9 +1,18 @@
 # Transformation Aevora — point de reprise
 
+## Reprise immédiate — Phase 05, 01/12/2026
+
+- Lots sauvegardés : `132d155` (workspace Focus/Settings), `1446461` (tables/inspecteur/historique). Lot de finition en cours de sauvegarde ; SHA exact via `git log -1`.
+- Fichiers principaux : ContentView, FocusScreen, DurationDial, TaskQueueScreen, HistoryScreen, SettingsScreen, AevoraApp, SessionPreparation, AevoraDesignCore ; tests DesignSystem/SessionPreparation/MacProductionRendering ; mêmes modèles et runtime.
+- Décisions : navigation native ; préparation partagée par commandes existantes ; Settings indépendant ; table Sessions n’exécute pas les agrégations de graphiques ; recherche Tâches testable ; AX passe à la liste existante ; aucune option MAC-004 activée.
+- Validation finale : builds Debug Mac/iOS, 210/210 chaque destination, 131 SwiftPM/19 suites, Release signée, parités/langues, 0 issue ; benchmark 50k 509,76 ms. 52 rendus contrôlés exportés depuis xcresult, galerie Bureau et ZIP vérifié. Aucun parcours interactif Mac ni mesure CPU/RSS nouvelle.
+- Limites : Phase 05 encore En cours ; rapport Bureau exhaustif sur preuves/absences. Captures inspecteurs/projets/recherche/corbeille, variantes complètes, recette clavier/VoiceOver et isolation live, mesures du workspace restent à terminer. Ne pas généraliser les succès contrôlés aux scénarios matériels.
+- **Première action exacte** : lancer le Debug final avec les deux variables AEVORA_ISOLATED_* dans une session macOS disposant des droits de capture/interactions, vérifier le magasin isolé, puis tester 480×440 → 900×700 → 1180×760 avec titre en cours ; inspecter sidebar/toolbar native et filtres Tâches. Poursuivre la matrice du rapport avant clôture des quatre tâches. Aucune phase 06.
+
 **Point de reprise Antigravity — Phase 04 (revue finale), 01/12/2026.** La roadmap Quiet Sophistication est la référence ; revue indépendante, perfectionnement UI, recette macOS isolée et profiling `PERF-001` exécutés sur `transform/quiet-sophistication`. Moteur unique, modèles SwiftData et version `2.0 (4)` conservés. Lire AGENTS → CURRENT_STATE → tâche ROADMAP ; RELEASE_WORKFLOW avant Git et DESIGN_SYSTEM pour UI.
 
 
-## Reprise immédiate — Phase 04
+## Reprise historique — Phase 04
 
 - **Dernier lot** : Revue indépendante & perfectionnement Phase 04 (`MENU-001`, `MENU-002`, `MAC-001`, `PERF-001` partiel). Statut honnête conservé tant que la check-list physique macOS (clic `MenuBarExtra`, `VoiceOver`, multi-écrans/Spaces/plein écran/veille, Énergie Release) n'est pas validée par le propriétaire. Aucune phase 05 engagée.
 - **Branche / base** : `transform/quiet-sophistication`, suite du commit fonctionnel `9bedc52` et du checkpoint `85896a4`. Version **2.0 (4)** inchangée.

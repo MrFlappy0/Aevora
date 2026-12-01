@@ -255,3 +255,21 @@ struct SessionPreparationTests {
     }
 
 }
+
+struct TaskWorkspaceFilterTests {
+    @Test func searchMatchesTitleAndProjectWithoutChangingAttribution() {
+        let projectID = UUID()
+        let filter = TaskWorkspaceFilter(query: "  equipe  ", projectID: projectID, status: 2)
+        #expect(filter.matches(title: "Équipe — préparer ✨", projectName: nil, taskProjectID: projectID, completed: false))
+        #expect(filter.matches(title: "Recherche", projectName: "Équipe produit", taskProjectID: projectID, completed: true))
+        #expect(!filter.matches(title: "Équipe", projectName: nil, taskProjectID: UUID(), completed: false))
+    }
+
+    @Test func unassignedAndCompletionFiltersAreIndependent() {
+        let pending = TaskWorkspaceFilter(onlyUnassigned: true)
+        #expect(pending.matches(title: "自由标题", projectName: nil, taskProjectID: nil, completed: false))
+        #expect(!pending.matches(title: "Libre", projectName: nil, taskProjectID: UUID(), completed: false))
+        #expect(!pending.matches(title: "Libre", projectName: nil, taskProjectID: nil, completed: true))
+        #expect(TaskWorkspaceFilter(status: 1).matches(title: "Terminée", projectName: nil, taskProjectID: nil, completed: true))
+    }
+}

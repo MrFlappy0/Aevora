@@ -220,6 +220,13 @@ extension MacProductionRenderingTests {
                     try render(FocusScreen(focusMinutes: .constant(25), deadline: nil, presentation: presentation, cycle: nil, completedFocusCount: 0, completion: nil, taskName: .constant("Préparer la présentation"), onStartPause: {}, onReset: {}, onNewFocus: {}, onSelectProfile: { _ in }, onOpenSettings: {}), "focus_\(name)_\(state.rawValue)", CGSize(width: width, height: height))
                 }
             }
+            for (name, state, pending, accessibility) in [("pending_save", TimerState.breakReady, true, false), ("accessibility", .ready, false, true), ("immersion", .focusing, false, false)] {
+                defaults.set(name == "immersion", forKey: "immersionAutomatically")
+                let presentation = FocusPresentation(state: state, hasPendingCompletion: pending, remainingSeconds: pending ? 0 : 1500, deadline: nil, focusMinutes: 25, breakMinutes: 5, progress: pending ? 0 : 0.6, sessionTitle: "Préparer la présentation de l’équipe — 集中 ✨")
+                try render(FocusScreen(focusMinutes: .constant(25), deadline: nil, presentation: presentation, cycle: nil, completedFocusCount: 0, completion: nil, taskName: .constant("Préparer la présentation de l’équipe — 集中 ✨"), onStartPause: {}, onReset: {}, onNewFocus: {}, onSelectProfile: { _ in }, onOpenSettings: {})
+                    .environment(\.dynamicTypeSize, accessibility ? .accessibility5 : .large), "focus_\(name)", CGSize(width: 900, height: 700))
+            }
+            defaults.set(false, forKey: "immersionAutomatically")
             try render(TaskQueueScreen(canPrepare: true, onSelect: { _ in }), "tasks", CGSize(width: 980, height: 710))
             try render(HistoryScreen(), "history_overview", CGSize(width: 980, height: 710))
             try render(HistoryScreen(initiallyShowsSessions: true), "history_sessions", CGSize(width: 980, height: 710))

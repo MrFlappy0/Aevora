@@ -256,7 +256,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### MAC-004 — Étudier les options desktop complémentaires
 
-- Statut : À étudier.
+- Statut : En cours — étude initiale le 01/12/2026, options reportées, aucune capacité ajoutée. Décision : connexion via SMAppService à reporter jusqu’à bénéfice produit et recette login ; Dock/menu seul à reporter faute de chemin de retour éprouvé ; palette/globaux reportés, commandes natives existantes conservées. Documentation Apple actuelle consultée ; prototypes et recette login/relance non exécutés, aucun statut Validé.
 - Priorité : P3. Plateforme : macOS.
 - Objectif / contexte : V09 : lancement connexion, menu seul/Dock et raccourcis globaux peuvent améliorer le contrôle, mais ajoutent du support.
 - Dépendances : MAC-001, MAC-003. Fichiers concernés : AevoraApp ; commandes Mac ; préférences (symboles exacts à relire au début du lot).

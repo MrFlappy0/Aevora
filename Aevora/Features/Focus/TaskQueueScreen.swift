@@ -3,6 +3,7 @@ import SwiftData
 
 struct TaskQueueScreen: View {
     @Environment(\.modelContext) private var context
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Query(sort: \FocusTask.position) private var tasks: [FocusTask]
     @Query(sort: \FocusProject.name) private var projects: [FocusProject]
     @Query private var sessions: [PomodoroSession]
@@ -157,34 +158,23 @@ struct TaskQueueScreen: View {
     }
 
     private var desktopFilteredTasks: [FocusTask] {
-        tasks.filter { task in
-            (statusFilter == 2 || (statusFilter == 0 ? task.completedAt == nil : task.completedAt != nil))
-                && (activeProjectFilter == nil || task.projectID == activeProjectFilter)
-                && (!withoutProject || task.projectID == nil)
-                && (searchText.isEmpty || task.title.localizedStandardContains(searchText)
-                    || projects.first(where: { $0.id == task.projectID })?.name.localizedStandardContains(searchText) == true)
+        let filter = TaskWorkspaceFilter(query: searchText, projectID: activeProjectFilter,
+                                         onlyUnassigned: withoutProject, status: statusFilter)
+        return tasks.filter { task in
+            filter.matches(title: task.title,
+                           projectName: projects.first(where: { $0.id == task.projectID })?.name,
+                           taskProjectID: task.projectID, completed: task.completedAt != nil)
         }
     }
 
     private func desktopTasks(counts: [UUID: Int]) -> some View {
         VStack(spacing: 0) {
-            HStack {
-                Picker("Tâches", selection: $statusFilter) {
-                    Text("À faire").tag(0)
-                    Text("Terminées").tag(1)
-                    Text("Tous").tag(2)
-                }
-                .pickerStyle(.segmented)
-                .frame(maxWidth: 320)
-                Spacer()
-                Toggle("Sans projet", isOn: $withoutProject)
-                    .toggleStyle(.checkbox)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(16)
-            Divider()
             if tasks.isEmpty {
                 emptyQueueView
+            } else if dynamicTypeSize.isAccessibilitySize {
+                List(desktopFilteredTasks) { task in
+                    taskRow(task, completed: counts[task.id, default: 0])
+                }
             } else {
                 Table(desktopFilteredTasks, selection: $desktopSelection) {
                     TableColumn("Tâche") { task in
@@ -252,6 +242,21 @@ struct TaskQueueScreen: View {
             }
         }
         .toolbar {
+            ToolbarItem(placement: .principal) {
+                Picker("Tâches", selection: $statusFilter) {
+                    Text("À faire").tag(0)
+                    Text("Terminées").tag(1)
+                    Text("Tous").tag(2)
+                }
+                .pickerStyle(.menu)
+            }
+            ToolbarItem {
+                Menu {
+                    Toggle("Sans projet", isOn: $withoutProject)
+                } label: {
+                    Label("Projet", systemImage: "line.3.horizontal.decrease")
+                }
+            }
             ToolbarItem {
                 Button("Détails", systemImage: "sidebar.right") { showInspector.toggle() }
             }

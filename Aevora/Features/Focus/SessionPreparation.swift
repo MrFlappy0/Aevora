@@ -205,3 +205,20 @@ nonisolated struct FocusSurfaceConfirmation {
                             expectedSessionID: sessionID, expectedGeneration: generation, now: now)
     }
 }
+
+/// Presentation-only filtering; it never changes queue order or captured attribution.
+nonisolated struct TaskWorkspaceFilter {
+    var query: String = ""
+    var projectID: UUID?
+    var onlyUnassigned = false
+    var status = 0
+
+    func matches(title: String, projectName: String?, taskProjectID: UUID?, completed: Bool) -> Bool {
+        let search = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return (status == 2 || (status == 0 ? !completed : completed))
+            && (projectID == nil || taskProjectID == projectID)
+            && (!onlyUnassigned || taskProjectID == nil)
+            && (search.isEmpty || title.localizedStandardContains(search)
+                || projectName?.localizedStandardContains(search) == true)
+    }
+}
