@@ -216,7 +216,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### MAC-002 — Composer le workspace Focus desktop
 
-- Statut : À faire.
+- Statut : En cours — premier lot de composition native engagé le 01/12/2026, critères interactifs et visuels restants.
 - Priorité : P1. Plateforme : macOS.
 - Objectif / contexte : U05 : sidebar native existante mais colonne étroite ; exploiter la fenêtre sans dupliquer le domaine.
 - Dépendances : MENU-002, DS-003. Fichiers concernés : ContentView ; AevoraApp ; FocusScreen (symboles exacts à relire au début du lot).
@@ -246,7 +246,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### MAC-003 — Créer les Réglages Mac natifs et clarifier les services
 
-- Statut : À faire.
+- Statut : En cours — scène Settings et catégories natives implémentées ; recette et inventaire restants.
 - Priorité : P2. Plateforme : macOS.
 - Objectif / contexte : U10/B09/B18 : réglages communs, thème incomplet et aide widget périmée.
 - Dépendances : MAC-002. Fichiers concernés : R/SettingsScreen.swift ; AevoraApp ; CloudSyncScreen ; BackupScreen (symboles exacts à relire au début du lot).

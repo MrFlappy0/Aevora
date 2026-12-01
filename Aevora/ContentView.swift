@@ -25,6 +25,10 @@ struct ContentView: View {
     let notificationManager: NotificationManager
     let calendarCoordinator: CalendarCoordinator
     @State private var sceneCoordinator: AppSceneCoordinator
+    #if os(macOS)
+    @Environment(\.openSettings) private var openSettings
+    @State private var sidebarVisibility: NavigationSplitViewVisibility = .automatic
+    #endif
 
     init(notificationManager: NotificationManager, calendarCoordinator: CalendarCoordinator) {
         self.notificationManager = notificationManager
@@ -116,7 +120,8 @@ struct ContentView: View {
     @ViewBuilder private var appNavigation: some View {
         #if os(macOS)
         let presentation = currentPresentation
-        NavigationSplitView {
+        GeometryReader { geometry in
+        NavigationSplitView(columnVisibility: $sidebarVisibility) {
             List(selection: Binding<AppRoute?>(
                 get: { sceneCoordinator.selectedRoute },
                 set: { sceneCoordinator.selectedRoute = $0 ?? .focus }
@@ -124,7 +129,9 @@ struct ContentView: View {
                 Label("Concentration", systemImage: "timer").tag(AppRoute.focus)
                 Label("Tâches", systemImage: "checklist").tag(AppRoute.tasks)
                 Label("Historique", systemImage: "clock").tag(AppRoute.history)
-                Label("Réglages", systemImage: "gearshape").tag(AppRoute.settings)
+                Section {
+                    SettingsLink { Label("Réglages", systemImage: "gearshape") }
+                }
             }
             .listStyle(.sidebar)
             .navigationTitle("Aevora")
@@ -132,6 +139,17 @@ struct ContentView: View {
         } detail: {
             selectedScreen
                 .safeAreaInset(edge: .bottom) { sessionBar(presentation: presentation) }
+        }
+        .navigationSplitViewStyle(.balanced)
+        .onChange(of: geometry.size.width < 700, initial: true) { _, compact in
+            sidebarVisibility = compact ? .detailOnly : .all
+        }
+        .onChange(of: sceneCoordinator.selectedRoute) { _, route in
+            if route == .settings {
+                openSettings()
+                sceneCoordinator.selectedRoute = .focus
+            }
+        }
         }
         .frame(minWidth: 480, minHeight: 440)
         #else

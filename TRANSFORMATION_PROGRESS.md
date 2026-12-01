@@ -48,3 +48,11 @@ Résultats : Mac arm64 (`Mac17,9`, Apple M5 Pro, 24 Go, macOS 27.2.1), simulateu
 Git : commit utilisateur `8a88003` (`audit-2026-11-30.md` + `project.pbxproj`), faute de frappe `ICLOUD_PRODUCTION.md` annulée, doublon `Archives/RELEASE_WORKFLOW.md` désindexé ; `main` synchronisée sans tag à `cbc0e70d63a003d6c0f3653e327f2f0b7ecf81fe` et branche `transform/quiet-sophistication` ouverte depuis cet état propre (`9206248` `CORE-001`, `a13abe6` `CORE-002`, `0393de3` `ARCH-001`, `8c10925` `ARCH-002`, `7e8a9c5` `CORE-003`, `bd4070c` `DS-004`, `398cfc0` `DS-001`, `ac80175` `DS-002`, `8d386cf` `DS-003`).
 
 Prochaine action requise : **recette interactive et matérielle Phase 04**, selon le point de reprise du 01/12 ci-dessus. Code implémenté ; aucune validation physique ni phase 05 implicite.
+
+## Phase 05 — démarrage autorisé, 01/12/2026
+
+Le propriétaire rapporte un premier essai manuel favorable de la phase 04 (« semble fonctionnelle ») et autorise explicitement la phase 05. Aucun scénario précis n’est attesté par ce retour. Les recettes physiques, VoiceOver, multi-écrans/Spaces/veille et énergie Release de la phase 04 restent ouvertes.
+
+Premier lot MAC-002/MAC-003 en cours : composition Focus macOS séparée de la composition mobile, AnyLayout conservant l’identité du champ de préparation pendant le reflow, sidebar pilotée par largeur, scène Settings indépendante avec catégories natives et mêmes clés de préférences. Moteur et runtime inchangés. BuildProject macOS réussi ; 204/204 tests Xcode macOS réussis. Une preview étroite de Focus a été générée et inspectée, sans validation interactive revendiquée.
+
+Point de reprise Phase 05 : base 1c9d762, fichiers AevoraApp/ContentView/FocusScreen/SettingsScreen. Prochaine action : rendre Focus en 900×700 et 1180×760, perfectionner préparation et navigation compacte ; poursuivre TASK-001/HIST-001 puis compléter MAC-003/MAC-004. Phase 05 non achevée ; aucune recette matérielle déduite des tests.

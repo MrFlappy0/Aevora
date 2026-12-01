@@ -122,6 +122,19 @@ import SwiftData
         #endif
 
         #if os(macOS)
+        Settings {
+            Group {
+                if !Self.isTestHost, let container = persistence?.container {
+                    MacSettingsRoot().modelContainer(container)
+                } else {
+                    ContentUnavailableView("Historique indisponible", systemImage: "externaldrive.badge.exclamationmark")
+                }
+            }
+            .aevoraSceneTheme(appearanceMode: appearanceMode)
+            .aevoraIsolatedStorage(Self.isolatedDefaults)
+        }
+        .defaultSize(width: 820, height: 620)
+
         MenuBarExtra(isInserted: Self.isTestHost ? .constant(false) : Binding(
             get: { showsMenuBarTimer },
             set: { newValue in

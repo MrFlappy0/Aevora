@@ -11,6 +11,7 @@ import UserNotifications
 
 struct SettingsScreen: View {
     @State private var searchText = ""
+    @State private var selectedCategory: SettingsCategory? = .timer
     @AppStorage("immersionAutomatically") private var immersionAutomatically = false
     @Binding var focusMinutes: Int
     @Binding var breakMinutes: Int
@@ -65,6 +66,31 @@ struct SettingsScreen: View {
     }
 
     var body: some View {
+        #if os(macOS)
+        NavigationSplitView {
+            List(selection: $selectedCategory) {
+                ForEach(filteredCategories) { category in
+                    Label(category.title, systemImage: category.symbol)
+                        .tag(category)
+                }
+            }
+            .navigationTitle("Réglages")
+            .searchable(text: $searchText, prompt: "Rechercher un réglage")
+            .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 280)
+        } detail: {
+            if let selectedCategory {
+                destination(for: selectedCategory)
+                    .navigationTitle(selectedCategory.title)
+                    .formStyle(.grouped)
+            }
+        }
+        .frame(minWidth: 680, minHeight: 480)
+        #else
+        mobileSettings
+        #endif
+    }
+
+    private var mobileSettings: some View {
         NavigationStack {
             Form {
                 if searchText.isEmpty {
@@ -671,6 +697,35 @@ private struct LiveActivityPermissionStatus: View {
                 allowed = ActivityAuthorizationInfo().areActivitiesEnabled
             }
         }
+    }
+}
+#endif
+
+#if os(macOS)
+/// The preferences window shares storage and services with the workspace, never its timer lifecycle.
+struct MacSettingsRoot: View {
+    @AppStorage("focusMinutes") private var focusMinutes = 25
+    @AppStorage("breakMinutes") private var breakMinutes = 5
+    @AppStorage("appearanceMode") private var appearanceMode = 0
+    @AppStorage("calendarEnabled") private var calendarEnabled = false
+    @AppStorage("calendarBreaksEnabled") private var calendarBreaksEnabled = true
+    @AppStorage("selectedCalendarIdentifier") private var calendarIdentifier = ""
+    @AppStorage("notificationsEnabled") private var notificationsEnabled = false
+
+    var body: some View {
+        SettingsScreen(
+            focusMinutes: $focusMinutes, breakMinutes: $breakMinutes,
+            appearanceMode: $appearanceMode, calendarEnabled: $calendarEnabled,
+            calendarBreaksEnabled: $calendarBreaksEnabled,
+            selectedCalendarIdentifier: $calendarIdentifier,
+            calendarManager: CalendarCoordinator.shared.calendarManager,
+            notificationsEnabled: $notificationsEnabled,
+            notificationManager: NotificationManager.shared,
+            canRestoreData: {
+                FocusPresentation(session: CalendarCoordinator.shared.timerSession,
+                                  focusMinutes: focusMinutes, breakMinutes: breakMinutes).canRestoreBackup
+            }
+        )
     }
 }
 #endif

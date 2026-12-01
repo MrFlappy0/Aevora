@@ -1063,3 +1063,9 @@ Les deux commits documentaires `5cb00bb` et `da47ee2` vérifiés, main distante 
   - Parité `./ci_scripts/ci_post_clone.sh` : exit `0`.
   - `BuildProject(buildForTesting: true)` `iPhone 18 Pro` (`6,484 s`, `BuildProject-Log-20261130-195334.txt`) + `RunSomeTests` (`TimerSessionTests` + `SessionLifecycleTests`) : **26/26 réussis**.
   - `BuildProject(buildForTesting: true)` `My Mac` (`4,662 s`, `BuildProject-Log-20261130-195411.txt`) + `RunSomeTests` (`TimerSessionTests` + `SessionLifecycleTests`) : **26/26 réussis**.
+
+## Phase 05 — démarrage autorisé, 01/12/2026
+
+Le propriétaire rapporte un premier essai manuel favorable de la phase 04 (« semble fonctionnelle ») et autorise explicitement la phase 05. Aucun scénario précis n’est attesté par ce retour. Les recettes physiques, VoiceOver, multi-écrans/Spaces/veille et énergie Release de la phase 04 restent ouvertes.
+
+Premier lot MAC-002/MAC-003 en cours : composition Focus macOS séparée de la composition mobile, AnyLayout conservant l’identité du champ de préparation pendant le reflow, sidebar pilotée par largeur, scène Settings indépendante avec catégories natives et mêmes clés de préférences. Moteur et runtime inchangés. BuildProject macOS réussi ; 204/204 tests Xcode macOS réussis. Une preview étroite de Focus a été générée et inspectée, sans validation interactive revendiquée.

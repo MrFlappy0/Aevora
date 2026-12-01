@@ -62,6 +62,10 @@ struct FocusScreen: View {
 
     var body: some View {
         NavigationStack {
+            Group {
+            #if os(macOS)
+            macWorkspace
+            #else
             GeometryReader { geometry in
                 let usesCompactTimer = geometry.size.height < 430
                 let isAXLinearDial = dynamicTypeSize >= .accessibility3
@@ -125,17 +129,21 @@ struct FocusScreen: View {
                     }
                 }
             }
+            #endif
+            }
             .background {
                 palette.canvas
                     .ignoresSafeArea()
             }
             .safeAreaInset(edge: .bottom) {
+                #if os(iOS)
                 controls
                     .padding(.horizontal, 24).padding(.vertical, 12)
                     .frame(maxWidth: 460).frame(maxWidth: .infinity)
                     .background(.bar)
                     .buttonBorderShape(.capsule)
                     .animation(stateAnimation, value: transitionToken)
+                #endif
             }
             .navigationTitle(isBreak ? String(localized: "Pause") : String(localized: "Concentration"))
             #if os(iOS)
@@ -164,8 +172,13 @@ struct FocusScreen: View {
                     }
                 }
                 ToolbarItem(placement: .automatic) {
+                    #if os(macOS)
+                    SettingsLink { Image(systemName: "gearshape") }
+                        .accessibilityLabel("Réglages")
+                    #else
                     Button(action: onOpenSettings) { Image(systemName: "gearshape") }
                         .accessibilityLabel("Réglages")
+                    #endif
                 }
             }
             .sheet(isPresented: $showProfiles) {
@@ -184,6 +197,65 @@ struct FocusScreen: View {
             }
         }
     }
+
+    #if os(macOS)
+    private var macWorkspace: some View {
+        GeometryReader { geometry in
+            let hasSidePanel = geometry.size.width >= 680 && !dynamicTypeSize.isAccessibilitySize && !isImmersed
+            let stageWidth = hasSidePanel ? geometry.size.width - 300 : geometry.size.width
+            let diameter = max(160, min(isImmersed ? 420 : 380, stageWidth - 64, geometry.size.height - 230))
+            // AnyLayout preserves the preparation field's identity and focus during resizing.
+            let layout = hasSidePanel
+                ? AnyLayout(HStackLayout(alignment: .top, spacing: AevoraSpacing.xl))
+                : AnyLayout(VStackLayout(spacing: AevoraSpacing.xl))
+            ScrollView {
+                layout {
+                    VStack(spacing: AevoraSpacing.lg) {
+                        Spacer(minLength: 0)
+                        header
+                        DurationDial(
+                            minutes: $focusMinutes,
+                            displayedSeconds: displayedSeconds,
+                            isAdjustable: presentation.isFocusDurationAdjustable,
+                            isBreak: isBreak,
+                            isIntervalStarted: isIntervalStarted,
+                            isPaused: isPaused,
+                            hasPendingCompletion: hasPendingCompletion,
+                            activeProgress: activeProgress
+                        )
+                        .frame(width: dynamicTypeSize >= .accessibility3 ? nil : diameter,
+                               height: dynamicTypeSize >= .accessibility3 ? nil : diameter)
+                        if isIntervalStarted && !hasPendingCompletion { activeMetaRow }
+                        controls
+                            .frame(maxWidth: 360)
+                        Spacer(minLength: 0)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: hasSidePanel || isImmersed ? max(0, geometry.size.height - 48) : 0)
+
+                    if !isImmersed {
+                        VStack(alignment: .leading, spacing: AevoraSpacing.lg) {
+                            if !isIntervalStarted { preparation }
+                            if isBreak, !hasPendingCompletion, let completion {
+                                completionCard(completion)
+                            }
+                            if let cycle { cycleProgress(cycle) }
+                            RemoteSessionView(
+                                enabled: ActiveSessionSync.shared.isEnabled,
+                                sessions: ActiveSessionSync.shared.remoteSessions,
+                                failure: ActiveSessionSync.shared.failure,
+                                localActive: presentation.hasActiveLocalWork
+                            )
+                        }
+                        .frame(maxWidth: hasSidePanel ? 280 : 460)
+                    }
+                }
+                .padding(AevoraSpacing.xl)
+                .frame(maxWidth: .infinity)
+            }
+        }
+    }
+    #endif
 
     private var compactTimer: some View {
         VStack(spacing: AevoraSpacing.sm) {
