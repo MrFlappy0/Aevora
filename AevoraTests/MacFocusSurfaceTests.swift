@@ -199,4 +199,48 @@ struct MacFocusSurfaceTests {
         #expect(day1Summary.count == 1 && day1Summary.minutes == 25)
         #expect(day2Summary.count == 0 && day2Summary.minutes == 0)
     }
+
+    #if !SWIFT_PACKAGE
+    @Test func sceneCoordinatorSwitchesCleanlyBetweenLinkedTaskAndFreeTitleDraft() throws {
+        let suite = "SceneDraftAttribution.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let container = try ModelContainer(
+            for: Schema(versionedSchema: PomodoroSchemaV2.self),
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        )
+        let context = container.mainContext
+        let task = FocusTask(title: "Tâche existante")
+        context.insert(task)
+        try context.save()
+
+        let timer = TimerSessionModel(defaults: defaults)
+        let calendarCoordinator = CalendarCoordinator(timerSession: timer, defaults: defaults, publishesSurfaces: false)
+        let scene = AppSceneCoordinator(
+            notificationManager: NotificationManager(),
+            calendarCoordinator: calendarCoordinator,
+            defaults: defaults
+        )
+
+        scene.prepareTask(task, in: context)
+        #expect(scene.selectedTaskID == task.id.uuidString)
+        #expect(scene.taskName == "Tâche existante")
+
+        scene.updateDraftTaskTitle("Titre libre sans tâche")
+        #expect(scene.selectedTaskID.isEmpty)
+        #expect(scene.taskName == "Titre libre sans tâche")
+
+        scene.toggleTimer(in: context)
+        #expect(timer.state == .focusing)
+        #expect(timer.sessionTitle == "Titre libre sans tâche")
+        #expect(timer.activeAttributionTarget == FocusAttributionTarget.none)
+
+        _ = try calendarCoordinator.execute(.abandonAndReset(), in: context)
+        scene.prepareTask(task, in: context)
+        scene.toggleTimer(in: context)
+        #expect(timer.state == .focusing)
+        #expect(timer.sessionTitle == "Tâche existante")
+        #expect(timer.activeAttributionTarget == .task(task.id))
+    }
+    #endif
 }

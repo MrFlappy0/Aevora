@@ -192,48 +192,215 @@ extension MacProductionRenderingTests {
         defaults.set(25, forKey: "focusMinutes")
         defaults.set(5, forKey: "breakMinutes")
         defaults.set(120, forKey: "dailyFocusGoalMinutes")
+        defaults.set(600, forKey: "weeklyFocusGoalMinutes")
+        defaults.set("1,7", forKey: "restWeekdays.v1")
         let container = try ModelContainer(for: Schema(versionedSchema: PomodoroSchemaV2.self), configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
-        let project = FocusProject(name: "Design & recherche")
-        container.mainContext.insert(project)
-        for (index, title) in ["Préparer la présentation de l’équipe", "Étudier les retours et organiser les prochaines étapes", "Recherche approfondie — 集中と創造 ✨"].enumerated() {
-            container.mainContext.insert(FocusTask(title: title, projectID: index == 2 ? nil : project.id, estimatedSessions: index + 2, position: index))
+
+        let projectDesign = FocusProject(name: "Design & recherche")
+        let projectArch = FocusProject(name: "Architecture Swift")
+        let projectProduct = FocusProject(name: "Produit iOS & Mac")
+        let projectWriting = FocusProject(name: "Écriture & veille")
+        for proj in [projectDesign, projectArch, projectProduct, projectWriting] {
+            container.mainContext.insert(proj)
         }
-        for index in 0..<90 {
-            let id = UUID()
-            container.mainContext.insert(PomodoroSession(title: index % 2 == 0 ? "Recherche produit" : "Conception du workspace", startedAt: .now.addingTimeInterval(-Double(index) * 28800), durationMinutes: index % 3 == 0 ? 50 : 25, sessionID: id))
-            container.mainContext.insert(SessionOrganization(sessionID: id, projectID: project.id, projectName: project.name))
+
+        let taskFixtures: [(title: String, project: FocusProject?, estimate: Int, completedAt: Date?)] = [
+            ("Préparer la présentation de l’équipe", projectDesign, 4, nil),
+            ("Étudier les retours et organiser les prochaines étapes", projectProduct, 3, nil),
+            ("Recherche approfondie — 集中と創造 ✨", nil, 5, nil),
+            ("Finaliser l’ergonomie du workspace macOS, l’inspecteur et la lisibilité AX5 ✨", projectArch, 6, nil),
+            ("Auditer la latence SwiftData sur 50 000 sessions", projectArch, 2, Date.now.addingTimeInterval(-86_400)),
+            ("Polir les contrastes Light/Dark et la hiérarchie des cartes", projectDesign, 3, Date.now.addingTimeInterval(-172_800)),
+            ("Rédiger la synthèse produit trimestrielle", projectWriting, 0, nil),
+            ("Relire les localisations DE / ZH-Hans", projectProduct, 2, nil),
+        ]
+        var insertedTasks: [FocusTask] = []
+        for (index, item) in taskFixtures.enumerated() {
+            let task = FocusTask(
+                title: item.title,
+                projectID: item.project?.id,
+                estimatedSessions: item.estimate,
+                position: index,
+                completedAt: item.completedAt
+            )
+            container.mainContext.insert(task)
+            insertedTasks.append(task)
         }
+        let inspectedTask = insertedTasks[0]
+        defaults.set(inspectedTask.id.uuidString, forKey: "selectedFocusTaskID")
+
+        let calendar = Calendar(identifier: .gregorian)
+        let todayStart = calendar.startOfDay(for: .now)
+        // Varied daily schedules: today exceeds 120 min goal (140 min), day -2 and day -5 intentionally empty, varied durations & start hours.
+        let dailyPlan: [(dayOffset: Int, slots: [(hour: Int, minutes: Int, title: String, project: FocusProject?, task: FocusTask?)])] = [
+            (0, [(9, 50, "Préparer la présentation de l’équipe", projectDesign, inspectedTask),
+                 (11, 45, "Finaliser l’ergonomie du workspace macOS", projectArch, insertedTasks[3]),
+                 (14, 45, "Recherche approfondie — 集中と創造 ✨", projectProduct, insertedTasks[2])]),
+            (-1, [(8, 25, "Revue des contrastes et espacements", projectDesign, insertedTasks[5]),
+                  (10, 50, "Auditer la latence SwiftData", projectArch, insertedTasks[4]),
+                  (16, 30, "Étudier les retours et organiser les prochaines étapes", projectProduct, insertedTasks[1])]),
+            // -2 intentionally empty
+            (-3, [(9, 60, "Bloc profond · Architecture Swift", projectArch, insertedTasks[3]),
+                  (15, 25, "Synthèse des retours macOS", projectWriting, insertedTasks[6])]),
+            (-4, [(10, 45, "Préparer la présentation de l’équipe", projectDesign, inspectedTask),
+                  (14, 50, "Polir les contrastes Light/Dark", projectDesign, insertedTasks[5]),
+                  (20, 20, "Relire les localisations DE / ZH-Hans", projectProduct, insertedTasks[7])]),
+            // -5 intentionally empty
+            (-6, [(11, 35, "Recherche approfondie — 集中と創造 ✨", nil, insertedTasks[2]),
+                  (17, 15, "Revue rapide", projectWriting, nil)]),
+            (-8, [(9, 50, "Préparer la présentation de l’équipe", projectDesign, inspectedTask),
+                  (13, 40, "Conception du workspace", projectArch, nil)]),
+            (-11, [(10, 25, "Tests d’accessibilité", projectProduct, nil),
+                   (15, 55, "Atelier Design System", projectDesign, nil)]),
+            (-15, [(8, 45, "Analyse des performances", projectArch, insertedTasks[4])]),
+            (-22, [(14, 60, "Planification trimestrielle", projectWriting, nil)]),
+            (-34, [(11, 50, "Prototypage cadran signature", projectDesign, nil)]),
+            (-52, [(16, 35, "Revue Swift Charts", projectProduct, nil)]),
+            (-78, [(10, 45, "Architecture de persistance", projectArch, nil)]),
+        ]
+        for dayEntry in dailyPlan {
+            let baseDay = calendar.date(byAdding: .day, value: dayEntry.dayOffset, to: todayStart) ?? todayStart
+            for slot in dayEntry.slots {
+                let start = calendar.date(bySettingHour: slot.hour, minute: 15, second: 0, of: baseDay) ?? baseDay
+                let sessionID = UUID()
+                container.mainContext.insert(PomodoroSession(title: slot.title, startedAt: start, durationMinutes: slot.minutes, sessionID: sessionID))
+                if slot.project != nil || slot.task != nil {
+                    container.mainContext.insert(SessionOrganization(
+                        sessionID: sessionID,
+                        taskID: slot.task?.id,
+                        projectID: slot.project?.id,
+                        projectName: slot.project?.name ?? ""
+                    ))
+                }
+            }
+        }
+
+        // Add trashed sessions so Trash workspace is verifiable too.
+        for trashIndex in 0..<2 {
+            let trashID = UUID()
+            container.mainContext.insert(PomodoroSession(
+                title: trashIndex == 0 ? "Brouillon supprimé par erreur" : "Ancienne session d’essai",
+                startedAt: .now.addingTimeInterval(-Double(trashIndex + 1) * 5_400),
+                durationMinutes: trashIndex == 0 ? 30 : 15,
+                sessionID: trashID
+            ))
+            container.mainContext.insert(SessionOrganization(
+                sessionID: trashID,
+                projectID: projectDesign.id,
+                projectName: projectDesign.name,
+                deletedAt: .now.addingTimeInterval(-600)
+            ))
+        }
+
         try container.mainContext.save()
-        let inspectedTask = try #require(container.mainContext.fetch(FetchDescriptor<FocusTask>()).first)
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("aevora-phase05-controlled").path
         print("PHASE05_RENDERS=\(root)")
+        try FileManager.default.createDirectory(atPath: root, withIntermediateDirectories: true)
+        let cycle = TimerCycle(sessionsBeforeLongBreak: 4, longBreakMinutes: 15)
+
         for dark in [false, true] {
-            func render<V: View>(_ view: V, _ name: String, _ size: CGSize) throws {
+            func render<V: View>(
+                _ view: V,
+                _ name: String,
+                _ size: CGSize,
+                locale: String = "fr",
+                increasedContrast: Bool = false,
+                reduceTransparency: Bool = false
+            ) throws {
                 let path = "\(root)/\(name)_\(dark ? "dark" : "light").png"
-                try DesignLabMacRenderer.render(view.modelContainer(container).defaultAppStorage(defaults)
-                    .environment(\.locale, Locale(identifier: "fr"))
-                    .aevoraSceneTheme(appearanceMode: dark ? 2 : 1), size: size, dark: dark, outputPath: path)
-                Attachment.record(try Data(contentsOf: URL(fileURLWithPath: path)), named: "\(name).png")
+                let base = view.modelContainer(container).defaultAppStorage(defaults)
+                    .environment(\.locale, Locale(identifier: locale))
+                    .aevoraSceneTheme(appearanceMode: dark ? 2 : 1)
+                if increasedContrast || reduceTransparency {
+                    try DesignLabMacRenderer.render(
+                        base.environment(\.aevoraPalette, AevoraPalette(
+                            colorScheme: dark ? .dark : .light,
+                            increasedContrast: increasedContrast,
+                            reduceTransparency: reduceTransparency
+                        )),
+                        size: size,
+                        dark: dark,
+                        outputPath: path
+                    )
+                } else {
+                    try DesignLabMacRenderer.render(base, size: size, dark: dark, outputPath: path)
+                }
+                Attachment.record(try Data(contentsOf: URL(fileURLWithPath: path)), named: "\(name)_\(dark ? "dark" : "light").png")
+                let attributes = try FileManager.default.attributesOfItem(atPath: path)
+                #expect((attributes[.size] as? Int ?? 0) > 1_000)
             }
+
             for (name, width, height) in [("compact", 480.0, 440.0), ("standard", 700.0, 650.0), ("extended", 980.0, 710.0)] {
                 for state in [TimerState.ready, .focusing, .focusPaused, .takingBreak, .breakPaused, .breakReady] {
                     let presentation = FocusPresentation(state: state, hasPendingCompletion: false, remainingSeconds: [TimerState.takingBreak, .breakPaused, .breakReady].contains(state) ? 300 : 1500, deadline: nil, focusMinutes: 25, breakMinutes: 5, progress: 0.6, sessionTitle: "Préparer la présentation")
-                    try render(FocusScreen(focusMinutes: .constant(25), deadline: nil, presentation: presentation, cycle: nil, completedFocusCount: 0, completion: nil, taskName: .constant("Préparer la présentation"), onStartPause: {}, onReset: {}, onNewFocus: {}, onSelectProfile: { _ in }, onOpenSettings: {}), "focus_\(name)_\(state.rawValue)", CGSize(width: width, height: height))
+                    try render(FocusScreen(focusMinutes: .constant(25), deadline: nil, presentation: presentation, cycle: cycle, completedFocusCount: 1, completion: nil, taskName: .constant("Préparer la présentation"), onStartPause: {}, onReset: {}, onNewFocus: {}, onSelectProfile: { _ in }, onOpenSettings: {}), "focus_\(name)_\(state.rawValue)", CGSize(width: width, height: height))
                 }
             }
+
+            let extendedReadyPresentation = FocusPresentation(state: .ready, hasPendingCompletion: false, remainingSeconds: 1500, deadline: nil, focusMinutes: 25, breakMinutes: 5, progress: 1.0, sessionTitle: "Préparer la présentation de l’équipe")
+            try render(FocusScreen(focusMinutes: .constant(25), deadline: nil, presentation: extendedReadyPresentation, cycle: cycle, completedFocusCount: 1, completion: nil, taskName: .constant("Préparer la présentation de l’équipe"), onStartPause: {}, onReset: {}, onNewFocus: {}, onSelectProfile: { _ in }, onOpenSettings: {}), "focus_extended_1180_ready", CGSize(width: 1180, height: 760))
+
+            let extendedActivePresentation = FocusPresentation(state: .focusing, hasPendingCompletion: false, remainingSeconds: 1125, deadline: .now.addingTimeInterval(1125), focusMinutes: 25, breakMinutes: 5, progress: 0.75, sessionTitle: "Préparer la présentation de l’équipe")
+            try render(FocusScreen(focusMinutes: .constant(25), deadline: nil, presentation: extendedActivePresentation, cycle: cycle, completedFocusCount: 1, completion: nil, taskName: .constant("Préparer la présentation de l’équipe"), onStartPause: {}, onReset: {}, onNewFocus: {}, onSelectProfile: { _ in }, onOpenSettings: {}), "focus_extended_1180_active", CGSize(width: 1180, height: 760))
+
+            let extendedPausedPresentation = FocusPresentation(state: .focusPaused, hasPendingCompletion: false, remainingSeconds: 980, deadline: nil, focusMinutes: 25, breakMinutes: 5, progress: 0.65, sessionTitle: "Préparer la présentation de l’équipe")
+            try render(FocusScreen(focusMinutes: .constant(25), deadline: nil, presentation: extendedPausedPresentation, cycle: cycle, completedFocusCount: 1, completion: nil, taskName: .constant("Préparer la présentation de l’équipe"), onStartPause: {}, onReset: {}, onNewFocus: {}, onSelectProfile: { _ in }, onOpenSettings: {}), "focus_extended_1180_paused", CGSize(width: 1180, height: 760))
+
+            defaults.removeObject(forKey: "selectedFocusTaskID")
+            let freeDraftPresentation = FocusPresentation(state: .ready, hasPendingCompletion: false, remainingSeconds: 2700, deadline: nil, focusMinutes: 45, breakMinutes: 5, progress: 1.0, sessionTitle: "Rédiger la note de cadrage sans attribution")
+            try render(FocusScreen(focusMinutes: .constant(45), deadline: nil, presentation: freeDraftPresentation, cycle: cycle, completedFocusCount: 1, completion: nil, taskName: .constant("Rédiger la note de cadrage sans attribution"), onStartPause: {}, onReset: {}, onNewFocus: {}, onSelectProfile: { _ in }, onOpenSettings: {}), "focus_extended_1180_free_draft", CGSize(width: 1180, height: 760))
+            defaults.set(inspectedTask.id.uuidString, forKey: "selectedFocusTaskID")
+
             for (name, state, pending, accessibility) in [("pending_save", TimerState.breakReady, true, false), ("accessibility", .ready, false, true), ("immersion", .focusing, false, false)] {
                 defaults.set(name == "immersion", forKey: "immersionAutomatically")
                 let presentation = FocusPresentation(state: state, hasPendingCompletion: pending, remainingSeconds: pending ? 0 : 1500, deadline: nil, focusMinutes: 25, breakMinutes: 5, progress: pending ? 0 : 0.6, sessionTitle: "Préparer la présentation de l’équipe — 集中 ✨")
-                try render(FocusScreen(focusMinutes: .constant(25), deadline: nil, presentation: presentation, cycle: nil, completedFocusCount: 0, completion: nil, taskName: .constant("Préparer la présentation de l’équipe — 集中 ✨"), onStartPause: {}, onReset: {}, onNewFocus: {}, onSelectProfile: { _ in }, onOpenSettings: {})
+                try render(FocusScreen(focusMinutes: .constant(25), deadline: nil, presentation: presentation, cycle: cycle, completedFocusCount: 1, completion: nil, taskName: .constant("Préparer la présentation de l’équipe — 集中 ✨"), onStartPause: {}, onReset: {}, onNewFocus: {}, onSelectProfile: { _ in }, onOpenSettings: {})
                     .environment(\.dynamicTypeSize, accessibility ? .accessibility5 : .large), "focus_\(name)", CGSize(width: 900, height: 700))
             }
             defaults.set(false, forKey: "immersionAutomatically")
+
+            try render(
+                FocusScreen(focusMinutes: .constant(25), deadline: nil, presentation: extendedReadyPresentation, cycle: cycle, completedFocusCount: 1, completion: nil, taskName: .constant("Préparer la présentation de l’équipe — 集中 ✨"), onStartPause: {}, onReset: {}, onNewFocus: {}, onSelectProfile: { _ in }, onOpenSettings: {})
+                    .environment(\.dynamicTypeSize, .accessibility5),
+                "focus_accessibility_opaque",
+                CGSize(width: 900, height: 700),
+                increasedContrast: true,
+                reduceTransparency: true
+            )
+
             try render(TaskQueueScreen(canPrepare: true, onSelect: { _ in }), "tasks", CGSize(width: 980, height: 710))
             try render(HistoryScreen(), "history_overview", CGSize(width: 980, height: 710))
+            try render(HistoryScreen(), "history_overview_1180", CGSize(width: 1180, height: 920))
+            try render(HistoryScreen(), "history_overview_high_contrast", CGSize(width: 980, height: 710), increasedContrast: true, reduceTransparency: true)
             try render(HistoryScreen(initiallyShowsSessions: true), "history_sessions", CGSize(width: 980, height: 710))
-            try render(TaskWorkspaceInspector(task: inspectedTask, projectName: project.name, completedSessions: 0, recordedMinutes: 0, canPrepare: true, onPrepare: {}, onEdit: {}, onToggleCompleted: {}), "task_inspector", CGSize(width: 320, height: 600))
+            try render(HistoryScreen(initiallyShowsTrash: true), "history_trash", CGSize(width: 980, height: 710))
+            try render(
+                TaskWorkspaceInspector(
+                    task: inspectedTask,
+                    projectName: projectDesign.name,
+                    completedSessions: 3,
+                    recordedMinutes: 145,
+                    canPrepare: true,
+                    isPrepared: true,
+                    lastSessionDate: .now.addingTimeInterval(-3600),
+                    onPrepare: {},
+                    onEdit: {},
+                    onToggleCompleted: {},
+                    onMoveUp: {},
+                    onMoveDown: {}
+                ),
+                "task_inspector",
+                CGSize(width: 320, height: 640)
+            )
             try render(MacSettingsRoot(), "settings", CGSize(width: 820, height: 620))
             try render(LabMacFocusWorkspace(mode: .extended, state: .ready), "reference_designlab", CGSize(width: 1180, height: 760))
+
+            for (langTag, suffix) in [("de", "de"), ("zh-Hans", "zhHans")] {
+                try render(FocusScreen(focusMinutes: .constant(25), deadline: nil, presentation: extendedReadyPresentation, cycle: cycle, completedFocusCount: 1, completion: nil, taskName: .constant("Fokus-Sitzung"), onStartPause: {}, onReset: {}, onNewFocus: {}, onSelectProfile: { _ in }, onOpenSettings: {}), "focus_ready_\(suffix)", CGSize(width: 980, height: 710), locale: langTag)
+                try render(TaskQueueScreen(canPrepare: true, onSelect: { _ in }), "tasks_\(suffix)", CGSize(width: 980, height: 710), locale: langTag)
+                try render(HistoryScreen(), "history_overview_\(suffix)", CGSize(width: 980, height: 710), locale: langTag)
+                try render(HistoryScreen(initiallyShowsSessions: true), "history_sessions_\(suffix)", CGSize(width: 980, height: 710), locale: langTag)
+            }
         }
     }
 }

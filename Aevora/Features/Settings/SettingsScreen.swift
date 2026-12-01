@@ -74,7 +74,7 @@ struct SettingsScreen: View {
         NavigationSplitView {
             List(selection: $selectedCategory) {
                 ForEach(filteredCategories) { category in
-                    Label(category.title, systemImage: category.symbol)
+                    Label(category.titleKey, systemImage: category.symbol)
                         .tag(category)
                 }
             }
@@ -84,7 +84,7 @@ struct SettingsScreen: View {
         } detail: {
             if let selectedCategory {
                 destination(for: selectedCategory)
-                    .navigationTitle(selectedCategory.title)
+                    .navigationTitle(selectedCategory.titleKey)
                     .formStyle(.grouped)
             }
         }
@@ -757,6 +757,21 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
         case .timer, .profiles, .appearance, .history: String(localized: "Personnalisation")
         case .notifications, .calendar, .surfaces, .icloud: String(localized: "Intégrations")
         case .information, .data, .help: String(localized: "Informations")
+        }
+    }
+    var titleKey: LocalizedStringKey {
+        switch self {
+        case .timer: "Minuteur et cycles"
+        case .profiles: "Profils de session"
+        case .appearance: "Apparence et affichage"
+        case .history: "Historique et objectifs"
+        case .notifications: "Notifications"
+        case .calendar: "Calendrier"
+        case .surfaces: "Widgets et Raccourcis"
+        case .icloud: "iCloud"
+        case .information: "À propos et confidentialité"
+        case .data: "Données et export"
+        case .help: "Bien démarrer"
         }
     }
     var title: String {

@@ -3,6 +3,7 @@ import SwiftData
 
 struct TaskQueueScreen: View {
     @Environment(\.modelContext) private var context
+    @Environment(\.aevoraPalette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Query(sort: \FocusTask.position) private var tasks: [FocusTask]
     @Query(sort: \FocusProject.name) private var projects: [FocusProject]
@@ -17,7 +18,7 @@ struct TaskQueueScreen: View {
     @State private var errorMessage: String?
     @State private var searchText = ""
     @State private var desktopSelection: UUID?
-    @State private var showInspector = false
+    @State private var showInspector = true
     @State private var statusFilter = 0
     @State private var withoutProject = false
     var canPrepare: Bool
@@ -108,15 +109,22 @@ struct TaskQueueScreen: View {
                 }
                 #endif
             }
-            .searchable(text: $searchText, prompt: "Rechercher une tâche")
+            .searchable(text: $searchText, prompt: "Rechercher une tâche ou un projet")
             .safeAreaInset(edge: .top, spacing: 0) {
+                #if os(macOS)
+                if !projects.isEmpty || !tasks.isEmpty {
+                    projectFilterBar
+                }
+                #else
                 if !projects.isEmpty {
                     projectFilterBar
                 }
+                #endif
             }
             .onChange(of: activeFocusProjectID, initial: true) { _, newProjectID in
                 if let newProjectID, projects.contains(where: { $0.id == newProjectID }) {
                     selectedProjectFilter = newProjectID
+                    withoutProject = false
                 } else if newProjectID == nil {
                     selectedProjectFilter = nil
                 }
@@ -127,16 +135,20 @@ struct TaskQueueScreen: View {
                     Button("Ajouter une tâche", systemImage: "plus") { addingTask = true }
                         .keyboardShortcut("n", modifiers: .command)
                 }
+                #if os(macOS)
+                ToolbarItem(placement: .automatic) {
+                    Button("Projets", systemImage: "folder") { showProjects = true }
+                }
+                #else
                 ToolbarItem(placement: .automatic) {
                     Menu {
                         Button("Gérer les projets", systemImage: "folder") { showProjects = true }
-                        #if os(iOS)
                         EditButton()
-                        #endif
                     } label: {
                         Label("Ordre", systemImage: "ellipsis")
                     }
                 }
+                #endif
             }
             .sheet(isPresented: $addingTask) {
                 TaskEditor(task: nil, position: (tasks.map(\.position).max() ?? -1) + 1)
@@ -157,6 +169,14 @@ struct TaskQueueScreen: View {
         }
     }
 
+    private func lastSessionDate(for taskID: UUID) -> Date? {
+        let sessionIDs = Set(organization.filter { $0.taskID == taskID && $0.deletedAt == nil }.map(\.sessionID))
+        return sessions.compactMap { session in
+            guard let id = session.sessionID, sessionIDs.contains(id) else { return nil }
+            return session.startedAt
+        }.max()
+    }
+
     private var desktopFilteredTasks: [FocusTask] {
         let filter = TaskWorkspaceFilter(query: searchText, projectID: activeProjectFilter,
                                          onlyUnassigned: withoutProject, status: statusFilter)
@@ -167,31 +187,115 @@ struct TaskQueueScreen: View {
         }
     }
 
+    private func formattedDurationKey(_ minutes: Int) -> LocalizedStringKey {
+        if minutes < 60 { return "\(minutes) min" }
+        return minutes % 60 == 0
+            ? "\(minutes / 60) h"
+            : "\(minutes / 60) h \(minutes % 60) min"
+    }
+
     private func desktopTasks(counts: [UUID: Int]) -> some View {
-        VStack(spacing: 0) {
+        let filtered = desktopFilteredTasks
+        let selectedTask = tasks.first(where: { $0.id == desktopSelection })
+        return VStack(spacing: 0) {
             if tasks.isEmpty {
                 emptyQueueView
+                    .padding(AevoraSpacing.xl)
+                    .frame(maxWidth: 460)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if dynamicTypeSize.isAccessibilitySize {
-                List(desktopFilteredTasks) { task in
+                List(filtered) { task in
                     taskRow(task, completed: counts[task.id, default: 0])
                 }
             } else {
-                Table(desktopFilteredTasks, selection: $desktopSelection) {
+                Table(filtered, selection: $desktopSelection) {
                     TableColumn("Tâche") { task in
-                        Label(task.title, systemImage: task.completedAt == nil ? "circle" : "checkmark.circle")
-                            .lineLimit(2)
-                            .help(task.title)
+                        let isCompleted = task.completedAt != nil
+                        let isPrepared = selectedTaskID == task.id.uuidString && !isCompleted
+                        HStack(spacing: 10) {
+                            Image(systemName: isCompleted ? "checkmark.circle.fill" : (isPrepared ? "record.circle.fill" : "circle"))
+                                .font(.body)
+                                .foregroundStyle(isCompleted ? palette.symbolColor(for: .recovery) : (isPrepared ? palette.symbolColor(for: .focus) : palette.textTertiary))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(task.title)
+                                    .font(.body.weight(isPrepared ? .semibold : .regular))
+                                    .foregroundStyle(isCompleted ? palette.textSecondary : palette.textPrimary)
+                                    .strikethrough(isCompleted)
+                                    .lineLimit(2)
+                                if isPrepared {
+                                    Text("Préparée")
+                                        .font(.caption2.weight(.semibold))
+                                        .foregroundStyle(palette.statusText(for: .focus))
+                                }
+                            }
+                        }
+                        .padding(.vertical, 4)
+                        .help(task.title)
                     }
-                    .width(min: 180, ideal: 320)
+                    .width(min: 200, ideal: 310)
                     TableColumn("Projet") { task in
-                        Text(projects.first(where: { $0.id == task.projectID })?.name ?? String(localized: "Sans projet"))
+                        let project = projects.first(where: { $0.id == task.projectID })
+                        HStack(spacing: 6) {
+                            Circle()
+                                .fill(project == nil ? palette.textTertiary.opacity(0.4) : palette.identityAccent)
+                                .frame(width: 6, height: 6)
+                            Group {
+                                if let project {
+                                    Text(verbatim: project.name)
+                                } else {
+                                    Text("Sans projet")
+                                }
+                            }
+                            .foregroundStyle(project == nil ? palette.textTertiary : palette.textPrimary)
+                            .lineLimit(1)
+                        }
                     }
-                    .width(min: 100, ideal: 150)
-                    TableColumn("Sessions") { task in
-                        Text("\(counts[task.id, default: 0]) réalisée(s) / \(task.estimatedSessions) prévue(s)")
-                            .monospacedDigit()
+                    .width(min: 110, ideal: 150)
+                    TableColumn("Progression") { task in
+                        let completed = counts[task.id, default: 0]
+                        let recorded = recordedMinutes(for: task.id)
+                        let progress = task.estimatedSessions > 0
+                            ? Double(min(completed, task.estimatedSessions)) / Double(task.estimatedSessions)
+                            : 0
+                        VStack(alignment: .leading, spacing: 4) {
+                            if task.estimatedSessions > 0 {
+                                HStack(spacing: 5) {
+                                    Text(verbatim: "\(completed) / \(task.estimatedSessions)")
+                                        .font(.caption.weight(.semibold).monospacedDigit())
+                                        .foregroundStyle(palette.textPrimary)
+                                    if recorded > 0 {
+                                        HStack(spacing: 4) {
+                                            Text(verbatim: "·")
+                                            Text(formattedDurationKey(recorded))
+                                        }
+                                        .font(.caption.monospacedDigit())
+                                        .foregroundStyle(palette.textSecondary)
+                                    }
+                                }
+                                AevoraProgressTrack(
+                                    progress: progress,
+                                    role: task.completedAt != nil ? .recovery : .focus,
+                                    height: 4
+                                )
+                            } else {
+                                HStack(spacing: 5) {
+                                    Text("\(completed) sessions · Sans estimation")
+                                        .font(.caption.monospacedDigit())
+                                        .foregroundStyle(palette.textSecondary)
+                                    if recorded > 0 {
+                                        HStack(spacing: 4) {
+                                            Text(verbatim: "·")
+                                            Text(formattedDurationKey(recorded))
+                                        }
+                                        .font(.caption.monospacedDigit())
+                                        .foregroundStyle(palette.textTertiary)
+                                    }
+                                }
+                            }
+                        }
+                        .padding(.vertical, 4)
                     }
-                    .width(min: 150, ideal: 180)
+                    .width(min: 185, ideal: 225)
                 }
                 .contextMenu(forSelectionType: UUID.self) { ids in
                     if let id = ids.first, let task = tasks.first(where: { $0.id == id }) {
@@ -212,25 +316,64 @@ struct TaskQueueScreen: View {
                     }
                 }
                 .overlay {
-                    if desktopFilteredTasks.isEmpty {
-                        ContentUnavailableView.search(text: searchText)
+                    if filtered.isEmpty {
+                        AevoraEmptyState(
+                            symbol: "line.3.horizontal.decrease.circle",
+                            title: "Aucun résultat",
+                            message: "Essaie une autre recherche ou réinitialise les filtres de projet et d’état.",
+                            role: .focus,
+                            actionTitle: "Effacer les filtres"
+                        ) {
+                            searchText = ""
+                            selectedProjectFilter = nil
+                            withoutProject = false
+                            statusFilter = 0
+                        }
+                        .frame(maxWidth: 420)
+                        .padding(AevoraSpacing.xl)
                     }
                 }
             }
         }
+        .background(palette.canvas)
+        .onChange(of: filtered.map(\.id), initial: true) { _, ids in
+            guard !ids.isEmpty else {
+                desktopSelection = nil
+                return
+            }
+            if let current = desktopSelection, ids.contains(current) {
+                return
+            }
+            if let preparedID = UUID(uuidString: selectedTaskID), ids.contains(preparedID) {
+                desktopSelection = preparedID
+            } else {
+                desktopSelection = ids.first
+            }
+        }
         .inspector(isPresented: $showInspector) {
-            if let task = tasks.first(where: { $0.id == desktopSelection }) {
+            if let task = selectedTask {
+                let pendingIndex = (activeProjectFilter == nil && !withoutProject)
+                    ? pending.firstIndex(where: { $0.id == task.id })
+                    : nil
                 TaskWorkspaceInspector(
                     task: task,
                     projectName: projects.first(where: { $0.id == task.projectID })?.name,
                     completedSessions: counts[task.id, default: 0],
                     recordedMinutes: recordedMinutes(for: task.id),
                     canPrepare: canPrepare,
+                    isPrepared: selectedTaskID == task.id.uuidString && task.completedAt == nil,
+                    lastSessionDate: lastSessionDate(for: task.id),
                     onPrepare: { onSelect(task) },
                     onEdit: { editingTask = task },
-                    onToggleCompleted: { toggleCompleted(task) }
+                    onToggleCompleted: { toggleCompleted(task) },
+                    onMoveUp: pendingIndex.flatMap { idx in
+                        idx > 0 ? { move(source: IndexSet(integer: idx), destination: idx - 1) } : nil
+                    },
+                    onMoveDown: pendingIndex.flatMap { idx in
+                        idx < pending.count - 1 ? { move(source: IndexSet(integer: idx), destination: idx + 2) } : nil
+                    }
                 )
-                .inspectorColumnWidth(min: 240, ideal: 280, max: 360)
+                .inspectorColumnWidth(min: 260, ideal: 300, max: 360)
             } else {
                 ContentUnavailableView("Tâches", systemImage: "checklist")
             }
@@ -242,14 +385,8 @@ struct TaskQueueScreen: View {
                     Text("Terminées").tag(1)
                     Text("Tous").tag(2)
                 }
-                .pickerStyle(.menu)
-            }
-            ToolbarItem {
-                Menu {
-                    Toggle("Sans projet", isOn: $withoutProject)
-                } label: {
-                    Label("Projet", systemImage: "line.3.horizontal.decrease")
-                }
+                .pickerStyle(.segmented)
+                .frame(width: 240)
             }
             ToolbarItem {
                 Button("Détails", systemImage: "sidebar.right") { showInspector.toggle() }
@@ -278,11 +415,19 @@ struct TaskQueueScreen: View {
     private var projectFilterBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                filterChip(title: String(localized: "Tous"), selected: activeProjectFilter == nil) {
+                filterChip(titleKey: "Tous", selected: activeProjectFilter == nil && !withoutProject) {
                     selectedProjectFilter = nil
+                    withoutProject = false
                 }
+                #if os(macOS)
+                filterChip(titleKey: "Sans projet", selected: withoutProject) {
+                    withoutProject.toggle()
+                    if withoutProject { selectedProjectFilter = nil }
+                }
+                #endif
                 ForEach(projects) { project in
-                    filterChip(title: project.name, selected: activeProjectFilter == project.id) {
+                    filterChip(verbatimTitle: project.name, selected: activeProjectFilter == project.id && !withoutProject) {
+                        withoutProject = false
                         selectedProjectFilter = activeProjectFilter == project.id ? nil : project.id
                     }
                 }
@@ -290,18 +435,37 @@ struct TaskQueueScreen: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
         }
-        .background(.bar)
+        .background(palette.surfacePrimary.opacity(0.85))
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(palette.borderSubtle)
+                .frame(height: 0.75)
+                .allowsHitTesting(false)
+        }
     }
 
-    private func filterChip(title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+    private func filterChip(titleKey: LocalizedStringKey? = nil, verbatimTitle: String? = nil, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title)
-                .font(.subheadline.weight(selected ? .semibold : .regular))
-                .foregroundStyle(selected ? .white : .primary)
+            Group {
+                if let titleKey {
+                    Text(titleKey)
+                } else if let verbatimTitle {
+                    Text(verbatim: verbatimTitle)
+                }
+            }
+                .font(.subheadline.weight(selected ? .semibold : .medium))
+                .foregroundStyle(selected ? palette.interactivePrimaryLabel : palette.textSecondary)
                 .padding(.horizontal, 13)
-                .padding(.vertical, 7)
-                .background(selected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary.opacity(0.65)),
-                            in: Capsule())
+                .padding(.vertical, 6)
+                .background(
+                    selected ? palette.interactivePrimaryFill(for: .focus) : palette.surfaceSecondary,
+                    in: Capsule()
+                )
+                .overlay {
+                    if !selected {
+                        Capsule().strokeBorder(palette.borderSubtle, lineWidth: 0.6)
+                    }
+                }
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -328,12 +492,15 @@ struct TaskQueueScreen: View {
                         .padding(.vertical, 3)
                         .background(.quaternary.opacity(0.65), in: Capsule())
                 }
-                Text("\(completed) réalisée(s) / \(task.estimatedSessions) prévue(s)")
-                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 if task.estimatedSessions > 0 {
+                    Text("\(completed) réalisée(s) / \(task.estimatedSessions) prévue(s)")
+                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                     ProgressView(value: Double(min(completed, task.estimatedSessions)), total: Double(task.estimatedSessions))
                         .tint(task.completedAt != nil ? .secondary : .accentColor)
                         .accessibilityHidden(true)
+                } else {
+                    Text("\(completed) sessions · Sans estimation")
+                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 }
                 if task.completedAt == nil {
                     Button(selectedTaskID == task.id.uuidString ? "Préparer à nouveau" : "Préparer") { onSelect(task) }
@@ -450,31 +617,187 @@ private struct TaskQueuePreview: View {
 #if os(macOS)
 /// Read-only inspection has no draft or persistence owner; editing stays in TaskEditor.
 struct TaskWorkspaceInspector: View {
+    @Environment(\.aevoraPalette) private var palette
+    @Environment(\.locale) private var locale
     let task: FocusTask
     let projectName: String?
     let completedSessions: Int
     let recordedMinutes: Int
     let canPrepare: Bool
+    var isPrepared: Bool = false
+    var lastSessionDate: Date? = nil
     var onPrepare: () -> Void
     var onEdit: () -> Void
     var onToggleCompleted: () -> Void
+    var onMoveUp: (() -> Void)? = nil
+    var onMoveDown: (() -> Void)? = nil
+
+    private var isCompleted: Bool { task.completedAt != nil }
+    private var statusRole: AevoraSemanticRole {
+        if isCompleted { return .recovery }
+        return isPrepared ? .focus : .neutral
+    }
+    private var statusTitle: LocalizedStringKey {
+        if isCompleted { return "Terminée" }
+        return isPrepared ? "Préparée" : "Active"
+    }
+    private var statusSymbol: String {
+        if isCompleted { return "checkmark.circle.fill" }
+        return isPrepared ? "record.circle.fill" : "circle"
+    }
+    private var progress: Double {
+        guard task.estimatedSessions > 0 else { return 0 }
+        return Double(min(completedSessions, task.estimatedSessions)) / Double(task.estimatedSessions)
+    }
+    private var formattedDurationKey: LocalizedStringKey {
+        if recordedMinutes < 60 { return "\(recordedMinutes) min" }
+        return recordedMinutes % 60 == 0
+            ? "\(recordedMinutes / 60) h"
+            : "\(recordedMinutes / 60) h \(recordedMinutes % 60) min"
+    }
 
     var body: some View {
-        Form {
-            Section("Tâche") {
-                Text(task.title).font(.title3).textSelection(.enabled)
-                LabeledContent("Projet", value: projectName ?? String(localized: "Sans projet"))
-                Text("\(completedSessions) réalisée(s) / \(task.estimatedSessions) prévue(s)")
-                LabeledContent("Concentration", value: String(localized: "\(recordedMinutes) min"))
-                ProgressView(value: Double(min(completedSessions, task.estimatedSessions)), total: Double(max(1, task.estimatedSessions)))
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack {
+                    AevoraSectionHeader(title: "Détails de la tâche")
+                    Spacer(minLength: AevoraSpacing.xs)
+                    AevoraStatusPill(title: statusTitle, systemImage: statusSymbol, role: statusRole)
+                }
+
+                Text(task.title)
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(palette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+
+                AevoraCardSurface(cornerRadius: AevoraRadius.card, padding: 12, secondary: true) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        inspectorRow("Projet") {
+                            HStack(spacing: 6) {
+                                Circle()
+                                    .fill(projectName == nil ? palette.textTertiary.opacity(0.45) : palette.identityAccent)
+                                    .frame(width: 6, height: 6)
+                                Group {
+                                    if let projectName, !projectName.isEmpty {
+                                        Text(verbatim: projectName)
+                                    } else {
+                                        Text("Sans projet")
+                                    }
+                                }
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(projectName == nil ? palette.textSecondary : palette.textPrimary)
+                            }
+                        }
+
+                        Rectangle()
+                            .fill(palette.borderSubtle)
+                            .frame(height: 0.6)
+
+                        inspectorRow("Sessions") {
+                            VStack(alignment: .leading, spacing: 5) {
+                                if task.estimatedSessions > 0 {
+                                    Text("\(completedSessions) réalisée(s) / \(task.estimatedSessions) prévue(s)")
+                                        .font(.subheadline.weight(.medium).monospacedDigit())
+                                        .foregroundStyle(palette.textPrimary)
+                                    AevoraProgressTrack(progress: progress, role: isCompleted ? .recovery : .focus, height: 5)
+                                } else {
+                                    Text("\(completedSessions) sessions · Sans estimation")
+                                        .font(.subheadline.weight(.medium).monospacedDigit())
+                                        .foregroundStyle(palette.textPrimary)
+                                }
+                            }
+                        }
+
+                        Rectangle()
+                            .fill(palette.borderSubtle)
+                            .frame(height: 0.6)
+
+                        inspectorRow("Concentration") {
+                            Text(formattedDurationKey)
+                                .font(.subheadline.weight(.medium).monospacedDigit())
+                                .foregroundStyle(palette.textPrimary)
+                        }
+
+                        if let lastSessionDate {
+                            Rectangle()
+                                .fill(palette.borderSubtle)
+                                .frame(height: 0.6)
+                            inspectorRow("Dernière session") {
+                                Text(lastSessionDate.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(locale)))
+                                    .font(.caption.weight(.medium).monospacedDigit())
+                                    .foregroundStyle(palette.textSecondary)
+                            }
+                        }
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    AevoraSectionHeader(title: "Préparation")
+                    Button(action: onPrepare) {
+                        Label(isPrepared ? "Préparer à nouveau" : "Préparer", systemImage: "timer")
+                    }
+                    .buttonStyle(AevoraPrimaryButtonStyle(role: .focus, fullWidth: true, minHeight: 38))
+                    .disabled(!canPrepare || isCompleted)
+
+                    Text("Choisir prépare la tâche sans démarrer le minuteur.")
+                        .font(.caption)
+                        .foregroundStyle(palette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Rectangle()
+                    .fill(palette.border)
+                    .frame(height: 0.75)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    AevoraSectionHeader(title: "Actions")
+                    HStack(spacing: 8) {
+                        Button(action: onEdit) {
+                            Label("Modifier", systemImage: "pencil")
+                        }
+                        .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true))
+
+                        Button(action: onToggleCompleted) {
+                            Label(
+                                isCompleted ? "Rouvrir" : "Terminer",
+                                systemImage: isCompleted ? "arrow.uturn.backward" : "checkmark"
+                            )
+                        }
+                        .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true))
+                    }
+
+                    if onMoveUp != nil || onMoveDown != nil {
+                        HStack(spacing: 8) {
+                            if let onMoveUp {
+                                Button(action: onMoveUp) {
+                                    Label("Monter", systemImage: "arrow.up")
+                                }
+                                .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true))
+                            }
+                            if let onMoveDown {
+                                Button(action: onMoveDown) {
+                                    Label("Descendre", systemImage: "arrow.down")
+                                }
+                                .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true))
+                            }
+                        }
+                    }
+                }
             }
-            Section {
-                Button("Préparer", action: onPrepare).disabled(!canPrepare || task.completedAt != nil)
-                Button("Modifier", action: onEdit)
-                Button(task.completedAt == nil ? "Terminer" : "Rouvrir", action: onToggleCompleted)
-            }
+            .padding(16)
         }
-        .formStyle(.grouped)
+        .background(palette.surfacePrimary)
+    }
+
+    private func inspectorRow<Value: View>(_ label: LocalizedStringKey, @ViewBuilder value: () -> Value) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(label)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(palette.textTertiary)
+            value()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 #endif
@@ -489,11 +812,6 @@ private struct TaskEditor: View {
     @State private var projectID: UUID?
     @State private var estimate: Int
     @State private var errorMessage: String?
-    @State private var searchText = ""
-    @State private var desktopSelection: UUID?
-    @State private var showInspector = false
-    @State private var statusFilter = 0
-    @State private var withoutProject = false
 
     init(task: FocusTask?, position: Int) {
         self.task = task
@@ -569,11 +887,6 @@ private struct ProjectEditorScreen: View {
     @State private var name = ""
     @State private var editing: FocusProject?
     @State private var errorMessage: String?
-    @State private var searchText = ""
-    @State private var desktopSelection: UUID?
-    @State private var showInspector = false
-    @State private var statusFilter = 0
-    @State private var withoutProject = false
 
     private var validationIssue: TitleValidation.Issue? {
         if case .failure(let issue) = TitleValidation.validateRequired(name) {

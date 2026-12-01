@@ -89,13 +89,24 @@ struct ContentView: View {
             onSelectProfile: { sceneCoordinator.selectProfile($0, in: modelContext) },
             onOpenSettings: { sceneCoordinator.selectedRoute = .settings },
             onAddTime: { sceneCoordinator.addFiveMinutes(in: modelContext) },
-            onOpenTasks: { sceneCoordinator.selectedRoute = .tasks }
+            onOpenTasks: { sceneCoordinator.selectedRoute = .tasks },
+            onSelectTask: { sceneCoordinator.prepareTask($0, in: modelContext) }
         )
+    }
+
+    private var canPrepareTaskOrProfile: Bool {
+        timerSession.pendingCompletion == nil
+            && (timerSession.state == .ready || timerSession.state == .breakReady)
+    }
+
+    private var hasActiveSessionBar: Bool {
+        sceneCoordinator.selectedRoute != .focus
+            && (timerSession.pendingCompletion != nil || timerSession.state != .ready)
     }
 
     private var taskQueueScreen: some View {
         TaskQueueScreen(
-            canPrepare: currentPresentation.canPrepareTaskOrProfile,
+            canPrepare: canPrepareTaskOrProfile,
             activeFocusProjectID: sceneCoordinator.activeFocusFilter.projectID
         ) { task in
             sceneCoordinator.prepareTask(task, in: modelContext)
@@ -119,7 +130,6 @@ struct ContentView: View {
 
     @ViewBuilder private var appNavigation: some View {
         #if os(macOS)
-        let presentation = currentPresentation
         GeometryReader { geometry in
         NavigationSplitView(columnVisibility: $sidebarVisibility) {
             List(selection: Binding<AppRoute?>(
@@ -138,7 +148,20 @@ struct ContentView: View {
             .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 240)
         } detail: {
             selectedScreen
-                .safeAreaInset(edge: .bottom) { sessionBar(presentation: presentation) }
+                .safeAreaInset(edge: .bottom) {
+                    if hasActiveSessionBar {
+                        ActiveSessionBarContainer(
+                            timerSession: timerSession,
+                            focusMinutes: focusMinutes,
+                            breakMinutes: breakMinutes,
+                            isTabAccessory: false,
+                            onOpen: { sceneCoordinator.selectedRoute = .focus },
+                            onToggle: { sceneCoordinator.toggleTimer(in: modelContext) }
+                        )
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                    }
+                }
         }
         .navigationSplitViewStyle(.balanced)
         .onChange(of: geometry.size.width < 700, initial: true) { _, compact in
@@ -153,7 +176,6 @@ struct ContentView: View {
         }
         .frame(minWidth: 480, minHeight: 440)
         #else
-        let presentation = currentPresentation
         TabView(selection: $sceneCoordinator.selectedRoute) {
             Tab("Concentration", systemImage: "timer", value: AppRoute.focus) { focusScreen }
             Tab("Tâches", systemImage: "checklist", value: AppRoute.tasks) { taskQueueScreen }
@@ -162,36 +184,17 @@ struct ContentView: View {
             }
             Tab("Réglages", systemImage: "gearshape", value: AppRoute.settings) { settingsScreen }
         }
-        .tabViewBottomAccessory(isEnabled: sceneCoordinator.selectedRoute != .focus && presentation.isActiveInterval) {
-            sessionBar(presentation: presentation)
-        }
-        #endif
-    }
-
-    @ViewBuilder private func sessionBar(presentation: FocusPresentation) -> some View {
-        if sceneCoordinator.selectedRoute != .focus && presentation.isActiveInterval {
-            let title = presentation.isBreak
-                ? String(localized: "Pause")
-                : (presentation.activeTitle.isEmpty ? String(localized: "Concentration") : presentation.activeTitle)
-            #if os(iOS)
-            ActiveSessionBar(
-                title: title,
-                presentation: presentation,
+        .tabViewBottomAccessory(isEnabled: hasActiveSessionBar) {
+            ActiveSessionBarContainer(
+                timerSession: timerSession,
+                focusMinutes: focusMinutes,
+                breakMinutes: breakMinutes,
                 isTabAccessory: true,
                 onOpen: { sceneCoordinator.selectedRoute = .focus },
                 onToggle: { sceneCoordinator.toggleTimer(in: modelContext) }
             )
-            #else
-            ActiveSessionBar(
-                title: title,
-                presentation: presentation,
-                isTabAccessory: false,
-                onOpen: { sceneCoordinator.selectedRoute = .focus },
-                onToggle: { sceneCoordinator.toggleTimer(in: modelContext) }
-            )
-            .padding(.horizontal, 16).padding(.vertical, 10)
-            #endif
         }
+        #endif
     }
 
     private var mainTabs: some View {
@@ -357,6 +360,33 @@ struct ContentView: View {
 #Preview {
     ContentView(notificationManager: NotificationManager(), calendarCoordinator: CalendarCoordinator())
         .modelContainer(for: PomodoroSchemaV2.models, inMemory: true)
+}
+
+private struct ActiveSessionBarContainer: View {
+    let timerSession: TimerSessionModel
+    let focusMinutes: Int
+    let breakMinutes: Int
+    let isTabAccessory: Bool
+    let onOpen: () -> Void
+    let onToggle: () -> Void
+
+    var body: some View {
+        let presentation = FocusPresentation(
+            session: timerSession,
+            focusMinutes: focusMinutes,
+            breakMinutes: breakMinutes
+        )
+        let title = presentation.isBreak
+            ? String(localized: "Pause")
+            : (presentation.activeTitle.isEmpty ? String(localized: "Concentration") : presentation.activeTitle)
+        ActiveSessionBar(
+            title: title,
+            presentation: presentation,
+            isTabAccessory: isTabAccessory,
+            onOpen: onOpen,
+            onToggle: onToggle
+        )
+    }
 }
 
 private struct ActiveSessionBar: View {

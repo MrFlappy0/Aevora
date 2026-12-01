@@ -62,6 +62,42 @@ struct LocalizationTests {
         #expect(!keep.isEmpty && keep != "Conserver la session")
     }
 
+    @Test(arguments: ["en", "vi", "es", "nl", "de", "zh-Hans"])
+    func phase05DesktopWorkspaceKeysAreLocalized(language: String) throws {
+        let path = try #require(Bundle.main.path(forResource: language, ofType: "lproj"))
+        let languageBundle = try #require(Bundle(path: path))
+        for key in [
+            "Quitter l’immersion",
+            "Contexte de session",
+            "Attribution verrouillée",
+            "Rythme du cycle",
+            "Effacer le brouillon",
+            "Détails de la tâche",
+            "Détails de la session",
+            "Rythmes de concentration",
+            "Tableaux détaillés",
+            "Rechercher une session",
+            "Rechercher une tâche ou un projet",
+            "Choisir une journée",
+            "Choisir un mois",
+            "%lld sessions · Sans estimation",
+            "Sans projet",
+            "Échap pour quitter l’immersion",
+            "Minuteur et cycles",
+            "Profils de session",
+            "Apparence et affichage",
+            "Historique et objectifs",
+            "Calendrier",
+            "Widgets et Raccourcis",
+            "À propos et confidentialité",
+            "Données et export",
+            "Bien démarrer"
+        ] {
+            let translated = languageBundle.localizedString(forKey: key, value: nil, table: "Localizable")
+            #expect(!translated.isEmpty && translated != key)
+        }
+    }
+
     @Test
     func spotlightTargetParsesProfileAndTaskIdentifiers() {
         let taskID = UUID()

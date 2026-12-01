@@ -5,6 +5,7 @@ struct FocusScreen: View {
     @Environment(\.aevoraPalette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.locale) private var locale
     #if os(macOS)
     @Environment(\.openWindow) private var openWindow
     #endif
@@ -16,6 +17,8 @@ struct FocusScreen: View {
     @AppStorage("preferredFocusProfileID.v1") private var preferredProfileID = ""
     @AppStorage("focusDurationPresets.v1") private var durationPresets = DurationPresets.defaultValue
     @AppStorage("selectedFocusTaskID") private var selectedTaskID = ""
+    @Query(sort: \FocusTask.position) private var tasks: [FocusTask]
+    @Query(sort: \FocusProject.name) private var projects: [FocusProject]
     @State private var showProfiles = false
     @State private var showFocusGuidance = false
     @State private var immersionOverride: Bool?
@@ -34,6 +37,7 @@ struct FocusScreen: View {
     let onOpenSettings: () -> Void
     var onAddTime: () -> Void = {}
     var onOpenTasks: () -> Void = {}
+    var onSelectTask: ((FocusTask) -> Void)? = nil
 
     private var displayedSeconds: Int { presentation.displayedSeconds }
     private var isIntervalStarted: Bool { presentation.isActiveInterval }
@@ -58,6 +62,45 @@ struct FocusScreen: View {
     }
     private var actionTitle: LocalizedStringKey {
         presentation.primaryAction?.titleKey ?? (isBreak ? "Pause" : "Suspendre")
+    }
+    private var trimmedDraftTitle: String { TitleValidation.normalize(taskName) }
+    private var openTasks: [FocusTask] { tasks.filter { $0.completedAt == nil } }
+    private var selectedTask: FocusTask? {
+        guard let id = UUID(uuidString: selectedTaskID) else { return nil }
+        return openTasks.first(where: { $0.id == id })
+    }
+    private var selectedProject: FocusProject? {
+        guard let projectID = selectedTask?.projectID else { return nil }
+        return projects.first(where: { $0.id == projectID })
+    }
+    private var profiles: [FocusProfile] { FocusProfile.read(storedProfiles) }
+    private var activeMatchingProfile: FocusProfile? {
+        profiles.first(where: { $0.focusMinutes == focusMinutes && $0.breakMinutes == breakMinutes })
+    }
+    private var filteredDesktopTasks: [FocusTask] {
+        let query = trimmedDraftTitle
+        if query.isEmpty || (selectedTask != nil && query == selectedTask?.title) {
+            return Array(openTasks.prefix(4))
+        }
+        return Array(openTasks.filter { task in
+            let projectName = projects.first(where: { $0.id == task.projectID })?.name
+            return task.title.localizedStandardContains(query)
+                || projectName?.localizedStandardContains(query) == true
+        }.prefix(4))
+    }
+
+    private func selectTask(_ task: FocusTask) {
+        if let onSelectTask {
+            onSelectTask(task)
+        } else {
+            selectedTaskID = task.id.uuidString
+            taskName = task.title
+        }
+    }
+
+    private func clearDraftAndSelection() {
+        selectedTaskID = ""
+        taskName = ""
     }
 
     var body: some View {
@@ -102,7 +145,7 @@ struct FocusScreen: View {
                                 .frame(maxWidth: isAXLinearDial ? .infinity : nil)
                             }
                             if isIntervalStarted && !hasPendingCompletion {
-                                activeMetaRow
+                                activeMetaRow(includeExtendButton: true)
                             }
                             if !isIntervalStarted {
                                 preparation
@@ -137,7 +180,7 @@ struct FocusScreen: View {
             }
             .safeAreaInset(edge: .bottom) {
                 #if os(iOS)
-                controls
+                controls(fullWidth: true)
                     .padding(.horizontal, 24).padding(.vertical, 12)
                     .frame(maxWidth: 460).frame(maxWidth: .infinity)
                     .background(.bar)
@@ -147,9 +190,13 @@ struct FocusScreen: View {
                 Color.clear.frame(height: 0)
                 #endif
             }
-            .navigationTitle(isBreak ? String(localized: "Pause") : String(localized: "Concentration"))
+            .navigationTitle(Text(isBreak ? "Pause" : "Concentration"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            #else
+            .onExitCommand {
+                if isImmersed { immersionOverride = false }
+            }
             #endif
             .toolbar {
                 #if os(macOS)
@@ -203,18 +250,57 @@ struct FocusScreen: View {
     #if os(macOS)
     private var macWorkspace: some View {
         GeometryReader { geometry in
-            let composition = AevoraMacFocusLayout(width: geometry.size.width, height: geometry.size.height,
-                                                  accessibility: dynamicTypeSize.isAccessibilitySize, immersed: isImmersed)
-            let hasSidePanel = composition.hasSidePanel && (!isIntervalStarted || cycle != nil || completion != nil)
-            let diameter = composition.dialDiameter
+            let composition = AevoraMacFocusLayout(
+                width: geometry.size.width,
+                height: geometry.size.height,
+                accessibility: dynamicTypeSize.isAccessibilitySize,
+                immersed: isImmersed
+            )
+            let hasSidePanel = composition.hasSidePanel && (
+                !isIntervalStarted
+                || geometry.size.width >= 880
+                || cycle != nil
+                || (isBreak && !hasPendingCompletion && completion != nil)
+                || ActiveSessionSync.shared.isEnabled
+            )
+            let diameter: CGFloat = isImmersed
+                ? min(composition.dialDiameter, max(220, geometry.size.height - 320))
+                : (isIntervalStarted ? min(composition.dialDiameter, max(220, geometry.size.height - 245)) : composition.dialDiameter)
+            let sidePanelWidth: CGFloat = geometry.size.width >= 1040 ? 324 : (geometry.size.width >= 820 ? 304 : 284)
             let pinsControls = geometry.size.width < 680 || geometry.size.height < 500 || dynamicTypeSize.isAccessibilitySize
-            // AnyLayout preserves the preparation field's identity and focus during resizing.
+            let showsInlineExtend = !pinsControls && isIntervalStarted && !hasPendingCompletion && !isBreak
+            let showsActiveMetaRow = (isIntervalStarted && !hasPendingCompletion)
+                && (pinsControls && !isBreak || (!isImmersed && ((deadline != nil && isRunning) || isPaused)))
+            let hasContextContent = hasSidePanel
+                || !isIntervalStarted
+                || (isBreak && !hasPendingCompletion && completion != nil)
+                || cycle != nil
+                || ActiveSessionSync.shared.isEnabled
+            // AnyLayout preserves the preparation field's structural identity and focus during resizing.
             let layout = hasSidePanel
-                ? AnyLayout(HStackLayout(alignment: .top, spacing: AevoraSpacing.xl))
-                : AnyLayout(VStackLayout(spacing: AevoraSpacing.xl))
+                ? AnyLayout(HStackLayout(alignment: .top, spacing: 0))
+                : AnyLayout(VStackLayout(spacing: AevoraSpacing.lg))
+
             ScrollView {
                 layout {
-                    VStack(spacing: AevoraSpacing.lg) {
+                    VStack(spacing: isImmersed ? 18 : AevoraSpacing.lg) {
+                        if isImmersed {
+                            HStack {
+                                statusPill
+                                Spacer(minLength: AevoraSpacing.sm)
+                                Button {
+                                    immersionOverride = false
+                                } label: {
+                                    Label("Quitter l’immersion", systemImage: "arrow.down.right.and.arrow.up.left")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(palette.textPrimary)
+                                        .padding(.horizontal, 13)
+                                        .padding(.vertical, 7)
+                                        .aevoraFloatingChrome(in: Capsule())
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
                         Spacer(minLength: 0)
                         header
                         DurationDial(
@@ -226,42 +312,80 @@ struct FocusScreen: View {
                             isPaused: isPaused,
                             hasPendingCompletion: hasPendingCompletion,
                             activeProgress: activeProgress,
-                            prominence: 1.6
+                            prominence: isImmersed ? 1.75 : 1.6
                         )
-                        .frame(width: dynamicTypeSize >= .accessibility3 ? nil : diameter,
-                               height: dynamicTypeSize >= .accessibility3 ? nil : diameter)
-                        if isIntervalStarted && !hasPendingCompletion { activeMetaRow }
+                        .frame(
+                            width: dynamicTypeSize >= .accessibility3 ? nil : diameter,
+                            height: dynamicTypeSize >= .accessibility3 ? nil : diameter
+                        )
+                        .frame(maxWidth: dynamicTypeSize >= .accessibility3 ? (hasSidePanel ? .infinity : 520) : nil)
+                        if showsActiveMetaRow { activeMetaRow(includeExtendButton: pinsControls) }
                         if !pinsControls {
-                            controls.frame(maxWidth: 360)
+                            controls(fullWidth: false, includeExtendButton: showsInlineExtend)
                         }
                         Spacer(minLength: 0)
+                        if isImmersed && !pinsControls {
+                            Text("Échap pour quitter l’immersion")
+                                .font(.caption)
+                                .foregroundStyle(palette.textTertiary)
+                        }
                     }
+                    .padding(.horizontal, isImmersed ? AevoraSpacing.xl : AevoraSpacing.lg)
+                    .padding(.vertical, isImmersed ? AevoraSpacing.md : AevoraSpacing.lg)
                     .frame(maxWidth: .infinity)
-                    .frame(minHeight: hasSidePanel || isImmersed ? max(0, geometry.size.height - 48) : 0)
+                    .frame(minHeight: (hasSidePanel || isImmersed) ? max(0, geometry.size.height) : 0)
 
-                    if !isImmersed {
-                        VStack(alignment: .leading, spacing: AevoraSpacing.lg) {
-                            if !isIntervalStarted { preparation }
-                            if isBreak, !hasPendingCompletion, let completion {
-                                completionCard(completion)
+                    if !isImmersed && hasContextContent {
+                        VStack(alignment: .leading, spacing: AevoraSpacing.md) {
+                            if !isIntervalStarted {
+                                preparationView(isDesktopPanel: hasSidePanel)
+                            } else {
+                                if hasSidePanel {
+                                    activeContextHeader
+                                    lockedAttributionCard
+                                    cycleRhythmCard
+                                }
+                                if isBreak, !hasPendingCompletion, let completion {
+                                    completionCard(completion)
+                                }
+                                if let cycle { cycleProgress(cycle) }
                             }
-                            if let cycle { cycleProgress(cycle) }
                             RemoteSessionView(
                                 enabled: ActiveSessionSync.shared.isEnabled,
                                 sessions: ActiveSessionSync.shared.remoteSessions,
                                 failure: ActiveSessionSync.shared.failure,
                                 localActive: presentation.hasActiveLocalWork
                             )
+                            if hasSidePanel {
+                                Spacer(minLength: AevoraSpacing.xs)
+                                keyboardShortcutHint
+                            }
                         }
-                        .frame(maxWidth: hasSidePanel ? 280 : 460)
+                        .padding(hasSidePanel ? 18 : 0)
+                        .padding(.horizontal, hasSidePanel ? 0 : AevoraSpacing.lg)
+                        .padding(.bottom, hasSidePanel ? 0 : AevoraSpacing.lg)
+                        .frame(maxWidth: hasSidePanel ? sidePanelWidth : (dynamicTypeSize.isAccessibilitySize ? 520 : 460), alignment: .topLeading)
+                        .frame(
+                            minHeight: hasSidePanel ? max(0, geometry.size.height) : 0,
+                            alignment: .topLeading
+                        )
+                        .background(hasSidePanel ? palette.surfacePrimary : Color.clear)
+                        .overlay(alignment: .leading) {
+                            if hasSidePanel {
+                                Rectangle()
+                                    .fill(palette.border)
+                                    .frame(width: 0.75)
+                                    .allowsHitTesting(false)
+                            }
+                        }
                     }
                 }
-                .padding(AevoraSpacing.xl)
                 .frame(maxWidth: .infinity)
+                .animation(stateAnimation, value: transitionToken)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if pinsControls {
-                    controls
+                    controls(fullWidth: true)
                         .padding(.horizontal, AevoraSpacing.xl)
                         .padding(.vertical, AevoraSpacing.sm)
                         .frame(maxWidth: .infinity)
@@ -288,7 +412,7 @@ struct FocusScreen: View {
     }
 
     @ViewBuilder
-    private var activeMetaRow: some View {
+    private func activeMetaRow(includeExtendButton: Bool) -> some View {
         let metaLayout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(spacing: AevoraSpacing.xs))
             : AnyLayout(HStackLayout(spacing: AevoraSpacing.sm))
@@ -298,10 +422,12 @@ struct FocusScreen: View {
                     if !isImmersed, let deadline, isRunning {
                         deadlineBadge(deadline)
                     }
-                    Button("+5 min", action: onAddTime)
-                        .buttonStyle(AevoraSecondaryButtonStyle())
-                        .disabled(!presentation.canExtendByFiveMinutes)
-                        .accessibilityHint("Ajoute cinq minutes restantes, sans changer le temps déjà concentré. Limite : 180 minutes restantes.")
+                    if includeExtendButton {
+                        Button("+5 min", action: onAddTime)
+                            .buttonStyle(AevoraSecondaryButtonStyle())
+                            .disabled(!presentation.canExtendByFiveMinutes)
+                            .accessibilityHint("Ajoute cinq minutes restantes, sans changer le temps déjà concentré. Limite : 180 minutes restantes.")
+                    }
                 }
             } else if !isImmersed, let deadline, isRunning {
                 deadlineBadge(deadline)
@@ -317,7 +443,7 @@ struct FocusScreen: View {
     }
 
     private func deadlineBadge(_ deadline: Date) -> some View {
-        let label = Label("Fin à \(deadline.formatted(date: .omitted, time: .shortened))", systemImage: "clock")
+        let label = Label("Fin à \(deadline.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale)))", systemImage: "clock")
             .font(.subheadline.monospacedDigit())
             .foregroundStyle(palette.textSecondary)
             .fixedSize(horizontal: false, vertical: dynamicTypeSize.isAccessibilitySize)
@@ -346,7 +472,25 @@ struct FocusScreen: View {
 
     private var header: some View {
         VStack(spacing: AevoraSpacing.sm) {
-            statusPill
+            if isIntervalStarted && !isImmersed {
+                statusPill
+            } else if !isIntervalStarted, let selectedTask {
+                if let project = selectedProject {
+                    AevoraStatusPill(
+                        title: "Tâche liée · \(project.name)",
+                        systemImage: "link",
+                        role: .focus,
+                        uppercase: true
+                    )
+                } else if !selectedTask.title.isEmpty {
+                    AevoraStatusPill(
+                        title: "Tâche liée",
+                        systemImage: "link",
+                        role: .focus,
+                        uppercase: true
+                    )
+                }
+            }
             Group {
                 if hasPendingCompletion {
                     if !taskName.isEmpty {
@@ -362,8 +506,8 @@ struct FocusScreen: View {
                     } else {
                         Text(verbatim: taskName)
                     }
-                } else if !taskName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    Text(verbatim: taskName)
+                } else if !trimmedDraftTitle.isEmpty {
+                    Text(verbatim: trimmedDraftTitle)
                 } else {
                     Text("À ton rythme.")
                 }
@@ -374,118 +518,366 @@ struct FocusScreen: View {
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
+            if isIntervalStarted, let project = selectedProject, !isBreak {
+                Text(verbatim: project.name)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(palette.textSecondary)
+            }
         }
         .contentTransition(reduceMotion ? .identity : .opacity)
     }
 
     private var preparation: some View {
-        VStack(spacing: AevoraSpacing.lg) {
-            if showDurationPresets {
-                let chipMinWidth: CGFloat = dynamicTypeSize.isAccessibilitySize ? 110 : 72
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: chipMinWidth))], spacing: AevoraSpacing.xs) {
-                    ForEach(DurationPresets.read(durationPresets), id: \.self) { value in
-                        let isSelected = focusMinutes == value
-                        let label = Text("\(value) min")
-                            .font(.subheadline.weight(.semibold))
-                            .fixedSize(horizontal: false, vertical: dynamicTypeSize.isAccessibilitySize)
-                            .padding(.horizontal, AevoraSpacing.xs)
-                            .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? AevoraSpacing.xs : 0)
-                            .frame(maxWidth: .infinity, minHeight: AevoraPlatformMetrics.minControlHeight)
-                            .foregroundStyle(isSelected ? palette.selectionForeground : palette.textPrimary)
+        preparationView(isDesktopPanel: false)
+    }
 
-                        Button { focusMinutes = value } label: {
-                            if dynamicTypeSize.isAccessibilitySize {
-                                label
-                                    .background(
-                                        isSelected ? palette.selectionFill : palette.surfacePrimary,
-                                        in: RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous)
-                                    )
-                                    .overlay {
-                                        RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous)
-                                            .strokeBorder(
-                                                isSelected ? palette.selectionBorder : palette.borderSubtle,
-                                                lineWidth: isSelected ? 1.25 : 0.85
-                                            )
-                                    }
-                            } else {
-                                label
-                                    .background(
-                                        isSelected ? palette.selectionFill : palette.surfacePrimary,
-                                        in: Capsule()
-                                    )
-                                    .overlay {
-                                        Capsule()
-                                            .strokeBorder(
-                                                isSelected ? palette.selectionBorder : palette.borderSubtle,
-                                                lineWidth: isSelected ? 1.25 : 0.85
-                                            )
-                                    }
+    private func preparationView(isDesktopPanel: Bool) -> some View {
+        let presets = DurationPresets.read(durationPresets)
+        return VStack(alignment: .leading, spacing: isDesktopPanel ? 14 : AevoraSpacing.lg) {
+            if isDesktopPanel {
+                HStack {
+                    AevoraSectionHeader(title: "Préparation")
+                    Spacer(minLength: AevoraSpacing.xs)
+                    Text("\(focusMinutes) min")
+                        .font(.caption.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(palette.statusText(for: .focus))
+                }
+            }
+
+            if showDurationPresets {
+                if isDesktopPanel && !dynamicTypeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text("Durée (1–180 min)")
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(palette.textSecondary)
+                            Spacer(minLength: AevoraSpacing.xs)
+                            Text("Pivot 60 min")
+                                .font(.caption2)
+                                .foregroundStyle(palette.textTertiary)
+                        }
+                        if presets.count <= 5 {
+                            HStack(spacing: 5) {
+                                ForEach(presets, id: \.self) { value in
+                                    desktopPresetTile(value)
+                                }
+                            }
+                        } else {
+                            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 5), spacing: 5) {
+                                ForEach(presets, id: \.self) { value in
+                                    desktopPresetTile(value)
+                                }
                             }
                         }
+                    }
+                    .animation(AevoraMotion.selectionTransition(reduceMotion: reduceMotion), value: focusMinutes)
+                } else {
+                    let chipMinWidth: CGFloat = dynamicTypeSize.isAccessibilitySize ? 110 : 72
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: chipMinWidth))], spacing: AevoraSpacing.xs) {
+                        ForEach(presets, id: \.self) { value in
+                            let isSelected = focusMinutes == value
+                            let label = Text("\(value) min")
+                                .font(.subheadline.weight(.semibold))
+                                .fixedSize(horizontal: false, vertical: dynamicTypeSize.isAccessibilitySize)
+                                .padding(.horizontal, AevoraSpacing.xs)
+                                .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? AevoraSpacing.xs : 0)
+                                .frame(maxWidth: .infinity, minHeight: AevoraPlatformMetrics.minControlHeight)
+                                .foregroundStyle(isSelected ? palette.selectionForeground : palette.textPrimary)
+
+                            Button { focusMinutes = value } label: {
+                                if dynamicTypeSize.isAccessibilitySize {
+                                    label
+                                        .background(
+                                            isSelected ? palette.selectionFill : palette.surfacePrimary,
+                                            in: RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous)
+                                        )
+                                        .overlay {
+                                            RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous)
+                                                .strokeBorder(
+                                                    isSelected ? palette.selectionBorder : palette.borderSubtle,
+                                                    lineWidth: isSelected ? 1.25 : 0.85
+                                                )
+                                        }
+                                } else {
+                                    label
+                                        .background(
+                                            isSelected ? palette.selectionFill : palette.surfacePrimary,
+                                            in: Capsule()
+                                        )
+                                        .overlay {
+                                            Capsule()
+                                                .strokeBorder(
+                                                    isSelected ? palette.selectionBorder : palette.borderSubtle,
+                                                    lineWidth: isSelected ? 1.25 : 0.85
+                                                )
+                                        }
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(isSelected ? .isSelected : [])
+                        }
+                    }
+                    .animation(AevoraMotion.selectionTransition(reduceMotion: reduceMotion), value: focusMinutes)
+                }
+            }
+
+            if isDesktopPanel {
+                Rectangle()
+                    .fill(palette.border)
+                    .frame(height: 0.75)
+            }
+
+            if isDesktopPanel && !dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text("Profil actif")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(palette.textSecondary)
+                        Spacer(minLength: AevoraSpacing.xs)
+                        Text("\(breakMinutes) min")
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(palette.textTertiary)
+                        Button("Gérer") { showProfiles = true }
+                            .buttonStyle(.plain)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(palette.statusText(for: .focus))
+                    }
+
+                    VStack(spacing: 5) {
+                        ForEach(profiles.prefix(4)) { profile in
+                            let isSelected = activeMatchingProfile?.id == profile.id
+                            let isPreferred = profile.id == preferredProfileID
+                            Button {
+                                onSelectProfile(profile)
+                            } label: {
+                                HStack(spacing: 8) {
+                                    Image(systemName: isPreferred ? "star.fill" : "slider.horizontal.3")
+                                        .font(.caption2)
+                                        .foregroundStyle(isPreferred ? palette.symbolColor(for: .attention) : (isSelected ? palette.statusText(for: .focus) : palette.textTertiary))
+                                        .frame(width: 14)
+                                    Text(profile.name)
+                                        .font(.caption.weight(isSelected ? .semibold : .regular))
+                                        .foregroundStyle(palette.textPrimary)
+                                        .lineLimit(1)
+                                    Spacer(minLength: 4)
+                                    Text("\(profile.focusMinutes)/\(profile.breakMinutes) min")
+                                        .font(.caption2.monospacedDigit())
+                                        .foregroundStyle(isSelected ? palette.statusText(for: .focus) : palette.textSecondary)
+                                }
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 7)
+                                .background(
+                                    isSelected ? palette.selectionFill : palette.surfaceSecondary,
+                                    in: RoundedRectangle(cornerRadius: AevoraRadius.field, style: .continuous)
+                                )
+                                .overlay {
+                                    if isSelected {
+                                        RoundedRectangle(cornerRadius: AevoraRadius.field, style: .continuous)
+                                            .strokeBorder(palette.selectionBorder, lineWidth: 0.9)
+                                    }
+                                }
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(isSelected ? .isSelected : [])
+                        }
+                    }
+
+                    if profiles.count > 4 {
+                        Menu {
+                            ForEach(profiles) { profile in
+                                Button("\(profile.id == preferredProfileID ? "★ " : "")\(profile.name) · \(profile.focusMinutes)/\(profile.breakMinutes) min") {
+                                    onSelectProfile(profile)
+                                }
+                            }
+                            Divider()
+                            Button("Gérer les profils") { showProfiles = true }
+                        } label: {
+                            Label("Profils et pause", systemImage: "ellipsis.circle")
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(palette.statusText(for: .focus))
+                        }
                         .buttonStyle(.plain)
-                        .accessibilityAddTraits(isSelected ? .isSelected : [])
                     }
                 }
-                .animation(AevoraMotion.selectionTransition(reduceMotion: reduceMotion), value: focusMinutes)
+
+                Rectangle()
+                    .fill(palette.border)
+                    .frame(height: 0.75)
             }
-            AevoraCardSurface(cornerRadius: AevoraRadius.prominentCard, padding: AevoraPlatformMetrics.cardPadding) {
-                VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
-                    HStack {
+
+            VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
+                HStack(spacing: AevoraSpacing.xs) {
+                    if isDesktopPanel {
+                        Text("Tâche liée & file")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(palette.textSecondary)
+                    } else {
                         Label("Tâche", systemImage: "pencil.line")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(palette.textPrimary)
-                        Spacer(minLength: AevoraSpacing.xs)
-                        if showFocusTips {
-                            Button {
-                                showFocusGuidance = true
-                            } label: {
-                                Image(systemName: "info.circle")
-                                    .foregroundStyle(palette.textSecondary)
-                                    .frame(minWidth: AevoraPlatformMetrics.minimumHitTarget, minHeight: AevoraPlatformMetrics.minimumHitTarget)
-                            }
-                            .accessibilityLabel("Bien démarrer")
-                            .popover(isPresented: $showFocusGuidance) {
-                                Text("Choisis une durée, nomme ta tâche et accorde-lui toute ton attention.")
-                                    .font(.body)
-                                    .foregroundStyle(palette.textPrimary)
-                                    .padding(AevoraSpacing.xl)
-                                    .frame(idealWidth: 280, maxWidth: 320)
-                                    .presentationCompactAdaptation(.popover)
-                            }
-                        }
-                        Menu {
-                            Button("Choisir dans ma file", systemImage: "checklist", action: onOpenTasks)
-                            if !selectedTaskID.isEmpty {
-                                Button("Détacher de la file") { selectedTaskID = "" }
-                            }
+                    }
+                    Spacer(minLength: AevoraSpacing.xs)
+                    if isDesktopPanel && !selectedTaskID.isEmpty {
+                        Button("Détacher") { selectedTaskID = "" }
+                            .buttonStyle(.plain)
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(palette.textSecondary)
+                    }
+                    if showFocusTips {
+                        Button {
+                            showFocusGuidance = true
                         } label: {
-                            Image(systemName: "ellipsis")
+                            Image(systemName: "info.circle")
                                 .foregroundStyle(palette.textSecondary)
-                                .frame(minWidth: AevoraPlatformMetrics.minimumHitTarget, minHeight: AevoraPlatformMetrics.minimumHitTarget)
+                                .frame(minWidth: isDesktopPanel ? 26 : AevoraPlatformMetrics.minimumHitTarget,
+                                       minHeight: isDesktopPanel ? 26 : AevoraPlatformMetrics.minimumHitTarget)
                         }
-                        .accessibilityLabel("Toutes les tâches")
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Bien démarrer")
+                        .popover(isPresented: $showFocusGuidance) {
+                            Text("Choisis une durée, nomme ta tâche et accorde-lui toute ton attention.")
+                                .font(.body)
+                                .foregroundStyle(palette.textPrimary)
+                                .padding(AevoraSpacing.xl)
+                                .frame(idealWidth: 280, maxWidth: 320)
+                                .presentationCompactAdaptation(.popover)
+                        }
+                    }
+                    Menu {
+                        Button("Choisir dans ma file", systemImage: "checklist", action: onOpenTasks)
+                        if !selectedTaskID.isEmpty {
+                            Button("Détacher de la file") { selectedTaskID = "" }
+                        }
+                        if !taskName.isEmpty || !selectedTaskID.isEmpty {
+                            Button("Effacer le brouillon", role: .destructive) { clearDraftAndSelection() }
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .foregroundStyle(palette.textSecondary)
+                            .frame(minWidth: isDesktopPanel ? 26 : AevoraPlatformMetrics.minimumHitTarget,
+                                   minHeight: isDesktopPanel ? 26 : AevoraPlatformMetrics.minimumHitTarget)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Toutes les tâches")
+                }
+
+                HStack(spacing: 6) {
+                    if isDesktopPanel {
+                        Image(systemName: "magnifyingglass")
+                            .font(.caption)
+                            .foregroundStyle(palette.textTertiary)
+                            .accessibilityHidden(true)
                     }
                     TextField("Sur quoi souhaites-tu avancer ?", text: $taskName)
-                        .font(.body)
+                        .font(isDesktopPanel ? .subheadline : .body)
                         .foregroundStyle(palette.textPrimary)
                         .accessibilityLabel("Tâche")
                         .focused($isTaskFocused)
                         .submitLabel(.done)
                         .onSubmit { isTaskFocused = false }
                         .textFieldStyle(.plain)
-                        .padding(.bottom, AevoraSpacing.xs)
                         .id("focusTaskField")
-                    if let taskTitleValidationError {
-                        AevoraErrorBanner(message: taskTitleValidationError)
+                    if !taskName.isEmpty {
+                        Button {
+                            clearDraftAndSelection()
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .font(.caption)
+                                .foregroundStyle(palette.textTertiary)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Effacer le brouillon")
                     }
-                    RecentTasksView(taskName: $taskName)
+                }
+                .padding(isDesktopPanel ? 9 : 0)
+                .padding(.bottom, isDesktopPanel ? 0 : AevoraSpacing.xs)
+                .background(
+                    isDesktopPanel ? palette.surfaceSecondary : Color.clear,
+                    in: RoundedRectangle(cornerRadius: AevoraRadius.field, style: .continuous)
+                )
+                .overlay {
+                    if isDesktopPanel {
+                        RoundedRectangle(cornerRadius: AevoraRadius.field, style: .continuous)
+                            .strokeBorder(isTaskFocused ? palette.focusRing : palette.borderSubtle, lineWidth: isTaskFocused ? 1.1 : 0.6)
+                    }
+                }
+
+                if let taskTitleValidationError {
+                    AevoraErrorBanner(message: taskTitleValidationError)
+                }
+
+                if isDesktopPanel && !dynamicTypeSize.isAccessibilitySize {
+                    if !filteredDesktopTasks.isEmpty {
+                        VStack(spacing: 4) {
+                            ForEach(filteredDesktopTasks) { task in
+                                let isSelected = selectedTask?.id == task.id
+                                let project = projects.first(where: { $0.id == task.projectID })
+                                Button {
+                                    selectTask(task)
+                                } label: {
+                                    HStack(spacing: 8) {
+                                        Image(systemName: isSelected ? "record.circle.fill" : "circle")
+                                            .font(.caption)
+                                            .foregroundStyle(isSelected ? palette.symbolColor(for: .focus) : palette.textTertiary)
+                                        VStack(alignment: .leading, spacing: 1) {
+                                            Text(task.title)
+                                                .font(.caption.weight(isSelected ? .semibold : .regular))
+                                                .foregroundStyle(palette.textPrimary)
+                                                .lineLimit(1)
+                                            Group {
+                                                if let project {
+                                                    Text(verbatim: project.name)
+                                                } else {
+                                                    Text("Sans projet")
+                                                }
+                                            }
+                                            .font(.caption2)
+                                            .foregroundStyle(isSelected ? palette.statusText(for: .focus) : palette.textTertiary)
+                                            .lineLimit(1)
+                                        }
+                                        Spacer(minLength: 4)
+                                        if task.estimatedSessions > 0 {
+                                            Text(verbatim: "\(task.estimatedSessions)")
+                                                .font(.caption2.monospacedDigit())
+                                                .foregroundStyle(palette.textSecondary)
+                                        }
+                                    }
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 7)
+                                    .background(
+                                        isSelected ? palette.selectionFill : Color.clear,
+                                        in: RoundedRectangle(cornerRadius: AevoraRadius.field, style: .continuous)
+                                    )
+                                    .overlay {
+                                        if isSelected {
+                                            RoundedRectangle(cornerRadius: AevoraRadius.field, style: .continuous)
+                                                .strokeBorder(palette.selectionBorder, lineWidth: 0.9)
+                                        }
+                                    }
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityAddTraits(isSelected ? .isSelected : [])
+                            }
+                        }
+                    } else if !trimmedDraftTitle.isEmpty && selectedTask == nil {
+                        Label("Titre libre", systemImage: "text.cursor")
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(palette.textSecondary)
+                    }
+                }
+
+                RecentTasksView(taskName: $taskName)
+
+                if !isDesktopPanel || dynamicTypeSize.isAccessibilitySize {
                     Divider()
                         .overlay(palette.separator)
                     Menu {
-                        if let preferred = FocusProfile.read(storedProfiles).first(where: { $0.id == preferredProfileID }) {
+                        if let preferred = profiles.first(where: { $0.id == preferredProfileID }) {
                             Button("Appliquer \(preferred.name)") { onSelectProfile(preferred) }
                         }
-                        ForEach(FocusProfile.read(storedProfiles)) { profile in
+                        ForEach(profiles) { profile in
                             Button("\(profile.id == preferredProfileID ? "★ " : "")\(profile.name) · \(profile.focusMinutes)/\(profile.breakMinutes) min") {
                                 onSelectProfile(profile)
                             }
@@ -514,30 +906,154 @@ struct FocusScreen: View {
                     .buttonStyle(.plain)
                 }
             }
+            .padding(isDesktopPanel ? 0 : AevoraPlatformMetrics.cardPadding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                isDesktopPanel ? Color.clear : palette.surfacePrimary,
+                in: RoundedRectangle(cornerRadius: AevoraRadius.prominentCard, style: .continuous)
+            )
+            .overlay {
+                if !isDesktopPanel {
+                    RoundedRectangle(cornerRadius: AevoraRadius.prominentCard, style: .continuous)
+                        .strokeBorder(
+                            palette.increasedContrast ? palette.border : palette.borderSubtle,
+                            lineWidth: palette.increasedContrast ? 1.25 : 0.85
+                        )
+                        .allowsHitTesting(false)
+                }
+            }
         }
     }
 
-    private var controls: some View {
+    private func desktopPresetTile(_ value: Int) -> some View {
+        let isSelected = focusMinutes == value
+        return Button {
+            focusMinutes = value
+        } label: {
+            Text("\(value) min")
+                .font(.caption2.weight(isSelected ? .semibold : .medium).monospacedDigit())
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .foregroundStyle(isSelected ? palette.interactivePrimaryLabel : palette.textPrimary)
+                .padding(.horizontal, 3)
+                .frame(maxWidth: .infinity, minHeight: 32)
+                .background(
+                    isSelected ? palette.interactivePrimaryFill(for: .focus) : palette.surfaceSecondary,
+                    in: RoundedRectangle(cornerRadius: AevoraRadius.field, style: .continuous)
+                )
+                .overlay {
+                    if !isSelected {
+                        RoundedRectangle(cornerRadius: AevoraRadius.field, style: .continuous)
+                            .strokeBorder(palette.borderSubtle, lineWidth: 0.6)
+                    }
+                }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    #if os(macOS)
+    private var activeContextHeader: some View {
+        AevoraSectionHeader(title: "Contexte de session")
+    }
+
+    private var lockedAttributionCard: some View {
+        AevoraCardSurface(cornerRadius: AevoraRadius.card, padding: 12, secondary: true) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Attribution verrouillée")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(palette.textSecondary)
+                Group {
+                    if !taskName.isEmpty {
+                        Text(verbatim: taskName)
+                    } else if isBreak {
+                        Text("Pause")
+                    } else {
+                        Text("Concentration")
+                    }
+                }
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(palette.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                if let project = selectedProject {
+                    Text(verbatim: project.name)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(palette.statusText(for: .focus))
+                }
+            }
+        }
+    }
+
+    private var cycleRhythmCard: some View {
+        AevoraCardSurface(cornerRadius: AevoraRadius.card, padding: 12, secondary: true) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Rythme du cycle")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(palette.textSecondary)
+                Text("\(focusMinutes) min de concentration · \(breakMinutes) min de pause")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(palette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var keyboardShortcutHint: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "command")
+                .font(.caption)
+                .foregroundStyle(palette.symbolColor(for: .focus))
+                .accessibilityHidden(true)
+            HStack(spacing: 4) {
+                Text(verbatim: "⌘↩")
+                Text(actionTitle)
+                Text(verbatim: "·")
+                if presentation.canAbandonOrFinish {
+                    Text(verbatim: "⌘R")
+                    Text("Terminer")
+                } else {
+                    Text(verbatim: "↑/↓")
+                    Text("Durée")
+                }
+            }
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(palette.textSecondary)
+            .lineLimit(1)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous))
+    }
+    #endif
+
+    private func controls(fullWidth: Bool, includeExtendButton: Bool = false) -> some View {
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(spacing: AevoraSpacing.sm))
             : AnyLayout(HStackLayout(spacing: AevoraSpacing.sm))
+        let secondaryHeight = fullWidth ? AevoraPlatformMetrics.minControlHeight : AevoraPlatformMetrics.prominentControlHeight
         return layout {
             if presentation.primaryAction != nil {
                 Button(action: onStartPause) {
                     Label(actionTitle, systemImage: presentation.primaryActionSymbolName)
                 }
-                .buttonStyle(AevoraPrimaryButtonStyle(role: semanticRole, fullWidth: true))
+                .buttonStyle(AevoraPrimaryButtonStyle(role: semanticRole, fullWidth: fullWidth))
                 .keyboardShortcut(.return, modifiers: .command)
             } else {
                 Text(presentation.detailedStatusKey)
                     .foregroundStyle(palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if includeExtendButton {
+                Button("+5 min", action: onAddTime)
+                    .buttonStyle(AevoraSecondaryButtonStyle(minHeight: secondaryHeight))
+                    .disabled(!presentation.canExtendByFiveMinutes)
+                    .accessibilityHint("Ajoute cinq minutes restantes, sans changer le temps déjà concentré. Limite : 180 minutes restantes.")
+            }
             if presentation.canAbandonOrFinish {
                 Button(action: onReset) {
                     Label("Terminer", systemImage: "stop.fill")
                 }
-                .buttonStyle(AevoraSecondaryButtonStyle())
+                .buttonStyle(AevoraSecondaryButtonStyle(minHeight: secondaryHeight))
                 .disabled(!presentation.canAbandonOrFinish)
                 .accessibilityLabel("Terminer ou abandonner")
                 .keyboardShortcut("r", modifiers: .command)
