@@ -237,6 +237,43 @@ struct AppSceneCoordinatorTests {
         }
         #expect(try container.mainContext.fetch(FetchDescriptor<FocusTask>()).isEmpty)
     }
+    @Test func independentWindowsShareOneRuntimeAndSaveCompletionOnce() throws {
+        let (defaults, suiteName) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let container = try makeContainer()
+        let timer = TimerSessionModel(defaults: defaults)
+        let coordinator = CalendarCoordinator(timerSession: timer, defaults: defaults, publishesSurfaces: false)
+        let first = AppSceneCoordinator(notificationManager: NotificationManager(), calendarCoordinator: coordinator, defaults: defaults)
+        let second = AppSceneCoordinator(notificationManager: NotificationManager(), calendarCoordinator: coordinator, defaults: defaults)
+        first.updateDraftTaskTitle("Fenêtre A — 深度工作")
+        second.updateDraftTaskTitle("Fenêtre B — brouillon conservé")
+        first.selectedRoute = .history
+        second.selectedRoute = .tasks
+        coordinator.configureRuntime(container: container)
+        let runtime = try #require(coordinator.runtime)
+        coordinator.configureRuntime(container: container)
+        #expect(coordinator.runtime === runtime)
+        #expect(first.timerSession === second.timerSession)
+        #expect(first.taskName != second.taskName)
+        first.toggleTimer(in: container.mainContext)
+        let identity = try #require(timer.sessionID)
+        let deadline = timer.deadline
+        #expect(second.timerSession.sessionID == identity)
+        #expect(second.timerSession.deadline == deadline)
+        #expect(second.taskName == "Fenêtre B — brouillon conservé")
+        #expect(first.selectedRoute == .history)
+        #expect(second.selectedRoute == .tasks)
+        let command = FocusCommandContext(commandID: "shared-window-finish", expectedSessionID: identity)
+        #expect(try first.calendarCoordinator.execute(.finishEarlyAndKeep(), context: command, in: container.mainContext).didExecute)
+        #expect(try second.calendarCoordinator.execute(.finishEarlyAndKeep(), context: command, in: container.mainContext) == .rejected(.duplicateCommand))
+        runtime.process()
+        runtime.process()
+        let saved = try container.mainContext.fetch(FetchDescriptor<PomodoroSession>())
+        #expect(saved.count == 1)
+        #expect(saved.first?.sessionID == identity)
+        #expect(second.timerSession.pendingCompletion == nil)
+    }
+
     private func makeDefaults() throws -> (UserDefaults, String) {
         let suiteName = "AppSceneCoordinatorTests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))

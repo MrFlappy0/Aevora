@@ -12,6 +12,10 @@ struct TaskQueueScreen: View {
     @AppStorage("selectedFocusTaskID") private var selectedTaskID = ""
     @State private var editingTask: FocusTask?
     @State private var inspectingTask: FocusTask?
+    #if os(iOS)
+    @Environment(\.supportsMultipleWindows) private var supportsMultipleWindows
+    @State private var inspectorFits = true
+    #endif
     @State private var addingTask = false
     @State private var showProjects = false
     @State private var showFinished = false
@@ -167,35 +171,35 @@ struct TaskQueueScreen: View {
             }
             .sheet(item: $editingTask) { task in TaskEditor(task: task, position: task.position) }
             #if os(iOS)
+            .navigationDestination(item: Binding(
+                get: { supportsMultipleWindows && !inspectorFits ? inspectingTask?.id : nil },
+                set: { if !inspectorFits && $0 == nil { inspectingTask = nil } }
+            )) { taskID in
+                if let task = tasks.first(where: { $0.id == taskID }) {
+                    inspectionContent(task, counts: counts, showsCloseButton: false)
+                }
+            }
             .inspector(isPresented: Binding(
-                get: { inspectingTask != nil },
-                set: { if !$0 { inspectingTask = nil } }
+                get: { supportsMultipleWindows && inspectorFits && inspectingTask != nil },
+                // The selected task outlives the inspector's host during width adaptation.
+                set: { _ in }
             )) {
                 if let task = inspectingTask {
-                    NavigationStack {
-                        TaskWorkspaceInspector(
-                            task: task,
-                            projectName: projects.first(where: { $0.id == task.projectID })?.name,
-                            completedSessions: counts[task.id, default: 0],
-                            recordedMinutes: recordedMinutes(for: task.id),
-                            canPrepare: canPrepare,
-                            isPrepared: selectedTaskID == task.id.uuidString,
-                            lastSessionDate: lastSessionDate(for: task.id),
-                            onPrepare: { inspectingTask = nil; onSelect(task) },
-                            onEdit: { inspectingTask = nil; editingTask = task },
-                            onToggleCompleted: { toggleCompleted(task) }
-                        )
-                        .navigationTitle("Détails de la tâche")
-                        .navigationBarTitleDisplayMode(.inline)
-                        .toolbar {
-                            ToolbarItem(placement: .confirmationAction) {
-                                Button("Terminé") { inspectingTask = nil }
-                            }
-                        }
-                    }
-                    .inspectorColumnWidth(min: 300, ideal: 340, max: 420)
-                    .presentationDragIndicator(.visible)
+                    NavigationStack { inspectionContent(task, counts: counts, showsCloseButton: true) }
+                        .inspectorColumnWidth(min: 300, ideal: 340, max: 420)
                 }
+            }
+            .sheet(item: Binding(
+                get: { supportsMultipleWindows ? nil : inspectingTask },
+                set: { if !supportsMultipleWindows { inspectingTask = $0 } }
+            )) { task in
+                NavigationStack { inspectionContent(task, counts: counts, showsCloseButton: true) }
+                    .presentationDragIndicator(.visible)
+            }
+            .onKeyPress(.escape) {
+                guard inspectorFits, inspectingTask != nil else { return .ignored }
+                inspectingTask = nil
+                return .handled
             }
             #endif
             .sheet(isPresented: $showProjects) { ProjectEditorScreen() }
@@ -203,7 +207,36 @@ struct TaskQueueScreen: View {
                 Button("OK", role: .cancel) { errorMessage = nil }
             } message: { Text(errorMessage ?? "") }
         }
+        #if os(iOS)
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 760 } action: { inspectorFits = $0 }
+        #endif
     }
+
+    #if os(iOS)
+    private func inspectionContent(_ task: FocusTask, counts: [UUID: Int], showsCloseButton: Bool) -> some View {
+        TaskWorkspaceInspector(
+            task: task,
+            projectName: projects.first(where: { $0.id == task.projectID })?.name,
+            completedSessions: counts[task.id, default: 0],
+            recordedMinutes: recordedMinutes(for: task.id),
+            canPrepare: canPrepare,
+            isPrepared: selectedTaskID == task.id.uuidString,
+            lastSessionDate: lastSessionDate(for: task.id),
+            onPrepare: { inspectingTask = nil; onSelect(task) },
+            onEdit: { editingTask = task },
+            onToggleCompleted: { toggleCompleted(task) }
+        )
+        .navigationTitle("Détails de la tâche")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if showsCloseButton {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Terminé") { inspectingTask = nil }
+                }
+            }
+        }
+    }
+    #endif
 
     private func recordedMinutes(for taskID: UUID) -> Int {
         let sessionIDs = Set(organization.filter { $0.taskID == taskID && $0.deletedAt == nil }.map(\.sessionID))
@@ -569,11 +602,19 @@ struct TaskQueueScreen: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
+        #if os(iOS)
+        .hoverEffect(.highlight)
+        #endif
     }
 
     private func taskRow(_ task: FocusTask, completed: Int) -> some View {
         let isCompleted = task.completedAt != nil
         let isPrepared = selectedTaskID == task.id.uuidString && !isCompleted
+        #if os(iOS)
+        let isInspected = supportsMultipleWindows && inspectorFits && inspectingTask?.id == task.id
+        #else
+        let isInspected = false
+        #endif
         let project = projects.first(where: { $0.id == task.projectID })
         let recorded = recordedMinutes(for: task.id)
         let progress = task.estimatedSessions > 0
@@ -683,6 +724,9 @@ struct TaskQueueScreen: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            #if os(iOS)
+            .hoverEffect(.highlight)
+            #endif
 
             if !isAX && isPrepared {
                 AevoraStatusPill(title: "Préparée", role: .focus)
@@ -738,7 +782,7 @@ struct TaskQueueScreen: View {
         }
         .padding(.vertical, 6)
         #if os(iOS)
-        .listRowBackground(isPrepared ? palette.selectionFill : palette.surfacePrimary)
+        .listRowBackground(isPrepared ? palette.selectionFill : (isInspected ? palette.selectionFill.opacity(0.55) : palette.surfacePrimary))
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
             if !isCompleted && canPrepare {
                 Button("Préparer", systemImage: "scope") { onSelect(task) }

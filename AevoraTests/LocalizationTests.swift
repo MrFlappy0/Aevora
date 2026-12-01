@@ -10,7 +10,7 @@ struct LocalizationTests {
     func mobileInteractionAndPaginationLabelsAreAvailable(language: String) throws {
         let path = try #require(Bundle.main.path(forResource: language, ofType: "lproj"))
         let bundle = try #require(Bundle(path: path))
-        for key in ["Retour tactile des interactions", "Afficher plus"] {
+        for key in ["Retour tactile des interactions", "Afficher plus", "Nouvelle fenêtre"] {
             let value = bundle.localizedString(forKey: key, value: "MISSING", table: "Localizable")
             #expect(value != "MISSING" && !value.isEmpty)
             if language != "fr" { #expect(value != key) }

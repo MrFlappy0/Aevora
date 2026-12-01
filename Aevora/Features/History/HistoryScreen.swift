@@ -6,9 +6,16 @@ import UniformTypeIdentifiers
 
 struct HistoryScreen: View {
     var onStartFocus: (() -> Void)? = nil
+    var embedsInNavigationStack: Bool = true
 
-    init(onStartFocus: (() -> Void)? = nil, initiallyShowsSessions: Bool = false, initiallyShowsTrash: Bool = false) {
+    init(
+        onStartFocus: (() -> Void)? = nil,
+        initiallyShowsSessions: Bool = false,
+        initiallyShowsTrash: Bool = false,
+        embedsInNavigationStack: Bool = true
+    ) {
         self.onStartFocus = onStartFocus
+        self.embedsInNavigationStack = embedsInNavigationStack
         // Initial destination only; subsequent navigation belongs to this window.
         _showsSessions = State(initialValue: initiallyShowsSessions)
         _showTrash = State(initialValue: initiallyShowsTrash)
@@ -62,67 +69,75 @@ struct HistoryScreen: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        NavigationStack {
-            TimelineView(.periodic(from: .now, by: 60)) { context in
-                history(at: context.date)
+        if embedsInNavigationStack {
+            NavigationStack {
+                historySceneContent
             }
-            .navigationTitle(showTrash ? "Corbeille" : "Historique")
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    if dynamicTypeSize.isAccessibilitySize {
-                        Picker("Historique", selection: $showsSessions) {
-                            Text("Bilan").tag(false)
-                            Text("Sessions").tag(true)
-                        }
-                        .pickerStyle(.menu)
-                        .disabled(showTrash)
-                    } else {
-                        Picker("Historique", selection: $showsSessions) {
-                            Text("Bilan").tag(false)
-                            Text("Sessions").tag(true)
-                        }
-                        .pickerStyle(.segmented)
-                        .frame(maxWidth: 240)
-                        .disabled(showTrash)
-                    }
-                }
-                ToolbarItem {
-                    Button(showTrash ? "Voir l’historique" : "Corbeille", systemImage: showTrash ? "clock" : "trash") {
-                        showTrash.toggle(); selectedDay = nil; chartSelection = nil; period = .all; projectFilter = ""
-                    }
-                }
-            }
-            .confirmationDialog("Supprimer cette session ?", isPresented: Binding(get: { deletingSession != nil }, set: { if !$0 { deletingSession = nil } }), titleVisibility: .visible) {
-                if let session = deletingSession {
-                    Button("Déplacer dans la corbeille", role: .destructive) { setDeleted(true, session: session) }
-                }
-                Button("Annuler", role: .cancel) { deletingSession = nil }
-            } message: {
-                Text("Elle sera retirée des statistiques et du CSV, et restera récupérable dans la corbeille.")
-            }
-            .alert("Modification impossible", isPresented: Binding(get: { operationError != nil }, set: { if !$0 { operationError = nil } })) {
-                Button("OK", role: .cancel) { operationError = nil }
-            } message: { Text(operationError ?? "") }
-            .sheet(item: $editingSession) { session in
-                HistoryTitleEditor(session: session)
-            }
-            .sheet(isPresented: Binding(get: { reportPreviewText != nil }, set: { if !$0 { reportPreviewText = nil } })) {
-                if let reportText = reportPreviewText {
-                    HistoryReportSheet(reportText: reportText)
-                }
-            }
-            .onAppear {
-                guard !hasLoadedPreferences else { return }
-                period = HistoryPeriod(rawValue: historyDefaultPeriod) ?? .all
-                hasLoadedPreferences = true
-            }
-            .onChange(of: historyDefaultPeriod) { _, value in
-                period = HistoryPeriod(rawValue: value) ?? .all
-                selectedDay = nil
-                chartSelection = nil
-            }
-            .searchable(text: $searchText, prompt: "Rechercher une session")
+        } else {
+            historySceneContent
         }
+    }
+
+    private var historySceneContent: some View {
+        TimelineView(.periodic(from: .now, by: 60)) { context in
+            history(at: context.date)
+        }
+        .navigationTitle(showTrash ? "Corbeille" : "Historique")
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                if dynamicTypeSize.isAccessibilitySize {
+                    Picker("Historique", selection: $showsSessions) {
+                        Text("Bilan").tag(false)
+                        Text("Sessions").tag(true)
+                    }
+                    .pickerStyle(.menu)
+                    .disabled(showTrash)
+                } else {
+                    Picker("Historique", selection: $showsSessions) {
+                        Text("Bilan").tag(false)
+                        Text("Sessions").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(maxWidth: 240)
+                    .disabled(showTrash)
+                }
+            }
+            ToolbarItem {
+                Button(showTrash ? "Voir l’historique" : "Corbeille", systemImage: showTrash ? "clock" : "trash") {
+                    showTrash.toggle(); selectedDay = nil; chartSelection = nil; period = .all; projectFilter = ""
+                }
+            }
+        }
+        .confirmationDialog("Supprimer cette session ?", isPresented: Binding(get: { deletingSession != nil }, set: { if !$0 { deletingSession = nil } }), titleVisibility: .visible) {
+            if let session = deletingSession {
+                Button("Déplacer dans la corbeille", role: .destructive) { setDeleted(true, session: session) }
+            }
+            Button("Annuler", role: .cancel) { deletingSession = nil }
+        } message: {
+            Text("Elle sera retirée des statistiques et du CSV, et restera récupérable dans la corbeille.")
+        }
+        .alert("Modification impossible", isPresented: Binding(get: { operationError != nil }, set: { if !$0 { operationError = nil } })) {
+            Button("OK", role: .cancel) { operationError = nil }
+        } message: { Text(operationError ?? "") }
+        .sheet(item: $editingSession) { session in
+            HistoryTitleEditor(session: session)
+        }
+        .sheet(isPresented: Binding(get: { reportPreviewText != nil }, set: { if !$0 { reportPreviewText = nil } })) {
+            if let reportText = reportPreviewText {
+                HistoryReportSheet(reportText: reportText)
+            }
+        }
+        .onAppear {
+            guard !hasLoadedPreferences else { return }
+            period = HistoryPeriod(rawValue: historyDefaultPeriod) ?? .all
+            hasLoadedPreferences = true
+        }
+        .onChange(of: historyDefaultPeriod) { _, value in
+            period = HistoryPeriod(rawValue: value) ?? .all
+            selectedDay = nil
+            chartSelection = nil
+        }
+        .searchable(text: $searchText, prompt: "Rechercher une session")
     }
 
     @ViewBuilder
@@ -391,6 +406,9 @@ struct HistoryScreen: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityHint("Corriger le titre ou le projet de cette session")
+                            #if os(iOS)
+                            .hoverEffect(.highlight)
+                            #endif
 
                             Menu {
                                 if showTrash {
@@ -537,12 +555,21 @@ struct HistoryScreen: View {
                         )
                     }
 
-                    if !projectTotals.isEmpty {
-                        mobileProjectBreakdownCard(projectTotals: projectTotals, totalSessions: filtered.count)
-                    }
+                    if hasWideMobileOverview && !dynamicTypeSize.isAccessibilitySize && !projectTotals.isEmpty && !taskEstimates.isEmpty {
+                        HStack(alignment: .top, spacing: AevoraSpacing.md) {
+                            mobileProjectBreakdownCard(projectTotals: projectTotals, totalSessions: filtered.count)
+                                .frame(maxWidth: .infinity)
+                            mobileTaskEstimatesCard(taskEstimates)
+                                .frame(maxWidth: .infinity)
+                        }
+                    } else {
+                        if !projectTotals.isEmpty {
+                            mobileProjectBreakdownCard(projectTotals: projectTotals, totalSessions: filtered.count)
+                        }
 
-                    if !taskEstimates.isEmpty {
-                        mobileTaskEstimatesCard(taskEstimates)
+                        if !taskEstimates.isEmpty {
+                            mobileTaskEstimatesCard(taskEstimates)
+                        }
                     }
 
                     mobileExportsCard(filtered: filtered, reportText: reportText, limit: limit)

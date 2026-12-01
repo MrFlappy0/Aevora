@@ -1,5 +1,26 @@
 # Carnet de validation
 
+## Phase 07 — Finalisation, revue indépendante & livraison galerie (1 décembre 2026)
+
+Périmètre : `IPAD-001` et `IPAD-002` **Implémentés — validation physique / matériel / VoiceOver restante** (non marqués `Validé`). Reprise sur base `c87bada` (travaux GPT-6.1 Sol + revue finale Antigravity), branche `transform/quiet-sophistication`, version `2.0 (4)`. Rapport détaillé : [PHASE07_REVIEW.md](PHASE07_REVIEW.md).
+
+- **Revue & correctifs finaux :**
+  - `FocusScreen.swift` : immersion dédiée dans `padWorkspace` (plus de repli téléphone 460 pt), pilule flottante `Quitter l’immersion`, contrôles horizontaux proportionnés (`ViewThatFits`), « Profils et pause » 1 ligne portrait 11", indices clavier discrets + `↑/↓ Durée`, `.hoverEffect(.highlight)`, continuité `UITextField` / brouillon sur `1032 → 640 → 375 → 1032`.
+  - `SettingsScreen.swift` : `NavigationSplitView` native dès `760 pt` hors AX avec sidebar épurée (sans section `Minuteur` redondante, libérant la liste au-dessus de l’accessoire actif), repli `mobileSettings` en compact/AX, passage `embedsInNavigationStack: false` pour Historique poussé.
+  - `TaskQueueScreen.swift` & `HistoryScreen.swift` : surlignage `isInspected`, `.onKeyPress(.escape)` pour `.inspector`, suppression `Terminé` redondant en push compact, cartes Bilan côte à côte dès largeur iPad, `.hoverEffect(.highlight)`.
+- **Preuves exécutées après la dernière modification (`SettingsScreen.swift`) :**
+  - `xcodebuild test` `iPad Pro 13-inch (M5)` (iOS 27.2) : **234/234 réussis** (`0` échec, `0` ignoré, `scratch/phase07/completion/checks/ipad-tests.json`).
+  - `xcodebuild test` `My Mac` (macOS 27.2.1) : **234/234 réussis** (`0` échec, `0` ignoré, `scratch/phase07/completion/checks/mac-tests.json`).
+  - `swift test --package-path Aevora --disable-sandbox` : **131/131 réussis (19 suites)** (`scratch/phase07/completion/checks/swiftpm.log`).
+  - `BuildProject` Debug : réussi (`0` erreur) ; `XcodeListNavigatorIssues` : **0 issue**.
+  - Release signées `generic/platform=iOS` & `generic/platform=macOS` : **`BUILD SUCCEEDED`**, `codesign --verify --deep --strict` OK, version `2.0 (4)`, **`0` symbole `DesignLab` / `AEVORA_ISOLATED_`** dans les binaires (`scratch/phase07/completion/checks/release-{ios,macos}.log`), **`0` warning code** (seul `1` warning préexistant `WidgetBackground` lié aux 16 assets widget utilisateur indexés).
+  - Parité & langues : `ci_post_clone.sh` (`SNAPSHOT_PARITY_OK`) + `cmp -s` tokens OK ; 7 langues (`fr, en, vi, es, nl, de, zh-Hans`) : `0` manquante sur `Aevora/Localizable.xcstrings` (742 clés), `Aevora-InfoPlist` (4), `AppShortcuts` (7), `AevoraWidgets/Localizable` (37) ; 3 `NSHumanReadableCopyright` préexistantes inchangées sur `AevoraWidgets/InfoPlist`.
+- **Recettes visuelles & galerie Bureau :**
+  - Recettes interactives isolées (`AEVORA_ISOLATED_*`, `iPad Pro 13-inch (M5)` & `11-inch (M5)`): **31 captures** dont 9 post-revue (`focus-ready`, `focus-running`, `focus-immersion`, `tasks`, `tasks-inspector`, `tasks-inspector-open`, `history`, `settings-split-clean`, `settings-pushed-history`) + 16 finales Sol (`AX3/AX4/AX5`, pause/reprise, sauvegarde 2 min sans doublon, projet/tâche, deux fenêtres partageant la session active) + 6 continuité détail/saisie.
+  - Rendus contrôlés UIKit : **16 PNG** (incluant `pad-focus-ready-portrait-11.png`, `pad-focus-immersion-dark.png`, `pad-settings-dark.png` ré-exporté post-épuration), séparés des **4 références `DesignLab`** et **12 comparaisons Avant/Après**.
+  - Galerie & archive livrées hors Git : `~/Desktop/Aevora 3.0 — Phase 07 Review/` (`63` images, `VALIDATION_REPORT.md`, `index.html`, `CAPTURES.json`, `SHA256.json` `118` entrées à `0` écart) + `~/Desktop/Aevora 3.0 — Phase 07 Review.zip` (`54M`, vérifié `unzip -tq`).
+- **Protection & limites :** Empreinte des 16 modifications widget utilisateur indexées inchangée (`8c5c51904b448cd1cf27821e1124a84e28ff841a13a010dc9040fbf4a8c47f3b`). Non validés en simulateur : iPad physique, clavier matériel, trackpad/pointeur réel, Split View / Slide Over / Stage Manager multi-apps complets, écran externe, VoiceOver humain complet et validations physiques antérieures (phases 04–06, `TEST-003`).
+
 ## Phase 07 — première passe iPadOS (1 décembre 2026)
 
 Périmètre : IPAD-001 en cours, IPAD-002 à faire. Base `f40c1f0`, version 2.0 (4). Aucune validation physique antérieure clôturée.

@@ -6,8 +6,9 @@ struct FocusScreen: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.locale) private var locale
-    #if os(macOS)
     @Environment(\.openWindow) private var openWindow
+    #if os(iOS)
+    @Environment(\.supportsMultipleWindows) private var supportsMultipleWindows
     #endif
     @AppStorage("showFocusTips") private var showFocusTips = true
     @AppStorage("showDurationPresets") private var showDurationPresets = true
@@ -26,6 +27,8 @@ struct FocusScreen: View {
     @State private var immersionOverride: Bool?
     @State private var commandHapticTick = 0
     #if !os(macOS)
+    @State private var keepsInlinePreparation = false
+    @State private var padContentHeight: CGFloat = 0
     @State private var mobileSingleControlHeight: CGFloat = 0
     @State private var mobileStackedControlsHeight: CGFloat = 0
     @State private var mobileContentHeight: CGFloat = 0
@@ -142,8 +145,27 @@ struct FocusScreen: View {
             .toolbar {
                 #if os(iOS)
                 ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("Terminé") { isTaskFocused = false }
+                    if !keepsInlinePreparation {
+                        Spacer()
+                        Button("Terminé") { isTaskFocused = false }
+                    }
+                }
+                if keepsInlinePreparation {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Terminé") { isTaskFocused = false }
+                            .keyboardShortcut(.escape, modifiers: [])
+                    }
+                }
+                #endif
+                #if os(iOS)
+                if supportsMultipleWindows {
+                    ToolbarItem(placement: .secondaryAction) {
+                        Button("Nouvelle fenêtre", systemImage: "plus.rectangle.on.rectangle") {
+                            openWindow(id: "main")
+                        }
+                        .keyboardShortcut("n", modifiers: [.command, .option])
+                        .help("Nouvelle fenêtre")
+                    }
                 }
                 #endif
                 #if os(macOS)
@@ -241,6 +263,29 @@ struct FocusScreen: View {
                 .presentationDragIndicator(.visible)
             }
             #endif
+            #if os(iOS)
+            .sheet(isPresented: Binding(
+                get: { showProfiles && !showsMobilePreparation },
+                set: { if !showsMobilePreparation { showProfiles = $0 } }
+            )) {
+                NavigationStack {
+                    FocusProfilesSettings()
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Terminé") { showProfiles = false }
+                            }
+                        }
+                }
+            }
+            .onChange(of: isTaskFocused) { _, focused in
+                keepsInlinePreparation = focused && !showsMobilePreparation
+            }
+            .onKeyPress(.escape) {
+                guard isImmersed else { return .ignored }
+                immersionOverride = false
+                return .handled
+            }
+            #endif
             .onChange(of: isIntervalStarted) { _, started in
                 if !started { immersionOverride = nil }
             }
@@ -312,8 +357,11 @@ struct FocusScreen: View {
                 return mobileContentHeight > availableViewportHeight + 1
             }()
 
+            let usesPadWorkspace = keepsInlinePreparation
+                || (geometry.size.width >= 760 && geometry.size.height >= 500 && !dynamicTypeSize.isAccessibilitySize)
+
             Group {
-                if geometry.size.width >= 760 && geometry.size.height >= 500 && !dynamicTypeSize.isAccessibilitySize && !isImmersed {
+                if usesPadWorkspace {
                     padWorkspace(size: geometry.size)
                 } else if isLandscapeNow {
                     mobileLandscapeBody(geometry: geometry)
@@ -431,75 +479,148 @@ struct FocusScreen: View {
         }
     }
 
-    /// Touch-first composition sized from this window, including the space left by the tab sidebar.
+    /// One structural editor survives width and keyboard changes while its layout reflows.
     private func padWorkspace(size: CGSize) -> some View {
         let sync = ActiveSessionSync.shared
         let hasRemoteContext = sync.isEnabled && (!sync.remoteSessions.isEmpty || sync.failure != nil)
-        let hasContext = !isIntervalStarted || hasPendingCompletion || cycle != nil
+        let hasContext = (!isIntervalStarted && !showsMobilePreparation) || hasPendingCompletion || cycle != nil
             || (isBreak && completion != nil) || hasRemoteContext
-        let panelWidth = hasContext ? min(380, max(320, size.width * 0.38)) : 0
-        let diameter = min(360, max(220, min(size.width - panelWidth - 80, size.height - 310)))
-        return HStack(alignment: .top, spacing: AevoraSpacing.lg) {
+        let isWide = size.width >= 760 && !dynamicTypeSize.isAccessibilitySize
+        let showsImmersedStage = isImmersed && !keepsInlinePreparation
+        let showsContextPanel = hasContext && !showsImmersedStage
+        let panelWidth = isWide && showsContextPanel ? min(380, max(320, size.width * 0.38)) : 0
+        let diameter: CGFloat = showsImmersedStage
+            ? min(400, max(200, min(size.width - 120, size.height - 290)))
+            : min(360, max(172, min(size.width - panelWidth - 80, size.height - 230)))
+        let layout = isWide && showsContextPanel
+            ? AnyLayout(HStackLayout(alignment: .top, spacing: AevoraSpacing.xl))
+            : AnyLayout(VStackLayout(spacing: AevoraSpacing.lg))
+        let needsScroll = padContentHeight > size.height + 1
+        return ScrollViewReader { proxy in
             ScrollView {
-                VStack(spacing: AevoraSpacing.lg) {
-                    header
-                    DurationDial(
-                        minutes: $focusMinutes,
-                        displayedSeconds: displayedSeconds,
-                        isAdjustable: presentation.isFocusDurationAdjustable,
-                        isBreak: isBreak,
-                        isIntervalStarted: isIntervalStarted,
-                        isPaused: isPaused,
-                        hasPendingCompletion: hasPendingCompletion,
-                        activeProgress: activeProgress,
-                        prominence: 1.3
-                    )
-                    .frame(width: diameter, height: diameter)
-                    if isIntervalStarted && !hasPendingCompletion {
-                        activeMetaRow(includeExtendButton: false)
-                    }
-                    controls(fullWidth: true, includeExtendButton: isIntervalStarted && !hasPendingCompletion && !isBreak)
-                }
-                .frame(maxWidth: 480)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, AevoraSpacing.lg)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-
-            if hasContext {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: AevoraSpacing.lg) {
-                        RemoteSessionView(
-                            enabled: ActiveSessionSync.shared.isEnabled,
-                            sessions: ActiveSessionSync.shared.remoteSessions,
-                            failure: ActiveSessionSync.shared.failure,
-                            localActive: presentation.hasActiveLocalWork
-                        )
-                        if hasPendingCompletion {
-                            let bundle = Bundle.aevoraLocalized(for: locale)
-                            AevoraErrorBanner(
-                                message: String(localized: "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. ", bundle: bundle, locale: locale)
-                                    + String(localized: "Enregistre cette session avant d’en démarrer une autre.", bundle: bundle, locale: locale),
-                                role: .attention
-                            )
-                        } else if !isIntervalStarted {
-                            AevoraSectionHeader(title: "Préparation")
-                            preparationView(isDesktopPanel: false)
-                        } else if isBreak, let completion {
-                            completionCard(completion)
+                layout {
+                    VStack(spacing: showsImmersedStage ? 18 : AevoraSpacing.lg) {
+                        if showsImmersedStage {
+                            HStack {
+                                statusPill
+                                Spacer(minLength: AevoraSpacing.sm)
+                                Button {
+                                    immersionOverride = false
+                                } label: {
+                                    Label("Quitter l’immersion", systemImage: "arrow.down.right.and.arrow.up.left")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(palette.textPrimary)
+                                        .padding(.horizontal, 13)
+                                        .padding(.vertical, 7)
+                                        .aevoraFloatingChrome(in: Capsule())
+                                }
+                                .buttonStyle(.plain)
+                                #if os(iOS)
+                                .hoverEffect(.highlight)
+                                #endif
+                            }
+                            Spacer(minLength: 0)
                         }
-                        if let cycle { cycleProgress(cycle) }
+                        header
+                        DurationDial(
+                            minutes: $focusMinutes,
+                            displayedSeconds: displayedSeconds,
+                            isAdjustable: presentation.isFocusDurationAdjustable,
+                            isBreak: isBreak,
+                            isIntervalStarted: isIntervalStarted,
+                            isPaused: isPaused,
+                            hasPendingCompletion: hasPendingCompletion,
+                            activeProgress: activeProgress,
+                            prominence: showsImmersedStage ? 1.55 : 1.3
+                        )
+                        .frame(width: dynamicTypeSize >= .accessibility3 ? nil : diameter,
+                               height: dynamicTypeSize >= .accessibility3 ? nil : diameter)
+                        if isIntervalStarted && !hasPendingCompletion {
+                            activeMetaRow(includeExtendButton: false)
+                        }
+                        controls(fullWidth: !isWide, includeExtendButton: isIntervalStarted && !hasPendingCompletion && !isBreak)
+                        if showsImmersedStage {
+                            Spacer(minLength: 0)
+                            Text("Échap pour quitter l’immersion")
+                                .font(.caption)
+                                .foregroundStyle(palette.textTertiary)
+                        } else {
+                            padKeyboardHints
+                        }
                     }
-                    .padding(AevoraSpacing.lg)
+                    .frame(maxWidth: showsImmersedStage ? 640 : 480)
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: showsImmersedStage ? max(0, size.height - 32) : nil)
+                    .padding(.vertical, AevoraSpacing.sm)
+
+                    if showsContextPanel {
+                        VStack(alignment: .leading, spacing: AevoraSpacing.lg) {
+                            RemoteSessionView(
+                                enabled: sync.isEnabled,
+                                sessions: sync.remoteSessions,
+                                failure: sync.failure,
+                                localActive: presentation.hasActiveLocalWork
+                            )
+                            if hasPendingCompletion {
+                                let bundle = Bundle.aevoraLocalized(for: locale)
+                                AevoraErrorBanner(
+                                    message: String(localized: "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. ", bundle: bundle, locale: locale)
+                                        + String(localized: "Enregistre cette session avant d’en démarrer une autre.", bundle: bundle, locale: locale),
+                                    role: .attention
+                                )
+                            } else if !isIntervalStarted {
+                                AevoraSectionHeader(title: "Préparation")
+                                preparationView(isDesktopPanel: false)
+                            } else if isBreak, let completion {
+                                completionCard(completion)
+                            }
+                            if let cycle { cycleProgress(cycle) }
+                        }
+                        .padding(AevoraSpacing.lg)
+                        .frame(width: isWide ? panelWidth : nil)
+                        .frame(maxWidth: isWide ? nil : .infinity)
+                        .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: AevoraRadius.compact))
+                    }
                 }
-                .scrollDismissesKeyboard(.interactively)
-                .scrollBounceBehavior(.basedOnSize)
-                .frame(width: panelWidth)
-                .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: AevoraRadius.compact))
+                .padding(.horizontal, AevoraSpacing.xl)
+                .padding(.vertical, AevoraSpacing.md)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { padContentHeight = $0 }
+                .frame(minHeight: isTaskFocused ? nil : max(0, size.height))
+                .id("padFocusTop")
+            }
+            .scrollDisabled(!needsScroll && !isTaskFocused)
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.interactively)
+            .onChange(of: size) { _, _ in
+                if isTaskFocused { proxy.scrollTo("focusTaskField", anchor: .center) }
+            }
+            .onChange(of: isTaskFocused) { _, focused in
+                if focused { proxy.scrollTo("focusTaskField", anchor: .center) }
+            }
+            .onChange(of: needsScroll) { _, needed in
+                if !needed && !isTaskFocused { proxy.scrollTo("padFocusTop", anchor: .top) }
             }
         }
-        .padding(.horizontal, AevoraSpacing.lg)
-        .padding(.vertical, AevoraSpacing.md)
+    }
+
+    @ViewBuilder
+    private var padKeyboardHints: some View {
+        if !hasPendingCompletion {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: AevoraSpacing.md) {
+                    Label { Text(actionTitle) } icon: { Text(verbatim: "⌘↩") }
+                    if presentation.canAbandonOrFinish {
+                        Label { Text("Terminer") } icon: { Text(verbatim: "⌘R") }
+                    } else if presentation.isFocusDurationAdjustable {
+                        Label { Text("Durée") } icon: { Text(verbatim: "↑/↓") }
+                    }
+                }
+                Label { Text(actionTitle) } icon: { Text(verbatim: "⌘↩") }
+            }
+            .font(.caption)
+            .foregroundStyle(palette.textTertiary)
+            .accessibilityElement(children: .combine)
+        }
     }
 
     private func mobileLandscapeBody(geometry: GeometryProxy) -> some View {
@@ -690,6 +811,9 @@ struct FocusScreen: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+        #if os(iOS)
+        .hoverEffect(.highlight)
+        #endif
     }
 
     private var mobilePreparationSummaryCard: some View {
@@ -1538,9 +1662,12 @@ struct FocusScreen: View {
                                     Text("Profils et pause")
                                         .fontWeight(.medium)
                                         .foregroundStyle(palette.textPrimary)
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.82)
                                     Spacer(minLength: AevoraSpacing.xxs)
                                     Text("\(breakMinutes) min")
                                         .foregroundStyle(palette.textSecondary)
+                                        .lineLimit(1)
                                     Image(systemName: "chevron.up.chevron.down")
                                         .font(.caption2.weight(.semibold))
                                         .foregroundStyle(palette.textTertiary)
@@ -1676,48 +1803,95 @@ struct FocusScreen: View {
     }
     #endif
 
+    @ViewBuilder
     private func controls(fullWidth: Bool, includeExtendButton: Bool = false) -> some View {
-        let layout = dynamicTypeSize.isAccessibilitySize || fullWidth
-            ? AnyLayout(VStackLayout(spacing: AevoraSpacing.sm))
-            : AnyLayout(HStackLayout(spacing: AevoraSpacing.sm))
         let secondaryHeight = fullWidth ? AevoraPlatformMetrics.minControlHeight : AevoraPlatformMetrics.prominentControlHeight
-        return layout {
-            if presentation.primaryAction != nil {
-                Button {
-                    commandHapticTick += 1
-                    onStartPause()
-                } label: {
-                    Label(actionTitle, systemImage: presentation.primaryActionSymbolName)
+        if dynamicTypeSize.isAccessibilitySize || fullWidth {
+            VStack(spacing: AevoraSpacing.sm) {
+                primaryControlButton(fullWidth: fullWidth)
+                if includeExtendButton {
+                    extendControlButton(minHeight: secondaryHeight)
                 }
-                .buttonStyle(AevoraPrimaryButtonStyle(role: semanticRole, fullWidth: fullWidth))
-                .keyboardShortcut(.return, modifiers: .command)
-            } else {
-                Text(presentation.detailedStatusKey)
-                    .foregroundStyle(palette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                if presentation.canAbandonOrFinish {
+                    finishControlButton(minHeight: secondaryHeight)
+                }
             }
-            if includeExtendButton {
-                Button("+5 min") {
-                    commandHapticTick += 1
-                    onAddTime()
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: AevoraSpacing.sm) {
+                    primaryControlButton(fullWidth: false)
+                    if includeExtendButton {
+                        extendControlButton(minHeight: secondaryHeight)
+                    }
+                    if presentation.canAbandonOrFinish {
+                        finishControlButton(minHeight: secondaryHeight)
+                    }
                 }
-                    .buttonStyle(AevoraSecondaryButtonStyle(minHeight: secondaryHeight))
-                    .disabled(!presentation.canExtendByFiveMinutes)
-                    .accessibilityHint("Ajoute cinq minutes restantes, sans changer le temps déjà concentré. Limite : 180 minutes restantes.")
-            }
-            if presentation.canAbandonOrFinish {
-                Button {
-                    commandHapticTick += 1
-                    onReset()
-                } label: {
-                    Label("Terminer", systemImage: "stop.fill")
+                VStack(spacing: AevoraSpacing.sm) {
+                    primaryControlButton(fullWidth: false)
+                    if includeExtendButton || presentation.canAbandonOrFinish {
+                        HStack(spacing: AevoraSpacing.sm) {
+                            if includeExtendButton {
+                                extendControlButton(minHeight: secondaryHeight)
+                            }
+                            if presentation.canAbandonOrFinish {
+                                finishControlButton(minHeight: secondaryHeight)
+                            }
+                        }
+                    }
                 }
-                .buttonStyle(AevoraSecondaryButtonStyle(minHeight: secondaryHeight))
-                .disabled(!presentation.canAbandonOrFinish)
-                .accessibilityLabel("Terminer ou abandonner")
-                .keyboardShortcut("r", modifiers: .command)
             }
         }
+    }
+
+    @ViewBuilder
+    private func primaryControlButton(fullWidth: Bool) -> some View {
+        if presentation.primaryAction != nil {
+            Button {
+                commandHapticTick += 1
+                onStartPause()
+            } label: {
+                Label(actionTitle, systemImage: presentation.primaryActionSymbolName)
+            }
+            .buttonStyle(AevoraPrimaryButtonStyle(role: semanticRole, fullWidth: fullWidth))
+            .keyboardShortcut(.return, modifiers: .command)
+            #if os(iOS)
+            .hoverEffect(.highlight)
+            #endif
+        } else {
+            Text(presentation.detailedStatusKey)
+                .foregroundStyle(palette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func extendControlButton(minHeight: CGFloat) -> some View {
+        Button("+5 min") {
+            commandHapticTick += 1
+            onAddTime()
+        }
+        .buttonStyle(AevoraSecondaryButtonStyle(minHeight: minHeight))
+        .disabled(!presentation.canExtendByFiveMinutes)
+        .accessibilityHint("Ajoute cinq minutes restantes, sans changer le temps déjà concentré. Limite : 180 minutes restantes.")
+        #if os(iOS)
+        .hoverEffect(.highlight)
+        #endif
+    }
+
+    private func finishControlButton(minHeight: CGFloat) -> some View {
+        Button {
+            commandHapticTick += 1
+            onReset()
+        } label: {
+            Label("Terminer", systemImage: "stop.fill")
+        }
+        .buttonStyle(AevoraSecondaryButtonStyle(minHeight: minHeight))
+        .disabled(!presentation.canAbandonOrFinish)
+        .accessibilityLabel("Terminer ou abandonner")
+        .keyboardShortcut("r", modifiers: .command)
+        #if os(iOS)
+        .hoverEffect(.highlight)
+        #endif
     }
 
     private func cycleProgress(_ cycle: TimerCycle) -> some View {

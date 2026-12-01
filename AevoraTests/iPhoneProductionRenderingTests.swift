@@ -3,11 +3,12 @@ import SwiftUI
 import SwiftData
 import Testing
 import UIKit
+import Vision
 @testable import Aevora
 
 /// Controlled UIKit renders, using production views and isolated synthetic data.
 /// These attachments are layout evidence, not interactive or physical-device tests.
-@Suite @MainActor
+@Suite(.serialized) @MainActor
 struct iPhoneProductionRenderingTests {
     @Test func productionLayoutsRenderWithIsolatedFixtures() async throws {
         let suite = "Phase06Rendering.\(UUID())"
@@ -115,7 +116,9 @@ struct iPhoneProductionRenderingTests {
                 .aevoraSceneTheme(appearanceMode: dark ? 2 : 1)
             let controller = UIHostingController(rootView: content)
             controller.overrideUserInterfaceStyle = dark ? .dark : .light
-            let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+            let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(origin: .zero, size: size)
             window.rootViewController = controller
             window.isHidden = false
             controller.view.frame = window.bounds
@@ -278,6 +281,178 @@ struct iPhoneProductionRenderingTests {
         }
 
         try await render(focus(.focusPaused), name: "controlled-palette-opaque-increased-contrast", opaque: true, contrast: true)
+
+        // Phase 07: representative iPad states, not a Cartesian product of every variant.
+        let padPortrait = CGSize(width: 1032, height: 1360)
+        let padPortrait11 = CGSize(width: 834, height: 1210)
+        let padLandscape = CGSize(width: 1210, height: 834)
+        try await render(focus(.ready), name: "pad-focus-ready-portrait-11", size: padPortrait11)
+        for (name, state) in [("ready", TimerState.ready), ("active", .focusing),
+                              ("suspended", .focusPaused), ("recovery-ready", .breakReady),
+                              ("recovery", .takingBreak), ("recovery-suspended", .breakPaused)] {
+            try await render(focus(state), name: "pad-focus-\(name)", size: padPortrait)
+        }
+        try await render(focus(.focusing, pending: true), name: "pad-focus-pending-save-dark", size: padLandscape, dark: true)
+        defaults.set(true, forKey: "immersionAutomatically")
+        try await render(focus(.focusing), name: "pad-focus-immersion-dark", size: padLandscape, dark: true)
+        defaults.set(false, forKey: "immersionAutomatically")
+        for (name, type) in [("ax3", DynamicTypeSize.accessibility3), ("ax4", .accessibility4), ("ax5", .accessibility5)] {
+            try await render(focus(.ready, readyTitle: "Eine konzentrierte Arbeitsphase — 深度工作"),
+                name: "pad-focus-\(name)-de-dark", size: CGSize(width: 834, height: 1210),
+                dark: true, language: "de", type: type)
+        }
+        try await render(TaskQueueScreen(canPrepare: true, onSelect: { _ in }), name: "pad-tasks-populated", size: padLandscape)
+        try await render(HistoryScreen(), name: "pad-history-overview", size: padLandscape)
+        try await render(HistoryScreen(initiallyShowsSessions: true), name: "pad-history-sessions-dark", size: padPortrait, dark: true)
+        try await render(settingsView, name: "pad-settings-dark", size: padPortrait, dark: true)
+        try await render(LabPadAdaptiveView(domain: .focus, sessionState: .ready), name: "reference-pad-designlab-wide", size: padLandscape)
+        try await render(LabPadAdaptiveView(domain: .focus, sessionState: .ready), name: "reference-pad-designlab-compact", size: CGSize(width: 400, height: 700))
+
     }
+
+    @Test func inlinePreparationRetainsItsTextInputAcrossWindowWidths() async throws {
+        let suite = "Phase07FocusContinuity.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let container = try ModelContainer(
+            for: Schema(versionedSchema: PomodoroSchemaV2.self),
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        )
+        var title = "Brouillon iPad — été 深度工作"
+        let screen = FocusScreen(
+            focusMinutes: .constant(25), deadline: nil,
+            presentation: FocusPresentation(state: .ready, hasPendingCompletion: false,
+                remainingSeconds: 1500, deadline: nil, focusMinutes: 25, breakMinutes: 5,
+                progress: 0, sessionTitle: ""),
+            cycle: nil, completedFocusCount: 0, completion: nil,
+            taskName: Binding(get: { title }, set: { title = $0 }),
+            onStartPause: {}, onReset: {}, onNewFocus: {}, onSelectProfile: { _ in }, onOpenSettings: {}
+        )
+        .modelContainer(container).defaultAppStorage(defaults)
+        let host = UIHostingController(rootView: screen)
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 1032, height: 1000)
+        window.rootViewController = host
+        host.view.frame = window.bounds
+        window.makeKeyAndVisible()
+        window.layoutIfNeeded()
+        host.view.layoutIfNeeded()
+        defer { window.isHidden = true }
+        try await Task.sleep(for: .milliseconds(250))
+        func textInput(in view: UIView) -> UIView? {
+            if let field = view as? UITextField, field.text == title { return field }
+            if let field = view as? UITextView, field.text == title { return field }
+            return view.subviews.lazy.compactMap { textInput(in: $0) }.first
+        }
+        let input = try #require(textInput(in: host.view))
+        #expect(input.becomeFirstResponder())
+        try await Task.sleep(for: .milliseconds(150))
+        for width in [640.0, 375.0, 1032.0] {
+            window.frame = CGRect(x: 0, y: 0, width: width, height: 900)
+            host.view.frame = window.bounds
+            window.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(250))
+            #expect(input.isFirstResponder)
+            #expect(textInput(in: host.view) === input)
+            #expect(title == "Brouillon iPad — été 深度工作")
+        }
+        input.resignFirstResponder()
+    }
+
+    @Test func ipadImmersionStageAndSplitSettingsAdaptWithoutRegression() async throws {
+        let suite = "Phase07PadRegression.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(true, forKey: "immersionAutomatically")
+        let container = try ModelContainer(
+            for: Schema(versionedSchema: PomodoroSchemaV2.self),
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        )
+        let deadline = Date.now.addingTimeInterval(900)
+        let immersedFocus = FocusScreen(
+            focusMinutes: .constant(25),
+            deadline: deadline,
+            presentation: FocusPresentation(
+                state: .focusing,
+                hasPendingCompletion: false,
+                remainingSeconds: 900,
+                deadline: deadline,
+                focusMinutes: 25,
+                breakMinutes: 5,
+                progress: 0.4,
+                sessionTitle: "Revue iPadOS"
+            ),
+            cycle: nil,
+            completedFocusCount: 0,
+            completion: nil,
+            taskName: .constant("Revue iPadOS"),
+            onStartPause: {},
+            onReset: {},
+            onNewFocus: {},
+            onSelectProfile: { _ in },
+            onOpenSettings: {}
+        )
+        .modelContainer(container)
+        .defaultAppStorage(defaults)
+        .environment(\.locale, Locale(identifier: "fr"))
+
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        func ocrText(for controller: UIViewController, size: CGSize) async throws -> String {
+            window.frame = CGRect(origin: .zero, size: size)
+            window.rootViewController = controller
+            controller.view.frame = window.bounds
+            window.makeKeyAndVisible()
+            window.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(250))
+            controller.view.layoutIfNeeded()
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 2
+            let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+                controller.view.drawHierarchy(in: CGRect(origin: .zero, size: size), afterScreenUpdates: true)
+            }
+            let cgImage = try #require(image.cgImage)
+            let request = VNRecognizeTextRequest()
+            request.recognitionLevel = .accurate
+            request.recognitionLanguages = ["fr-FR"]
+            try VNImageRequestHandler(cgImage: cgImage).perform([request])
+            return (request.results ?? [])
+                .compactMap { $0.topCandidates(1).first?.string }
+                .joined(separator: " | ")
+        }
+
+        let focusHost = UIHostingController(rootView: immersedFocus)
+        let immersedTexts = try await ocrText(for: focusHost, size: CGSize(width: 1210, height: 834))
+        #expect(immersedTexts.contains("Quitter"))
+        #expect(immersedTexts.contains("Suspendre"))
+        #expect(immersedTexts.contains("Terminer"))
+
+        let settingsView = SettingsScreen(
+            focusMinutes: .constant(25),
+            breakMinutes: .constant(5),
+            appearanceMode: .constant(0),
+            calendarEnabled: .constant(false),
+            calendarBreaksEnabled: .constant(true),
+            selectedCalendarIdentifier: .constant(""),
+            calendarManager: CalendarManager(),
+            notificationsEnabled: .constant(false),
+            notificationManager: NotificationManager.shared
+        )
+        .modelContainer(container)
+        .defaultAppStorage(defaults)
+        .environment(\.locale, Locale(identifier: "fr"))
+
+        let settingsHost = UIHostingController(rootView: settingsView)
+        let wideSettingsTexts = try await ocrText(for: settingsHost, size: CGSize(width: 1032, height: 1360))
+        #expect(wideSettingsTexts.contains("Minuteur et cycles"))
+        #expect(wideSettingsTexts.contains("Cycles personnalisés"))
+        #expect(wideSettingsTexts.contains("Personnalisation"))
+
+        let compactSettingsTexts = try await ocrText(for: settingsHost, size: CGSize(width: 390, height: 844))
+        #expect(compactSettingsTexts.contains("À ton rythme."))
+        window.isHidden = true
+    }
+
 }
 #endif

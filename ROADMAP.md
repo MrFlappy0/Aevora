@@ -300,25 +300,22 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### IPAD-001 — Composer la navigation et les domaines iPad
 
-- Statut : En cours — premières compositions implémentées ; critères d’acceptation non validés.
-- Priorité : P2. Plateforme : iPadOS.
+- Statut : **Implémenté — validation physique et multitâche système complet restante** (01/12/2026, reprise Phase 07 + revue indépendante Antigravity). Priorité : P2. Plateforme : iPadOS.
 - Objectif / contexte : Branche iPhone actuelle : exploiter largeur et fenêtres par contenu.
-- Dépendances : IOS-002. Fichiers concernés : ContentView ; FocusScreen ; TaskQueueScreen ; HistoryScreen (symboles exacts à relire au début du lot).
+- Dépendances : IOS-002. Fichiers concernés : ContentView ; FocusScreen ; TaskQueueScreen ; HistoryScreen ; SettingsScreen (symboles exacts à relire au début du lot).
 - Complexité : élevé. Risque : moyen. Impact utilisateur : élevé. Coût de maintenance : moyen.
 - Critères d’acceptation : Véritable adaptation iPadOS portrait/paysage, tactile prioritaire, multitâche (Split View, Slide Over, Stage Manager) et fenêtre redimensionnable — ne pas reprendre le workspace macOS transposé tel quel comme expérience iPadOS définitive ; colonnes sidebar/contenu/détail conditionnelles ; Focus préparation latérale, Tasks détail, History graphiques lisibles ; narrow une colonne ; panneaux facultatifs ; aucun moteur supplémentaire.
-- Validation : Split View/Stage Manager selon capacités, fenêtre étroite/large, rotation, deux fenêtres ; sélection stable et aucun chevauchement.
-
-- Reprise du 01/12/2026 : navigation adaptable, Focus tactile à préparation latérale, inspecteur Tâches natif et Bilan en deux zones ; recettes synthétiques partielles iPad 13 et 11 pouces, réserves dans VALIDATION. IPAD-002 et validations physiques antérieures restent ouvertes.
+- Validation : Reprise `c87bada` + revue finale (`PHASE07_REVIEW.md`) — Focus latéral tactile, immersion iPad dédiée (`padWorkspace`), contrôles horizontaux proportionnés (`ViewThatFits`), « Profils et pause » 1 ligne portrait 11", `TaskQueueScreen` `.inspector` natif + surlignage `isInspected`, `HistoryScreen` adaptatif 2 zones sans double `NavigationStack`, `SettingsScreen` `NavigationSplitView` iPad épuré sans double section Minuteur ; deux fenêtres iPad partageant la session active ; **234/234** iPad Pro 13-inch (M5), **234/234** My Mac, **131/131** SwiftPM, Release iOS & macOS signés, `31` captures interactives simulateurs + `16` rendus contrôlés (`~/Desktop/Aevora 3.0 — Phase 07 Review`). Appareil physique et multitâche OS multi-apps restants avant passage en `Validé`.
 
 ### IPAD-002 — Achever clavier, pointeur et multitâche iPad
 
-- Statut : À faire.
+- Statut : **Implémenté — validation clavier matériel, pointeur réel et VoiceOver restante** (01/12/2026, reprise Phase 07 + revue indépendante Antigravity).
 - Priorité : P2. Plateforme : iPadOS.
 - Objectif / contexte : La largeur ne suffit pas : assurer les interactions propres à l’iPad.
 - Dépendances : IPAD-001. Fichiers concernés : Présentation iPad ; commandes et focus (symboles exacts à relire au début du lot).
 - Complexité : moyen. Risque : moyen. Impact utilisateur : moyen. Coût de maintenance : moyen.
 - Critères d’acceptation : Tabulation, commandes clavier visibles, focus restauré, survol/pointeur, éditeurs non bloquants ; recalcul géométrique selon fenêtre et non écran global.
-- Validation : Clavier externe et pointeur, clavier logiciel, changement taille pendant édition et session ; VoiceOver.
+- Validation : Continuité `UITextField` & brouillons sur `1032 → 640 → 375 → 1032` (`inlinePreparationRetainsItsTextInputAcrossWindowWidths`), indices clavier discrets (`⌘↩`, `↑/↓`, `⌘R`, `Échap` fermeture inspecteur `.inspector` & sortie immersion), `.hoverEffect(.highlight)`, `AX3–AX5` sans troncature ; essais clavier matériel, trackpad/pointeur physique, Stage Manager réel complet et VoiceOver humain restants avant passage en `Validé`.
 
 ## Phase 08 — Apple System Experience
 

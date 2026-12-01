@@ -41,6 +41,9 @@ struct SettingsScreen: View {
     @AppStorage("notificationTone.v1") private var notificationTone = "system"
     @State private var hapticPreview = 0
     @State private var presetDraft = ""
+    #if os(iOS)
+    @State private var usesPadSplit = false
+    #endif
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.locale) private var locale
     @Environment(\.openURL) private var openURL
@@ -98,9 +101,69 @@ struct SettingsScreen: View {
         }
         .frame(minWidth: 680, minHeight: 480)
         #else
-        mobileSettings
+        Group {
+            if usesPadSplit && !dynamicTypeSize.isAccessibilitySize {
+                padSettings
+            } else {
+                mobileSettings
+            }
+        }
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 760 } action: { usesPadSplit = $0 }
         #endif
     }
+
+    #if os(iOS)
+    private var padSettings: some View {
+        NavigationSplitView {
+            List(selection: $selectedCategory) {
+                ForEach(SettingsGroup.allCases) { group in
+                    let categories = filteredCategories.filter { $0.group == group }
+                    if !categories.isEmpty {
+                        Section(group.titleKey) {
+                            ForEach(categories) { category in
+                                settingsLabel(
+                                    category.titleKey,
+                                    subtitle: subtitle(for: category),
+                                    symbol: category.symbol,
+                                    tint: tint(for: category),
+                                    highlightSubtitle: category == .icloud && cloudSync.syncState.hasAttention
+                                )
+                                .tag(category)
+                            }
+                        }
+                    }
+                }
+                if filteredCategories.isEmpty {
+                    ContentUnavailableView {
+                        Label("Aucun réglage trouvé", systemImage: "magnifyingglass")
+                    } description: {
+                        Text("Essaie « minuteur », « iCloud » ou « alerte ».")
+                    } actions: {
+                        Button("Effacer la recherche") { searchText = "" }
+                    }
+                }
+            }
+            .listStyle(.sidebar)
+            .navigationTitle("Réglages")
+            .searchable(text: $searchText, prompt: "Rechercher un réglage")
+            .navigationSplitViewColumnWidth(min: 280, ideal: 320, max: 370)
+        } detail: {
+            let activeCategory = selectedCategory ?? filteredCategories.first ?? .timer
+            destination(for: activeCategory)
+                .navigationTitle(activeCategory.titleKey)
+                .navigationBarTitleDisplayMode(.inline)
+                .formStyle(.grouped)
+        }
+        .navigationSplitViewStyle(.balanced)
+        .onChange(of: filteredCategories.map(\.id)) { _, ids in
+            if let selectedCategory, !ids.contains(selectedCategory) {
+                self.selectedCategory = ids.first
+            } else if selectedCategory == nil, let first = ids.first {
+                self.selectedCategory = first
+            }
+        }
+    }
+    #endif
 
     private var mobileSettings: some View {
         NavigationStack {
@@ -583,7 +646,7 @@ struct SettingsScreen: View {
     private var dataSettings: some View {
         Form {
             Section("Historique local") {
-                NavigationLink("Consulter, corriger et exporter") { HistoryScreen() }
+                NavigationLink("Consulter, corriger et exporter") { HistoryScreen(embedsInNavigationStack: false) }
                 Text("Touche une session pour corriger son titre. Les durées mesurées restent conservées ; les statistiques et le CSV utilisent le titre corrigé.")
                     .font(.footnote).foregroundStyle(.secondary)
                 Text("L’export suit les filtres de l’historique et inclut tous leurs résultats, au-delà de la limite d’affichage. Il contient les titres des tâches.")
