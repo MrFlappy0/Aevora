@@ -11,6 +11,7 @@ struct TaskQueueScreen: View {
     @Query private var organization: [SessionOrganization]
     @AppStorage("selectedFocusTaskID") private var selectedTaskID = ""
     @State private var editingTask: FocusTask?
+    @State private var inspectingTask: FocusTask?
     @State private var addingTask = false
     @State private var showProjects = false
     @State private var showFinished = false
@@ -32,12 +33,18 @@ struct TaskQueueScreen: View {
         return id
     }
     private var displayedPending: [FocusTask] {
-        guard let filter = activeProjectFilter else { return pending }
-        return pending.filter { $0.projectID == filter }
+        pending.filter { matchesMobileSearch($0) }
     }
     private var displayedFinished: [FocusTask] {
-        guard let filter = activeProjectFilter else { return finished }
-        return finished.filter { $0.projectID == filter }
+        finished.filter { matchesMobileSearch($0) }
+    }
+
+    private func matchesMobileSearch(_ task: FocusTask) -> Bool {
+        TaskWorkspaceFilter(query: searchText, projectID: activeProjectFilter,
+                            onlyUnassigned: withoutProject, status: 2)
+            .matches(title: task.title,
+                     projectName: projects.first(where: { $0.id == task.projectID })?.name,
+                     taskProjectID: task.projectID, completed: task.completedAt != nil)
     }
 
     private var completedCounts: [UUID: Int] {
@@ -61,6 +68,9 @@ struct TaskQueueScreen: View {
                     emptyQueueView
                 } else {
                     List {
+                        if !projects.isEmpty {
+                            Section { projectFilterBar }
+                        }
                         if pending.isEmpty {
                             emptyQueueView
                                 .listRowBackground(Color.clear)
@@ -79,10 +89,10 @@ struct TaskQueueScreen: View {
                             Section {
                                 ForEach(displayedPending) { task in
                                     taskRow(task, completed: counts[task.id, default: 0])
-                                        .moveDisabled(activeProjectFilter != nil)
+                                        .moveDisabled(activeProjectFilter != nil || !searchText.isEmpty)
                                 }
                                 .onMove { source, destination in
-                                    guard activeProjectFilter == nil else { return }
+                                    guard activeProjectFilter == nil, searchText.isEmpty else { return }
                                     move(source: source, destination: destination)
                                 }
                             } header: {
@@ -113,10 +123,6 @@ struct TaskQueueScreen: View {
             .safeAreaInset(edge: .top, spacing: 0) {
                 #if os(macOS)
                 if !projects.isEmpty || !tasks.isEmpty {
-                    projectFilterBar
-                }
-                #else
-                if !projects.isEmpty {
                     projectFilterBar
                 }
                 #endif
@@ -154,6 +160,32 @@ struct TaskQueueScreen: View {
                 TaskEditor(task: nil, position: (tasks.map(\.position).max() ?? -1) + 1)
             }
             .sheet(item: $editingTask) { task in TaskEditor(task: task, position: task.position) }
+            #if os(iOS)
+            .sheet(item: $inspectingTask) { task in
+                NavigationStack {
+                    TaskWorkspaceInspector(
+                        task: task,
+                        projectName: projects.first(where: { $0.id == task.projectID })?.name,
+                        completedSessions: counts[task.id, default: 0],
+                        recordedMinutes: recordedMinutes(for: task.id),
+                        canPrepare: canPrepare,
+                        isPrepared: selectedTaskID == task.id.uuidString,
+                        lastSessionDate: lastSessionDate(for: task.id),
+                        onPrepare: { inspectingTask = nil; onSelect(task) },
+                        onEdit: { inspectingTask = nil; editingTask = task },
+                        onToggleCompleted: { toggleCompleted(task) }
+                    )
+                    .navigationTitle("Détails de la tâche")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Terminé") { inspectingTask = nil }
+                        }
+                    }
+                }
+                .presentationDragIndicator(.visible)
+            }
+            #endif
             .sheet(isPresented: $showProjects) { ProjectEditorScreen() }
             .alert("Modification impossible", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
                 Button("OK", role: .cancel) { errorMessage = nil }
@@ -161,7 +193,6 @@ struct TaskQueueScreen: View {
         }
     }
 
-    #if os(macOS)
     private func recordedMinutes(for taskID: UUID) -> Int {
         let sessionIDs = Set(organization.filter { $0.taskID == taskID && $0.deletedAt == nil }.map(\.sessionID))
         return sessions.reduce(0) { total, session in
@@ -177,6 +208,7 @@ struct TaskQueueScreen: View {
         }.max()
     }
 
+    #if os(macOS)
     private var desktopFilteredTasks: [FocusTask] {
         let filter = TaskWorkspaceFilter(query: searchText, projectID: activeProjectFilter,
                                          onlyUnassigned: withoutProject, status: statusFilter)
@@ -412,7 +444,28 @@ struct TaskQueueScreen: View {
         .frame(maxWidth: .infinity)
     }
 
-    private var projectFilterBar: some View {
+    @ViewBuilder private var projectFilterBar: some View {
+        #if os(iOS)
+        if dynamicTypeSize.isAccessibilitySize {
+            Picker("Projet", selection: $selectedProjectFilter) {
+                Text("Tous les projets").tag(nil as UUID?)
+                ForEach(projects) { project in
+                    Text(project.name).tag(Optional(project.id))
+                }
+            }
+            .pickerStyle(.menu)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 44)
+            .background(palette.surfacePrimary)
+        } else {
+            projectFilterChips
+        }
+        #else
+        projectFilterChips
+        #endif
+    }
+
+    private var projectFilterChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 filterChip(titleKey: "Tous", selected: activeProjectFilter == nil && !withoutProject) {
@@ -472,7 +525,10 @@ struct TaskQueueScreen: View {
     }
 
     private func taskRow(_ task: FocusTask, completed: Int) -> some View {
-        HStack(alignment: .top, spacing: 14) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 14))
+        return layout {
             Image(systemName: task.completedAt != nil ? "checkmark.circle.fill"
                   : selectedTaskID == task.id.uuidString ? "record.circle.fill" : "circle")
                 .font(.title3)
@@ -480,7 +536,8 @@ struct TaskQueueScreen: View {
                 .padding(.top, 3)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 9) {
-                Text(task.title)
+                Button { inspectingTask = task } label: { Text(task.title) }
+                    .buttonStyle(.plain)
                     .font(.headline)
                     .foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -490,7 +547,8 @@ struct TaskQueueScreen: View {
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
-                        .background(.quaternary.opacity(0.65), in: Capsule())
+                        .fixedSize(horizontal: false, vertical: true)
+                        .background(.quaternary.opacity(0.65), in: RoundedRectangle(cornerRadius: AevoraRadius.compact))
                 }
                 if task.estimatedSessions > 0 {
                     Text("\(completed) réalisée(s) / \(task.estimatedSessions) prévue(s)")
@@ -527,7 +585,13 @@ struct TaskQueueScreen: View {
                     .disabled(index == pending.count - 1)
                 }
             } label: {
-                Image(systemName: "ellipsis")
+                Group {
+                    if dynamicTypeSize.isAccessibilitySize {
+                        Label("Modifier", systemImage: "ellipsis.circle")
+                    } else {
+                        Image(systemName: "ellipsis")
+                    }
+                }
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
@@ -614,10 +678,10 @@ private struct TaskQueuePreview: View {
     TaskQueuePreview().environment(\.dynamicTypeSize, .accessibility5).frame(width: 360, height: 600)
 }
 
-#if os(macOS)
 /// Read-only inspection has no draft or persistence owner; editing stays in TaskEditor.
 struct TaskWorkspaceInspector: View {
     @Environment(\.aevoraPalette) private var palette
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.locale) private var locale
     let task: FocusTask
     let projectName: String?
@@ -659,10 +723,16 @@ struct TaskWorkspaceInspector: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                HStack {
-                    AevoraSectionHeader(title: "Détails de la tâche")
-                    Spacer(minLength: AevoraSpacing.xs)
-                    AevoraStatusPill(title: statusTitle, systemImage: statusSymbol, role: statusRole)
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        AevoraSectionHeader(title: "Détails de la tâche")
+                        Spacer(minLength: AevoraSpacing.xs)
+                        AevoraStatusPill(title: statusTitle, systemImage: statusSymbol, role: statusRole)
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        AevoraSectionHeader(title: "Détails de la tâche")
+                        AevoraStatusPill(title: statusTitle, systemImage: statusSymbol, role: statusRole)
+                    }
                 }
 
                 Text(task.title)
@@ -737,7 +807,7 @@ struct TaskWorkspaceInspector: View {
                     Button(action: onPrepare) {
                         Label(isPrepared ? "Préparer à nouveau" : "Préparer", systemImage: "timer")
                     }
-                    .buttonStyle(AevoraPrimaryButtonStyle(role: .focus, fullWidth: true, minHeight: 38))
+                    .buttonStyle(AevoraPrimaryButtonStyle(role: .focus, fullWidth: true, minHeight: AevoraPlatformMetrics.minimumHitTarget))
                     .disabled(!canPrepare || isCompleted)
 
                     Text("Choisir prépare la tâche sans démarrer le minuteur.")
@@ -752,7 +822,10 @@ struct TaskWorkspaceInspector: View {
 
                 VStack(alignment: .leading, spacing: 8) {
                     AevoraSectionHeader(title: "Actions")
-                    HStack(spacing: 8) {
+                    let actionsLayout = dynamicTypeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(spacing: 8))
+                        : AnyLayout(HStackLayout(spacing: 8))
+                    actionsLayout {
                         Button(action: onEdit) {
                             Label("Modifier", systemImage: "pencil")
                         }
@@ -800,8 +873,6 @@ struct TaskWorkspaceInspector: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
-#endif
-
 private struct TaskEditor: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -831,7 +902,7 @@ private struct TaskEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField("Titre de la tâche", text: $title)
+                TextField("Titre de la tâche", text: $title, axis: .vertical)
                 if !TitleValidation.normalize(title).isEmpty,
                    case .tooLongUTF8 = validationIssue,
                    let message = validationIssue?.localizedDescription {
@@ -884,6 +955,10 @@ private struct ProjectEditorScreen: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \FocusProject.name) private var projects: [FocusProject]
+    @Query private var tasks: [FocusTask]
+    @Query private var sessions: [PomodoroSession]
+    @Query private var organization: [SessionOrganization]
+    @State private var searchText = ""
     @State private var name = ""
     @State private var editing: FocusProject?
     @State private var errorMessage: String?
@@ -899,7 +974,7 @@ private struct ProjectEditorScreen: View {
         NavigationStack {
             Form {
                 Section(editing == nil ? "Nouveau projet" : "Renommer le projet") {
-                    TextField("Nom du projet", text: $name)
+                    TextField("Nom du projet", text: $name, axis: .vertical)
                     if !TitleValidation.normalize(name).isEmpty,
                        case .tooLongUTF8 = validationIssue,
                        let message = validationIssue?.localizedDescription {
@@ -916,14 +991,15 @@ private struct ProjectEditorScreen: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 Section("Projets") {
-                    ForEach(projects) { project in
-                        Button(project.name) { editing = project; name = project.name }
-                            .accessibilityHint("Renommer le projet")
+                    ForEach(projects.filter { searchText.isEmpty || $0.name.localizedStandardContains(searchText) }) { project in
+                        projectRow(project)
                     }
                 }
                 if let errorMessage { Text(errorMessage).foregroundStyle(.red) }
             }
             .formStyle(.grouped)
+            .searchable(text: $searchText, prompt: "Rechercher une tâche ou un projet")
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Projets")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Terminé") { dismiss() } }
@@ -942,5 +1018,38 @@ private struct ProjectEditorScreen: View {
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    private func projectRow(_ project: FocusProject) -> some View {
+        Button {
+            editing = project
+            name = project.name
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(project.name)
+                    .font(.headline)
+                    .fixedSize(horizontal: false, vertical: true)
+                LabeledContent("Tâches", value: activeTaskCount(project.id).formatted())
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Text("\(recordedProjectMinutes(project.id)) min")
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        }
+        .accessibilityHint("Renommer le projet")
+    }
+
+    private func recordedProjectMinutes(_ projectID: UUID) -> Int {
+        let ids = Set(organization.filter { $0.projectID == projectID && $0.deletedAt == nil }.map(\.sessionID))
+        return sessions.reduce(0) { total, session in
+            guard let id = session.sessionID, ids.contains(id) else { return total }
+            return total + session.durationMinutes
+        }
+    }
+
+    private func activeTaskCount(_ projectID: UUID) -> Int {
+        tasks.filter { $0.projectID == projectID && $0.completedAt == nil }.count
     }
 }

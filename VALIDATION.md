@@ -2,6 +2,13 @@
 
 > Journal de preuves historiques, non trié intégralement par heure. Une entrée décrit uniquement le lot et la destination cités ; un ancien blocage peut être dépassé par une entrée ultérieure. Synthèse actuelle : [CURRENT_STATE.md](CURRENT_STATE.md). Procédures courantes : [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md).
 
+## Phase 06 — lot tactile IOS-002, complément
+
+- TaskQueueScreen : filtre partagé réellement appliqué au mobile (titres, accents, projet, tâches terminées), réorganisation protégée pendant recherche, détail natif réutilisant le composant de lecture existant ; titre/projet multilignes et disposition AX verticale. Filtres mobiles insérés dans une section de liste, pour ne pas recouvrir le grand titre. Projets : recherche, tâches ouvertes et minutes historiques par identité.
+- HistoryScreen : Bilan/Sessions séparés sur iPhone, Sessions sans construction de graphiques ; périodes et sélection mensuelle préservées, chargement progressif sans modifier historyDisplayLimit, CSV complet. Détails annuels et rythmes en destinations natives ; heatmap 44×44 points avec années et valeurs accessibles. Réglages/JSON conservent leurs destinations natives existantes.
+- Après dernière édition : BuildProject iOS avec tests 20:11 réussi ; RunAllTests 20:11, 227/227 résultats Xcode, 0 échec/ignoré/non exécuté (`C8C01E8C-8B32-49EF-BA37-7C77F93DA8EB.txt`). Les 47 rendus UIKit sont des preuves contrôlées, pas des interactions. Les cas qui nécessitent un défilement restent explicitement défilants.
+- Release finales répétées à 19:52, iOS et macOS réussies, codesign strict app+extension réussi ; version 2.0 (4), zéro chaîne DesignLab/AEVORA_ISOLATED_/PHASE06_RENDERS dans les binaires. SwiftPM après dernière édition du premier lot : 131 tests / 19 suites, 1,055 s. Dernière modification iOS du filtre exige encore la répétition finale technique prévue.
+
 ## Phase 06 — production iPhone, 1 décembre 2026 (Codex)
 
 - Base réelle contrôlée : `transform/quiet-sophistication`, HEAD initial `43691a68acd3e7d87bfb2fd34d444788ccd8322c`, arbre et index initialement propres ; ref distante identique. Version 2.0 (4), signature et contrats conservés.

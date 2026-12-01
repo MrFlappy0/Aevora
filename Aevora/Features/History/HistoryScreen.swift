@@ -20,6 +20,7 @@ struct HistoryScreen: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.locale) private var locale
     @Environment(\.calendar) private var environmentCalendar
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showTrash = false
     @State private var showsSessions = false
     @State private var showsRhythmDetails = false
@@ -28,14 +29,11 @@ struct HistoryScreen: View {
     @State private var additionalVisibleSessions = 0
     #else
     @State private var selectedHeatmapDay: HistoryHeatmapDay?
+    @State private var additionalMobileSessions = 0
     #endif
     @State private var heatmapYearOffset = 0
     private var showsOverview: Bool {
-        #if os(macOS)
         !showsSessions && !showTrash
-        #else
-        !showTrash
-        #endif
     }
     @State private var deletingSession: PomodoroSession?
     @State private var operationError: String?
@@ -68,17 +66,24 @@ struct HistoryScreen: View {
             }
             .navigationTitle(showTrash ? "Corbeille" : "Historique")
             .toolbar {
-                #if os(macOS)
                 ToolbarItem(placement: .principal) {
+                    if dynamicTypeSize.isAccessibilitySize {
+                        Picker("Historique", selection: $showsSessions) {
+                            Text("Bilan").tag(false)
+                            Text("Sessions").tag(true)
+                        }
+                        .pickerStyle(.menu)
+                        .disabled(showTrash)
+                    } else {
                     Picker("Historique", selection: $showsSessions) {
                         Text("Bilan").tag(false)
                         Text("Sessions").tag(true)
                     }
                     .pickerStyle(.segmented)
-                    .frame(width: 220)
+                    .frame(maxWidth: 240)
                     .disabled(showTrash)
+                    }
                 }
-                #endif
                 ToolbarItem {
                     Button(showTrash ? "Voir l’historique" : "Corbeille", systemImage: showTrash ? "clock" : "trash") {
                         showTrash.toggle(); selectedDay = nil; chartSelection = nil; period = .all; projectFilter = ""
@@ -127,7 +132,11 @@ struct HistoryScreen: View {
             historyOverview(at: now)
         }
         #else
-        historyOverview(at: now)
+        if showsSessions || showTrash {
+            mobileSessions(at: now)
+        } else {
+            historyOverview(at: now)
+        }
         #endif
     }
 
@@ -287,6 +296,95 @@ struct HistoryScreen: View {
     }
 
     #if !os(macOS)
+    // The session browser deliberately does not build charts, heatmaps or rhythm summaries.
+    private func mobileSessions(at now: Date) -> some View {
+        let calendar = localCalendar
+        let metadata = Dictionary(organization.map { ($0.sessionID, $0) }, uniquingKeysWith: { first, _ in first })
+        let deleted = deletedIDs
+        let visible = showTrash ? storedSessions.filter { $0.sessionID.map { deleted.contains($0) } ?? false } : sessions
+        let interval = period.dateInterval(now: now, calendar: calendar, customStart: customStart, customEnd: customEnd)
+        let monthly = period == .year || (period == .custom && (interval.map { calendar.dateComponents([.day], from: $0.start, to: $0.end).day ?? 0 } ?? 0) > 62)
+        let filtered = HistorySearch.filter(visible, query: searchText).filter { session in
+            let project = session.sessionID.flatMap { metadata[$0]?.projectID?.uuidString } ?? "none"
+            return (projectFilter.isEmpty || projectFilter == project)
+                && (period == .all || interval.map { session.startedAt >= $0.start && session.startedAt < $0.end } == true)
+                && (selectedDay.map { calendar.isDate(session.startedAt, equalTo: $0, toGranularity: monthly ? .month : .day) } ?? true)
+        }
+        let limit = max(10, historyDisplayLimit) + additionalMobileSessions
+        let days = Dictionary(grouping: filtered.prefix(limit)) { calendar.startOfDay(for: $0.startedAt) }
+        return List {
+            Section {
+                Picker("Période", selection: Binding(get: { period }, set: { period = $0; selectedDay = nil; chartSelection = nil })) {
+                    ForEach(HistoryPeriod.allCases) { Text($0.titleKey).tag($0) }
+                }
+                Picker("Projet", selection: $projectFilter) {
+                    Text("Tous les projets").tag("")
+                    ForEach(HistoryProjectSummary.summaries(sessions: visible, organization: organization)) { project in
+                        Text(project.id == "none" ? String(localized: "Sans projet") : project.name).tag(project.id)
+                    }
+                }
+                if period == .custom {
+                    DatePicker("Du", selection: $customStart, in: ...customEnd, displayedComponents: .date)
+                    DatePicker("Au (inclus)", selection: $customEnd, in: customStart..., displayedComponents: .date)
+                }
+                if selectedDay != nil {
+                    Button("Effacer la sélection") { selectedDay = nil; chartSelection = nil }
+                }
+                LabeledContent("Total", value: String(localized: "\(filtered.count) sessions · \(filtered.reduce(0) { $0 + $1.durationMinutes }.formattedDuration(locale: locale))", locale: locale))
+            }
+            if showTrash {
+                Text("Les sessions de la corbeille ne comptent pas dans les objectifs, statistiques et exports. Elles restent récupérables sans limite de temps.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            if filtered.isEmpty {
+                ContentUnavailableView(searchText.isEmpty ? "Pas encore de session" : "Aucun résultat", systemImage: showTrash ? "trash" : "clock")
+            }
+            ForEach(days.keys.sorted(by: >), id: \.self) { day in
+                Section(day.formatted(date: .complete, time: .omitted)) {
+                    ForEach(days[day] ?? []) { session in
+                        VStack(alignment: .leading, spacing: 8) {
+                            Button { editingSession = session } label: { SessionRow(session: session) }
+                                .buttonStyle(.plain)
+                                .accessibilityHint("Corriger le titre ou le projet de cette session")
+                            if let name = session.sessionID.flatMap({ metadata[$0]?.projectName }), !name.isEmpty {
+                                Text(name).font(.subheadline).foregroundStyle(.secondary)
+                            }
+                            Menu {
+                                if showTrash {
+                                    Button("Restaurer") { setDeleted(false, session: session) }
+                                } else {
+                                    Button("Modifier") { editingSession = session }
+                                    Button("Déplacer dans la corbeille", role: .destructive) { deletingSession = session }
+                                }
+                            } label: {
+                                Label("Modifier", systemImage: "ellipsis.circle").frame(minHeight: 44)
+                            }
+                        }
+                        .swipeActions(allowsFullSwipe: false) {
+                            if showTrash {
+                                Button("Restaurer") { setDeleted(false, session: session) }.tint(.green)
+                            } else {
+                                Button("Supprimer", role: .destructive) { deletingSession = session }
+                            }
+                        }
+                    }
+                }
+            }
+            if filtered.count > limit {
+                Button("Afficher plus") { additionalMobileSessions += max(10, historyDisplayLimit) }
+            }
+            if !showTrash && !filtered.isEmpty {
+                Section {
+                    ShareLink(item: HistoryCSV(records: HistoryExport.records(sessions: filtered, organization: organization)), preview: SharePreview("Historique Aevora")) {
+                        Label("Exporter en CSV", systemImage: "square.and.arrow.up")
+                    }
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .scrollDismissesKeyboard(.interactively)
+    }
+
     private func historyList(today: HistorySummary, week: [HistoryDaySummary], monthly: Bool, chartUnit: Calendar.Component, calendar: Calendar, interval: DateInterval?, filtered: [PomodoroSession], matching: [PomodoroSession], projectChoices: [HistoryProjectSummary], projectTotals: [HistoryProjectSummary], averages: HistoryAverageSummary, weekdayBreakdown: [HistoryWeekdaySummary], hourBreakdown: [HistoryHourSummary], taskEstimates: [HistoryTaskEstimateSummary], weeklyGoal: HistoryWeeklyGoalSummary?, heatmapDays: [HistoryHeatmapDay], heatmapReference: Date, now: Date, days: [Date: [PomodoroSession]], metadata: [UUID: SessionOrganization], reportText: String, limit: Int) -> some View {
         List {
             if showTrash {
@@ -423,10 +521,25 @@ struct HistoryScreen: View {
                 }
             }
             if !showTrash && !heatmapDays.isEmpty {
-                heatmapSection(days: heatmapDays, calendar: calendar, referenceDate: heatmapReference)
+                Section {
+                    NavigationLink {
+                        List { heatmapSection(days: heatmapDays, calendar: calendar, referenceDate: heatmapReference) }
+                            .navigationTitle("Historique")
+                    } label: {
+                        Label("Activité annuelle · \(heatmapReference.formatted(Date.FormatStyle().year().locale(locale)))", systemImage: "calendar")
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             }
             if !showTrash && !filtered.isEmpty {
-                rhythmsSection(averages: averages, weekdays: weekdayBreakdown, hours: hourBreakdown)
+                Section {
+                    NavigationLink {
+                        List { rhythmsSection(averages: averages, weekdays: weekdayBreakdown, hours: hourBreakdown) }
+                            .navigationTitle("Rythmes et moyennes")
+                    } label: {
+                        Label("Rythmes et moyennes", systemImage: "chart.bar")
+                    }
+                }
             }
             if !showTrash && !projectTotals.isEmpty {
                 Section("Répartition par projet") {
@@ -465,30 +578,6 @@ struct HistoryScreen: View {
                     }
                 }
             } else {
-                #if os(macOS)
-                #else
-                ForEach(days.keys.sorted(by: >), id: \.self) { day in
-                    Section(day.formatted(date: .complete, time: .omitted)) {
-                        ForEach(days[day] ?? []) { session in
-                            VStack(alignment: .leading, spacing: 8) {
-                                Button { editingSession = session } label: { SessionRow(session: session) }
-                                    .buttonStyle(.plain)
-                                    .accessibilityHint("Corriger le titre ou le projet de cette session")
-                                if let name = session.sessionID.flatMap({ metadata[$0]?.projectName }), !name.isEmpty {
-                                    Text(name).font(.caption).foregroundStyle(.secondary)
-                                }
-                                if showTrash {
-                                    Button("Restaurer") { setDeleted(false, session: session) }
-                                        .accessibilityLabel("Restaurer \(session.title)")
-                                } else {
-                                    Button("Supprimer", role: .destructive) { deletingSession = session }
-                                        .accessibilityLabel("Supprimer \(session.title)")
-                                }
-                            }
-                        }
-                    }
-                }
-                #endif
                 Section {
                     if !showTrash {
                         Button {
@@ -1619,7 +1708,7 @@ struct HistoryScreen: View {
         let yearLabel = referenceDate.formatted(Date.FormatStyle().year().locale(locale))
         Section("Activité annuelle · \(yearLabel)") {
             VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 8) {
                     Button("Précédent", systemImage: "chevron.left") { heatmapYearOffset -= 1; selectedHeatmapDay = nil }
                     Button("Suivant", systemImage: "chevron.right") { heatmapYearOffset += 1; selectedHeatmapDay = nil }
                         .disabled(heatmapYearOffset >= 0)
@@ -1634,13 +1723,13 @@ struct HistoryScreen: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 3) {
                         VStack(spacing: 3) {
-                            Color.clear.frame(width: 20, height: 16)
+                            Color.clear.frame(width: 44, height: 20)
                             ForEach(0..<7, id: \.self) { offset in
                                 let weekday = (calendar.firstWeekday - 1 + offset) % 7
                                 Text(calendar.veryShortStandaloneWeekdaySymbols[weekday])
                                     .font(.caption2)
                                     .foregroundStyle(.secondary)
-                                    .frame(width: 20, height: 20)
+                                    .frame(width: 44, height: 44)
                             }
                         }
                         .accessibilityHidden(true)
@@ -1653,7 +1742,7 @@ struct HistoryScreen: View {
                                     .font(.caption2)
                                     .foregroundStyle(.secondary)
                                     .fixedSize()
-                                    .frame(width: 20, height: 16, alignment: .leading)
+                                    .frame(width: 44, height: 20, alignment: .leading)
                                     .accessibilityHidden(true)
                                 ForEach(0..<columns[columnIndex].count, id: \.self) { rowIndex in
                                     if let day = columns[columnIndex][rowIndex] {
@@ -1669,13 +1758,13 @@ struct HistoryScreen: View {
                                                             .strokeBorder(Color.primary, lineWidth: 1.5)
                                                     }
                                                 }
-                                                .frame(width: 20, height: 20)
+                                                .frame(width: 44, height: 44)
                                         }
                                         .buttonStyle(.plain)
                                         .accessibilityLabel(day.date.formatted(Date.FormatStyle(date: .complete, time: .omitted).locale(locale)))
                                         .accessibilityValue(String(localized: "\(day.count) sessions · \(day.minutes.formattedDuration(locale: locale))", locale: locale))
                                     } else {
-                                        Color.clear.frame(width: 20, height: 20)
+                                        Color.clear.frame(width: 44, height: 44)
                                             .accessibilityHidden(true)
                                     }
                                 }

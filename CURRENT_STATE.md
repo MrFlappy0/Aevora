@@ -2,7 +2,7 @@
 
 ## Synthèse actuelle — Phase 06 autorisée, 1 décembre 2026
 
-`IOS-001` et `IOS-003` implémentés, validation finale en cours ; `IOS-002` implémentation tactile et rendus en cours de sauvegarde. Branche `transform/quiet-sophistication`, version **2.0 (4)** inchangée. Aucun moteur, runtime, schéma, snapshot, token, réglage de signature ou distribution modifié.
+`IOS-001`, `IOS-002` et `IOS-003` implémentés, validation finale en cours. Branche `transform/quiet-sophistication`, version **2.0 (4)** inchangée. Aucun moteur, runtime, schéma, snapshot, token, réglage de signature ou distribution modifié.
 
 Focus iPhone : préparation facultative en sheet, titre libre multiligne, durée numérique stable au clavier, faible hauteur lisible, commandes pleine largeur, accessoire natif inline/expanded et haptique des interactions indépendante du retour de fin. Quatre passes interactives isolées ont permis de corriger les défauts de clavier, confirmation, durée et paysage. Test de relance ajouté pour la cohérence du titre de tâche sélectionnée.
 

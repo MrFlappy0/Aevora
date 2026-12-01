@@ -1,5 +1,11 @@
 # Transformation Aevora — point de reprise
 
+## Sauvegarde Phase 06 — lots de production
+
+Premier lot : `22a05fd751452872069efe653ae470f9218459b1`, poussé et SHA serveur confirmé. Deuxième lot : Tâches/Historique et rendus UIKit isolés, prêt après revue ; recherche titre/projet et tâches terminées conservées, détail sans nouveau stockage, reflow AX vertical, filtres dans la liste native, projets recherchables et temps par identité. Historique Bilan/Sessions séparé ; navigation vers heatmap/rythmes, cellules tactiles 44 points, CSV complet distinct des lignes chargées. Aucun mécanisme de purge/suppression définitive ajouté au protocole CloudKit existant.
+
+Dernier iOS : BuildProject (20:11) et 227 résultats Xcode verts après déplacement des filtres Tâches dans la liste ; rendus contrôlés à réexporter depuis le journal de ce run. Répétition finale Mac/Release après recette des autres dimensions, puis galerie et reçu Git final. Les deux copies snapshots/tokens restent inchangées.
+
 ## Reprise immédiate — Phase 06 (Codex), 1 décembre 2026
 
 - Autorisation propriétaire reçue pour IOS-001 → IOS-002/003 ; base réelle propre `43691a68acd3e7d87bfb2fd34d444788ccd8322c`, branche `transform/quiet-sophistication`, version 2.0 (4) conservée. Réserves phases 04/05 maintenues.
