@@ -184,7 +184,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### MENU-001 — Préparer et démarrer depuis le Command Center
 
-- Statut : **Implémenté — recette macOS réelle et matérielle restante** (01/12/2026). Builds Debug Mac/iOS et Release Mac réussis ; 201 cas Mac, 200 iOS, 125 SwiftPM/17 suites ; rendus contrôlés uniquement. Voir VALIDATION et TRANSFORMATION_PROGRESS.
+- Statut : **Implémenté — validation physique MenuBarExtra & clavier/VoiceOver restante** (01/12/2026). Revue & polish Antigravity : builds Debug Mac (0 warning)/iOS et Release Mac signé réussis ; 204 cas Mac, 204 iOS, 126 SwiftPM/17 suites ; lancement isolé réel + 62 rendus contrôlés (`fr`/`de`/`zh-Hans`). Clic physique `MenuBarExtra` bloqué hors session (TCC Accessibilité `-25211`). Voir VALIDATION et TRANSFORMATION_PROGRESS.
 - Priorité : P1. Plateforme : macOS.
 - Objectif / contexte : U04/V02 : le popover démarre seulement avec durée enregistrée et titre générique ; autonomie quotidienne prioritaire.
 - Dépendances : ARCH-001, DS-002. Fichiers concernés : F/MenuTimerView.swift ; AevoraApp ; SessionPreparation (symboles exacts à relire au début du lot).
@@ -194,7 +194,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### MENU-002 — Achever tous les états du menu
 
-- Statut : **Implémenté — recette macOS réelle et matérielle restante** (01/12/2026). Builds Debug Mac/iOS et Release Mac réussis ; 201 cas Mac, 200 iOS, 125 SwiftPM/17 suites ; rendus contrôlés uniquement. Voir VALIDATION et TRANSFORMATION_PROGRESS.
+- Statut : **Implémenté — validation physique MenuBarExtra & cycle complet restante** (01/12/2026). Revue & polish Antigravity : fuite 100 % CPU / 1,82 Go RSS de `MenuBarTimerLabel` corrigée, 7 bilans quotidiens + états exclusifs/retry validés par 204 cas Mac, 204 iOS, 126 SwiftPM et lancement isolé réel (`aevora://start?minutes=15`, `real_fr_focusing.png`). Clic popover physique & cycle complet à confirmer selon check-list. Voir VALIDATION.
 - Priorité : P1. Plateforme : macOS.
 - Objectif / contexte : Menu incomplet après départ : permettre de conserver, abandonner et enchaîner sans ouvrir le workspace.
 - Dépendances : MENU-001. Fichiers concernés : MenuTimerView ; commandes communes ; HistorySummary (symboles exacts à relire au début du lot).
@@ -204,7 +204,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### MAC-001 — Raffiner le mini-minuteur et les fenêtres discrètes
 
-- Statut : **Implémenté — recette macOS réelle et matérielle restante** (01/12/2026). Builds Debug Mac/iOS et Release Mac réussis ; 201 cas Mac, 200 iOS, 125 SwiftPM/17 suites ; rendus contrôlés uniquement. Voir VALIDATION et TRANSFORMATION_PROGRESS.
+- Statut : **Implémenté — validation physique multi-écrans / Spaces / veille restante** (01/12/2026). Revue & polish Antigravity : Mini Player horizontal compact (`300 pt`) / développé (`324 pt`), progression `TimelineView` synchronisée, repli `AX5`/opaque, `MiniWindowFrameRecovery.clampedFrame` testée unitairement, 204 cas Mac/iOS et trace CPU/RSS sans fuite. Multi-écrans physique, Spaces, plein écran, veille/réveil et `VoiceOver` restent à valider manuellement.
 - Priorité : P2. Plateforme : macOS.
 - Objectif / contexte : Mini existant limité : rendre commandes/fenêtres prévisibles et accessibles.
 - Dépendances : MENU-002, DS-003. Fichiers concernés : MiniTimerView dans MenuTimerView ; AevoraApp (symboles exacts à relire au début du lot).
@@ -364,7 +364,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### PERF-001 — Mesurer lancement, historique, repos et énergie
 
-- Statut : En cours — `xcrun xctrace` opérationnel sous Antigravity (Cocoa 513 levé) ; SwiftPM 50k sessions Debug (483,20 ms) et Release (497,93 ms) ainsi que traces simulateur `Time Profiler` (hang main thread 1,32 s) et `Allocations` acquis ; traces Release symboliquées Mac/iPhone et énergie physique restantes.
+- Statut : En cours — `xcrun xctrace` opérationnel (Mac + simulateur) : SwiftPM 50k sessions (483,20 ms / 497,93 ms), traces simulateur, et traces Mac isolées Debug (`steady_idle.trace` 0,0 % CPU / 33 ms MT sur 10 s ; `focus_windowless.trace` 4,3–9,2 % CPU / 170–174 Mo plat après correction de la fuite `MenuBarTimerLabel` 100 % CPU / 1,82 Go) ; traces Release symboliquées, `Allocations` `--launch` et énergie physique restantes.
 - Priorité : P1. Plateforme : Mac/iOS/iPadOS.
 - Objectif / contexte : W05 : ~483–498 ms synthétiques ne localisent pas le coût UI ; établir goulots avant refonte coûteuse.
 - Dépendances : TEST-001 (références accessibles TEST-002 utilisées en parallèle). Fichiers concernés : HistoryScreen ; résumés ; TaskQueueScreen ; CloudSyncService ; ActiveSessionSync ; TimerRuntime (symboles exacts à relire au début du lot).

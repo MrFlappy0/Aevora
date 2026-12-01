@@ -1,14 +1,18 @@
 # Aevora — état actuel
 
-## Synthèse actuelle — 1 décembre 2026, Phase 04
+## Synthèse actuelle — 1 décembre 2026, Phase 04 (revue finale Antigravity)
 
-`MENU-001`, `MENU-002`, `MAC-001` **implémentés, non Validés** : menu de production avec durée/profils/tâches/titre, commandes exclusives de fin, sauvegarde en attente/réessai, récupération et bilan quotidien ; Mini compact/développé et flottement opt-in. Même moteur, commandes et contrats persistants. Version **2.0 (4)** conservée, branche `transform/quiet-sophistication` ; reprise exacte et SHA dans TRANSFORMATION_PROGRESS.
+`MENU-001`, `MENU-002`, `MAC-001` **implémentés et raffinés — validation physique finale restante** : Command Center macOS perfectionné (hiérarchie, titre libre, profils, tâches, 7 bilans quotidiens), Mini Player horizontal compact (`300 pt`) / développé (`324 pt`) avec repli `AX5`, correction d'une fuite `100 %` CPU / `1,82 Go` RSS dans `MenuBarTimerLabel` (`MenuTimerView.swift`) et de la boucle au repos `MenuBarExtra(isInserted:)` (`AevoraApp.swift`), déduplication de fenêtre `aevora://`, et suppression des derniers warnings Swift 6 (`0` warning Xcode). Version **2.0 (4)**, moteur unique et schémas SwiftData inchangés ; branche `transform/quiet-sophistication`.
 
-Preuves nouvelles : builds Debug macOS/iOS, Release macOS ; **201 cas macOS**, **200 iOS**, **125 SwiftPM / 17 suites** réussis ; snapshots/tokens identiques, sept langues compilées et six cibles sans chaîne nouvelle/à revoir. **40 rendus AppKit contrôlés**, inspectés, avec références DesignLab et variantes de/zh-Hans/opaque, dans `scratch/phase04/` et `~/Desktop/Aevora 3.0 — Phase 04 Review` (+ ZIP). Ce ne sont pas des captures d’un MenuBarExtra ouvert dans la vraie app.
+Preuves nouvelles exécutées après le dernier correctif :
+- Builds Debug `My Mac` (macOS 27.2.1) et `iPhone 18 Pro` (iOS 27.2) sans erreur ni warning (`0` issue) ; **204 / 204 tests Xcode macOS**, **204 / 204 tests Xcode iOS**, **126 tests SwiftPM / 17 suites**.
+- Build **Release macOS signé** (`codesign --verify --deep --strict` OK, `0` symbole `DesignLab`), parité octets `TimerSurfaceSnapshot.swift` & `AevoraDesignTokens.swift`, 5 catalogues × 7 langues (`698` clés app + `37` widget, `0` manquante / `new` / `needs_review`).
+- **Recette macOS isolée réelle** (`AEVORA_ISOLATED_VALIDATION_DIR`, aucune donnée personnelle modifiée) : 2 captures réelles (`screencapture -x -l` + OCR) en français (`real_fr_ready.png`, `real_fr_focusing.png` via `aevora://start?minutes=15` dans la même fenêtre) + **62 rendus AppKit contrôlés** (dont `fr`/`de`/`zh-Hans`, 7 bilans quotidiens, `AX5`, Contraste augmenté / opaque) + 14 paires Avant/Après dans `~/Desktop/Aevora 3.0 — Phase 04 Final Review` (+ `.zip` vérifié).
+- **`PERF-001` (`xctrace`, Debug isolé, M5 Pro) :** repos stable `0,0 %` CPU `ps` (`33 ms` Main Thread sur 10 s, `0` wakeup `TimelineView`) ; concentration sans fenêtre `4,3 %–9,2 %` CPU `ps` et `170–174 Mo` RSS plat (vs `100,0 %` CPU et `1 820 Mo` en 7 s avant correctif).
 
-Recette interactive Mac, VoiceOver/clavier, fermeture/réouverture, veille/reprise, écrans/Spaces/plein écran et mesures CPU/énergie restent à effectuer : outil DeviceInteraction sans cible Mac, capture système impossible même hors shell restreint, preview Mac expirée ; Instruments s’arrête sur assertion interne. Aucun gain chiffré revendiqué. Aucun changement de version, signature, schéma, moteur ou distribution. La phase 05 n’est pas démarrée.
+Restent à exécuter manuellement par le propriétaire (TCC Accessibilité `-25211` / matériel requis) : clic physique sur l'icône `MenuBarExtra` (navigation clavier/`VoiceOver`, fermeture/réouverture avec brouillon), Mini Player multi-écrans / Spaces / plein écran / veille-réveil / relance et *Énergie* Release dans Moniteur d'activité (procédure dans `VALIDATION_REPORT.md` du dossier Bureau). Phase 05 non démarrée.
 
-Les sections datées du 30 novembre ci-dessous conservent le contexte historique ; le présent bloc et l’entrée Phase 04 de VALIDATION font autorité pour ce lot.
+Les sections datées du 30 novembre ci-dessous conservent le contexte historique ; le présent bloc et les entrées Phase 04 de `VALIDATION.md` font autorité pour ce lot.
 
 
 État documentaire consolidé le **30 novembre 2026**. Produit présent : **2.0 (4)**, vérifié dans `Aevora.xcodeproj/project.pbxproj`. La transformation « Quiet Sophistication » est engagée en préparation technique : TEST-001 validé au kickoff, TEST-002/PERF-001 partiels ; aucun code de refonte modifié. Reprise : [TRANSFORMATION_PROGRESS.md](TRANSFORMATION_PROGRESS.md).
