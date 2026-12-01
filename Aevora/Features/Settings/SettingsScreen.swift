@@ -37,6 +37,7 @@ struct SettingsScreen: View {
     @AppStorage("autoStartFocus") private var autoStartFocus = false
     @AppStorage("focusDurationPresets.v1") private var durationPresets = DurationPresets.defaultValue
     @AppStorage("hapticFeedbackEnabled") private var hapticFeedbackEnabled = false
+    @AppStorage("interactionHapticsEnabled.v1") private var interactionHapticsEnabled = true
     @AppStorage("notificationTone.v1") private var notificationTone = "system"
     @State private var hapticPreview = 0
     @State private var presetDraft = ""
@@ -377,6 +378,8 @@ struct SettingsScreen: View {
             #if os(iOS)
             Section("Retour tactile") {
                 let supportsHaptics = CHHapticEngine.capabilitiesForHardware().supportsHaptics
+                Toggle("Retour tactile des interactions", isOn: $interactionHapticsEnabled)
+                    .disabled(!supportsHaptics)
                 Toggle("Retour tactile après enregistrement", isOn: $hapticFeedbackEnabled)
                     .disabled(!supportsHaptics)
                 Button("Essayer le retour tactile") { hapticPreview += 1 }

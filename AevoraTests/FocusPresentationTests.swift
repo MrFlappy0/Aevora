@@ -187,6 +187,56 @@ struct FocusPresentationTests {
 #if !SWIFT_PACKAGE
 @MainActor
 struct AppSceneCoordinatorTests {
+    @Test func restoredTaskSelectionResolvesRenameWithoutStartingOrDiscardingMissingDraft() throws {
+        let (defaults, suiteName) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let container = try makeContainer()
+        let task = FocusTask(title: "Titre renommé ✨")
+        container.mainContext.insert(task)
+        try container.mainContext.save()
+        defaults.set(task.id.uuidString, forKey: "selectedFocusTaskID")
+        let timer = TimerSessionModel(defaults: defaults)
+        let coordinator = CalendarCoordinator(timerSession: timer, defaults: defaults, publishesSurfaces: false)
+        let scene = AppSceneCoordinator(notificationManager: NotificationManager(), calendarCoordinator: coordinator, defaults: defaults)
+        scene.taskName = "Ancienne concentration"
+        scene.reconcilePreparedTaskTitle(in: container.mainContext)
+        #expect(scene.taskName == task.title)
+        #expect(timer.state == .ready)
+        container.mainContext.delete(task)
+        try container.mainContext.save()
+        scene.reconcilePreparedTaskTitle(in: container.mainContext)
+        #expect(scene.taskName == "Titre renommé ✨")
+        #expect(!scene.selectedTaskID.isEmpty)
+        #expect(coordinator.appMessage != nil)
+        #expect(timer.state == .ready)
+    }
+    @Test func tabChangesPreserveFreeTitleAndActiveIntervalIdentity() throws {
+        let (defaults, suiteName) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let container = try makeContainer()
+        let timer = TimerSessionModel(defaults: defaults)
+        let coordinator = CalendarCoordinator(timerSession: timer, defaults: defaults, publishesSurfaces: false)
+        let scene = AppSceneCoordinator(notificationManager: NotificationManager(), calendarCoordinator: coordinator, defaults: defaults)
+        let title = "Préparer l’été — 深度工作 ✨"
+        scene.updateDraftTaskTitle(title)
+        for route in [AppRoute.history, .settings, .tasks, .focus] {
+            scene.selectedRoute = route
+            #expect(scene.taskName == title)
+            #expect(timer.state == .ready)
+            #expect(timer.sessionID == nil)
+        }
+        scene.toggleTimer(in: container.mainContext)
+        let intervalID = try #require(timer.sessionID)
+        let deadline = timer.deadline
+        for route in [AppRoute.tasks, .history, .settings, .focus] {
+            scene.selectedRoute = route
+            #expect(timer.sessionID == intervalID)
+            #expect(timer.deadline == deadline)
+            #expect(timer.sessionTitle == title)
+            #expect(timer.activeAttributionTarget == FocusAttributionTarget.none)
+        }
+        #expect(try container.mainContext.fetch(FetchDescriptor<FocusTask>()).isEmpty)
+    }
     private func makeDefaults() throws -> (UserDefaults, String) {
         let suiteName = "AppSceneCoordinatorTests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))

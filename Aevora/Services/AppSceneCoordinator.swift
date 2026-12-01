@@ -184,6 +184,23 @@ final class AppSceneCoordinator {
         }
     }
 
+    /// Resolve a persisted selection before showing an idle draft after relaunch.
+    /// Active attribution and a free title remain owned by their existing paths.
+    func reconcilePreparedTaskTitle(in modelContext: ModelContext) {
+        guard timerSession.state == .ready, timerSession.pendingCompletion == nil,
+              let id = UUID(uuidString: selectedTaskID) else { return }
+        do {
+            let descriptor = FetchDescriptor<FocusTask>(predicate: #Predicate { $0.id == id })
+            if let task = try modelContext.fetch(descriptor).first, task.completedAt == nil {
+                taskName = task.title
+            } else {
+                calendarCoordinator.appMessage = String(localized: "Cette tâche n’existe plus ou est terminée. Choisis une autre tâche.")
+            }
+        } catch {
+            calendarCoordinator.appMessage = error.localizedDescription
+        }
+    }
+
     func handleFocusWindowRequest() {
         selectedRoute = .focus
         syncTaskDraftFromActiveSession()
@@ -369,6 +386,7 @@ final class AppSceneCoordinator {
             )
         }
         syncTaskDraftFromActiveSession()
+        reconcilePreparedTaskTitle(in: modelContext)
         reconcileNotifications()
         if let recoveryMessage = timerSession.recoveryMessage {
             calendarCoordinator.appMessage = recoveryMessage

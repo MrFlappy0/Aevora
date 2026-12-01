@@ -268,7 +268,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### IOS-001 — Raffiner Focus et la navigation iPhone
 
-- Statut : À faire.
+- Statut : En cours — production implémentée le 01/12/2026 ; recette et matrice finale dans VALIDATION/PHASE06_REVIEW, validation physique restante.
 - Priorité : P1. Plateforme : iOS.
 - Objectif / contexte : Renforcer mobile-first au-dessus des onglets et de l’accessoire existants.
 - Dépendances : DS-003, ARCH-001. Fichiers concernés : ContentView ; FocusScreen ; SessionPreparationViews (symboles exacts à relire au début du lot).
@@ -278,7 +278,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### IOS-002 — Adapter Tasks, History et Settings au tactile
 
-- Statut : À faire.
+- Statut : En cours — production implémentée le 01/12/2026 ; recette et matrice finale dans VALIDATION/PHASE06_REVIEW, validation physique restante.
 - Priorité : P2. Plateforme : iOS.
 - Objectif / contexte : Réutiliser données et sections, spécialiser listes/détails/feuilles et découverte des fonctions.
 - Dépendances : IOS-001, TASK-001, HIST-001, MAC-003. Fichiers concernés : TaskQueueScreen ; HistoryScreen ; SettingsScreen ; BackupScreen (symboles exacts à relire au début du lot).
@@ -288,7 +288,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### IOS-003 — Unifier les retours tactiles
 
-- Statut : À faire.
+- Statut : En cours — production implémentée le 01/12/2026 ; recette et matrice finale dans VALIDATION/PHASE06_REVIEW, validation physique restante.
 - Priorité : P2. Plateforme : iOS.
 - Objectif / contexte : B07 : haptique du cadran indépendante du réglage de fin ; clarifier consentement et sémantique.
 - Dépendances : IOS-001. Fichiers concernés : DurationDial ; ContentView ; SettingsScreen ; NotificationManager (symboles exacts à relire au début du lot).

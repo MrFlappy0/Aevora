@@ -21,6 +21,7 @@ struct FocusScreen: View {
     @Query(sort: \FocusProject.name) private var projects: [FocusProject]
     @State private var showProfiles = false
     @State private var showFocusGuidance = false
+    @State private var showsMobilePreparation = false
     @State private var immersionOverride: Bool?
     @FocusState private var isTaskFocused: Bool
     @Binding var focusMinutes: Int
@@ -112,22 +113,28 @@ struct FocusScreen: View {
             GeometryReader { geometry in
                 let usesCompactTimer = geometry.size.height < 430
                 let isAXLinearDial = dynamicTypeSize >= .accessibility3
-                let maxDialWidth: CGFloat = isImmersed ? 310 : (isIntervalStarted ? 280 : 248)
+                let maxDialWidth: CGFloat = usesCompactTimer ? 220 : (isImmersed ? 326 : 304)
                 let dialSize = max(0, min(maxDialWidth, geometry.size.width - 48))
                 ScrollViewReader { scrollProxy in
                     ScrollView {
                         VStack(spacing: isImmersed ? AevoraSpacing.xl + 4 : AevoraSpacing.xl) {
-                            if isImmersed { Spacer(minLength: AevoraSpacing.xs) }
+                            if isIntervalStarted && !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: AevoraSpacing.xs) }
                             RemoteSessionView(enabled: ActiveSessionSync.shared.isEnabled,
                                               sessions: ActiveSessionSync.shared.remoteSessions,
                                               failure: ActiveSessionSync.shared.failure,
                                               localActive: presentation.hasActiveLocalWork)
-                            header
-                            if usesCompactTimer { compactTimer }
+                            if !usesCompactTimer { header }
+                            if hasPendingCompletion {
+                                AevoraErrorBanner(
+                                    message: String(localized: "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. ")
+                                        + String(localized: "Enregistre cette session avant d’en démarrer une autre."),
+                                    role: .attention
+                                )
+                            }
                             if !isImmersed, isBreak, !hasPendingCompletion, let completion {
                                 completionCard(completion)
                             }
-                            if !usesCompactTimer {
+                            Group {
                                 DurationDial(
                                     minutes: $focusMinutes,
                                     displayedSeconds: displayedSeconds,
@@ -136,11 +143,13 @@ struct FocusScreen: View {
                                     isIntervalStarted: isIntervalStarted,
                                     isPaused: isPaused,
                                     hasPendingCompletion: hasPendingCompletion,
-                                    activeProgress: activeProgress
+                                    activeProgress: activeProgress,
+                                    prominence: 1.15,
+                                    compact: usesCompactTimer
                                 )
                                 .frame(
-                                    width: isAXLinearDial ? nil : dialSize,
-                                    height: isAXLinearDial ? nil : dialSize
+                                    width: isAXLinearDial || usesCompactTimer ? nil : dialSize,
+                                    height: isAXLinearDial || usesCompactTimer ? nil : dialSize
                                 )
                                 .frame(maxWidth: isAXLinearDial ? .infinity : nil)
                             }
@@ -148,17 +157,34 @@ struct FocusScreen: View {
                                 activeMetaRow(includeExtendButton: true)
                             }
                             if !isIntervalStarted {
-                                preparation
+                                if showDurationPresets {
+                                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: dynamicTypeSize.isAccessibilitySize ? 1 : 2), spacing: 8) {
+                                        ForEach(DurationPresets.read(durationPresets), id: \.self) { value in
+                                            Button { focusMinutes = value } label: {
+                                                Text("\(value) min")
+                                                    .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
+                                                    .frame(maxWidth: .infinity)
+                                            }
+                                                .buttonStyle(AevoraSecondaryButtonStyle(role: focusMinutes == value ? .focus : .neutral, fullWidth: true, minHeight: 44))
+                                                .accessibilityAddTraits(focusMinutes == value ? .isSelected : [])
+                                        }
+                                    }
+                                }
+                                Button { showsMobilePreparation = true } label: {
+                                    Label("Préparation", systemImage: "slider.horizontal.3")
+                                        .frame(maxWidth: .infinity, minHeight: 44)
+                                }
+                                .buttonStyle(AevoraSecondaryButtonStyle())
                             }
                             if !isImmersed, let cycle {
                                 cycleProgress(cycle)
                             }
-                            if isImmersed { Spacer(minLength: AevoraSpacing.xs) }
+                            if isIntervalStarted && !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: AevoraSpacing.xs) }
                         }
                         .padding(.horizontal, AevoraPlatformMetrics.contentHorizontalMargin)
                         .padding(.vertical, AevoraSpacing.lg)
                         .frame(maxWidth: 460)
-                        .frame(minHeight: isImmersed ? max(0, geometry.size.height - 40) : 0)
+                        .frame(minHeight: isIntervalStarted && !dynamicTypeSize.isAccessibilitySize ? max(0, geometry.size.height - 48) : 0)
                         .frame(maxWidth: .infinity)
                         .animation(stateAnimation, value: transitionToken)
                     }
@@ -168,7 +194,7 @@ struct FocusScreen: View {
                         if isTaskFocused { scrollProxy.scrollTo("focusTaskField", anchor: .bottom) }
                     }
                     .onChange(of: isTaskFocused) { _, focused in
-                        if focused { scrollProxy.scrollTo("focusTaskField", anchor: .bottom) }
+                        if focused { scrollProxy.scrollTo("focusTaskField", anchor: .center) }
                     }
                 }
             }
@@ -180,12 +206,14 @@ struct FocusScreen: View {
             }
             .safeAreaInset(edge: .bottom) {
                 #if os(iOS)
-                controls(fullWidth: true)
+                if !isTaskFocused {
+                    controls(fullWidth: true)
                     .padding(.horizontal, 24).padding(.vertical, 12)
                     .frame(maxWidth: 460).frame(maxWidth: .infinity)
                     .background(.bar)
                     .buttonBorderShape(.capsule)
                     .animation(stateAnimation, value: transitionToken)
+                }
                 #else
                 Color.clear.frame(height: 0)
                 #endif
@@ -199,6 +227,12 @@ struct FocusScreen: View {
             }
             #endif
             .toolbar {
+                #if os(iOS)
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Terminé") { isTaskFocused = false }
+                }
+                #endif
                 #if os(macOS)
                 ToolbarItem(placement: .automatic) {
                     Button {
@@ -230,6 +264,7 @@ struct FocusScreen: View {
                     #endif
                 }
             }
+            #if os(macOS)
             .sheet(isPresented: $showProfiles) {
                 NavigationStack {
                     FocusProfilesSettings()
@@ -241,6 +276,40 @@ struct FocusScreen: View {
                 }
                 .frame(minWidth: 280, minHeight: 400)
             }
+            #endif
+            #if os(iOS)
+            .sheet(isPresented: $showsMobilePreparation) {
+                NavigationStack {
+                    ScrollView {
+                        preparation
+                            .padding(AevoraSpacing.lg)
+                    }
+                    .scrollDismissesKeyboard(.interactively)
+                    .navigationTitle("Préparation")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Terminé") {
+                                isTaskFocused = false
+                                showsMobilePreparation = false
+                            }
+                        }
+                    }
+                    .sheet(isPresented: $showProfiles) {
+                        NavigationStack {
+                            FocusProfilesSettings()
+                                .toolbar {
+                                    ToolbarItem(placement: .confirmationAction) {
+                                        Button("Terminé") { showProfiles = false }
+                                    }
+                                }
+                        }
+                    }
+                }
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+            }
+            #endif
             .onChange(of: isIntervalStarted) { _, started in
                 if !started { immersionOverride = nil }
             }
@@ -745,7 +814,10 @@ struct FocusScreen: View {
                         }
                     }
                     Menu {
-                        Button("Choisir dans ma file", systemImage: "checklist", action: onOpenTasks)
+                        Button("Choisir dans ma file", systemImage: "checklist") {
+                            showsMobilePreparation = false
+                            onOpenTasks()
+                        }
                         if !selectedTaskID.isEmpty {
                             Button("Détacher de la file") { selectedTaskID = "" }
                         }
@@ -769,7 +841,7 @@ struct FocusScreen: View {
                             .foregroundStyle(palette.textTertiary)
                             .accessibilityHidden(true)
                     }
-                    TextField("Sur quoi souhaites-tu avancer ?", text: $taskName)
+                    TextField("Sur quoi souhaites-tu avancer ?", text: $taskName, axis: .vertical)
                         .font(isDesktopPanel ? .subheadline : .body)
                         .foregroundStyle(palette.textPrimary)
                         .accessibilityLabel("Tâche")
@@ -1027,7 +1099,7 @@ struct FocusScreen: View {
     #endif
 
     private func controls(fullWidth: Bool, includeExtendButton: Bool = false) -> some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
+        let layout = dynamicTypeSize.isAccessibilitySize || fullWidth
             ? AnyLayout(VStackLayout(spacing: AevoraSpacing.sm))
             : AnyLayout(HStackLayout(spacing: AevoraSpacing.sm))
         let secondaryHeight = fullWidth ? AevoraPlatformMetrics.minControlHeight : AevoraPlatformMetrics.prominentControlHeight

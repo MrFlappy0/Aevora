@@ -392,6 +392,9 @@ private struct ActiveSessionBarContainer: View {
 private struct ActiveSessionBar: View {
     @Environment(\.aevoraPalette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    #if os(iOS)
+    @Environment(\.tabViewBottomAccessoryPlacement) private var accessoryPlacement
+    #endif
     let title: String
     let presentation: FocusPresentation
     var isTabAccessory: Bool = false
@@ -403,6 +406,13 @@ private struct ActiveSessionBar: View {
     private var stateSymbol: String { presentation.stateSymbolName }
     private var remainingSeconds: Int { presentation.displayedSeconds }
     private var needsSaving: Bool { presentation.isPendingCompletionSave }
+    private var usesCompactAccessory: Bool {
+        #if os(iOS)
+        isTabAccessory && (dynamicTypeSize.isAccessibilitySize || accessoryPlacement == .inline)
+        #else
+        false
+        #endif
+    }
     private var toggleAccessibilityLabel: LocalizedStringKey {
         presentation.primaryAction?.titleKey ?? "Suspendre"
     }
@@ -448,11 +458,12 @@ private struct ActiveSessionBar: View {
                         .foregroundStyle(stateTint)
                         .frame(width: isTabAccessory ? 32 : 36, height: isTabAccessory ? 32 : 36)
                         .background(palette.badgeFill(for: role), in: Circle())
-                        .frame(minWidth: isTabAccessory ? 34 : AevoraPlatformMetrics.minimumHitTarget, minHeight: isTabAccessory ? 34 : AevoraPlatformMetrics.minimumHitTarget)
+                        .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(toggleAccessibilityLabel)
+                .disabled(presentation.primaryAction == nil)
             }
             .padding(.leading, AevoraSpacing.sm)
             .padding(.trailing, AevoraSpacing.xs)
@@ -469,7 +480,7 @@ private struct ActiveSessionBar: View {
             }
         }
 
-        if isTabAccessory && dynamicTypeSize.isAccessibilitySize {
+        if usesCompactAccessory {
             compactAccessory
         } else if isTabAccessory {
             content
@@ -516,6 +527,7 @@ private struct ActiveSessionBar: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(toggleAccessibilityLabel)
+            .disabled(presentation.primaryAction == nil)
         }
         .padding(.leading, AevoraSpacing.md)
         .padding(.trailing, AevoraSpacing.xxs)

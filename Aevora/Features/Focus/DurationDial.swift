@@ -8,6 +8,7 @@ struct DurationDial: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .largeTitle) private var scaledTimeFont = 56.0
+    @AppStorage("interactionHapticsEnabled.v1") private var interactionHapticsEnabled = true
 
     @Binding var minutes: Int
     let displayedSeconds: Int
@@ -18,11 +19,13 @@ struct DurationDial: View {
     var hasPendingCompletion: Bool = false
     var activeProgress: Double = 1
     var prominence: Double = 1
+    var compact = false
 
     @FocusState private var isDialFocused: Bool
     @State private var lastGestureAngle: Double?
     @State private var draggedFraction: Double?
     @State private var isDragging = false
+    @GestureState private var gestureIsActive = false
 
     @State private var showDurationEditor = false
     @State private var durationDraftText = ""
@@ -79,6 +82,8 @@ struct DurationDial: View {
         Group {
             if dynamicTypeSize >= .accessibility3 {
                 accessibleLinearDial
+            } else if compact {
+                compactDial
             } else {
                 circularDial
             }
@@ -86,6 +91,24 @@ struct DurationDial: View {
         .popover(isPresented: $showDurationEditor) {
             durationEditorPopover
         }
+    }
+
+    private var compactDial: some View {
+        VStack(spacing: AevoraSpacing.xxs) {
+            Text(timeString)
+                .font(.largeTitle.weight(.light).monospacedDigit())
+                .foregroundStyle(palette.textPrimary)
+                .accessibilityLabel("Temps restant")
+                .accessibilityValue("\(displayedSeconds / 60) minutes et \(displayedSeconds % 60) secondes")
+            Text(statusSubtitleKey)
+                .font(.subheadline)
+                .foregroundStyle(palette.statusText(for: role))
+            if isAdjustable {
+                Button("Modifier", systemImage: "keyboard") { openDurationEditor() }
+                    .frame(minHeight: 44)
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: - 300° Chronograph Dial
@@ -207,13 +230,18 @@ struct DurationDial: View {
             .contentShape(Circle())
             #if os(iOS)
             .sensoryFeedback(.selection, trigger: minutes) { oldValue, newValue in
-                isDragging && oldValue != newValue
+                interactionHapticsEnabled && isDragging && oldValue != newValue
             }
             #endif
             .gesture(
                 DragGesture(minimumDistance: 8)
+                    .updating($gestureIsActive) { _, active, _ in active = true }
                     .onChanged { value in
                         guard isAdjustable else { return }
+                        // Only an intentional rotation beginning on the scale adjusts time.
+                        // A scroll beginning in the readout must leave the duration unchanged.
+                        let startRadius = hypot(value.startLocation.x - center.x, value.startLocation.y - center.y)
+                        guard startRadius >= diameter * 0.32, startRadius <= diameter * 0.55 else { return }
                         isDragging = true
                         let dx = value.location.x - center.x
                         let dy = value.location.y - center.y
@@ -239,6 +267,13 @@ struct DurationDial: View {
                     },
                 including: isAdjustable ? .all : .none
             )
+            .onChange(of: gestureIsActive) { _, active in
+                if !active {
+                    isDragging = false
+                    lastGestureAngle = nil
+                    draggedFraction = nil
+                }
+            }
             .onChange(of: isAdjustable) { _, _ in
                 isDragging = false
                 lastGestureAngle = nil
@@ -528,7 +563,18 @@ struct DurationDial: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            HStack(spacing: AevoraSpacing.xs) {
+            durationEditorActions
+        }
+        .padding(AevoraSpacing.md)
+        .frame(idealWidth: 320, maxWidth: 340)
+        #if os(iOS)
+        .presentationCompactAdaptation(.sheet)
+        .presentationDetents([.medium, .large])
+        #endif
+    }
+
+    private var durationEditorActions: some View {
+        VStack(spacing: AevoraSpacing.xs) {
                 Button("Annuler") {
                     showDurationEditor = false
                 }
@@ -539,10 +585,6 @@ struct DurationDial: View {
                 }
                 .buttonStyle(AevoraPrimaryButtonStyle(role: .focus, fullWidth: true, minHeight: AevoraPlatformMetrics.minControlHeight))
             }
-        }
-        .padding(AevoraSpacing.md)
-        .frame(idealWidth: 260, maxWidth: 300)
-        .presentationCompactAdaptation(.popover)
     }
 
     private func openDurationEditor() {

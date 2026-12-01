@@ -1,5 +1,13 @@
 # Transformation Aevora — point de reprise
 
+## Reprise immédiate — Phase 06 (Codex), 1 décembre 2026
+
+- Autorisation propriétaire reçue pour IOS-001 → IOS-002/003 ; base réelle propre `43691a68acd3e7d87bfb2fd34d444788ccd8322c`, branche `transform/quiet-sophistication`, version 2.0 (4) conservée. Réserves phases 04/05 maintenues.
+- Lot Focus/navigation/haptique : ContentView, FocusScreen, DurationDial, SettingsScreen, AppSceneCoordinator, Localizable.xcstrings, FocusPresentationTests, LocalizationTests. Préparation iPhone en sheet, cadran stable au clavier et compact en paysage, accessoire inline, commandes pleine largeur, préférence tactile distincte et titre de tâche relu à la relance. Moteur unique inchangé.
+- Lot tactile suivant dans l’arbre : TaskQueueScreen (recherche effective, détail, reflow AX, projets), HistoryScreen (Bilan/Sessions, heatmap tactile, navigation de détails), iPhoneProductionRenderingTests (47 rendus contrôlés synthétiques). Ne pas perdre ces fichiers en changeant de branche.
+- Preuves : builds Debug iOS/Mac, Xcode 227 résultats verts par destination (Swift Testing 186 iOS / 188 Mac), SwiftPM 131/19, benchmark 464,47 ms et CSV 337,91 ms ; quatre passes interactives isolées décrites dans scratch/phase06. Release finales à confirmer ; xctrace simulateur échoue par assertion interne.
+- Première action exacte : terminer la sauvegarde des lots après inspection de l’index, confirmer Release finales et parité, réinspecter preset 60 min corrigé puis petites/grandes dimensions, actualiser la galerie Bureau et son ZIP. Recettes physiques et VoiceOver humain restent ouvertes ; aucun tag ni phase 07.
+
 ## Reprise immédiate — Phase 05 (revue finale Antigravity), 01/12/2026
 
 - **Lot consolidé sur `transform/quiet-sophistication`** (commit fonctionnel `f750beb1`, suite de `00910af0` / doc `370a949`) : revue indépendante et finition premium macOS sur `ContentView.swift`, `FocusScreen.swift`, `TaskQueueScreen.swift`, `HistoryScreen.swift`, `SettingsScreen.swift`, `Localizable.xcstrings`, `LocalizationTests.swift`, `MacFocusSurfaceTests.swift`, `MacProductionRenderingTests.swift`. Moteur unique, schémas SwiftData, `AppStorage`, Phase 04 et `DesignLab` strictement préservés ; `MAC-004` maintenu reporté ; aucune phase 06 engagée.

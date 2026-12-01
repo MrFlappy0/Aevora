@@ -1,6 +1,16 @@
 # Aevora — état actuel
 
-## Synthèse actuelle — 01/12/2026, Phase 05 (revue indépendante & polish Antigravity)
+## Synthèse actuelle — Phase 06 autorisée, 1 décembre 2026
+
+`IOS-001` et `IOS-003` implémentés, validation finale en cours ; `IOS-002` implémentation tactile et rendus en cours de sauvegarde. Branche `transform/quiet-sophistication`, version **2.0 (4)** inchangée. Aucun moteur, runtime, schéma, snapshot, token, réglage de signature ou distribution modifié.
+
+Focus iPhone : préparation facultative en sheet, titre libre multiligne, durée numérique stable au clavier, faible hauteur lisible, commandes pleine largeur, accessoire natif inline/expanded et haptique des interactions indépendante du retour de fin. Quatre passes interactives isolées ont permis de corriger les défauts de clavier, confirmation, durée et paysage. Test de relance ajouté pour la cohérence du titre de tâche sélectionnée.
+
+Builds Debug Mac/iOS réussis ; derniers résultats Xcode **227/227** chaque destination (journaux Swift Testing : **188 cas macOS**, **186 cas iOS**, 27 suites), SwiftPM **131/19 suites**. Benchmark synthétique : **464,47 ms**, CSV **337,91 ms**. Release initiales réussies ; répétition finale en cours, trois avertissements iOS distincts sur l’Intent partagé inchangé. Aucun résultat de performance iPhone déduit : xctrace a échoué dans Instruments.
+
+Détails et limites : [PHASE06_REVIEW.md](PHASE06_REVIEW.md), [VALIDATION.md](VALIDATION.md), reprise [TRANSFORMATION_PROGRESS.md](TRANSFORMATION_PROGRESS.md). Les réserves physiques/VoiceOver/CSV/énergie des phases 04/05 restent ouvertes. Phase 06 non marquée Validé ; phase 07 non engagée.
+
+## Synthèse historique — 01/12/2026, Phase 05 (revue indépendante & polish Antigravity)
 
 Branche `transform/quiet-sophistication`, version **2.0 (4)** conservée (aucun tag, release, TestFlight ni fusion `main`). Phase 06 non commencée ; options `MAC-004` maintenues en report sans ajout de service/permission.
 
