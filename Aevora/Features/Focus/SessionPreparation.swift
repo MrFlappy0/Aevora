@@ -119,8 +119,38 @@ nonisolated enum DurationPresets {
 nonisolated struct FocusPreparationDraft: Equatable {
     var title = ""
     var taskID: UUID?
+    var projectID: UUID?
     var profileID: String?
     var minutes = 25
+
+    init(
+        title: String = "",
+        taskID: UUID? = nil,
+        projectID: UUID? = nil,
+        profileID: String? = nil,
+        minutes: Int = 25
+    ) {
+        self.title = title
+        self.taskID = taskID
+        self.projectID = projectID
+        self.profileID = profileID
+        self.minutes = minutes
+    }
+
+    var hasPreparationOverride: Bool {
+        !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || taskID != nil
+            || projectID != nil
+            || profileID != nil
+    }
+
+    mutating func reset(minutes: Int) {
+        title = ""
+        taskID = nil
+        projectID = nil
+        profileID = nil
+        self.minutes = minutes
+    }
 
     func startCommand(profiles: [FocusProfile], breakMinutes: Int) throws -> FocusCommand {
         let profile: FocusProfile?
@@ -133,8 +163,15 @@ nonisolated struct FocusPreparationDraft: Equatable {
             profile = nil
         }
         _ = try TitleValidation.validateOptional(title).get()
+        let attribution: FocusAttributionTarget = if let taskID {
+            .task(taskID)
+        } else if let projectID {
+            .project(projectID)
+        } else {
+            .none
+        }
         return .startFocus(
-            attribution: taskID.map(FocusAttributionTarget.task) ?? .none,
+            attribution: attribution,
             fallbackTitle: title,
             focusDuration: profile?.focusMinutes ?? minutes,
             breakDuration: profile?.breakMinutes ?? breakMinutes

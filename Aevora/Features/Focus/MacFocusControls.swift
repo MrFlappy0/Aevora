@@ -2,6 +2,45 @@
 import SwiftUI
 import SwiftData
 
+/// Calm macOS secondary button style avoiding capsule border proliferation in compact surfaces.
+struct MacSecondaryControlButtonStyle: ButtonStyle {
+    @Environment(\.aevoraPalette) private var palette
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var isEnabled
+
+    var role: AevoraSemanticRole = .neutral
+    var fullWidth: Bool = false
+    var minHeight: CGFloat = 30
+
+    func makeBody(configuration: Configuration) -> some View {
+        let isAX = dynamicTypeSize.isAccessibilitySize
+        let fill = isEnabled ? palette.interactiveSecondaryFill : palette.disabledFill
+        let foreground = isEnabled ? palette.interactiveSecondaryText(for: role) : palette.disabledText
+        let border = isEnabled ? palette.interactiveSecondaryBorder(for: role) : palette.disabledBorder
+        let strokeWidth: CGFloat = palette.increasedContrast ? 1.15 : 0.75
+
+        configuration.label
+            .font(.caption.weight(.medium))
+            .foregroundStyle(foreground)
+            .lineLimit(isAX ? nil : 1)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: isAX)
+            .padding(.horizontal, AevoraSpacing.sm)
+            .padding(.vertical, isAX ? AevoraSpacing.xs : 5)
+            .frame(maxWidth: fullWidth || isAX ? .infinity : nil, minHeight: minHeight)
+            .background(fill, in: RoundedRectangle(cornerRadius: AevoraRadius.field, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: AevoraRadius.field, style: .continuous)
+                    .strokeBorder(border, lineWidth: strokeWidth)
+            }
+            .opacity(configuration.isPressed && isEnabled ? 0.82 : 1.0)
+            .scaleEffect(!reduceMotion && configuration.isPressed && isEnabled ? 0.988 : 1.0)
+            .contentShape(Rectangle())
+            .animation(AevoraMotion.selectionTransition(reduceMotion: reduceMotion), value: configuration.isPressed)
+    }
+}
+
 /// All production Mac surfaces issue explicit commands to the existing coordinator.
 /// Confirmation is presentation-only; the captured generation rejects a stale choice.
 struct MacFocusControls: View {
@@ -11,6 +50,7 @@ struct MacFocusControls: View {
     let presentation: FocusPresentation
     let draft: FocusPreparationDraft
     var compact = false
+    var primaryMinHeight: CGFloat = AevoraPlatformMetrics.prominentControlHeight
     @AppStorage("focusProfiles.v1") private var storedProfiles = Data()
     @AppStorage("focusMinutes") private var focusMinutes = 25
     @AppStorage("breakMinutes") private var breakMinutes = 5
@@ -21,11 +61,13 @@ struct MacFocusControls: View {
 
     init(coordinator: CalendarCoordinator, presentation: FocusPresentation,
          draft: FocusPreparationDraft, compact: Bool = false,
+         primaryMinHeight: CGFloat = AevoraPlatformMetrics.prominentControlHeight,
          confirmation: FocusSurfaceConfirmation? = nil) {
         self.coordinator = coordinator
         self.presentation = presentation
         self.draft = draft
         self.compact = compact
+        self.primaryMinHeight = primaryMinHeight
         _confirmation = State(initialValue: confirmation)
     }
 
@@ -34,33 +76,49 @@ struct MacFocusControls: View {
         VStack(alignment: .leading, spacing: AevoraSpacing.xs) {
             if let error { AevoraErrorBanner(message: error) }
             if presentation.isPendingCompletionSave {
-                AevoraErrorBanner(message: coordinator.appMessage ?? String(localized:
-                    "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. "))
+                AevoraErrorBanner(
+                    message: coordinator.appMessage ?? String(localized:
+                        "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. "),
+                    role: .attention
+                )
                 Text("Enregistre cette session avant d’en démarrer une autre.")
-                    .font(.caption).foregroundStyle(palette.textSecondary)
+                    .font(.caption)
+                    .foregroundStyle(palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if let confirmation {
-                Text("Terminer cette session ?").font(.headline)
-                Text("Conserver enregistre le temps concentré. Abandonner ne l’enregistre pas et remet le cycle à zéro.")
-                    .font(.caption).foregroundStyle(palette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                if !presentation.isBreak {
-                    Button("Conserver la session") {
-                        execute(.finishEarlyAndKeep(), expected: confirmation)
-                        self.confirmation = nil
+            if let confirmation, presentation.canAbandonOrFinish, !presentation.isAwaitingFinalization {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Terminer cette session ?")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(palette.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("Conserver enregistre le temps concentré. Abandonner ne l’enregistre pas et remet le cycle à zéro.")
+                        .font(.caption2)
+                        .foregroundStyle(palette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !presentation.isBreak {
+                        Button("Conserver la session") {
+                            execute(.finishEarlyAndKeep(), expected: confirmation)
+                            self.confirmation = nil
+                        }
+                        .buttonStyle(AevoraPrimaryButtonStyle(role: .focus, fullWidth: true, minHeight: 32))
                     }
-                    .buttonStyle(AevoraPrimaryButtonStyle(fullWidth: true))
+                    HStack(spacing: 8) {
+                        Button("Abandonner", role: .destructive) {
+                            execute(.abandonAndReset(), expected: confirmation)
+                            self.confirmation = nil
+                        }
+                        .buttonStyle(MacSecondaryControlButtonStyle(role: .destructive, fullWidth: true))
+                        Button("Annuler") { self.confirmation = nil }
+                            .buttonStyle(MacSecondaryControlButtonStyle(fullWidth: true))
+                            .keyboardShortcut(.cancelAction)
+                    }
                 }
-                HStack {
-                    Button("Abandonner", role: .destructive) {
-                        execute(.abandonAndReset(), expected: confirmation)
-                        self.confirmation = nil
-                    }
-                    .buttonStyle(AevoraSecondaryButtonStyle())
-                    Button("Annuler") { self.confirmation = nil }
-                        .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true))
-                        .keyboardShortcut(.cancelAction)
+                .padding(10)
+                .background(palette.badgeFill(for: .attention), in: RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous)
+                        .strokeBorder(palette.badgeBorder(for: .attention), lineWidth: palette.increasedContrast ? 1.1 : 0.75)
                 }
             } else {
                 if let action = presentation.primaryAction {
@@ -79,41 +137,60 @@ struct MacFocusControls: View {
                         Label(action.titleKey, systemImage: presentation.primaryActionSymbolName)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    .buttonStyle(AevoraPrimaryButtonStyle(role: presentation.semanticRole, fullWidth: true))
+                    .buttonStyle(AevoraPrimaryButtonStyle(role: presentation.semanticRole, fullWidth: true, minHeight: primaryMinHeight))
                     .keyboardShortcut(.return, modifiers: [.command])
                 }
-                HStack {
-                    if !compact && presentation.canExtendByFiveMinutes {
-                        Button("+5 min") { execute(.extendByFiveMinutes(), expected: expected) }
-                            .buttonStyle(AevoraSecondaryButtonStyle())
-                    }
-                    if !compact && presentation.canAbandonOrFinish && !presentation.isAwaitingFinalization {
-                        Button("Terminer", systemImage: "stop") { confirmation = expected }
-                            .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true))
+                if !compact && (presentation.canExtendByFiveMinutes || (presentation.canAbandonOrFinish && !presentation.isAwaitingFinalization)) {
+                    HStack(spacing: 8) {
+                        if presentation.canExtendByFiveMinutes {
+                            Button("+5 min") { execute(.extendByFiveMinutes(), expected: expected) }
+                                .buttonStyle(MacSecondaryControlButtonStyle(fullWidth: !presentation.canAbandonOrFinish))
+                        }
+                        if presentation.canAbandonOrFinish && !presentation.isAwaitingFinalization {
+                            Button("Terminer", systemImage: "stop") { confirmation = expected }
+                                .buttonStyle(MacSecondaryControlButtonStyle(fullWidth: true))
+                        }
                     }
                 }
                 if !compact && presentation.phase == .breakReady {
                     Button("Préparer une concentration", systemImage: "arrow.right") {
                         execute(.prepareFocusAfterBreak(focusMinutes: draft.minutes), expected: expected)
                     }
-                    .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true))
+                    .buttonStyle(MacSecondaryControlButtonStyle(fullWidth: true))
                 }
                 if !compact, timer.shouldRecommendBreak(at: recommendationDate), !presentation.isPendingCompletionSave {
                     VStack(alignment: .leading, spacing: 8) {
                         Label("Une pause te ferait du bien", systemImage: "leaf")
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(palette.statusText(for: .recovery))
-                        HStack {
+                        HStack(spacing: 6) {
                             Button("10 min") { execute(.startRecommendedBreak(minutes: 10), expected: expected) }
+                                .buttonStyle(MacSecondaryControlButtonStyle(role: .recovery))
                             Button("15 min") { execute(.startRecommendedBreak(minutes: 15), expected: expected) }
+                                .buttonStyle(MacSecondaryControlButtonStyle(role: .recovery))
                             Spacer()
                             Button("Plus tard") { timer.deferBreakRecommendation() }
+                                .font(.caption)
+                                .foregroundStyle(palette.textSecondary)
+                                .buttonStyle(.plain)
                         }
                     }
-                    .font(.caption)
+                    .padding(10)
+                    .background(palette.badgeFill(for: .recovery), in: RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous)
+                            .strokeBorder(palette.badgeBorder(for: .recovery), lineWidth: 0.75)
+                    }
                 }
             }
         }
-        .onChange(of: timer.transitionGeneration) { _, _ in confirmation = nil }
+        .onChange(of: timer.transitionGeneration) { _, _ in
+            confirmation = nil
+            recommendationDate = .now
+        }
+        .onChange(of: presentation.isPendingCompletionSave) { _, pending in
+            if pending { confirmation = nil }
+        }
         .onChange(of: draft) { _, _ in error = nil }
         .onAppear { recommendationDate = .now }
         .task(id: timer.recommendationDeferredUntil) {
@@ -144,7 +221,8 @@ struct MacFocusReadout: View {
     let focusMinutes: Int
     let breakMinutes: Int
     var compact = false
-    @State private var visible = false
+    var profileSummary: String? = nil
+    @State private var visible = true
 
     var body: some View {
         Group {
@@ -159,17 +237,44 @@ struct MacFocusReadout: View {
     private func readout(now: Date) -> some View {
         let presentation = FocusPresentation(session: timer, focusMinutes: focusMinutes,
                                              breakMinutes: breakMinutes, now: now)
-        return VStack(alignment: .leading, spacing: AevoraSpacing.xs) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(Duration.seconds(presentation.isPendingCompletionSave ? 0 : presentation.displayedSeconds).formatted(.time(pattern: .minuteSecond)))
-                    .font(.system(size: compact ? 32 : 46, weight: .light).monospacedDigit())
+        let seconds = presentation.isPendingCompletionSave ? 0 : presentation.displayedSeconds
+
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond)))
+                    .font(.system(size: compact ? 30 : 40, weight: .light).monospacedDigit())
                     .foregroundStyle(palette.textPrimary)
                     .accessibilityLabel("Temps restant")
-                    .accessibilityValue("\(presentation.displayedSeconds / 60) minutes et \(presentation.displayedSeconds % 60) secondes")
+                    .accessibilityValue("\(seconds / 60) minutes et \(seconds % 60) secondes")
                 Spacer(minLength: 4)
-                if !compact, let deadline = timer.deadline, presentation.isRunning {
-                    Text("Fin à \(deadline.formatted(date: .omitted, time: .shortened))")
-                        .font(.caption).foregroundStyle(palette.textSecondary)
+                VStack(alignment: .trailing, spacing: 2) {
+                    if presentation.isPendingCompletionSave {
+                        Text("Réessai requis")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(palette.statusText(for: .attention))
+                    } else if presentation.isPaused {
+                        Text("Temps figé")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(palette.statusText(for: .attention))
+                    } else if let deadline = timer.deadline, presentation.isRunning {
+                        Text("Fin à \(deadline.formatted(date: .omitted, time: .shortened))")
+                            .font(.caption.weight(.medium).monospacedDigit())
+                            .foregroundStyle(palette.textSecondary)
+                    } else if presentation.phase == .breakReady {
+                        Text("Pause prête")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(palette.statusText(for: .recovery))
+                    } else {
+                        Text("\(breakMinutes) min")
+                            .font(.caption.weight(.medium).monospacedDigit())
+                            .foregroundStyle(palette.textSecondary)
+                    }
+                    if let profileSummary, !compact, presentation.phase == .ready {
+                        Text(verbatim: profileSummary)
+                            .font(.caption2)
+                            .foregroundStyle(palette.textTertiary)
+                            .lineLimit(1)
+                    }
                 }
             }
             if presentation.hasActiveLocalWork && !presentation.isPendingCompletionSave {

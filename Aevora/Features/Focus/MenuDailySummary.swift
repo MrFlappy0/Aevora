@@ -2,22 +2,34 @@
 import SwiftUI
 import SwiftData
 
+/// Bounded daily summary rendered outside the second-by-second timer timeline.
 struct MenuDailySummary: View {
+    private let fixedReferenceDate: Date?
     let onOpenHistory: () -> Void
-    @State private var date = Date()
+    @State private var date: Date
     @State private var visible = true
 
+    init(referenceDate: Date? = nil, onOpenHistory: @escaping () -> Void) {
+        self.fixedReferenceDate = referenceDate
+        self.onOpenHistory = onOpenHistory
+        _date = State(initialValue: referenceDate ?? Date())
+    }
+
     var body: some View {
+        let activeDate = fixedReferenceDate ?? date
         Group {
             if visible {
-                MenuDayQuery(date: date, onOpenHistory: onOpenHistory)
-                    .id(Calendar.current.startOfDay(for: date))
+                MenuDayQuery(date: activeDate, onOpenHistory: onOpenHistory)
+                    .id(Calendar.current.startOfDay(for: activeDate))
             }
         }
-        .onAppear { date = .now; visible = true }
+        .onAppear {
+            date = fixedReferenceDate ?? .now
+            visible = true
+        }
         .onDisappear { visible = false }
-        .task(id: visible ? date : nil) {
-            guard visible else { return }
+        .task(id: visible && fixedReferenceDate == nil ? activeDate : nil) {
+            guard visible, fixedReferenceDate == nil else { return }
             while !Task.isCancelled {
                 let now = Date()
                 guard let end = Calendar.current.dateInterval(of: .day, for: now)?.end else { return }
@@ -26,12 +38,14 @@ struct MenuDailySummary: View {
                 date = .now
             }
         }
-        .task {
+        .task(id: fixedReferenceDate == nil) {
+            guard fixedReferenceDate == nil else { return }
             for await _ in NotificationCenter.default.notifications(named: NSNotification.Name.NSSystemTimeZoneDidChange) {
                 date = .now
             }
         }
-        .task {
+        .task(id: fixedReferenceDate == nil) {
+            guard fixedReferenceDate == nil else { return }
             for await _ in NotificationCenter.default.notifications(named: NSNotification.Name.NSSystemClockDidChange) {
                 date = .now
             }
@@ -41,6 +55,7 @@ struct MenuDailySummary: View {
 
 private struct MenuDayQuery: View {
     @Environment(\.aevoraPalette) private var palette
+    @Environment(\.locale) private var locale
     @AppStorage("dailyFocusGoalMinutes") private var goal = 0
     @Query private var sessions: [PomodoroSession]
     @Query private var organization: [SessionOrganization]
@@ -61,25 +76,71 @@ private struct MenuDayQuery: View {
         let deleted = Set(organization.map(\.sessionID))
         let visible = sessions.filter { $0.sessionID.map { !deleted.contains($0) } ?? true }
         let summary = HistorySummary(sessions: visible, date: date)
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Aujourd’hui").font(.caption.weight(.semibold))
-                Spacer()
-                Button("Historique", action: onOpenHistory).font(.caption)
+        let goalReached = goal > 0 && summary.minutes >= goal
+        let progress = goal > 0 ? min(1, Double(summary.minutes) / Double(goal)) : 0
+
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: AevoraSpacing.xs) {
+                Text("Aujourd’hui")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(palette.textSecondary)
+                Spacer(minLength: 4)
+                Button("Historique", action: onOpenHistory)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(palette.interactiveLinkText)
+                    .buttonStyle(.plain)
             }
-            HStack(alignment: .firstTextBaseline) {
-                Text("\(summary.minutes) min").font(.subheadline.monospacedDigit())
-                Spacer()
-                Text("\(summary.count) sessions").font(.caption).foregroundStyle(palette.textSecondary)
-            }
-            if goal > 0 {
-                AevoraProgressTrack(progress: Double(summary.minutes) / Double(goal), role: .focus, height: 3)
-                Text("\(summary.minutes) / \(goal) min")
-                    .font(.caption2.monospacedDigit()).foregroundStyle(palette.textSecondary)
+
+            HStack(alignment: .firstTextBaseline, spacing: AevoraSpacing.xs) {
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    Text(verbatim: summary.minutes.formattedMenuDuration(locale: locale))
+                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(palette.textPrimary)
+                    Text(verbatim: "·")
+                        .font(.caption)
+                        .foregroundStyle(palette.textTertiary)
+                        .accessibilityHidden(true)
+                    Text("\(summary.count) sessions")
+                        .font(.caption)
+                        .foregroundStyle(palette.textSecondary)
+                }
+                Spacer(minLength: 4)
+                if goal > 0 {
+                    HStack(spacing: 4) {
+                        if goalReached {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(palette.statusText(for: .recovery))
+                                .accessibilityLabel("Objectif atteint")
+                        }
+                        Text(verbatim: "\(summary.minutes.formattedMenuDuration(locale: locale)) / \(goal.formattedMenuDuration(locale: locale))")
+                            .font(.caption.weight(.medium).monospacedDigit())
+                            .foregroundStyle(goalReached ? palette.statusText(for: .recovery) : palette.textSecondary)
+                    }
+                    .accessibilityElement(children: .combine)
                     .accessibilityLabel("Objectif quotidien")
+                    .accessibilityValue("\(summary.minutes) / \(goal) min")
+                }
+            }
+
+            if goal > 0 {
+                AevoraProgressTrack(
+                    progress: progress,
+                    role: goalReached ? .recovery : .focus,
+                    height: 3.5
+                )
             }
         }
         .foregroundStyle(palette.textPrimary)
+    }
+}
+
+private extension Int {
+    func formattedMenuDuration(locale: Locale) -> String {
+        if self < 60 { return String(localized: "\(self) min", locale: locale) }
+        return self % 60 == 0
+            ? String(localized: "\(self / 60) h", locale: locale)
+            : String(localized: "\(self / 60) h \(self % 60) min", locale: locale)
     }
 }
 #endif

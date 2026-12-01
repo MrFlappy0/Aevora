@@ -90,12 +90,12 @@ final class AppSceneCoordinator {
         notificationManager: NotificationManager,
         calendarCoordinator: CalendarCoordinator,
         defaults: UserDefaults = .standard,
-        effects: AppSceneEffects = .live
+        effects: AppSceneEffects? = nil
     ) {
         self.notificationManager = notificationManager
         self.calendarCoordinator = calendarCoordinator
         self.defaults = defaults
-        self.effects = effects
+        self.effects = effects ?? .live
         self.activeFocusFilter = FocusFilterState.load(from: defaults)
     }
 

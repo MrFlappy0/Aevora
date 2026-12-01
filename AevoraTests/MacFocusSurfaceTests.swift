@@ -1,6 +1,9 @@
 import Foundation
 import SwiftData
 import Testing
+#if os(macOS) && !SWIFT_PACKAGE
+import CoreGraphics
+#endif
 #if SWIFT_PACKAGE
 @testable import AevoraCore
 #else
@@ -104,5 +107,96 @@ struct MacFocusSurfaceTests {
         #expect(draft.title == "Draft")
         #expect(try container.mainContext.fetch(FetchDescriptor<SessionOrganization>()).isEmpty)
     }
+
+    @Test func projectAttributionAndMissingProjectPreserveDraft() throws {
+        let suite = "MacProjectAttribution.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let container = try ModelContainer(for: Schema(versionedSchema: PomodoroSchemaV2.self),
+                                           configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+        let context = container.mainContext
+        let project = FocusProject(name: "Aevora")
+        context.insert(project)
+        try context.save()
+
+        let timer = TimerSessionModel(defaults: defaults)
+        let coordinator = CalendarCoordinator(timerSession: timer, defaults: defaults, publishesSurfaces: false)
+
+        let draft = FocusPreparationDraft(title: "Revue architecture", projectID: project.id, minutes: 35)
+        let command = try draft.startCommand(profiles: [], breakMinutes: 5)
+        #expect(try coordinator.execute(command, in: context).didExecute)
+        #expect(timer.activeAttributionTarget == .project(project.id))
+        #expect(timer.sessionTitle == "Revue architecture")
+        let orgs = try context.fetch(FetchDescriptor<SessionOrganization>())
+        #expect(orgs.count == 1)
+        #expect(orgs[0].projectID == project.id)
+        #expect(orgs[0].taskID == nil)
+
+        // Deleted project must fail cleanly without leaving ready or dropping the draft.
+        _ = try coordinator.execute(.abandonAndReset(), in: context)
+        let missingProjectDraft = FocusPreparationDraft(title: "Garder mon titre", projectID: UUID(), minutes: 25)
+        let missingCommand = try missingProjectDraft.startCommand(profiles: [], breakMinutes: 5)
+        #expect(throws: FocusStartPreparationError.self) {
+            try coordinator.execute(missingCommand, in: context)
+        }
+        #expect(timer.state == .ready)
+        #expect(missingProjectDraft.title == "Garder mon titre")
+    }
     #endif
+
+    #if os(macOS) && !SWIFT_PACKAGE
+    @Test func miniWindowFrameRecoveryClampsOffscreenAndDisconnectedDisplays() {
+        let primary = CGRect(x: 0, y: 25, width: 1440, height: 875)
+        let secondary = CGRect(x: 1440, y: 0, width: 1920, height: 1080)
+
+        let inside = CGRect(x: 100, y: 120, width: 284, height: 76)
+        #expect(MiniWindowFrameRecovery.clampedFrame(inside, availableScreens: [primary], preferredScreen: primary) == nil)
+
+        let offscreen = CGRect(x: 1320, y: -40, width: 284, height: 76)
+        let clamped = MiniWindowFrameRecovery.clampedFrame(offscreen, availableScreens: [primary], preferredScreen: primary)
+        #expect(clamped == CGRect(x: 1156, y: 25, width: 284, height: 76))
+
+        let disconnectedDisplayFrame = CGRect(x: 1900, y: 300, width: 284, height: 76)
+        let recovered = MiniWindowFrameRecovery.clampedFrame(
+            disconnectedDisplayFrame,
+            availableScreens: [primary],
+            preferredScreen: primary
+        )
+        #expect(recovered == CGRect(x: 1156, y: 300, width: 284, height: 76))
+
+        let stillOnSecondary = MiniWindowFrameRecovery.clampedFrame(
+            disconnectedDisplayFrame,
+            availableScreens: [primary, secondary],
+            preferredScreen: secondary
+        )
+        #expect(stillOnSecondary == nil)
+    }
+    #endif
+
+    @Test func preparationResetAndDayBoundarySummaryBehavior() throws {
+        var draft = FocusPreparationDraft(
+            title: "Plan détaillé",
+            taskID: UUID(),
+            projectID: UUID(),
+            profileID: "deep-work",
+            minutes: 50
+        )
+        #expect(draft.hasPreparationOverride)
+        draft.reset(minutes: 25)
+        #expect(draft == FocusPreparationDraft(minutes: 25))
+        #expect(!draft.hasPreparationOverride)
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(secondsFromGMT: 0))
+        let day1Late = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 1, hour: 23, minute: 59)))
+        let day2Early = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 2, hour: 0, minute: 1)))
+
+        let sessions = [
+            PomodoroSession(title: "Tardive", startedAt: day1Late, durationMinutes: 25),
+        ]
+        let day1Summary = HistorySummary(sessions: sessions, date: day1Late, calendar: calendar)
+        let day2Summary = HistorySummary(sessions: sessions, date: day2Early, calendar: calendar)
+        #expect(day1Summary.count == 1 && day1Summary.minutes == 25)
+        #expect(day2Summary.count == 0 && day2Summary.minutes == 0)
+    }
 }

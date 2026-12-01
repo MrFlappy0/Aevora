@@ -32,7 +32,8 @@ struct ContentView: View {
         _sceneCoordinator = State(
             initialValue: AppSceneCoordinator(
                 notificationManager: notificationManager,
-                calendarCoordinator: calendarCoordinator
+                calendarCoordinator: calendarCoordinator,
+                defaults: calendarCoordinator.defaults
             )
         )
     }

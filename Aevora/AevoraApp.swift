@@ -3,10 +3,10 @@ import SwiftData
 
 @main struct AevoraApp: App {
     @State private var persistence: AppPersistence?
-    @AppStorage("appearanceMode") private var appearanceMode = 0
+    @AppStorage("appearanceMode", store: Self.isolatedDefaults) private var appearanceMode = 0
     #if os(macOS)
-    @AppStorage("menuBarTimerEnabled.v1") private var showsMenuBarTimer = true
-    @AppStorage("miniTimerFloating.v1") private var miniTimerFloating = false
+    @AppStorage("menuBarTimerEnabled.v1", store: Self.isolatedDefaults) private var showsMenuBarTimer = true
+    @AppStorage("miniTimerFloating.v1", store: Self.isolatedDefaults) private var miniTimerFloating = false
     // Draft survives popover destruction without sharing attribution with other windows.
     @State private var menuDraft = FocusPreparationDraft()
     @State private var menuDraftInitialized = false
@@ -20,15 +20,37 @@ import SwiftData
             || NSClassFromString("XCTestCase") != nil
     }
 
+    private static var isIsolatedValidation: Bool {
+        #if DEBUG
+        let env = ProcessInfo.processInfo.environment
+        return !(env["AEVORA_ISOLATED_VALIDATION_DIR"] ?? "").isEmpty
+            || !(env["AEVORA_ISOLATED_DEFAULTS_SUITE"] ?? "").isEmpty
+        #else
+        return false
+        #endif
+    }
+
+    private static var isolatedDefaults: UserDefaults? {
+        #if DEBUG
+        if let suite = ProcessInfo.processInfo.environment["AEVORA_ISOLATED_DEFAULTS_SUITE"], !suite.isEmpty {
+            return UserDefaults(suiteName: suite)
+        }
+        #endif
+        return nil
+    }
+
     init() {
         guard !Self.isTestHost else { return }
         #if os(macOS)
-        TimerPreferences.migrateAutoStart()
+        let activeDefaults = Self.isolatedDefaults ?? .standard
+        TimerPreferences.migrateAutoStart(in: activeDefaults)
         let storage = AppPersistence.shared
         _persistence = State(initialValue: storage)
         if let container = storage.container {
             CalendarCoordinator.shared.configureRuntime(container: container)
-            CloudSyncService.shared.configure(container: container)
+            if !Self.isIsolatedValidation {
+                CloudSyncService.shared.configure(container: container)
+            }
         }
         #endif
         #if os(iOS) && canImport(AppIntents)
@@ -80,13 +102,17 @@ import SwiftData
                 guard !Self.isTestHost, available else { return }
                 if let container = persistence?.container {
                     CalendarCoordinator.shared.configureRuntime(container: container)
-                    CloudSyncService.shared.configure(container: container)
+                    if !Self.isIsolatedValidation {
+                        CloudSyncService.shared.configure(container: container)
+                    }
                 }
             }
             .aevoraSceneTheme(appearanceMode: appearanceMode)
+            .aevoraIsolatedStorage(Self.isolatedDefaults)
         }
         #if os(macOS)
         .defaultSize(width: 900, height: 700)
+        .handlesExternalEvents(matching: ["*"])
         .commands {
             if !Self.isTestHost {
                 MacTimerCommands(isStorageAvailable: persistence?.container != nil,
@@ -96,7 +122,13 @@ import SwiftData
         #endif
 
         #if os(macOS)
-        MenuBarExtra(isInserted: Self.isTestHost ? .constant(false) : $showsMenuBarTimer) {
+        MenuBarExtra(isInserted: Self.isTestHost ? .constant(false) : Binding(
+            get: { showsMenuBarTimer },
+            set: { newValue in
+                guard newValue != showsMenuBarTimer else { return }
+                showsMenuBarTimer = newValue
+            }
+        )) {
             Group {
                 if !Self.isTestHost, let container = persistence?.container {
                     MenuTimerAccess(draft: $menuDraft, initialized: $menuDraftInitialized).modelContainer(container)
@@ -110,6 +142,9 @@ import SwiftData
                             persistence?.load()
                             if let container = persistence?.container {
                                 CalendarCoordinator.shared.configureRuntime(container: container)
+                                if !Self.isIsolatedValidation {
+                                    CloudSyncService.shared.configure(container: container)
+                                }
                             }
                         }
                     }
@@ -117,8 +152,10 @@ import SwiftData
                 }
             }
             .aevoraSceneTheme(appearanceMode: appearanceMode)
+            .aevoraIsolatedStorage(Self.isolatedDefaults)
         } label: {
             MenuBarTimerLabel(isTestHost: Self.isTestHost)
+                .aevoraIsolatedStorage(Self.isolatedDefaults)
         }
         .menuBarExtraStyle(.window)
 
@@ -136,6 +173,9 @@ import SwiftData
                             persistence?.load()
                             if let container = persistence?.container {
                                 CalendarCoordinator.shared.configureRuntime(container: container)
+                                if !Self.isIsolatedValidation {
+                                    CloudSyncService.shared.configure(container: container)
+                                }
                             }
                         }
                     }
@@ -143,6 +183,7 @@ import SwiftData
                 }
             }
             .aevoraSceneTheme(appearanceMode: appearanceMode)
+            .aevoraIsolatedStorage(Self.isolatedDefaults)
         }
         .windowStyle(.hiddenTitleBar)
         .windowLevel(miniTimerFloating ? .floating : .normal)
@@ -150,5 +191,16 @@ import SwiftData
         .windowBackgroundDragBehavior(.enabled)
         .windowResizability(.contentSize)
         #endif
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func aevoraIsolatedStorage(_ defaults: UserDefaults?) -> some View {
+        if let defaults {
+            defaultAppStorage(defaults)
+        } else {
+            self
+        }
     }
 }

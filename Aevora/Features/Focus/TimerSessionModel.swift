@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-enum TimerState: String, Codable {
+nonisolated enum TimerState: String, Codable, Sendable {
     case ready
     case focusing
     case focusPaused

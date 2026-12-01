@@ -5,14 +5,38 @@ import SwiftData
 @Observable
 @MainActor
 final class CalendarCoordinator {
-    static let shared = CalendarCoordinator()
+    static let shared: CalendarCoordinator = {
+        #if DEBUG
+        if let suite = ProcessInfo.processInfo.environment["AEVORA_ISOLATED_DEFAULTS_SUITE"],
+           !suite.isEmpty,
+           let defaults = UserDefaults(suiteName: suite) {
+            let failSaveFlag = ProcessInfo.processInfo.environment["AEVORA_FAIL_SAVE_FLAG"].map { flag in
+                flag.hasPrefix("/") || flag.isEmpty
+                    ? flag
+                    : FileManager.default.temporaryDirectory.appendingPathComponent(flag).path
+            }
+            return CalendarCoordinator(
+                defaults: defaults,
+                publishesSurfaces: false,
+                saveContext: { context in
+                    if let failSaveFlag, !failSaveFlag.isEmpty,
+                       FileManager.default.fileExists(atPath: failSaveFlag) {
+                        throw CocoaError(.fileWriteNoPermission)
+                    }
+                    try context.save()
+                }
+            )
+        }
+        #endif
+        return CalendarCoordinator()
+    }()
     var focusRequest = UUID()
     var requestedRoute: AppRoute?
     let calendarManager = CalendarManager()
     let timerSession: TimerSessionModel
     var appMessage: String?
     private(set) var runtime: TimerRuntime?
-    private let defaults: UserDefaults
+    let defaults: UserDefaults
     private let publishesSurfaces: Bool
     private var modelContext: ModelContext?
     private var saveContext: (ModelContext) throws -> Void

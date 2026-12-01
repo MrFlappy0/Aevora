@@ -50,7 +50,9 @@ struct LocalizationTests {
         let languageBundle = try #require(Bundle(path: path))
         for key in ["Conserver la session", "Terminer cette session ?",
                     "Enregistre cette session avant d’en démarrer une autre.",
-                    "Toujours au premier plan", "Sans tâche"] {
+                    "Toujours au premier plan", "Sans tâche",
+                    "Objectif atteint", "Titre libre", "Réinitialiser la préparation",
+                    "Aucune tâche correspondante", "Temps figé", "Réessai requis"] {
             let translated = languageBundle.localizedString(forKey: key, value: nil, table: "Localizable")
             #expect(!translated.isEmpty && translated != key)
         }

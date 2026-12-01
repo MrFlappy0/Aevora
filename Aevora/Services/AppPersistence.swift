@@ -12,9 +12,25 @@ final class AppPersistence {
     @ObservationIgnored private let makeContainer: @MainActor () throws -> ModelContainer
 
     init(makeContainer: @escaping @MainActor () throws -> ModelContainer = {
-        try ModelContainer(for: Schema(versionedSchema: PomodoroSchemaV2.self),
-                           migrationPlan: PomodoroMigrationPlan.self,
-                           configurations: ModelConfiguration(cloudKitDatabase: .none))
+        #if DEBUG
+        if let dir = ProcessInfo.processInfo.environment["AEVORA_ISOLATED_VALIDATION_DIR"], !dir.isEmpty {
+            let directoryURL = dir.hasPrefix("/")
+                ? URL(fileURLWithPath: dir, isDirectory: true)
+                : FileManager.default.temporaryDirectory.appendingPathComponent(dir, isDirectory: true)
+            try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
+            let storeURL = directoryURL.appendingPathComponent("AevoraValidation.sqlite")
+            return try ModelContainer(
+                for: Schema(versionedSchema: PomodoroSchemaV2.self),
+                migrationPlan: PomodoroMigrationPlan.self,
+                configurations: ModelConfiguration(url: storeURL, cloudKitDatabase: .none)
+            )
+        }
+        #endif
+        return try ModelContainer(
+            for: Schema(versionedSchema: PomodoroSchemaV2.self),
+            migrationPlan: PomodoroMigrationPlan.self,
+            configurations: ModelConfiguration(cloudKitDatabase: .none)
+        )
     }) {
         self.makeContainer = makeContainer
         load()
