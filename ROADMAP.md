@@ -268,7 +268,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### IOS-001 — Raffiner Focus et la navigation iPhone
 
-- Statut : En cours — production implémentée le 01/12/2026 ; recette et matrice finale dans VALIDATION/PHASE06_REVIEW, validation physique restante.
+- Statut : **Implémenté — revue indépendante et polish iPhone achevés, validation physique restante** (01/12/2026, Antigravity) — récupération `05:00` désencombrée (`.safeAreaInset` `.bar`), petit écran `iPhone 17e` corrigé (CTA bas toujours rendu à l'initialisation, diamètre compact sans collision presets/Démarrer), presets 1 ligne adaptatifs, paysage 2 colonnes équilibré, profils localisés (`Lecture`/`Lesen`/`阅读`) et `AX5` allemand sans césure interne (`Bearbeiten`, `Aufgabe`, `Profile und Pausen`) ; **234/234** Xcode Mac & iOS, **131/19** SwiftPM, builds Debug/Release **`0` warning**, 27 captures simulateur + 58 rendus contrôlés (`~/Desktop/Aevora 3.0 — Phase 06 Final Review`). VoiceOver humain complet, énergie physique et liens signés restent à recetter avant `Validé`.
 - Priorité : P1. Plateforme : iOS.
 - Objectif / contexte : Renforcer mobile-first au-dessus des onglets et de l’accessoire existants.
 - Dépendances : DS-003, ARCH-001. Fichiers concernés : ContentView ; FocusScreen ; SessionPreparationViews (symboles exacts à relire au début du lot).
@@ -278,7 +278,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### IOS-002 — Adapter Tasks, History et Settings au tactile
 
-- Statut : En cours — production implémentée le 01/12/2026 ; recette et matrice finale dans VALIDATION/PHASE06_REVIEW, validation physique restante.
+- Statut : **Implémenté — revue indépendante et polish iPhone achevés, validation physique restante** (01/12/2026, Antigravity) — métadonnées Tâches 2 lignes sans troncature, Bilan apaisé avec singulier corrigé (`1 min · 1 session` via `aevoraLocalized(for:)`), heure raccourcie sous durée dans `Sessions`, sélection tactile heatmap `44×44` vérifiée (`mardi 1 décembre 2026`), écriture CSV externe réelle vérifiée (`Aevora.csv` 139 octets dans Fichiers) et retry d'erreur sans doublon (`2 sessions · 2 min`). JSON interactif, VoiceOver humain et appareil physique restent à valider avant `Validé`.
 - Priorité : P2. Plateforme : iOS.
 - Objectif / contexte : Réutiliser données et sections, spécialiser listes/détails/feuilles et découverte des fonctions.
 - Dépendances : IOS-001, TASK-001, HIST-001, MAC-003. Fichiers concernés : TaskQueueScreen ; HistoryScreen ; SettingsScreen ; BackupScreen (symboles exacts à relire au début du lot).
@@ -288,7 +288,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### IOS-003 — Unifier les retours tactiles
 
-- Statut : En cours — production implémentée le 01/12/2026 ; recette et matrice finale dans VALIDATION/PHASE06_REVIEW, validation physique restante.
+- Statut : **Implémenté — revue indépendante achevée, recette haptique physique restante** (01/12/2026, Antigravity) — `commandHapticTick += 1` ajouté sur prolongation `+5 min`, séparation vérifiée entre `interactionHapticsEnabled.v1` et `hapticFeedbackEnabled`, zéro retour au tick 1 Hz. Protocole de recette manuelle iPhone physique livré dans `VALIDATION_REPORT.md` ; aucun ressenti Taptic Engine certifié par simulateur.
 - Priorité : P2. Plateforme : iOS.
 - Objectif / contexte : B07 : haptique du cadran indépendante du réglage de fin ; clarifier consentement et sémantique.
 - Dépendances : IOS-001. Fichiers concernés : DurationDial ; ContentView ; SettingsScreen ; NotificationManager (symboles exacts à relire au début du lot).

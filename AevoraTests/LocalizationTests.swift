@@ -126,5 +126,68 @@ struct LocalizationTests {
         #expect(BackupStore.ConflictPolicy.keepLocal.rawValue == "Conserver la version locale")
         #expect(BackupStore.ConflictPolicy.useImported.rawValue == "Utiliser la version importée")
     }
+
+    @Test(arguments: ["fr", "en", "vi", "es", "nl", "de", "zh-Hans"])
+    func bundleLocalizationHonorsRequestedLocaleAcrossAllLanguages(language: String) throws {
+        let locale = Locale(identifier: language)
+        let bundle = Bundle.aevoraLocalized(for: locale)
+        for key in [
+            "Choisir une journée",
+            "Choisir un mois",
+            "Tableaux détaillés",
+            "Sans projet",
+            "Tous les projets",
+            "Personnalisation",
+            "Intégrations",
+            "Informations",
+            "Retour tactile des interactions",
+            "Retour tactile après enregistrement",
+            "Enregistrement à réessayer"
+        ] {
+            let localized = String(localized: String.LocalizationValue(key), bundle: bundle, locale: locale)
+            #expect(!localized.isEmpty)
+            if language != "fr" {
+                #expect(localized != key)
+            }
+        }
+
+        for period in HistoryPeriod.allCases {
+            let title = period.localizedTitle(locale: locale)
+            #expect(!title.isEmpty)
+            if language != "fr" {
+                #expect(title != period.rawValue)
+            }
+        }
+
+        let report = HistoryExport.reportText(
+            periodTitle: HistoryPeriod.week.localizedTitle(locale: locale),
+            interval: DateInterval(start: .now.addingTimeInterval(-86_400), duration: 86_400),
+            calendar: .current,
+            locale: locale,
+            averages: HistoryAverageSummary(
+                sessions: [PomodoroSession(title: "Focus", startedAt: .now, durationMinutes: 25)],
+                interval: DateInterval(start: .now.addingTimeInterval(-86_400), duration: 86_400),
+                calendar: .current
+            )
+        )
+        #expect(!report.isEmpty)
+        if language == "fr" {
+            #expect(report.contains("Bilan Aevora"))
+        } else {
+            #expect(!report.contains("Bilan Aevora"))
+        }
+
+        let reading = try #require(FocusProfile.defaults.first(where: { $0.id == "reading" }))
+        let readingLocalized = reading.localizedName(locale: locale, storedData: Data())
+        #expect(!readingLocalized.isEmpty)
+        if language == "fr" {
+            #expect(readingLocalized == "Lecture")
+        } else {
+            #expect(readingLocalized != "Lecture")
+        }
+
+        let custom = FocusProfile(id: "custom", name: "Mon rythme", focusMinutes: 35, breakMinutes: 7)
+        #expect(custom.localizedName(locale: locale, storedData: Data()) == "Mon rythme")
+    }
 }
 #endif

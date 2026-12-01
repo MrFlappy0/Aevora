@@ -1,6 +1,16 @@
 # Transformation Aevora — point de reprise
 
-## Sauvegarde Phase 06 — lots de production
+## Reprise immédiate — Phase 06 (revue indépendante & polish iPhone Antigravity), 01/12/2026
+
+- **Lot consolidé sur `transform/quiet-sophistication`** (suite de `10d63b7` / `2015a53`) : revue indépendante et finition iPhone sur `TimerSurfaceSnapshot.swift` (app + widget), `FocusScreen.swift`, `DurationDial.swift`, `SessionPreparation.swift`, `SessionPreparationViews.swift`, `TaskQueueScreen.swift`, `HistoryScreen.swift`, `HistorySummary.swift`, `ContentView.swift`, `SettingsScreen.swift`, `AevoraSharedComponents.swift`, `Localizable.xcstrings`, `project.pbxproj`, `LocalizationTests.swift` et `iPhoneProductionRenderingTests.swift`. Moteurs, schémas SwiftData, `DesignLab` et surfaces spécifiques macOS strictement préservés ; phase 07 non engagée.
+- **Validations post-dernière édition (`HistoryScreen.swift`) :**
+  - Xcode `iPhone 18 Pro` (iOS 27.2) **234/234**, Xcode `My Mac` (macOS 27.2.1) **234/234**, SwiftPM **131/131 (19 suites)**.
+  - **4 Builds `BUILD SUCCEEDED` avec `0` warning :** macOS Debug, macOS Release signée (`0` `DesignLab`), iOS Simulator Debug, iOS Device Release signée (`0` `DesignLab` ; 3 diagnostics `nonisolated` sur `FocusControlToggleIntent` résolus). Parité app/widget `diff -u` vide ; 7 langues vertes.
+  - **Recettes interactives isolées (`AEVORA_ISOLATED_*`) :** 27 captures simulateur (`iPhone 18 Pro` portrait/paysage, `iPhone 17e`, `iPhone 18 Pro Max DE Dark AX5` & `ZH-Hans AX3`), récupération `05:00` non obstruée, petit écran sans collision, rotation cadran/scroll isolé, écriture CSV externe vérifiée (`Aevora.csv` 139 octets), injection `AEVORA_FAIL_SAVE_FLAG` + retry sans doublon (`2 sessions · 2 min`), Bilan `1 min · 1 session` vérifié en simulateur FR après correctif final.
+  - **Galerie finale Bureau (hors Git) :** `~/Desktop/Aevora 3.0 — Phase 06 Final Review/` (27 captures simulateur, 58 rendus contrôlés, 2 références `DesignLab`, 12 comparaisons Avant/Après, `index.html`, `VALIDATION_REPORT.md`, `SHA256.json`) + `Aevora 3.0 — Phase 06 Final Review.zip` vérifié `unzip -tq`. `Phase 06 Review` intacte.
+- **Prochain point de reprise exact :** exécuter sur iPhone physique signé le protocole `IOS-003` (`VALIDATION_REPORT.md` §5), compléter VoiceOver humain, énergie physique, JSON interactif et intégrations Apple signées (`TEST-003`) avant de clôturer `IOS-001`/`IOS-002`/`IOS-003` en `Validé`, puis — uniquement sur autorisation explicite — engager **Phase 07 (`IPAD-001`)**.
+
+## Sauvegarde Phase 06 antérieure (Codex) — lots de production
 
 Premier lot poussé : `22a05fd751452872069efe653ae470f9218459b1` (Focus/navigation/haptique). Deuxième lot poussé : `09f04feac7aabf5ba04b57f481cef937364427c9` (Tâches/Historique/tests de rendu). Les SHA distants ont été comparés après chaque push. Troisième lot poussé et SHA distant confirmé : `2015a53b2f7a2780e942f3e6be9049e56774dcd1` — corrections finales issues des captures et rapport, sans artefacts volumineux. Arbre propre après push.
 

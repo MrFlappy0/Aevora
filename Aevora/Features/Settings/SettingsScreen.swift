@@ -41,6 +41,8 @@ struct SettingsScreen: View {
     @AppStorage("notificationTone.v1") private var notificationTone = "system"
     @State private var hapticPreview = 0
     @State private var presetDraft = ""
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.locale) private var locale
     @Environment(\.openURL) private var openURL
     @AppStorage("notificationSoundEnabled") private var notificationSoundEnabled = true
     @AppStorage("dailyFocusGoalMinutes") private var dailyGoalMinutes = 0
@@ -54,20 +56,25 @@ struct SettingsScreen: View {
     @AppStorage("historyDefaultPeriod") private var historyDefaultPeriod = "Tout"
 
     private var cloudSync: CloudSyncService { .shared }
+    private var localizedBundle: Bundle { .aevoraLocalized(for: locale) }
+
+    private func localized(_ key: String.LocalizationValue) -> String {
+        String(localized: key, bundle: localizedBundle, locale: locale)
+    }
 
     private var filteredCategories: [SettingsCategory] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         return SettingsCategory.allCases.filter {
-            query.isEmpty || ($0.title + " " + $0.keywords).localizedStandardContains(query)
+            query.isEmpty || ($0.localizedTitle(bundle: localizedBundle, locale: locale) + " " + $0.localizedKeywords(bundle: localizedBundle, locale: locale)).localizedStandardContains(query)
         }
     }
 
     private var currentLanguageName: String {
-        if let code = Locale.current.language.languageCode?.identifier,
-           let localized = Locale.current.localizedString(forLanguageCode: code) {
+        if let code = locale.language.languageCode?.identifier,
+           let localized = locale.localizedString(forLanguageCode: code) {
             return localized.localizedCapitalized
         }
-        return Locale.current.identifier
+        return locale.identifier
     }
 
     var body: some View {
@@ -100,38 +107,45 @@ struct SettingsScreen: View {
             Form {
                 if searchText.isEmpty {
                     Section {
-                        HStack(alignment: .center, spacing: 16) {
+                        let heroLayout = dynamicTypeSize.isAccessibilitySize
+                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+                            : AnyLayout(HStackLayout(alignment: .center, spacing: 16))
+                        heroLayout {
                             Image(systemName: "slider.horizontal.3")
                                 .font(.title2.weight(.medium))
                                 .foregroundStyle(Color.accentColor)
-                                .frame(width: 56, height: 56)
-                                .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 18))
+                                .frame(width: dynamicTypeSize.isAccessibilitySize ? 44 : 56,
+                                       height: dynamicTypeSize.isAccessibilitySize ? 44 : 56)
+                                .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: dynamicTypeSize.isAccessibilitySize ? 14 : 18))
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 5) {
                                 Text("À ton rythme.")
                                     .font(.title2.weight(.semibold))
+                                    .fixedSize(horizontal: false, vertical: true)
                                     .accessibilityAddTraits(.isHeader)
                                 Text("Personnalise tes sessions et ton espace de concentration.")
-                                    .font(.subheadline).foregroundStyle(.secondary)
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                         }
-                        .padding(.vertical, 12)
+                        .padding(.vertical, 10)
                     }
                     Section("Minuteur") {
                         Stepper("Concentration : \(focusMinutes) min", value: $focusMinutes, in: 1...180)
                         Stepper("Pause : \(breakMinutes) min", value: $breakMinutes, in: 1...30)
                     }
                 }
-                ForEach([String(localized: "Personnalisation"), String(localized: "Intégrations"), String(localized: "Informations")], id: \.self) { group in
+                ForEach(SettingsGroup.allCases) { group in
                     let categories = filteredCategories.filter { $0.group == group }
                     if !categories.isEmpty {
-                        Section(group) {
+                        Section(group.titleKey) {
                             ForEach(categories) { category in
                                 NavigationLink {
                                     destination(for: category)
                                 } label: {
                                     settingsLabel(
-                                        category.title,
+                                        category.titleKey,
                                         subtitle: subtitle(for: category),
                                         symbol: category.symbol,
                                         tint: tint(for: category),
@@ -184,57 +198,64 @@ struct SettingsScreen: View {
 
     private func subtitle(for category: SettingsCategory) -> String {
         switch category {
-        case .timer: String(localized: "\(focusMinutes) min de concentration · \(breakMinutes) min de pause")
-        case .profiles: String(localized: "Lecture, travail profond et tes propres durées")
-        case .appearance: appearanceMode == 1 ? String(localized: "Clair") : appearanceMode == 2 ? String(localized: "Sombre") : String(localized: "Suit l’apparence du système")
+        case .timer: localized("\(focusMinutes) min de concentration · \(breakMinutes) min de pause")
+        case .profiles: localized("Lecture, travail profond et tes propres durées")
+        case .appearance: appearanceMode == 1 ? localized("Clair") : appearanceMode == 2 ? localized("Sombre") : localized("Suit l’apparence du système")
         case .history:
             if dailyGoalMinutes > 0 && weeklyGoalMinutes > 0 {
-                String(localized: "\(dailyGoalMinutes) min/jour · \(weeklyGoalMinutes) min/sem.")
+                localized("\(dailyGoalMinutes) min/jour · \(weeklyGoalMinutes) min/sem.")
             } else if dailyGoalMinutes > 0 {
-                String(localized: "Objectif quotidien : \(dailyGoalMinutes) min")
+                localized("Objectif quotidien : \(dailyGoalMinutes) min")
             } else if weeklyGoalMinutes > 0 {
-                String(localized: "Objectif hebdomadaire : \(weeklyGoalMinutes) min")
+                localized("Objectif hebdomadaire : \(weeklyGoalMinutes) min")
             } else {
-                String(localized: "Objectif quotidien désactivé")
+                localized("Objectif quotidien désactivé")
             }
-        case .notifications: notificationsEnabled ? String(localized: "Alertes activées") : String(localized: "Alertes désactivées")
-        case .calendar: calendarEnabled ? String(localized: "Ajout des sessions activé") : String(localized: "Ajout des sessions désactivé")
+        case .notifications: notificationsEnabled ? localized("Alertes activées") : localized("Alertes désactivées")
+        case .calendar: calendarEnabled ? localized("Ajout des sessions activé") : localized("Ajout des sessions désactivé")
         case .surfaces:
             #if os(macOS)
-            String(localized: "Widgets et Raccourcis")
+            localized("Widgets et Raccourcis")
             #else
-            String(localized: "Dynamic Island, widgets et Raccourcis")
+            localized("Dynamic Island, widgets et Raccourcis")
             #endif
         case .icloud: cloudSync.syncState.shortStatus
-        case .information: String(localized: "Stockage et version")
-        case .help: String(localized: "Démarrer, reprendre et comprendre les autorisations")
-        case .data: String(localized: "Consulter et exporter les sessions locales")
+        case .information: localized("Stockage et version")
+        case .help: localized("Démarrer, reprendre et comprendre les autorisations")
+        case .data: localized("Consulter et exporter les sessions locales")
         }
     }
 
     private func settingsLabel(
-        _ title: String,
+        _ title: LocalizedStringKey,
         subtitle: String,
         symbol: String,
         tint: Color,
         highlightSubtitle: Bool = false
     ) -> some View {
-        HStack(alignment: .center, spacing: 14) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 14))
+        return layout {
             Image(systemName: symbol)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(tint)
-                .frame(width: 40, height: 40)
-                .background(tint.opacity(0.1), in: RoundedRectangle(cornerRadius: 13))
+                .frame(width: dynamicTypeSize.isAccessibilitySize ? 32 : 40,
+                       height: dynamicTypeSize.isAccessibilitySize ? 32 : 40)
+                .background(tint.opacity(0.1), in: RoundedRectangle(cornerRadius: dynamicTypeSize.isAccessibilitySize ? 10 : 13))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.body.weight(.medium))
+                Text(title)
+                    .font(.body.weight(.medium))
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(subtitle)
                     .font(.caption)
                     .foregroundStyle(highlightSubtitle ? .orange : .secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.vertical, 8)
+            .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? 2 : 8)
         }
+        .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? 6 : 0)
     }
 
     private var timerSettings: some View {
@@ -446,7 +467,8 @@ struct SettingsScreen: View {
     }
 
     private var orderedWeekdays: [(weekday: Int, title: String)] {
-        let calendar = Calendar.current
+        var calendar = Calendar.current
+        calendar.locale = locale
         let first = min(max(calendar.firstWeekday, 1), 7)
         let symbols = calendar.standaloneWeekdaySymbols
         return (0..<7).map { offset in
@@ -752,14 +774,26 @@ struct MacSettingsRoot: View {
 }
 #endif
 
+private enum SettingsGroup: String, CaseIterable, Identifiable {
+    case customization, integrations, information
+    var id: Self { self }
+    var titleKey: LocalizedStringKey {
+        switch self {
+        case .customization: "Personnalisation"
+        case .integrations: "Intégrations"
+        case .information: "Informations"
+        }
+    }
+}
+
 private enum SettingsCategory: String, CaseIterable, Identifiable {
     case timer, profiles, appearance, history, notifications, calendar, surfaces, icloud, information, data, help
     var id: Self { self }
-    var group: String {
+    var group: SettingsGroup {
         switch self {
-        case .timer, .profiles, .appearance, .history: String(localized: "Personnalisation")
-        case .notifications, .calendar, .surfaces, .icloud: String(localized: "Intégrations")
-        case .information, .data, .help: String(localized: "Informations")
+        case .timer, .profiles, .appearance, .history: .customization
+        case .notifications, .calendar, .surfaces, .icloud: .integrations
+        case .information, .data, .help: .information
         }
     }
     var titleKey: LocalizedStringKey {
@@ -777,19 +811,19 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
         case .help: "Bien démarrer"
         }
     }
-    var title: String {
+    func localizedTitle(bundle: Bundle, locale: Locale) -> String {
         switch self {
-        case .timer: String(localized: "Minuteur et cycles")
-        case .profiles: String(localized: "Profils de session")
-        case .appearance: String(localized: "Apparence et affichage")
-        case .history: String(localized: "Historique et objectifs")
-        case .notifications: String(localized: "Notifications")
-        case .calendar: String(localized: "Calendrier")
-        case .surfaces: String(localized: "Widgets et Raccourcis")
-        case .icloud: String(localized: "iCloud")
-        case .information: String(localized: "À propos et confidentialité")
-        case .data: String(localized: "Données et export")
-        case .help: String(localized: "Bien démarrer")
+        case .timer: String(localized: "Minuteur et cycles", bundle: bundle, locale: locale)
+        case .profiles: String(localized: "Profils de session", bundle: bundle, locale: locale)
+        case .appearance: String(localized: "Apparence et affichage", bundle: bundle, locale: locale)
+        case .history: String(localized: "Historique et objectifs", bundle: bundle, locale: locale)
+        case .notifications: String(localized: "Notifications", bundle: bundle, locale: locale)
+        case .calendar: String(localized: "Calendrier", bundle: bundle, locale: locale)
+        case .surfaces: String(localized: "Widgets et Raccourcis", bundle: bundle, locale: locale)
+        case .icloud: String(localized: "iCloud", bundle: bundle, locale: locale)
+        case .information: String(localized: "À propos et confidentialité", bundle: bundle, locale: locale)
+        case .data: String(localized: "Données et export", bundle: bundle, locale: locale)
+        case .help: String(localized: "Bien démarrer", bundle: bundle, locale: locale)
         }
     }
     var tint: Color {
@@ -816,19 +850,19 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
         case .help: "questionmark.circle"
         }
     }
-    var keywords: String {
+    func localizedKeywords(bundle: Bundle, locale: Locale) -> String {
         switch self {
-        case .timer: String(localized: "durée concentration pause longue courte automatique enchaîner préréglages")
-        case .profiles: String(localized: "lecture travail profond révision ajouter modifier supprimer")
-        case .appearance: String(localized: "thème clair sombre système immersion conseils durées rapides texte langue")
-        case .history: String(localized: "objectif quotidien hebdomadaire repos sessions affichées période progression bilan export")
-        case .notifications: String(localized: "alerte fin son autorisation carillon cloche tactile haptique")
-        case .calendar: String(localized: "accès événements calendrier pauses")
-        case .surfaces: String(localized: "Siri activité direct Dynamic Island widget titre tâche confidentialité +5 min Spotlight")
-        case .icloud: String(localized: "iCloud synchronisation multi appareils conflit nuage")
-        case .information: String(localized: "version données stockage accessibilité clavier")
-        case .data: String(localized: "export CSV JSON données sauvegarde restauration historique fusion corbeille suppression récupération")
-        case .help: String(localized: "aide démarrer minuteur pause abandon autorisation diagnostic")
+        case .timer: String(localized: "durée concentration pause longue courte automatique enchaîner préréglages", bundle: bundle, locale: locale)
+        case .profiles: String(localized: "lecture travail profond révision ajouter modifier supprimer", bundle: bundle, locale: locale)
+        case .appearance: String(localized: "thème clair sombre système immersion conseils durées rapides texte langue", bundle: bundle, locale: locale)
+        case .history: String(localized: "objectif quotidien hebdomadaire repos sessions affichées période progression bilan export", bundle: bundle, locale: locale)
+        case .notifications: String(localized: "alerte fin son autorisation carillon cloche tactile haptique", bundle: bundle, locale: locale)
+        case .calendar: String(localized: "accès événements calendrier pauses", bundle: bundle, locale: locale)
+        case .surfaces: String(localized: "Siri activité direct Dynamic Island widget titre tâche confidentialité +5 min Spotlight", bundle: bundle, locale: locale)
+        case .icloud: String(localized: "iCloud synchronisation multi appareils conflit nuage", bundle: bundle, locale: locale)
+        case .information: String(localized: "version données stockage accessibilité clavier", bundle: bundle, locale: locale)
+        case .data: String(localized: "export CSV JSON données sauvegarde restauration historique fusion corbeille suppression récupération", bundle: bundle, locale: locale)
+        case .help: String(localized: "aide démarrer minuteur pause abandon autorisation diagnostic", bundle: bundle, locale: locale)
         }
     }
 }

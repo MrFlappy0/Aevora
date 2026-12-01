@@ -418,6 +418,22 @@ struct HistoryWeeklyGoalSummary: Equatable {
     }
 }
 
+extension Bundle {
+    nonisolated static func aevoraLocalized(for locale: Locale) -> Bundle {
+        let candidates = [
+            locale.identifier.replacingOccurrences(of: "_", with: "-"),
+            locale.language.languageCode?.identifier
+        ].compactMap { $0 }
+        for code in candidates {
+            if let path = Bundle.main.path(forResource: code, ofType: "lproj"),
+               let bundle = Bundle(path: path) {
+                return bundle
+            }
+        }
+        return .main
+    }
+}
+
 extension HistoryExport {
     /// Generates a shareable plain-text summary report using the exact same aggregates shown in the UI.
     @MainActor
@@ -425,59 +441,63 @@ extension HistoryExport {
         periodTitle: String,
         interval: DateInterval?,
         calendar: Calendar = .current,
+        locale: Locale = .current,
         projectFilterName: String? = nil,
         searchQuery: String = "",
         averages: HistoryAverageSummary,
         projects: [HistoryProjectSummary] = [],
         taskEstimates: [HistoryTaskEstimateSummary] = []
     ) -> String {
+        let bundle = Bundle.aevoraLocalized(for: locale)
         func formatMinutes(_ value: Int) -> String {
-            if value < 60 { return String(localized: "\(value) min") }
-            return value % 60 == 0 ? String(localized: "\(value / 60) h") : String(localized: "\(value / 60) h \(value % 60) min")
+            if value < 60 { return String(localized: "\(value) min", bundle: bundle, locale: locale) }
+            return value % 60 == 0
+                ? String(localized: "\(value / 60) h", bundle: bundle, locale: locale)
+                : String(localized: "\(value / 60) h \(value % 60) min", bundle: bundle, locale: locale)
         }
 
         var lines: [String] = []
-        lines.append(String(localized: "Bilan Aevora · \(periodTitle)"))
+        lines.append(String(localized: "Bilan Aevora · \(periodTitle)", bundle: bundle, locale: locale))
         if let interval {
-            let startText = interval.start.formatted(date: .abbreviated, time: .omitted)
-            let endText = interval.end.addingTimeInterval(-1).formatted(date: .abbreviated, time: .omitted)
-            lines.append(String(localized: "Période : \(startText) – \(endText) (\(calendar.timeZone.identifier))"))
+            let startText = interval.start.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(locale))
+            let endText = interval.end.addingTimeInterval(-1).formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(locale))
+            lines.append(String(localized: "Période : \(startText) – \(endText) (\(calendar.timeZone.identifier))", bundle: bundle, locale: locale))
         } else {
-            lines.append(String(localized: "Fuseau horaire : \(calendar.timeZone.identifier)"))
+            lines.append(String(localized: "Fuseau horaire : \(calendar.timeZone.identifier)", bundle: bundle, locale: locale))
         }
         if let projectFilterName, !projectFilterName.isEmpty {
-            lines.append(String(localized: "Filtre projet : \(projectFilterName)"))
+            lines.append(String(localized: "Filtre projet : \(projectFilterName)", bundle: bundle, locale: locale))
         }
         let trimmedQuery = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmedQuery.isEmpty {
-            lines.append(String(localized: "Filtre recherche : \(trimmedQuery)"))
+            lines.append(String(localized: "Filtre recherche : \(trimmedQuery)", bundle: bundle, locale: locale))
         }
         lines.append("")
-        lines.append(String(localized: "Total : \(averages.sessionCount) sessions · \(formatMinutes(averages.totalMinutes))"))
+        lines.append(String(localized: "Total : \(averages.sessionCount) sessions · \(formatMinutes(averages.totalMinutes))", bundle: bundle, locale: locale))
         if let avgSession = averages.averageSessionMinutes {
-            lines.append(String(localized: "Durée moyenne : \(formatMinutes(Int(avgSession.rounded())))"))
+            lines.append(String(localized: "Durée moyenne : \(formatMinutes(Int(avgSession.rounded())))", bundle: bundle, locale: locale))
         }
         if let periodDays = averages.periodDayCount {
-            lines.append(String(localized: "Jours actifs : \(averages.activeDayCount) sur \(periodDays)"))
+            lines.append(String(localized: "Jours actifs : \(averages.activeDayCount) sur \(periodDays)", bundle: bundle, locale: locale))
         } else {
-            lines.append(String(localized: "Jours actifs : \(averages.activeDayCount)"))
+            lines.append(String(localized: "Jours actifs : \(averages.activeDayCount)", bundle: bundle, locale: locale))
         }
         if !projects.isEmpty {
             lines.append("")
-            lines.append(String(localized: "Répartition par projet :"))
+            lines.append(String(localized: "Répartition par projet :", bundle: bundle, locale: locale))
             for project in projects {
-                lines.append("• \(project.name) : \(String(localized: "\(project.count) sessions · \(formatMinutes(project.minutes))"))")
+                lines.append("• \(project.name) : \(String(localized: "\(project.count) sessions · \(formatMinutes(project.minutes))", bundle: bundle, locale: locale))")
             }
         }
         if !taskEstimates.isEmpty {
             lines.append("")
-            lines.append(String(localized: "Estimations et réalisé :"))
+            lines.append(String(localized: "Estimations et réalisé :", bundle: bundle, locale: locale))
             for item in taskEstimates {
                 let sessionsText: String
                 if let estimated = item.estimatedSessions {
-                    sessionsText = String(localized: "\(item.completedSessions) / \(estimated) sessions")
+                    sessionsText = String(localized: "\(item.completedSessions) / \(estimated) sessions", bundle: bundle, locale: locale)
                 } else {
-                    sessionsText = String(localized: "\(item.completedSessions) sessions · Sans estimation")
+                    sessionsText = String(localized: "\(item.completedSessions) sessions · Sans estimation", bundle: bundle, locale: locale)
                 }
                 lines.append("• \(item.title) : \(sessionsText) (\(formatMinutes(item.recordedMinutes)))")
             }

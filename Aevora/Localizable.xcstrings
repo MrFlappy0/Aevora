@@ -245,6 +245,7 @@
       "shouldTranslate" : false
     },
     "%@ · %lld min" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -291,6 +292,7 @@
       }
     },
     "%@ / %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -473,17 +475,6 @@
           }
         }
       }
-    },
-    "%lld / %lld" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld / %2$lld"
-          }
-        }
-      },
-      "shouldTranslate" : false
     },
     "%lld / %lld min" : {
       "localizations" : {
@@ -14936,6 +14927,7 @@
       }
     },
     "Évolution" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -19943,6 +19935,7 @@
       }
     },
     "Les %lld premiers jours de chaque période, journée en cours incluse, limités à la période la plus courte." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "variations" : {
@@ -24275,6 +24268,7 @@
       }
     },
     "Période choisie complète et les %lld jours calendaires immédiatement précédents." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "variations" : {
@@ -27512,6 +27506,7 @@
       }
     },
     "Répartition hebdomadaire et horaire" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -29831,6 +29826,7 @@
       }
     },
     "Sessions du jour" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -31842,6 +31838,7 @@
       }
     },
     "Tableau par heure" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -31888,6 +31885,7 @@
       }
     },
     "Tableau par jour de la semaine" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {

@@ -58,6 +58,7 @@ struct HistoryScreen: View {
     @AppStorage("restWeekdays.v1") private var restWeekdaysRaw = ""
     @State private var reportPreviewText: String?
     @Environment(\.aevoraPalette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         NavigationStack {
@@ -191,6 +192,7 @@ struct HistoryScreen: View {
                     periodTitle: period.localizedTitle(locale: locale),
                     interval: interval,
                     calendar: calendar,
+                    locale: locale,
                     projectFilterName: projectChoices.first { $0.id == projectFilter }?.name,
                     searchQuery: query,
                     averages: averages,
@@ -243,10 +245,10 @@ struct HistoryScreen: View {
         let heatmapReference = calendar.date(byAdding: .year, value: heatmapYearOffset, to: now) ?? now
         let heatmapDays = showTrash ? [] : HistoryHeatmap.year(sessions: matching, referenceDate: heatmapReference, calendar: calendar)
         let activeProjectFilterName = projectChoices.first { $0.id == projectFilter }?.name
-        #if os(macOS)
         let comparison = (!showTrash && selectedDay == nil)
             ? HistoryComparison(sessions: matching, period: period, now: now, calendar: calendar, customInterval: interval)
             : nil
+        #if os(macOS)
         return macHistoryOverview(
             today: today,
             week: week,
@@ -270,6 +272,7 @@ struct HistoryScreen: View {
                     periodTitle: period.localizedTitle(locale: locale),
                     interval: interval,
                     calendar: calendar,
+                    locale: locale,
                     projectFilterName: activeProjectFilterName,
                     searchQuery: query,
                     averages: averages,
@@ -279,19 +282,38 @@ struct HistoryScreen: View {
             }
         )
         #else
-        let recent = Array(filtered.prefix(limit))
-        let days = Dictionary(grouping: recent) { calendar.startOfDay(for: $0.startedAt) }
         let reportText = HistoryExport.reportText(
             periodTitle: period.localizedTitle(locale: locale),
             interval: interval,
             calendar: calendar,
+            locale: locale,
             projectFilterName: activeProjectFilterName,
             searchQuery: query,
             averages: averages,
             projects: projectTotals,
             taskEstimates: taskEstimates
         )
-        return historyList(today: today, week: week, monthly: monthly, chartUnit: chartUnit, calendar: calendar, interval: interval, filtered: filtered, matching: matching, projectChoices: projectChoices, projectTotals: projectTotals, averages: averages, weekdayBreakdown: weekdayBreakdown, hourBreakdown: hourBreakdown, taskEstimates: taskEstimates, weeklyGoal: weeklyGoal, heatmapDays: heatmapDays, heatmapReference: heatmapReference, now: now, days: days, metadata: metadata, reportText: reportText, limit: limit)
+        return mobileHistoryOverview(
+            today: today,
+            week: week,
+            monthly: monthly,
+            chartUnit: chartUnit,
+            calendar: calendar,
+            interval: interval,
+            filtered: filtered,
+            projectChoices: projectChoices,
+            projectTotals: projectTotals,
+            comparison: comparison,
+            averages: averages,
+            weekdayBreakdown: weekdayBreakdown,
+            hourBreakdown: hourBreakdown,
+            taskEstimates: taskEstimates,
+            weeklyGoal: weeklyGoal,
+            heatmapDays: heatmapDays,
+            heatmapReference: heatmapReference,
+            reportText: reportText,
+            limit: limit
+        )
         #endif
     }
 
@@ -299,6 +321,7 @@ struct HistoryScreen: View {
     // The session browser deliberately does not build charts, heatmaps or rhythm summaries.
     private func mobileSessions(at now: Date) -> some View {
         let calendar = localCalendar
+        let localizedBundle = Bundle.aevoraLocalized(for: locale)
         let metadata = Dictionary(organization.map { ($0.sessionID, $0) }, uniquingKeysWith: { first, _ in first })
         let deleted = deletedIDs
         let visible = showTrash ? storedSessions.filter { $0.sessionID.map { deleted.contains($0) } ?? false } : sessions
@@ -320,7 +343,8 @@ struct HistoryScreen: View {
                 Picker("Projet", selection: $projectFilter) {
                     Text("Tous les projets").tag("")
                     ForEach(HistoryProjectSummary.summaries(sessions: visible, organization: organization)) { project in
-                        Text(project.id == "none" ? String(localized: "Sans projet") : project.name).tag(project.id)
+                        Text(project.id == "none" ? String(localized: "Sans projet", bundle: localizedBundle, locale: locale) : project.name)
+                            .tag(project.id)
                     }
                 }
                 if period == .custom {
@@ -330,25 +354,43 @@ struct HistoryScreen: View {
                 if selectedDay != nil {
                     Button("Effacer la sélection") { selectedDay = nil; chartSelection = nil }
                 }
-                LabeledContent("Total", value: String(localized: "\(filtered.count) sessions · \(filtered.reduce(0) { $0 + $1.durationMinutes }.formattedDuration(locale: locale))", locale: locale))
+                LabeledContent(
+                    "Total",
+                    value: String(
+                        localized: "\(filtered.count) sessions · \(filtered.reduce(0) { $0 + $1.durationMinutes }.formattedDuration(locale: locale))",
+                        bundle: localizedBundle,
+                        locale: locale
+                    )
+                )
             }
             if showTrash {
                 Text("Les sessions de la corbeille ne comptent pas dans les objectifs, statistiques et exports. Elles restent récupérables sans limite de temps.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote)
+                    .foregroundStyle(palette.textSecondary)
             }
             if filtered.isEmpty {
-                ContentUnavailableView(searchText.isEmpty ? "Pas encore de session" : "Aucun résultat", systemImage: showTrash ? "trash" : "clock")
+                AevoraEmptyState(
+                    symbol: showTrash ? "trash" : "clock",
+                    title: showTrash ? "Aucune session supprimée" : (sessions.isEmpty ? "Pas encore de session" : "Aucun résultat"),
+                    message: showTrash
+                        ? "Les sessions supprimées restent récupérables ici. Vérifie les filtres si tu en attends une."
+                        : (sessions.isEmpty ? "Tes concentrations enregistrées apparaîtront ici." : "Essaie une autre tâche ou période."),
+                    role: .focus
+                )
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
             }
             ForEach(days.keys.sorted(by: >), id: \.self) { day in
-                Section(day.formatted(date: .complete, time: .omitted)) {
+                Section(day.formatted(Date.FormatStyle(date: .complete, time: .omitted).locale(locale))) {
                     ForEach(days[day] ?? []) { session in
-                        VStack(alignment: .leading, spacing: 8) {
-                            Button { editingSession = session } label: { SessionRow(session: session) }
-                                .buttonStyle(.plain)
-                                .accessibilityHint("Corriger le titre ou le projet de cette session")
-                            if let name = session.sessionID.flatMap({ metadata[$0]?.projectName }), !name.isEmpty {
-                                Text(name).font(.subheadline).foregroundStyle(.secondary)
+                        let projectName = session.sessionID.flatMap { metadata[$0]?.projectName }
+                        HStack(alignment: .center, spacing: AevoraSpacing.xs) {
+                            Button { editingSession = session } label: {
+                                SessionRow(session: session, projectName: projectName)
                             }
+                            .buttonStyle(.plain)
+                            .accessibilityHint("Corriger le titre ou le projet de cette session")
+
                             Menu {
                                 if showTrash {
                                     Button("Restaurer") { setDeleted(false, session: session) }
@@ -357,8 +399,13 @@ struct HistoryScreen: View {
                                     Button("Déplacer dans la corbeille", role: .destructive) { deletingSession = session }
                                 }
                             } label: {
-                                Label("Modifier", systemImage: "ellipsis.circle").frame(minHeight: 44)
+                                Image(systemName: "ellipsis.circle")
+                                    .font(.body)
+                                    .foregroundStyle(palette.textTertiary)
+                                    .frame(minWidth: 44, minHeight: 44)
+                                    .contentShape(Rectangle())
                             }
+                            .accessibilityLabel("Modifier")
                         }
                         .swipeActions(allowsFullSwipe: false) {
                             if showTrash {
@@ -385,99 +432,286 @@ struct HistoryScreen: View {
         .scrollDismissesKeyboard(.interactively)
     }
 
-    private func historyList(today: HistorySummary, week: [HistoryDaySummary], monthly: Bool, chartUnit: Calendar.Component, calendar: Calendar, interval: DateInterval?, filtered: [PomodoroSession], matching: [PomodoroSession], projectChoices: [HistoryProjectSummary], projectTotals: [HistoryProjectSummary], averages: HistoryAverageSummary, weekdayBreakdown: [HistoryWeekdaySummary], hourBreakdown: [HistoryHourSummary], taskEstimates: [HistoryTaskEstimateSummary], weeklyGoal: HistoryWeeklyGoalSummary?, heatmapDays: [HistoryHeatmapDay], heatmapReference: Date, now: Date, days: [Date: [PomodoroSession]], metadata: [UUID: SessionOrganization], reportText: String, limit: Int) -> some View {
-        List {
-            if showTrash {
-                Section {
-                    Text("Les sessions de la corbeille ne comptent pas dans les objectifs, statistiques et exports. Elles restent récupérables sans limite de temps.")
-                        .font(.footnote).foregroundStyle(.secondary)
+    @ViewBuilder
+    private func mobileHistoryOverview(
+        today: HistorySummary,
+        week: [HistoryDaySummary],
+        monthly: Bool,
+        chartUnit: Calendar.Component,
+        calendar: Calendar,
+        interval: DateInterval?,
+        filtered: [PomodoroSession],
+        projectChoices: [HistoryProjectSummary],
+        projectTotals: [HistoryProjectSummary],
+        comparison: HistoryComparison?,
+        averages: HistoryAverageSummary,
+        weekdayBreakdown: [HistoryWeekdaySummary],
+        hourBreakdown: [HistoryHourSummary],
+        taskEstimates: [HistoryTaskEstimateSummary],
+        weeklyGoal: HistoryWeeklyGoalSummary?,
+        heatmapDays: [HistoryHeatmapDay],
+        heatmapReference: Date,
+        reportText: String,
+        limit: Int
+    ) -> some View {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let hasActiveFilters = !query.isEmpty || !projectFilter.isEmpty || selectedDay != nil || period != .all
+        let totalFilteredMinutes = filtered.reduce(0) { $0 + $1.durationMinutes }
+
+        ScrollView {
+            VStack(alignment: .leading, spacing: AevoraSpacing.md) {
+                if showTrash {
+                    AevoraCardSurface(cornerRadius: AevoraRadius.compact, padding: AevoraSpacing.sm, secondary: true) {
+                        HStack(alignment: .top, spacing: AevoraSpacing.xs) {
+                            Image(systemName: "info.circle")
+                                .font(.caption)
+                                .foregroundStyle(palette.statusText(for: .attention))
+                                .padding(.top, 2)
+                                .accessibilityHidden(true)
+                            Text("Les sessions de la corbeille ne comptent pas dans les objectifs, statistiques et exports. Elles restent récupérables sans limite de temps.")
+                                .font(.footnote)
+                                .foregroundStyle(palette.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+
+                if !showTrash {
+                    mobileTodayAndGoalsCard(today: today, weeklyGoal: weeklyGoal)
+                }
+
+                mobileFilterStrip(
+                    projectChoices: projectChoices,
+                    interval: interval,
+                    calendar: calendar,
+                    filteredCount: filtered.count,
+                    totalMinutes: totalFilteredMinutes,
+                    hasActiveFilters: hasActiveFilters
+                )
+
+                if filtered.isEmpty {
+                    let isCompletelyEmpty = sessions.isEmpty && !showTrash
+                    AevoraEmptyState(
+                        symbol: showTrash ? "trash" : "clock",
+                        title: showTrash ? "Aucune session supprimée" : (isCompletelyEmpty ? "Pas encore de session" : "Aucun résultat"),
+                        message: showTrash
+                            ? "Les sessions supprimées restent récupérables ici. Vérifie les filtres si tu en attends une."
+                            : (isCompletelyEmpty ? "Tes concentrations enregistrées apparaîtront ici." : "Essaie une autre tâche ou période."),
+                        role: .focus,
+                        actionTitle: isCompletelyEmpty ? (onStartFocus != nil ? "Préparer une concentration" : nil) : "Effacer les filtres",
+                        action: isCompletelyEmpty ? onStartFocus : {
+                            searchText = ""
+                            projectFilter = ""
+                            selectedDay = nil
+                            chartSelection = nil
+                            period = .all
+                        }
+                    )
+                } else if !showTrash {
+                    mobilePeriodChartCard(
+                        week: week,
+                        monthly: monthly,
+                        chartUnit: chartUnit,
+                        calendar: calendar,
+                        interval: interval
+                    )
+
+                    mobileComparisonAndAveragesCard(comparison: comparison, averages: averages)
+
+                    if !heatmapDays.isEmpty || averages.sessionCount > 0 {
+                        mobileInsightsLinksSection(
+                            averages: averages,
+                            weekdayBreakdown: weekdayBreakdown,
+                            hourBreakdown: hourBreakdown,
+                            heatmapDays: heatmapDays,
+                            heatmapReference: heatmapReference,
+                            calendar: calendar
+                        )
+                    }
+
+                    if !projectTotals.isEmpty {
+                        mobileProjectBreakdownCard(projectTotals: projectTotals, totalSessions: filtered.count)
+                    }
+
+                    if !taskEstimates.isEmpty {
+                        mobileTaskEstimatesCard(taskEstimates)
+                    }
+
+                    mobileExportsCard(filtered: filtered, reportText: reportText, limit: limit)
                 }
             }
-            if !showTrash {
-            Section("Aujourd’hui") {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .top, spacing: 24) { summaryCards(today) }
-                    VStack(alignment: .leading, spacing: 20) { summaryCards(today) }
+            .padding(.horizontal, AevoraPlatformMetrics.contentHorizontalMargin)
+            .padding(.top, AevoraSpacing.xs)
+            .padding(.bottom, AevoraSpacing.xl)
+        }
+        .background(palette.canvas)
+        .scrollDismissesKeyboard(.interactively)
+        .onChange(of: customStart) { _, _ in selectedDay = nil; chartSelection = nil }
+        .onChange(of: customEnd) { _, _ in selectedDay = nil; chartSelection = nil }
+    }
+
+    @ViewBuilder
+    private func mobileTodayAndGoalsCard(
+        today: HistorySummary,
+        weeklyGoal: HistoryWeeklyGoalSummary?
+    ) -> some View {
+        let localizedBundle = Bundle.aevoraLocalized(for: locale)
+        let dailyProgress = dailyGoalMinutes > 0
+            ? min(1.0, Double(today.minutes) / Double(dailyGoalMinutes))
+            : 0
+        let dailyPercent = dailyGoalMinutes > 0
+            ? Int(((Double(today.minutes) / Double(dailyGoalMinutes)) * 100).rounded())
+            : 0
+
+        AevoraCardSurface(cornerRadius: AevoraRadius.card, padding: AevoraSpacing.md) {
+            VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
+                HStack(alignment: .center, spacing: AevoraSpacing.sm) {
+                    VStack(alignment: .leading, spacing: AevoraSpacing.xxs) {
+                        AevoraSectionHeader(title: "Aujourd’hui")
+                        HStack(alignment: .firstTextBaseline, spacing: AevoraSpacing.xs) {
+                            Text(today.minutes.formattedDurationKey)
+                                .font(.title.weight(.bold).monospacedDigit())
+                                .foregroundStyle(palette.textPrimary)
+                            Text(verbatim: "· \(String(localized: "\(today.count) sessions", bundle: localizedBundle, locale: locale))")
+                                .font(.subheadline.monospacedDigit())
+                                .foregroundStyle(palette.textSecondary)
+                        }
+                        if dailyGoalMinutes > 0 {
+                            Text("Objectif quotidien : \(today.minutes) / \(dailyGoalMinutes) min")
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(palette.textTertiary)
+                        }
+                    }
+
+                    Spacer(minLength: AevoraSpacing.xs)
+
+                    if dailyGoalMinutes > 0 {
+                        ZStack {
+                            Circle()
+                                .stroke(palette.progressTrack(for: .focus), lineWidth: 5)
+                            Circle()
+                                .trim(from: 0, to: dailyProgress)
+                                .stroke(
+                                    palette.progressColor(for: dailyProgress >= 1 ? .recovery : .focus),
+                                    style: StrokeStyle(lineWidth: 5, lineCap: .round)
+                                )
+                                .rotationEffect(.degrees(-90))
+                            Text(verbatim: "\(dailyPercent)%")
+                                .font(.caption2.weight(.semibold).monospacedDigit())
+                                .foregroundStyle(palette.textPrimary)
+                        }
+                        .frame(width: 52, height: 52)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Objectif quotidien")
+                        .accessibilityValue(
+                            String(localized: "\(today.minutes) minutes sur \(dailyGoalMinutes)", bundle: localizedBundle, locale: locale)
+                        )
+                    } else {
+                        Image(systemName: "timer")
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(palette.statusText(for: .focus))
+                            .frame(width: 44, height: 44)
+                            .background(palette.badgeFill(for: .focus), in: RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous))
+                            .accessibilityHidden(true)
+                    }
                 }
-                .padding(.vertical, 12)
-                if dailyGoalMinutes > 0 {
-                    VStack(alignment: .leading, spacing: 8) {
-                        LabeledContent("Objectif quotidien", value: String(localized: "\(today.minutes) / \(dailyGoalMinutes) min", locale: locale))
-                            .font(.subheadline)
-                        ProgressView(value: Double(min(today.minutes, dailyGoalMinutes)), total: Double(dailyGoalMinutes))
-                            .accessibilityLabel("Objectif quotidien")
-                            .accessibilityValue("\(today.minutes) minutes sur \(dailyGoalMinutes)")
-                    }.padding(.vertical, 8)
-                }
+
                 if let weeklyGoal {
-                    VStack(alignment: .leading, spacing: 8) {
-                        LabeledContent("Objectif hebdomadaire", value: String(localized: "\(weeklyGoal.recordedMinutes.formattedDuration(locale: locale)) / \(weeklyGoal.weeklyGoalMinutes.formattedDuration(locale: locale))", locale: locale))
-                            .font(.subheadline)
-                        ProgressView(value: weeklyGoal.progress)
-                            .accessibilityLabel("Objectif hebdomadaire")
-                            .accessibilityValue(String(localized: "\(weeklyGoal.recordedMinutes) minutes sur \(weeklyGoal.weeklyGoalMinutes)", locale: locale))
-                        HStack(spacing: 8) {
+                    Divider()
+                        .overlay(palette.borderSubtle)
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text("Objectif hebdomadaire")
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(palette.textSecondary)
+                            Spacer(minLength: AevoraSpacing.xs)
+                            HStack(spacing: 4) {
+                                Text(weeklyGoal.recordedMinutes.formattedDurationKey)
+                                Text(verbatim: "/")
+                                Text(weeklyGoal.weeklyGoalMinutes.formattedDurationKey)
+                            }
+                            .font(.caption.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(palette.textPrimary)
+                        }
+                        AevoraProgressTrack(
+                            progress: weeklyGoal.progress,
+                            role: weeklyGoal.progress >= 1 ? .recovery : .focus,
+                            height: 5
+                        )
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Objectif hebdomadaire")
+                        .accessibilityValue(
+                            String(localized: "\(weeklyGoal.recordedMinutes) minutes sur \(weeklyGoal.weeklyGoalMinutes)", bundle: localizedBundle, locale: locale)
+                        )
+
+                        HStack(spacing: AevoraSpacing.xs) {
                             Text("Jours actifs cette semaine : \(weeklyGoal.activeDays)")
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(.caption2)
+                                .foregroundStyle(palette.textTertiary)
                             if weeklyGoal.isTodayRestDay {
-                                Spacer(minLength: 4)
-                                Label("Jour de repos", systemImage: "leaf")
-                                    .font(.caption.weight(.medium))
-                                    .foregroundStyle(.secondary)
+                                Spacer(minLength: AevoraSpacing.xxs)
+                                AevoraStatusPill(
+                                    title: "Jour de repos",
+                                    systemImage: "leaf",
+                                    role: .recovery
+                                )
                             }
                         }
-                    }.padding(.vertical, 8)
+                    }
                 }
             }
-            Section(period != .all && period != .today ? period.titleKey : LocalizedStringKey("Les 7 derniers jours")) {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text(week.reduce(0) { $0 + $1.minutes }.formattedDurationKey)
-                        .font(.title2.weight(.semibold)).monospacedDigit()
-                    if monthly {
-                        Text("Minutes par mois ; les mois aux bornes sont limités aux dates choisies.")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                    Chart(week) { day in
-                        BarMark(x: .value(monthly ? "Mois" : "Jour", day.date, unit: chartUnit, calendar: calendar),
-                                y: .value("Minutes", day.minutes))
-                            .foregroundStyle(Color.accentColor.opacity(selectedDay == nil || selectedDay == day.date ? 1 : 0.25))
-                            .cornerRadius(4)
-                            .accessibilityLabel(monthly ? day.date.formatted(.dateTime.month(.wide).year().locale(locale)) : day.date.formatted(Date.FormatStyle(date: .complete, time: .omitted).locale(locale)))
-                            .accessibilityValue("\(day.minutes) minutes")
-                    }
-                    .frame(height: 140)
-                    .chartYScale(domain: 0...max(30, week.map(\.minutes).max() ?? 0))
-                    .chartXAxis {
-                        AxisMarks(values: .automatic(desiredCount: 7)) { _ in
-                            AxisValueLabel(format: monthly ? .dateTime.month(.abbreviated).year() : period == .month || period == .custom ? .dateTime.day().month() : .dateTime.weekday(.narrow))
-                        }
-                    }
-                    .chartXSelection(value: $chartSelection)
-                    .onChange(of: chartSelection) { _, date in
-                        guard let date,
-                              week.contains(where: { calendar.isDate($0.date, equalTo: date, toGranularity: chartUnit) }) else { return }
-                        selectedDay = calendar.dateInterval(of: chartUnit, for: date)?.start
-                    }
-                    Menu {
-                        Button("Toute la période") { selectedDay = nil; chartSelection = nil }
-                        ForEach(week) { day in
-                            Button("\(day.date.formatted((monthly ? Date.FormatStyle.dateTime.month(.wide).year() : Date.FormatStyle.dateTime.day().month().year()).locale(locale))) · \(day.minutes) min") {
-                                selectedDay = day.date
+        }
+    }
+
+    @ViewBuilder
+    private func mobileFilterStrip(
+        projectChoices: [HistoryProjectSummary],
+        interval: DateInterval?,
+        calendar: Calendar,
+        filteredCount: Int,
+        totalMinutes: Int,
+        hasActiveFilters: Bool
+    ) -> some View {
+        let isAX = dynamicTypeSize.isAccessibilitySize
+        VStack(alignment: .leading, spacing: AevoraSpacing.xs) {
+            if isAX {
+                Picker("Période", selection: Binding(get: { period }, set: { period = $0; selectedDay = nil; chartSelection = nil })) {
+                    ForEach(HistoryPeriod.allCases) { Text($0.titleKey).tag($0) }
+                }
+                .pickerStyle(.menu)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(HistoryPeriod.allCases) { item in
+                            let isSelected = period == item
+                            Button {
+                                period = item
+                                selectedDay = nil
+                                chartSelection = nil
+                            } label: {
+                                Text(item.titleKey)
+                                    .font(.caption.weight(isSelected ? .semibold : .medium))
+                                    .foregroundStyle(isSelected ? palette.interactivePrimaryLabel : palette.textSecondary)
+                                    .padding(.horizontal, 12)
+                                    .frame(minHeight: 36)
+                                    .background(
+                                        isSelected ? palette.interactivePrimaryFill(for: .focus) : palette.surfacePrimary,
+                                        in: Capsule()
+                                    )
+                                    .overlay {
+                                        if !isSelected {
+                                            Capsule().strokeBorder(palette.borderSubtle, lineWidth: 0.75)
+                                        }
+                                    }
                             }
+                            .buttonStyle(.plain)
                         }
-                    } label: {
-                        Label(selectedDay.map { $0.formatted((monthly ? Date.FormatStyle.dateTime.month(.wide).year() : Date.FormatStyle.dateTime.day().month().year()).locale(locale)) } ?? (monthly ? String(localized: "Choisir un mois", locale: locale) : String(localized: "Choisir une journée", locale: locale)),
-                              systemImage: "calendar")
-                    }
-                    if selectedDay != nil {
-                        Button("Effacer la sélection") { selectedDay = nil; chartSelection = nil }
-                            .font(.subheadline)
                     }
                 }
-                .padding(.vertical, 12)
             }
-            }
-            Section {
+
+            let projectMenu = Menu {
                 Picker("Projet", selection: $projectFilter) {
                     Text("Tous les projets").tag("")
                     ForEach(projectChoices) { project in
@@ -491,83 +725,44 @@ struct HistoryScreen: View {
                         .tag(project.id)
                     }
                 }
-                Picker("Période", selection: Binding(get: { period }, set: { period = $0; selectedDay = nil; chartSelection = nil })) {
-                    ForEach(HistoryPeriod.allCases) { Text($0.titleKey).tag($0) }
-                }
-                if period == .custom {
-                    DatePicker("Du", selection: $customStart, in: ...customEnd, displayedComponents: .date)
-                    DatePicker("Au (inclus)", selection: $customEnd, in: customStart..., displayedComponents: .date)
-                }
-                if let interval {
-                    Text("Du \(interval.start.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(locale))) au \(interval.end.addingTimeInterval(-1).formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(locale))) · \(calendar.timeZone.identifier)")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                LabeledContent("Total", value: String(localized: "\(filtered.count) sessions · \(filtered.reduce(0) { $0 + $1.durationMinutes }.formattedDuration(locale: locale))", locale: locale))
-                    .foregroundStyle(.secondary)
-            }
-            if !showTrash && selectedDay == nil,
-               let comparison = HistoryComparison(sessions: matching,
-                                                  period: period, now: now, calendar: calendar, customInterval: interval) {
-                Section("Comparaison") {
-                    LabeledContent("Période actuelle", value: String(localized: "\(comparison.current.count) sessions · \(comparison.current.minutes.formattedDuration(locale: locale))", locale: locale))
-                    LabeledContent("Période précédente", value: String(localized: "\(comparison.previous.count) sessions · \(comparison.previous.minutes.formattedDuration(locale: locale))", locale: locale))
-                    comparisonDeltaRow(current: comparison.current.minutes, previous: comparison.previous.minutes)
-                    Text(period == .custom
-                         ? "Période choisie complète et les \(comparison.dayCount) jours calendaires immédiatement précédents."
-                         : "Les \(comparison.dayCount) premiers jours de chaque période, journée en cours incluse, limités à la période la plus courte.")
-                        .font(.caption).foregroundStyle(.secondary)
-                    Text("Référence : \(comparison.previousInterval.start.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(locale))) – \(comparison.previousInterval.end.addingTimeInterval(-1).formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(locale))). Mêmes filtres tâche et projet. Durée attribuée au jour de départ, même après minuit.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-            }
-            if !showTrash && !heatmapDays.isEmpty {
-                Section {
-                    NavigationLink {
-                        List { heatmapSection(days: heatmapDays, calendar: calendar, referenceDate: heatmapReference) }
-                            .navigationTitle("Historique")
-                    } label: {
-                        Label("Activité annuelle · \(heatmapReference.formatted(Date.FormatStyle().year().locale(locale)))", systemImage: "calendar")
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
-            if !showTrash && !filtered.isEmpty {
-                Section {
-                    NavigationLink {
-                        List { rhythmsSection(averages: averages, weekdays: weekdayBreakdown, hours: hourBreakdown) }
-                            .navigationTitle("Rythmes et moyennes")
-                    } label: {
-                        Label("Rythmes et moyennes", systemImage: "chart.bar")
-                    }
-                }
-            }
-            if !showTrash && !projectTotals.isEmpty {
-                Section("Répartition par projet") {
-                    ForEach(projectTotals) { project in
-                        LabeledContent {
-                            Text("\(project.count) sessions · \(project.minutes.formattedDuration(locale: locale))")
-                        } label: {
-                            if project.id == "none" {
-                                Text("Sans projet")
-                            } else {
-                                Text(verbatim: project.name)
-                            }
+            } label: {
+                let selectedProject = projectChoices.first { $0.id == projectFilter }
+                Label {
+                    if let selectedProject {
+                        if selectedProject.id == "none" {
+                            Text("Sans projet")
+                        } else {
+                            Text(verbatim: selectedProject.name)
                         }
+                    } else {
+                        Text("Tous les projets")
                     }
+                } icon: {
+                    Image(systemName: "folder")
+                }
+                .font(.caption.weight(.medium))
+                .foregroundStyle(palette.textPrimary)
+                .padding(.horizontal, 11)
+                .frame(minHeight: 36)
+                .background(palette.surfacePrimary, in: Capsule())
+                .overlay {
+                    Capsule().strokeBorder(palette.borderSubtle, lineWidth: 0.75)
                 }
             }
-            if !showTrash && !taskEstimates.isEmpty {
-                taskEstimatesSection(taskEstimates)
+
+            let totalBadge = HStack(spacing: 4) {
+                Text("\(filteredCount) sessions")
+                Text(verbatim: "·")
+                Text(totalMinutes.formattedDurationKey)
             }
-            if filtered.isEmpty {
-                ContentUnavailableView {
-                    Label(showTrash ? "Aucune session supprimée" : sessions.isEmpty ? "Pas encore de session" : "Aucun résultat", systemImage: showTrash ? "trash" : "clock")
-                } description: {
-                    Text(showTrash ? "Les sessions supprimées restent récupérables ici. Vérifie les filtres si tu en attends une." : sessions.isEmpty ? "Tes concentrations enregistrées apparaîtront ici." : "Essaie une autre tâche ou période.")
-                } actions: {
-                    if sessions.isEmpty && !showTrash {
-                        if let onStartFocus { Button("Préparer une concentration", action: onStartFocus) }
-                    } else {
+            .font(.caption.weight(.semibold).monospacedDigit())
+            .foregroundStyle(palette.textSecondary)
+
+            if isAX {
+                VStack(alignment: .leading, spacing: AevoraSpacing.xxs) {
+                    projectMenu
+                    totalBadge
+                    if hasActiveFilters {
                         Button("Effacer les filtres") {
                             searchText = ""
                             projectFilter = ""
@@ -575,44 +770,688 @@ struct HistoryScreen: View {
                             chartSelection = nil
                             period = .all
                         }
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(palette.interactiveLinkText)
                     }
                 }
             } else {
-                Section {
-                    if !showTrash {
+                HStack(spacing: AevoraSpacing.xs) {
+                    projectMenu
+                    Spacer(minLength: AevoraSpacing.xs)
+                    if hasActiveFilters {
+                        Button("Effacer les filtres") {
+                            searchText = ""
+                            projectFilter = ""
+                            selectedDay = nil
+                            chartSelection = nil
+                            period = .all
+                        }
+                        .font(.caption.weight(.medium))
+                        .buttonStyle(.plain)
+                        .foregroundStyle(palette.interactiveLinkText)
+                    }
+                    totalBadge
+                }
+            }
+
+            if period == .custom {
+                AevoraCardSurface(cornerRadius: AevoraRadius.compact, padding: AevoraSpacing.sm, secondary: true) {
+                    VStack(alignment: .leading, spacing: AevoraSpacing.xs) {
+                        DatePicker("Du", selection: $customStart, in: ...customEnd, displayedComponents: .date)
+                        DatePicker("Au (inclus)", selection: $customEnd, in: customStart..., displayedComponents: .date)
+                    }
+                    .font(.subheadline)
+                }
+            }
+
+            if let interval {
+                Text("Du \(interval.start.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(locale))) au \(interval.end.addingTimeInterval(-1).formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(locale))) · \(calendar.timeZone.identifier)")
+                    .font(.caption2)
+                    .foregroundStyle(palette.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text("Fuseau horaire : \(calendar.timeZone.identifier)")
+                    .font(.caption2)
+                    .foregroundStyle(palette.textTertiary)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func mobilePeriodChartCard(
+        week: [HistoryDaySummary],
+        monthly: Bool,
+        chartUnit: Calendar.Component,
+        calendar: Calendar,
+        interval: DateInterval?
+    ) -> some View {
+        let localizedBundle = Bundle.aevoraLocalized(for: locale)
+        let totalMinutes = week.reduce(0) { $0 + $1.minutes }
+        let peakMinutes = week.map(\.minutes).max() ?? 0
+        let showGoalRule = !monthly && dailyGoalMinutes > 0 && week.count <= 31
+        let yMax = max(30, Int(Double(max(peakMinutes, showGoalRule ? dailyGoalMinutes : 0)) * 1.22))
+        let showAnnotations = week.count <= 14 && !dynamicTypeSize.isAccessibilitySize
+        let accentColor = palette.progressColor(for: .focus)
+
+        AevoraCardSurface(cornerRadius: AevoraRadius.card, padding: AevoraSpacing.md) {
+            VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
+                let headerText = VStack(alignment: .leading, spacing: 2) {
+                    Text(period != .all && period != .today ? period.titleKey : LocalizedStringKey("Les 7 derniers jours"))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(palette.textPrimary)
+                    Text(totalMinutes.formattedDurationKey)
+                        .font(.title2.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(palette.textPrimary)
+                    if monthly {
+                        Text("Minutes par mois ; les mois aux bornes sont limités aux dates choisies.")
+                            .font(.caption2)
+                            .foregroundStyle(palette.textTertiary)
+                    } else if let interval {
+                        Text("\(interval.start.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(locale))) – \(interval.end.addingTimeInterval(-1).formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(locale)))")
+                            .font(.caption2)
+                            .foregroundStyle(palette.textTertiary)
+                    }
+                }
+
+                let dayMenu = Menu {
+                    Button("Toute la période") { selectedDay = nil; chartSelection = nil }
+                    ForEach(week) { day in
+                        Button {
+                            selectedDay = day.date
+                        } label: {
+                            HStack(spacing: 4) {
+                                Text(day.date.formatted((monthly ? Date.FormatStyle.dateTime.month(.wide).year() : Date.FormatStyle.dateTime.day().month().year()).locale(locale)))
+                                Text(verbatim: "·")
+                                Text(day.minutes.formattedDurationKey)
+                            }
+                        }
+                    }
+                } label: {
+                    let buttonLabel = selectedDay.map {
+                        $0.formatted((monthly ? Date.FormatStyle.dateTime.month(.wide).year() : Date.FormatStyle.dateTime.day().month().year()).locale(locale))
+                    } ?? (monthly
+                        ? String(localized: "Choisir un mois", bundle: localizedBundle, locale: locale)
+                        : String(localized: "Choisir une journée", bundle: localizedBundle, locale: locale))
+                    Label {
+                        Text(verbatim: buttonLabel)
+                    } icon: {
+                        Image(systemName: "calendar")
+                    }
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(selectedDay != nil ? palette.statusText(for: .focus) : palette.textSecondary)
+                    .padding(.horizontal, 11)
+                    .frame(minHeight: 36)
+                    .background(
+                        selectedDay != nil ? palette.badgeFill(for: .focus) : palette.surfaceSecondary,
+                        in: Capsule()
+                    )
+                }
+
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: AevoraSpacing.xs) {
+                        headerText
+                        dayMenu
+                    }
+                } else {
+                    HStack(alignment: .top, spacing: AevoraSpacing.xs) {
+                        headerText
+                        Spacer(minLength: AevoraSpacing.xs)
+                        dayMenu
+                    }
+                }
+
+                Chart {
+                    ForEach(week) { day in
+                        let isSelected = selectedDay.map { calendar.isDate($0, equalTo: day.date, toGranularity: chartUnit) } ?? false
+                        BarMark(
+                            x: .value(monthly ? "Mois" : "Jour", day.date, unit: chartUnit, calendar: calendar),
+                            y: .value("Minutes", day.minutes),
+                            width: week.count <= 14 ? .ratio(0.60) : .automatic
+                        )
+                        .foregroundStyle(selectedDay == nil || isSelected ? accentColor : accentColor.opacity(0.28))
+                        .cornerRadius(4)
+                        .annotation(position: .top, spacing: 4) {
+                            if showAnnotations && day.minutes > 0 {
+                                Text(verbatim: "\(day.minutes)")
+                                    .font(.system(size: 10, weight: isSelected ? .semibold : .regular).monospacedDigit())
+                                    .foregroundStyle(isSelected ? palette.statusText(for: .focus) : palette.textTertiary)
+                            }
+                        }
+                        .accessibilityLabel(monthly ? day.date.formatted(.dateTime.month(.wide).year().locale(locale)) : day.date.formatted(Date.FormatStyle(date: .complete, time: .omitted).locale(locale)))
+                        .accessibilityValue(String(localized: "\(day.minutes) minutes", bundle: localizedBundle, locale: locale))
+                    }
+
+                    if showGoalRule {
+                        RuleMark(y: .value("Objectif quotidien", dailyGoalMinutes))
+                            .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                            .foregroundStyle(palette.progressColor(for: .recovery).opacity(0.75))
+                    }
+                }
+                .frame(height: 162)
+                .chartYScale(domain: 0...yMax)
+                .chartYAxis {
+                    AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { value in
+                        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.6, dash: [3, 3]))
+                            .foregroundStyle(palette.border)
+                        AxisValueLabel {
+                            if let v = value.as(Int.self) {
+                                Text(verbatim: "\(v)m")
+                                    .font(.caption2.monospacedDigit())
+                                    .foregroundStyle(palette.textTertiary)
+                            }
+                        }
+                    }
+                }
+                .chartXAxis {
+                    AxisMarks(values: .automatic(desiredCount: 7)) { _ in
+                        AxisValueLabel(
+                            format: (monthly
+                                ? Date.FormatStyle.dateTime.month(.abbreviated).year()
+                                : (period == .month || period == .custom
+                                    ? Date.FormatStyle.dateTime.day().month()
+                                    : Date.FormatStyle.dateTime.weekday(.abbreviated))
+                            ).locale(locale)
+                        )
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(palette.textSecondary)
+                    }
+                }
+                .chartXSelection(value: $chartSelection)
+                .onChange(of: chartSelection) { _, date in
+                    guard let date,
+                          week.contains(where: { calendar.isDate($0.date, equalTo: date, toGranularity: chartUnit) }) else { return }
+                    selectedDay = calendar.dateInterval(of: chartUnit, for: date)?.start
+                }
+
+                if showGoalRule || selectedDay != nil {
+                    HStack(spacing: AevoraSpacing.sm) {
+                        if showGoalRule {
+                            HStack(spacing: 5) {
+                                Capsule()
+                                    .fill(palette.progressColor(for: .recovery))
+                                    .frame(width: 14, height: 2)
+                                Text("Objectif quotidien : \(dailyGoalMinutes) min")
+                                    .font(.caption2)
+                                    .foregroundStyle(palette.textTertiary)
+                            }
+                        }
+                        Spacer(minLength: 4)
+                        if selectedDay != nil {
+                            Button("Effacer la sélection") {
+                                selectedDay = nil
+                                chartSelection = nil
+                            }
+                            .font(.caption.weight(.medium))
+                            .buttonStyle(.plain)
+                            .foregroundStyle(palette.interactiveLinkText)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func mobileComparisonAndAveragesCard(
+        comparison: HistoryComparison?,
+        averages: HistoryAverageSummary
+    ) -> some View {
+        let localizedBundle = Bundle.aevoraLocalized(for: locale)
+        AevoraCardSurface(cornerRadius: AevoraRadius.card, padding: AevoraSpacing.md) {
+            VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
+                if let comparison {
+                    HStack(alignment: .center, spacing: AevoraSpacing.xs) {
+                        AevoraSectionHeader(title: "Comparaison")
+                        Spacer(minLength: AevoraSpacing.xs)
+                        mobileComparisonBadge(
+                            current: comparison.current.minutes,
+                            previous: comparison.previous.minutes
+                        )
+                    }
+
+                    let currentBlock = VStack(alignment: .leading, spacing: 2) {
+                        Text("Période actuelle")
+                            .font(.caption2)
+                            .foregroundStyle(palette.textTertiary)
+                        HStack(spacing: 4) {
+                            Text("\(comparison.current.count) sessions")
+                            Text(verbatim: "·")
+                            Text(comparison.current.minutes.formattedDurationKey)
+                        }
+                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(palette.textPrimary)
+                    }
+
+                    let previousBlock = VStack(alignment: .leading, spacing: 2) {
+                        Text("Période précédente")
+                            .font(.caption2)
+                            .foregroundStyle(palette.textTertiary)
+                        HStack(spacing: 4) {
+                            Text("\(comparison.previous.count) sessions")
+                            Text(verbatim: "·")
+                            Text(comparison.previous.minutes.formattedDurationKey)
+                        }
+                        .font(.subheadline.weight(.medium).monospacedDigit())
+                        .foregroundStyle(palette.textSecondary)
+                    }
+
+                    if dynamicTypeSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: AevoraSpacing.xs) {
+                            currentBlock
+                            previousBlock
+                        }
+                    } else {
+                        HStack(alignment: .top, spacing: AevoraSpacing.md) {
+                            currentBlock.frame(maxWidth: .infinity, alignment: .leading)
+                            previousBlock.frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+
+                    Text("Référence : \(comparison.previousInterval.start.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(locale))) – \(comparison.previousInterval.end.addingTimeInterval(-1).formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(locale))). Mêmes filtres tâche et projet. Durée attribuée au jour de départ, même après minuit.")
+                        .font(.caption2)
+                        .foregroundStyle(palette.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Divider()
+                        .overlay(palette.borderSubtle)
+                } else {
+                    AevoraSectionHeader(title: "Rythmes et moyennes")
+                }
+
+                let columns = dynamicTypeSize.isAccessibilitySize
+                    ? [GridItem(.flexible(), alignment: .leading)]
+                    : [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)]
+                LazyVGrid(columns: columns, alignment: .leading, spacing: AevoraSpacing.sm) {
+                    mobileMetricTile(label: "Durée moyenne") {
+                        if let avg = averages.averageSessionMinutes {
+                            Text(verbatim: Int(avg.rounded()).formattedDuration(locale: locale))
+                        } else {
+                            Text(verbatim: "—")
+                        }
+                    }
+                    mobileMetricTile(label: "Jours actifs") {
+                        if let periodDays = averages.periodDayCount {
+                            Text(verbatim: String(localized: "\(averages.activeDayCount) sur \(periodDays)", bundle: localizedBundle, locale: locale))
+                        } else {
+                            Text(verbatim: "\(averages.activeDayCount)")
+                        }
+                    }
+                    mobileMetricTile(label: "Moyenne par jour actif") {
+                        if let avg = averages.averageActiveDayMinutes {
+                            Text(verbatim: Int(avg.rounded()).formattedDuration(locale: locale))
+                        } else {
+                            Text(verbatim: "—")
+                        }
+                    }
+                    if let averagePeriodDay = averages.averagePeriodDayMinutes,
+                       let periodDays = averages.periodDayCount, periodDays > 1 {
+                        mobileMetricTile(label: "Moyenne par jour sur la période") {
+                            Text(verbatim: Int(averagePeriodDay.rounded()).formattedDuration(locale: locale))
+                        }
+                    }
+                }
+
+                Text("Moyennes calculées sur les sessions affichées ; les jours sans session sont inclus dans la moyenne de période. Répartition fondée sur l’heure locale de départ, sans découpage historique.")
+                    .font(.caption2)
+                    .foregroundStyle(palette.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func mobileComparisonBadge(current: Int, previous: Int) -> some View {
+        let delta = current - previous
+        let role: AevoraSemanticRole = delta > 0 ? .recovery : delta < 0 ? .attention : .neutral
+        let symbol = delta > 0 ? "arrow.up.right" : delta < 0 ? "arrow.down.right" : "equal"
+        let localizedBundle = Bundle.aevoraLocalized(for: locale)
+        HStack(spacing: 4) {
+            Image(systemName: symbol)
+            if delta > 0 {
+                Text(verbatim: "+\(delta.formattedDuration(locale: locale))")
+            } else if delta < 0 {
+                Text(verbatim: "−\(abs(delta).formattedDuration(locale: locale))")
+            } else {
+                Text(verbatim: String(localized: "Égal", bundle: localizedBundle, locale: locale))
+            }
+        }
+        .font(.caption.weight(.semibold).monospacedDigit())
+        .foregroundStyle(palette.badgeText(for: role))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(palette.badgeFill(for: role), in: Capsule())
+        .overlay {
+            Capsule().strokeBorder(palette.badgeBorder(for: role), lineWidth: 0.7)
+        }
+    }
+
+    private func mobileMetricTile<Value: View>(label: LocalizedStringKey, @ViewBuilder value: () -> Value) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label)
+                .font(.caption2)
+                .foregroundStyle(palette.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+            value()
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .foregroundStyle(palette.textPrimary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private func mobileInsightsLinksSection(
+        averages: HistoryAverageSummary,
+        weekdayBreakdown: [HistoryWeekdaySummary],
+        hourBreakdown: [HistoryHourSummary],
+        heatmapDays: [HistoryHeatmapDay],
+        heatmapReference: Date,
+        calendar: Calendar
+    ) -> some View {
+        let localizedBundle = Bundle.aevoraLocalized(for: locale)
+        VStack(spacing: AevoraSpacing.xs) {
+            if !heatmapDays.isEmpty {
+                let activeDays = heatmapDays.filter { $0.minutes > 0 }.count
+                let totalMinutes = heatmapDays.reduce(0) { $0 + $1.minutes }
+                let yearLabel = heatmapReference.formatted(Date.FormatStyle().year().locale(locale))
+
+                NavigationLink {
+                    ScrollView {
+                        heatmapSection(days: heatmapDays, calendar: calendar, referenceDate: heatmapReference)
+                            .padding(.horizontal, AevoraPlatformMetrics.contentHorizontalMargin)
+                            .padding(.vertical, AevoraSpacing.md)
+                    }
+                    .background(palette.canvas)
+                    .navigationTitle("Historique")
+                } label: {
+                    mobileNavigationRow(
+                        symbol: "calendar",
+                        title: String(localized: "Activité annuelle · \(yearLabel)", bundle: localizedBundle, locale: locale),
+                        subtitle: String(localized: "\(activeDays) jours actifs · \(totalMinutes.formattedDuration(locale: locale))", bundle: localizedBundle, locale: locale)
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+
+            if averages.sessionCount > 0 {
+                NavigationLink {
+                    ScrollView {
+                        rhythmsSection(averages: averages, weekdays: weekdayBreakdown, hours: hourBreakdown)
+                            .padding(.horizontal, AevoraPlatformMetrics.contentHorizontalMargin)
+                            .padding(.vertical, AevoraSpacing.md)
+                    }
+                    .background(palette.canvas)
+                    .navigationTitle("Rythmes et moyennes")
+                } label: {
+                    mobileNavigationRow(
+                        symbol: "chart.bar",
+                        title: String(localized: "Rythmes et moyennes", bundle: localizedBundle, locale: locale),
+                        subtitle: "\(String(localized: "Par jour de la semaine", bundle: localizedBundle, locale: locale)) · \(String(localized: "Par heure de départ", bundle: localizedBundle, locale: locale))"
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func mobileNavigationRow(symbol: String, title: String, subtitle: String) -> some View {
+        HStack(spacing: AevoraSpacing.sm) {
+            Image(systemName: symbol)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(palette.statusText(for: .focus))
+                .frame(width: 36, height: 36)
+                .background(palette.badgeFill(for: .focus), in: RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous))
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(palette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(verbatim: subtitle)
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: AevoraSpacing.xs)
+
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(palette.textTertiary)
+                .accessibilityHidden(true)
+        }
+        .padding(.horizontal, AevoraSpacing.md)
+        .padding(.vertical, 12)
+        .frame(minHeight: 58, alignment: .leading)
+        .background(palette.surfaceSecondary.opacity(0.72), in: RoundedRectangle(cornerRadius: AevoraRadius.card, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: AevoraRadius.card, style: .continuous)
+                .strokeBorder(palette.borderSubtle, lineWidth: 0.75)
+        }
+    }
+
+    @ViewBuilder
+    private func mobileProjectBreakdownCard(
+        projectTotals: [HistoryProjectSummary],
+        totalSessions: Int
+    ) -> some View {
+        let maxMinutes = max(1, projectTotals.map(\.minutes).max() ?? 1)
+        AevoraCardSurface(cornerRadius: AevoraRadius.card, padding: AevoraSpacing.md) {
+            VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Répartition par projet")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(palette.textPrimary)
+                    Spacer(minLength: AevoraSpacing.xs)
+                    Text("\(totalSessions) sessions")
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(palette.textTertiary)
+                }
+
+                VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
+                    ForEach(projectTotals) { project in
+                        let progress = Double(project.minutes) / Double(maxMinutes)
+                        VStack(alignment: .leading, spacing: 5) {
+                            ViewThatFits(in: .horizontal) {
+                                HStack(alignment: .firstTextBaseline, spacing: AevoraSpacing.xs) {
+                                    Group {
+                                        if project.id == "none" {
+                                            Text("Sans projet")
+                                        } else {
+                                            Text(verbatim: project.name)
+                                        }
+                                    }
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(palette.textPrimary)
+                                    .lineLimit(1)
+
+                                    Spacer(minLength: AevoraSpacing.xs)
+
+                                    HStack(spacing: 4) {
+                                        Text("\(project.count) sessions")
+                                        Text(verbatim: "·")
+                                        Text(project.minutes.formattedDurationKey)
+                                    }
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(palette.textSecondary)
+                                }
+
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Group {
+                                        if project.id == "none" {
+                                            Text("Sans projet")
+                                        } else {
+                                            Text(verbatim: project.name)
+                                        }
+                                    }
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(palette.textPrimary)
+                                    HStack(spacing: 4) {
+                                        Text("\(project.count) sessions")
+                                        Text(verbatim: "·")
+                                        Text(project.minutes.formattedDurationKey)
+                                    }
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(palette.textSecondary)
+                                }
+                            }
+                            AevoraProgressTrack(progress: progress, role: .focus, height: 5)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func mobileTaskEstimatesCard(_ items: [HistoryTaskEstimateSummary]) -> some View {
+        let localizedBundle = Bundle.aevoraLocalized(for: locale)
+        AevoraCardSurface(cornerRadius: AevoraRadius.card, padding: AevoraSpacing.md) {
+            VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
+                Text("Estimations et réalisé")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(palette.textPrimary)
+
+                VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
+                    ForEach(items) { item in
+                        VStack(alignment: .leading, spacing: 5) {
+                            ViewThatFits(in: .horizontal) {
+                                HStack(alignment: .firstTextBaseline, spacing: AevoraSpacing.xs) {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(verbatim: item.title)
+                                            .font(.subheadline.weight(.medium))
+                                            .foregroundStyle(palette.textPrimary)
+                                            .lineLimit(2)
+                                        if !item.projectName.isEmpty {
+                                            Text(verbatim: item.projectName)
+                                                .font(.caption2)
+                                                .foregroundStyle(palette.textTertiary)
+                                        }
+                                    }
+                                    Spacer(minLength: AevoraSpacing.xs)
+                                    VStack(alignment: .trailing, spacing: 2) {
+                                        if let estimated = item.estimatedSessions {
+                                            Text("\(item.completedSessions) / \(estimated) sessions")
+                                                .font(.caption.weight(.semibold).monospacedDigit())
+                                                .foregroundStyle(palette.textPrimary)
+                                        } else {
+                                            Text("\(item.completedSessions) sessions · Sans estimation")
+                                                .font(.caption.monospacedDigit())
+                                                .foregroundStyle(palette.textSecondary)
+                                        }
+                                        Text(item.recordedMinutes.formattedDurationKey)
+                                            .font(.caption2.monospacedDigit())
+                                            .foregroundStyle(palette.textTertiary)
+                                    }
+                                }
+
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(verbatim: item.title)
+                                        .font(.subheadline.weight(.medium))
+                                        .foregroundStyle(palette.textPrimary)
+                                    if !item.projectName.isEmpty {
+                                        Text(verbatim: item.projectName)
+                                            .font(.caption2)
+                                            .foregroundStyle(palette.textTertiary)
+                                    }
+                                    if let estimated = item.estimatedSessions {
+                                        Text("\(item.completedSessions) / \(estimated) sessions")
+                                            .font(.caption.weight(.semibold).monospacedDigit())
+                                            .foregroundStyle(palette.textPrimary)
+                                    } else {
+                                        Text("\(item.completedSessions) sessions · Sans estimation")
+                                            .font(.caption.monospacedDigit())
+                                            .foregroundStyle(palette.textSecondary)
+                                    }
+                                    Text(item.recordedMinutes.formattedDurationKey)
+                                        .font(.caption2.monospacedDigit())
+                                        .foregroundStyle(palette.textTertiary)
+                                }
+                            }
+
+                            if let estimated = item.estimatedSessions, estimated > 0 {
+                                AevoraProgressTrack(
+                                    progress: Double(item.completedSessions) / Double(estimated),
+                                    role: item.completedSessions >= estimated ? .recovery : .focus,
+                                    height: 4
+                                )
+                                .accessibilityLabel(item.title)
+                                .accessibilityValue(
+                                    String(localized: "\(item.completedSessions) / \(estimated) sessions", bundle: localizedBundle, locale: locale)
+                                )
+                            }
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+
+                Text("Estimations exprimées en nombre de sessions, sans conversion en temps mesuré. Les durées conservées sont arrondies à la minute supérieure.")
+                    .font(.caption2)
+                    .foregroundStyle(palette.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func mobileExportsCard(
+        filtered: [PomodoroSession],
+        reportText: String,
+        limit: Int
+    ) -> some View {
+        VStack(alignment: .leading, spacing: AevoraSpacing.xs) {
+            VStack(spacing: AevoraSpacing.xs) {
+                if dynamicTypeSize.isAccessibilitySize {
+                    Button {
+                        reportPreviewText = reportText
+                    } label: {
+                        Label("Consulter le bilan", systemImage: "doc.text")
+                    }
+                    .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true))
+
+                    ShareLink(
+                        item: reportText,
+                        preview: SharePreview("Bilan Aevora")
+                    ) {
+                        Label("Partager le bilan", systemImage: "square.and.arrow.up.on.square")
+                    }
+                    .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true))
+                } else {
+                    HStack(spacing: AevoraSpacing.xs) {
                         Button {
                             reportPreviewText = reportText
                         } label: {
                             Label("Consulter le bilan", systemImage: "doc.text")
                         }
+                        .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true))
+
                         ShareLink(
                             item: reportText,
                             preview: SharePreview("Bilan Aevora")
                         ) {
                             Label("Partager le bilan", systemImage: "square.and.arrow.up.on.square")
                         }
-                        ShareLink(
-                            item: HistoryCSV(records: HistoryExport.records(sessions: filtered, organization: organization)),
-                            preview: SharePreview("Historique Aevora")
-                        ) {
-                            Label("Exporter en CSV", systemImage: "square.and.arrow.up")
-                        }
-                    }
-                    if filtered.count > limit {
-                        Text("Les \(limit) sessions les plus récentes sont affichées. Les totaux et l’export incluent tous les résultats.")
-                            .font(.caption).foregroundStyle(.secondary)
+                        .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true))
                     }
                 }
+
+                ShareLink(
+                    item: HistoryCSV(records: HistoryExport.records(sessions: filtered, organization: organization)),
+                    preview: SharePreview("Historique Aevora")
+                ) {
+                    Label("Exporter en CSV", systemImage: "square.and.arrow.up")
+                }
+                .buttonStyle(AevoraPrimaryButtonStyle(role: .focus, fullWidth: true))
+            }
+
+            if filtered.count > limit {
+                Text("Les \(limit) sessions les plus récentes sont affichées. Les totaux et l’export incluent tous les résultats.")
+                    .font(.caption2)
+                    .foregroundStyle(palette.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .onChange(of: customStart) { _, _ in selectedDay = nil; chartSelection = nil }
-        .onChange(of: customEnd) { _, _ in selectedDay = nil; chartSelection = nil }
-        .buttonStyle(.borderless)
-        #if os(iOS)
-        .listStyle(.insetGrouped)
-        #else
-        .listStyle(.inset)
-        #endif
     }
     #endif
 
@@ -1663,152 +2502,216 @@ struct HistoryScreen: View {
         } catch { operationError = error.localizedDescription }
     }
 
-    @ViewBuilder
-    private func summaryCards(_ summary: HistorySummary) -> some View {
-        SummaryCard(title: "Aujourd’hui", value: summary.minutes.formattedDuration(locale: locale), symbol: "timer")
-        SummaryCard(title: "Sessions du jour", value: String(summary.count), symbol: "checkmark.circle")
-    }
-
-    @ViewBuilder
-    private func comparisonDeltaRow(current: Int, previous: Int) -> some View {
-        let delta = current - previous
-        let symbol = delta > 0 ? "arrow.up.right" : delta < 0 ? "arrow.down.right" : "equal"
-        let tint: Color = delta > 0 ? .green : delta < 0 ? .orange : .secondary
-        let deltaText: String = {
-            if delta > 0 { return "+\(delta.formattedDuration(locale: locale))" }
-            if delta < 0 { return "−\(abs(delta).formattedDuration(locale: locale))" }
-            return String(localized: "Égal", locale: locale)
-        }()
-        LabeledContent("Évolution") {
-            Label(deltaText, systemImage: symbol)
-                .font(.subheadline.weight(.medium).monospacedDigit())
-                .foregroundStyle(tint)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 4)
-                .background(tint.opacity(0.12), in: Capsule())
-        }
-    }
-
     private func heatmapColor(for level: Int) -> Color {
+        let base = palette.progressColor(for: .focus)
         switch level {
-        case 1: Color.accentColor.opacity(0.28)
-        case 2: Color.accentColor.opacity(0.52)
-        case 3: Color.accentColor.opacity(0.76)
-        case 4: Color.accentColor
-        default: Color.secondary.opacity(0.14)
+        case 1: return base.opacity(palette.increasedContrast ? 0.38 : 0.25)
+        case 2: return base.opacity(palette.increasedContrast ? 0.60 : 0.48)
+        case 3: return base.opacity(palette.increasedContrast ? 0.82 : 0.74)
+        case 4: return base
+        default: return palette.surfaceSecondary
         }
     }
 
     #if !os(macOS)
     @ViewBuilder
     private func heatmapSection(days: [HistoryHeatmapDay], calendar: Calendar, referenceDate: Date) -> some View {
+        let localizedBundle = Bundle.aevoraLocalized(for: locale)
         let columns = HistoryHeatmap.weekColumns(from: days, calendar: calendar)
         let activeDays = days.filter { $0.minutes > 0 }.count
         let totalMinutes = days.reduce(0) { $0 + $1.minutes }
         let yearLabel = referenceDate.formatted(Date.FormatStyle().year().locale(locale))
-        Section("Activité annuelle · \(yearLabel)") {
-            VStack(alignment: .leading, spacing: 12) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Button("Précédent", systemImage: "chevron.left") { heatmapYearOffset -= 1; selectedHeatmapDay = nil }
-                    Button("Suivant", systemImage: "chevron.right") { heatmapYearOffset += 1; selectedHeatmapDay = nil }
-                        .disabled(heatmapYearOffset >= 0)
-                    Text("\(activeDays) jours actifs · \(totalMinutes.formattedDuration(locale: locale))")
-                        .font(.subheadline.weight(.medium).monospacedDigit())
-                    Spacer(minLength: 8)
-                    if selectedHeatmapDay != nil {
-                        Button("Effacer") { selectedHeatmapDay = nil }
-                            .font(.caption)
-                    }
-                }
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 3) {
-                        VStack(spacing: 3) {
-                            Color.clear.frame(width: 44, height: 20)
-                            ForEach(0..<7, id: \.self) { offset in
-                                let weekday = (calendar.firstWeekday - 1 + offset) % 7
-                                Text(calendar.veryShortStandaloneWeekdaySymbols[weekday])
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
+        let quarterTargets: [(label: LocalizedStringKey, column: Int)] = [1, 4, 7, 10].compactMap { month in
+            guard let index = columns.firstIndex(where: { col in
+                col.compactMap { $0 }.contains { calendar.component(.month, from: $0.date) == month }
+            }) else { return nil }
+            let key: LocalizedStringKey = switch month {
+            case 1: "T1"
+            case 4: "T2"
+            case 7: "T3"
+            default: "T4"
+            }
+            return (key, index)
+        }
+
+        AevoraCardSurface(cornerRadius: AevoraRadius.card, padding: AevoraSpacing.md) {
+            ScrollViewReader { scrollProxy in
+                VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
+                    HStack(alignment: .center, spacing: AevoraSpacing.xs) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Activité annuelle · \(yearLabel)")
+                                .font(.headline)
+                                .foregroundStyle(palette.textPrimary)
+                            Text("\(activeDays) jours actifs · \(totalMinutes.formattedDuration(locale: locale))")
+                                .font(.caption.weight(.medium).monospacedDigit())
+                                .foregroundStyle(palette.textSecondary)
+                        }
+
+                        Spacer(minLength: AevoraSpacing.xs)
+
+                        HStack(spacing: 6) {
+                            Button {
+                                heatmapYearOffset -= 1
+                                selectedHeatmapDay = nil
+                            } label: {
+                                Image(systemName: "chevron.left")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(palette.textPrimary)
                                     .frame(width: 44, height: 44)
+                                    .background(palette.surfaceSecondary, in: Circle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Précédent")
+
+                            Button {
+                                heatmapYearOffset += 1
+                                selectedHeatmapDay = nil
+                            } label: {
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(palette.textPrimary)
+                                    .frame(width: 44, height: 44)
+                                    .background(palette.surfaceSecondary, in: Circle())
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(heatmapYearOffset >= 0)
+                            .opacity(heatmapYearOffset >= 0 ? 0.35 : 1)
+                            .accessibilityLabel("Suivant")
+                        }
+                    }
+
+                    if !quarterTargets.isEmpty {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 6) {
+                                ForEach(0..<quarterTargets.count, id: \.self) { idx in
+                                    let target = quarterTargets[idx]
+                                    Button {
+                                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
+                                            scrollProxy.scrollTo(target.column, anchor: .leading)
+                                        }
+                                    } label: {
+                                        Text(target.label)
+                                            .font(.caption.weight(.semibold).monospacedDigit())
+                                            .foregroundStyle(palette.textSecondary)
+                                            .padding(.horizontal, 12)
+                                            .frame(minHeight: 34)
+                                            .background(palette.surfaceSecondary, in: Capsule())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
                             }
                         }
-                        .accessibilityHidden(true)
-                        ForEach(columns.indices, id: \.self) { columnIndex in
-                            VStack(spacing: 3) {
-                                let monthStart = columns[columnIndex].compactMap { $0 }.first {
-                                    calendar.component(.day, from: $0.date) == 1
+                    }
+
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(alignment: .top, spacing: 0) {
+                            VStack(spacing: 0) {
+                                Color.clear.frame(width: 30, height: 22)
+                                ForEach(0..<7, id: \.self) { offset in
+                                    let weekday = (calendar.firstWeekday - 1 + offset) % 7
+                                    Text(calendar.veryShortStandaloneWeekdaySymbols[weekday])
+                                        .font(.caption2.weight(.medium))
+                                        .foregroundStyle(palette.textTertiary)
+                                        .frame(width: 30, height: 44)
                                 }
-                                Text(monthStart?.date.formatted(.dateTime.month(.abbreviated).locale(locale)) ?? "")
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
-                                    .fixedSize()
-                                    .frame(width: 44, height: 20, alignment: .leading)
-                                    .accessibilityHidden(true)
-                                ForEach(0..<columns[columnIndex].count, id: \.self) { rowIndex in
-                                    if let day = columns[columnIndex][rowIndex] {
-                                        let isSelected = selectedHeatmapDay?.date == day.date
-                                        Button {
-                                            selectedHeatmapDay = isSelected ? nil : day
-                                        } label: {
-                                            RoundedRectangle(cornerRadius: 2.5)
-                                                .fill(heatmapColor(for: day.level))
-                                                .overlay {
-                                                    if isSelected {
-                                                        RoundedRectangle(cornerRadius: 2.5)
-                                                            .strokeBorder(Color.primary, lineWidth: 1.5)
+                            }
+                            .accessibilityHidden(true)
+
+                            ForEach(columns.indices, id: \.self) { columnIndex in
+                                VStack(spacing: 0) {
+                                    let monthStart = columns[columnIndex].compactMap { $0 }.first {
+                                        calendar.component(.day, from: $0.date) == 1
+                                    }
+                                    Text(monthStart?.date.formatted(.dateTime.month(.abbreviated).locale(locale)) ?? "")
+                                        .font(.caption2.weight(.medium))
+                                        .foregroundStyle(palette.textTertiary)
+                                        .fixedSize()
+                                        .frame(width: 44, height: 22, alignment: .leading)
+                                        .accessibilityHidden(true)
+
+                                    ForEach(0..<columns[columnIndex].count, id: \.self) { rowIndex in
+                                        if let day = columns[columnIndex][rowIndex] {
+                                            let isSelected = selectedHeatmapDay?.date == day.date
+                                            Button {
+                                                selectedHeatmapDay = isSelected ? nil : day
+                                            } label: {
+                                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                                    .fill(heatmapColor(for: day.level))
+                                                    .overlay {
+                                                        if isSelected {
+                                                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                                                .strokeBorder(palette.textPrimary, lineWidth: 2)
+                                                        } else if palette.increasedContrast && day.level == 0 {
+                                                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                                                .strokeBorder(palette.borderSubtle, lineWidth: 0.7)
+                                                        }
                                                     }
-                                                }
-                                                .frame(width: 44, height: 44)
+                                                    .frame(width: 34, height: 34)
+                                                    .frame(width: 44, height: 44)
+                                                    .contentShape(Rectangle())
+                                            }
+                                            .buttonStyle(.plain)
+                                            .accessibilityLabel(day.date.formatted(Date.FormatStyle(date: .complete, time: .omitted).locale(locale)))
+                                            .accessibilityValue(String(localized: "\(day.count) sessions · \(day.minutes.formattedDuration(locale: locale))", bundle: localizedBundle, locale: locale))
+                                        } else {
+                                            Color.clear.frame(width: 44, height: 44)
+                                                .accessibilityHidden(true)
                                         }
-                                        .buttonStyle(.plain)
-                                        .accessibilityLabel(day.date.formatted(Date.FormatStyle(date: .complete, time: .omitted).locale(locale)))
-                                        .accessibilityValue(String(localized: "\(day.count) sessions · \(day.minutes.formattedDuration(locale: locale))", locale: locale))
-                                    } else {
-                                        Color.clear.frame(width: 44, height: 44)
-                                            .accessibilityHidden(true)
                                     }
                                 }
+                                .id(columnIndex)
                             }
                         }
+                        .padding(.vertical, 4)
                     }
-                    .padding(.vertical, 4)
-                }
-                if let picked = selectedHeatmapDay {
-                    HStack(spacing: 8) {
-                        Image(systemName: "calendar")
-                            .foregroundStyle(Color.accentColor)
-                            .accessibilityHidden(true)
-                        Text(picked.date.formatted(Date.FormatStyle(date: .complete, time: .omitted).locale(locale)))
-                            .font(.caption.weight(.medium))
-                        Spacer(minLength: 8)
-                        Text("\(picked.count) sessions · \(picked.minutes.formattedDuration(locale: locale))")
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
+
+                    if let picked = selectedHeatmapDay {
+                        HStack(spacing: AevoraSpacing.xs) {
+                            Image(systemName: "calendar")
+                                .foregroundStyle(palette.statusText(for: .focus))
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(picked.date.formatted(Date.FormatStyle(date: .complete, time: .omitted).locale(locale)))
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(palette.textPrimary)
+                                Text("\(picked.count) sessions · \(picked.minutes.formattedDuration(locale: locale))")
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(palette.textSecondary)
+                            }
+                            Spacer(minLength: AevoraSpacing.xs)
+                            Button("Effacer") { selectedHeatmapDay = nil }
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(palette.interactiveLinkText)
+                        }
+                        .padding(.horizontal, AevoraSpacing.sm)
+                        .padding(.vertical, 9)
+                        .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous))
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
-                    .background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 10))
-                }
-                HStack(spacing: 6) {
-                    Text("Moins")
-                        .font(.caption2).foregroundStyle(.secondary)
-                    ForEach(0...4, id: \.self) { level in
-                        RoundedRectangle(cornerRadius: 2)
-                            .fill(heatmapColor(for: level))
-                            .frame(width: 10, height: 10)
-                            .accessibilityHidden(true)
+
+                    HStack(spacing: 6) {
+                        Text("Moins")
+                            .font(.caption2)
+                            .foregroundStyle(palette.textTertiary)
+                        ForEach(0...4, id: \.self) { level in
+                            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                .fill(heatmapColor(for: level))
+                                .frame(width: 12, height: 12)
+                                .accessibilityHidden(true)
+                        }
+                        Text("Plus")
+                            .font(.caption2)
+                            .foregroundStyle(palette.textTertiary)
+                        Spacer(minLength: 4)
                     }
-                    Text("Plus")
-                        .font(.caption2).foregroundStyle(.secondary)
-                    Spacer(minLength: 4)
+
+                    Text("Niveaux : 0, 1–29, 30–59, 60–119 et 120+ min par jour, selon les filtres tâche et projet. Aucune série obligatoire.")
+                        .font(.caption2)
+                        .foregroundStyle(palette.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                Text("Niveaux : 0, 1–29, 30–59, 60–119 et 120+ min par jour, selon les filtres tâche et projet. Aucune série obligatoire.")
-                    .font(.caption).foregroundStyle(.secondary)
             }
-            .padding(.vertical, 6)
         }
     }
-    #endif
 
     @ViewBuilder
     private func rhythmsSection(
@@ -1816,132 +2719,195 @@ struct HistoryScreen: View {
         weekdays: [HistoryWeekdaySummary],
         hours: [HistoryHourSummary]
     ) -> some View {
-        Section("Rythmes et moyennes") {
-            if let averageSession = averages.averageSessionMinutes {
-                LabeledContent("Durée moyenne", value: Int(averageSession.rounded()).formattedDuration(locale: locale))
-            }
-            if let periodDays = averages.periodDayCount {
-                LabeledContent("Jours actifs", value: String(localized: "\(averages.activeDayCount) sur \(periodDays)", locale: locale))
-            } else {
-                LabeledContent("Jours actifs", value: String(averages.activeDayCount))
-            }
-            if let averageActiveDay = averages.averageActiveDayMinutes {
-                LabeledContent("Moyenne par jour actif", value: Int(averageActiveDay.rounded()).formattedDuration(locale: locale))
-            }
-            if let averagePeriodDay = averages.averagePeriodDayMinutes,
-               let periodDays = averages.periodDayCount, periodDays > 1 {
-                LabeledContent("Moyenne par jour sur la période", value: Int(averagePeriodDay.rounded()).formattedDuration(locale: locale))
-            }
-            DisclosureGroup("Répartition hebdomadaire et horaire") {
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("Par jour de la semaine")
-                        .font(.subheadline.weight(.medium))
-                    Chart(weekdays) { item in
-                        BarMark(
-                            x: .value("Jour", item.shortSymbol),
-                            y: .value("Minutes", item.minutes)
-                        )
-                        .foregroundStyle(Color.accentColor)
-                        .cornerRadius(4)
-                        .accessibilityLabel(item.fullName)
-                        .accessibilityValue(String(localized: "\(item.count) sessions · \(item.minutes.formattedDuration(locale: locale))", locale: locale))
-                    }
-                    .frame(height: 110)
-                    .chartYScale(domain: 0...max(30, weekdays.map(\.minutes).max() ?? 0))
+        let localizedBundle = Bundle.aevoraLocalized(for: locale)
+        let weekdayPeak = max(30, Int(Double(weekdays.map(\.minutes).max() ?? 0) * 1.15))
+        let hourPeak = max(30, Int(Double(hours.map(\.minutes).max() ?? 0) * 1.15))
+        let accentColor = palette.progressColor(for: .focus)
 
-                    DisclosureGroup("Tableau par jour de la semaine") {
-                        ForEach(weekdays) { item in
-                            LabeledContent(item.fullName, value: String(localized: "\(item.count) sessions · \(item.minutes.formattedDuration(locale: locale))", locale: locale))
-                                .font(.footnote)
+        VStack(alignment: .leading, spacing: AevoraSpacing.md) {
+            AevoraCardSurface(cornerRadius: AevoraRadius.card, padding: AevoraSpacing.md) {
+                VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
+                    AevoraSectionHeader(title: "Rythmes et moyennes")
+
+                    let columns = dynamicTypeSize.isAccessibilitySize
+                        ? [GridItem(.flexible(), alignment: .leading)]
+                        : [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)]
+                    LazyVGrid(columns: columns, alignment: .leading, spacing: AevoraSpacing.sm) {
+                        mobileMetricTile(label: "Durée moyenne") {
+                            if let avg = averages.averageSessionMinutes {
+                                Text(verbatim: Int(avg.rounded()).formattedDuration(locale: locale))
+                            } else {
+                                Text(verbatim: "—")
+                            }
+                        }
+                        mobileMetricTile(label: "Jours actifs") {
+                            if let periodDays = averages.periodDayCount {
+                                Text(verbatim: String(localized: "\(averages.activeDayCount) sur \(periodDays)", bundle: localizedBundle, locale: locale))
+                            } else {
+                                Text(verbatim: "\(averages.activeDayCount)")
+                            }
+                        }
+                        mobileMetricTile(label: "Moyenne par jour actif") {
+                            if let avg = averages.averageActiveDayMinutes {
+                                Text(verbatim: Int(avg.rounded()).formattedDuration(locale: locale))
+                            } else {
+                                Text(verbatim: "—")
+                            }
+                        }
+                        if let averagePeriodDay = averages.averagePeriodDayMinutes,
+                           let periodDays = averages.periodDayCount, periodDays > 1 {
+                            mobileMetricTile(label: "Moyenne par jour sur la période") {
+                                Text(verbatim: Int(averagePeriodDay.rounded()).formattedDuration(locale: locale))
+                            }
                         }
                     }
 
-                    Text("Par heure de départ")
-                        .font(.subheadline.weight(.medium))
-                        .padding(.top, 4)
-                    Chart(hours) { item in
-                        BarMark(
-                            x: .value("Heure", item.hour),
-                            y: .value("Minutes", item.minutes)
-                        )
-                        .foregroundStyle(Color.accentColor)
-                        .cornerRadius(2)
-                        .accessibilityLabel(String(localized: "\(item.hour) h", locale: locale))
-                        .accessibilityValue(String(localized: "\(item.count) sessions · \(item.minutes.formattedDuration(locale: locale))", locale: locale))
+                    Text("Moyennes calculées sur les sessions affichées ; les jours sans session sont inclus dans la moyenne de période. Répartition fondée sur l’heure locale de départ, sans découpage historique.")
+                        .font(.caption2)
+                        .foregroundStyle(palette.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            AevoraCardSurface(cornerRadius: AevoraRadius.card, padding: AevoraSpacing.md) {
+                VStack(alignment: .leading, spacing: AevoraSpacing.md) {
+                    HStack(alignment: .center) {
+                        Text("Rythmes de concentration")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(palette.textPrimary)
+                        Spacer(minLength: AevoraSpacing.xs)
+                        Button {
+                            showsRhythmDetails.toggle()
+                        } label: {
+                            HStack(spacing: 4) {
+                                Text("Tableaux détaillés")
+                                Image(systemName: showsRhythmDetails ? "chevron.up" : "chevron.down")
+                                    .font(.caption2.weight(.semibold))
+                            }
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(palette.textSecondary)
+                            .padding(.horizontal, 10)
+                            .frame(minHeight: 32)
+                            .background(palette.surfaceSecondary, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .frame(height: 110)
-                    .chartXScale(domain: 0...23)
-                    .chartXAxis {
-                        AxisMarks(values: [0, 6, 12, 18, 23]) { value in
-                            AxisGridLine()
-                            AxisValueLabel {
-                                if let hour = value.as(Int.self) {
-                                    Text("\(hour) h")
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Par jour de la semaine")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(palette.textSecondary)
+                        Chart(weekdays) { item in
+                            BarMark(
+                                x: .value("Jour", item.shortSymbol),
+                                y: .value("Minutes", item.minutes),
+                                width: .ratio(0.56)
+                            )
+                            .foregroundStyle(accentColor)
+                            .cornerRadius(4)
+                            .accessibilityLabel(item.fullName)
+                            .accessibilityValue(String(localized: "\(item.count) sessions · \(item.minutes.formattedDuration(locale: locale))", bundle: localizedBundle, locale: locale))
+                        }
+                        .frame(height: 124)
+                        .chartYScale(domain: 0...weekdayPeak)
+                        .chartYAxis {
+                            AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
+                                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [2, 2]))
+                                    .foregroundStyle(palette.border)
+                                AxisValueLabel {
+                                    if let m = value.as(Int.self) {
+                                        Text(verbatim: "\(m)m")
+                                            .font(.caption2.monospacedDigit())
+                                            .foregroundStyle(palette.textTertiary)
+                                    }
+                                }
+                            }
+                        }
+                        .chartXAxis {
+                            AxisMarks { _ in
+                                AxisValueLabel()
+                                    .font(.caption2)
+                                    .foregroundStyle(palette.textSecondary)
+                            }
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Par heure de départ")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(palette.textSecondary)
+                        Chart(hours) { item in
+                            BarMark(
+                                x: .value("Heure", item.hour),
+                                y: .value("Minutes", item.minutes),
+                                width: .ratio(0.68)
+                            )
+                            .foregroundStyle(accentColor)
+                            .cornerRadius(2)
+                            .accessibilityLabel(String(localized: "\(item.hour) h", bundle: localizedBundle, locale: locale))
+                            .accessibilityValue(String(localized: "\(item.count) sessions · \(item.minutes.formattedDuration(locale: locale))", bundle: localizedBundle, locale: locale))
+                        }
+                        .frame(height: 124)
+                        .chartXScale(domain: -0.6...23.6)
+                        .chartYScale(domain: 0...hourPeak)
+                        .chartXAxis {
+                            AxisMarks(values: [0, 6, 12, 18, 23]) { value in
+                                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                                    .foregroundStyle(palette.borderSubtle)
+                                AxisValueLabel {
+                                    if let hour = value.as(Int.self) {
+                                        Text("\(hour) h")
+                                            .font(.caption2.monospacedDigit())
+                                            .foregroundStyle(palette.textSecondary)
+                                    }
+                                }
+                            }
+                        }
+                        .chartYAxis {
+                            AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
+                                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [2, 2]))
+                                    .foregroundStyle(palette.border)
+                                AxisValueLabel {
+                                    if let m = value.as(Int.self) {
+                                        Text(verbatim: "\(m)m")
+                                            .font(.caption2.monospacedDigit())
+                                            .foregroundStyle(palette.textTertiary)
+                                    }
                                 }
                             }
                         }
                     }
-                    .chartYScale(domain: 0...max(30, hours.map(\.minutes).max() ?? 0))
 
-                    let activeHours = hours.filter { $0.count > 0 }
-                    if !activeHours.isEmpty {
-                        DisclosureGroup("Tableau par heure") {
-                            ForEach(activeHours) { item in
-                                LabeledContent(String(localized: "\(item.hour) h", locale: locale), value: String(localized: "\(item.count) sessions · \(item.minutes.formattedDuration(locale: locale))", locale: locale))
+                    if showsRhythmDetails {
+                        Divider()
+                            .overlay(palette.borderSubtle)
+                        VStack(alignment: .leading, spacing: AevoraSpacing.xs) {
+                            ForEach(weekdays) { item in
+                                LabeledContent(
+                                    item.fullName,
+                                    value: String(localized: "\(item.count) sessions · \(item.minutes.formattedDuration(locale: locale))", bundle: localizedBundle, locale: locale)
+                                )
+                                .font(.footnote)
+                            }
+                            let activeHours = hours.filter { $0.count > 0 }
+                            if !activeHours.isEmpty {
+                                Divider()
+                                    .overlay(palette.borderSubtle)
+                                ForEach(activeHours) { item in
+                                    LabeledContent(
+                                        String(localized: "\(item.hour) h", bundle: localizedBundle, locale: locale),
+                                        value: String(localized: "\(item.count) sessions · \(item.minutes.formattedDuration(locale: locale))", bundle: localizedBundle, locale: locale)
+                                    )
                                     .font(.footnote)
+                                }
                             }
                         }
                     }
                 }
-                .padding(.vertical, 8)
             }
-            Text("Moyennes calculées sur les sessions affichées ; les jours sans session sont inclus dans la moyenne de période. Répartition fondée sur l’heure locale de départ, sans découpage historique.")
-                .font(.caption).foregroundStyle(.secondary)
         }
     }
-
-    @ViewBuilder
-    private func taskEstimatesSection(_ items: [HistoryTaskEstimateSummary]) -> some View {
-        Section("Estimations et réalisé") {
-            ForEach(items) { item in
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: item.title)
-                                .font(.subheadline.weight(.medium))
-                            if !item.projectName.isEmpty {
-                                Text(verbatim: item.projectName)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                        Spacer(minLength: 8)
-                        VStack(alignment: .trailing, spacing: 2) {
-                            if let estimated = item.estimatedSessions {
-                                Text("\(item.completedSessions) / \(estimated) sessions")
-                                    .font(.subheadline.monospacedDigit())
-                            } else {
-                                Text("\(item.completedSessions) sessions · Sans estimation")
-                                    .font(.subheadline.monospacedDigit())
-                                    .foregroundStyle(.secondary)
-                            }
-                            Text(item.recordedMinutes.formattedDurationKey)
-                                .font(.caption.monospacedDigit())
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    if let estimated = item.estimatedSessions {
-                        ProgressView(value: Double(min(item.completedSessions, estimated)), total: Double(estimated))
-                            .accessibilityLabel(item.title)
-                            .accessibilityValue(String(localized: "\(item.completedSessions) / \(estimated) sessions", locale: locale))
-                    }
-                }
-                .padding(.vertical, 4)
-            }
-            Text("Estimations exprimées en nombre de sessions, sans conversion en temps mesuré. Les durées conservées sont arrondies à la minute supérieure.")
-                .font(.caption).foregroundStyle(.secondary)
-        }
-    }
+    #endif
 }
 
 private struct HistoryTitleEditor: View {
@@ -2076,54 +3042,74 @@ private struct HistoryReportSheet: View {
     }
 }
 
-private struct SummaryCard: View {
-    let title: LocalizedStringKey
-    let value: String
-    let symbol: String
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            Image(systemName: symbol)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 36, height: 36)
-                .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 11))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(value).font(.system(.title, weight: .semibold).monospacedDigit())
-                Text(title).font(.caption).foregroundStyle(.secondary)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-}
-
 private struct SessionRow: View {
     let session: PomodoroSession
+    let projectName: String?
+    @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.aevoraPalette) private var palette
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "checkmark")
-                .font(.caption.weight(.bold)).foregroundStyle(.secondary)
-                .frame(width: 34, height: 34)
-                .background(.quaternary, in: Circle())
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(session.title).font(.subheadline.weight(.medium))
-                Text(session.startedAt, format: .dateTime.day().month().year().hour().minute())
-                    .font(.caption).foregroundStyle(.secondary)
+        let isAX = dynamicTypeSize.isAccessibilitySize
+        Group {
+            if isAX {
+                VStack(alignment: .leading, spacing: AevoraSpacing.xxs) {
+                    Text(session.title)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(palette.textPrimary)
+                    if let projectName, !projectName.isEmpty {
+                        Text(verbatim: projectName)
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(palette.statusText(for: .focus))
+                    }
+                    Text(session.startedAt, format: Date.FormatStyle.dateTime.day().month().year().hour().minute().locale(locale))
+                        .font(.caption)
+                        .foregroundStyle(palette.textSecondary)
+                    Text(session.durationMinutes.formattedDurationKey)
+                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(palette.textPrimary)
+                }
+            } else {
+                HStack(spacing: AevoraSpacing.sm) {
+                    Image(systemName: "checkmark")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(palette.statusText(for: .focus))
+                        .frame(width: 34, height: 34)
+                        .background(palette.badgeFill(for: .focus), in: Circle())
+                        .accessibilityHidden(true)
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(session.title)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(palette.textPrimary)
+                            .lineLimit(2)
+                        if let projectName, !projectName.isEmpty {
+                            Text(verbatim: projectName)
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(palette.statusText(for: .focus))
+                                .lineLimit(1)
+                        }
+                    }
+
+                    Spacer(minLength: AevoraSpacing.xs)
+
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(session.durationMinutes.formattedDurationKey)
+                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(palette.textPrimary)
+                        Text(session.startedAt, format: Date.FormatStyle(date: .omitted, time: .shortened).locale(locale))
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(palette.textSecondary)
+                    }
+                }
             }
-            Spacer(minLength: 8)
-            Text(session.durationMinutes.formattedDurationKey)
-                .font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, 6)
         .accessibilityElement(children: .combine)
     }
 }
 
-private extension HistoryPeriod {
+extension HistoryPeriod {
     var titleKey: LocalizedStringKey {
         switch self {
         case .all: "Tout"
@@ -2136,30 +3122,15 @@ private extension HistoryPeriod {
     }
 
     func localizedTitle(locale: Locale) -> String {
+        let bundle = Bundle.aevoraLocalized(for: locale)
         switch self {
-        case .all: String(localized: "Tout", locale: locale)
-        case .today: String(localized: "Aujourd’hui", locale: locale)
-        case .week: String(localized: "Cette semaine", locale: locale)
-        case .month: String(localized: "Ce mois", locale: locale)
-        case .year: String(localized: "Cette année", locale: locale)
-        case .custom: String(localized: "Personnalisée", locale: locale)
+        case .all: return String(localized: "Tout", bundle: bundle, locale: locale)
+        case .today: return String(localized: "Aujourd’hui", bundle: bundle, locale: locale)
+        case .week: return String(localized: "Cette semaine", bundle: bundle, locale: locale)
+        case .month: return String(localized: "Ce mois", bundle: bundle, locale: locale)
+        case .year: return String(localized: "Cette année", bundle: bundle, locale: locale)
+        case .custom: return String(localized: "Personnalisée", bundle: bundle, locale: locale)
         }
-    }
-}
-
-private extension Bundle {
-    static func aevoraLocalized(for locale: Locale) -> Bundle {
-        let candidates = [
-            locale.identifier.replacingOccurrences(of: "_", with: "-"),
-            locale.language.languageCode?.identifier
-        ].compactMap { $0 }
-        for code in candidates {
-            if let path = Bundle.main.path(forResource: code, ofType: "lproj"),
-               let bundle = Bundle(path: path) {
-                return bundle
-            }
-        }
-        return .main
     }
 }
 

@@ -1,6 +1,22 @@
 # Aevora — état actuel
 
-## Synthèse actuelle — Phase 06 autorisée, 1 décembre 2026
+## Synthèse actuelle — 01/12/2026, Phase 06 (revue indépendante & polish iPhone Antigravity)
+
+Branche `transform/quiet-sophistication`, version **2.0 (4)** conservée (aucun changement de version/build, tag, TestFlight, déploiement CloudKit Production ou fusion `main`). Phase 07 non engagée ; moteurs (`TimerSessionModel`, `TimerRuntime`, `CalendarCoordinator`, `FocusCommands`, `FocusPresentation`, `FocusCommandLedger`), modèles SwiftData, sauvegardes, contrats CloudKit et `DesignLab` strictement préservés ; aucun fichier spécifique macOS modifié.
+
+`IOS-001`, `IOS-002` et `IOS-003` : **Implémentés — revue indépendante et polish iPhone achevés, validation physique restante** (non marqués `Validé` faute d’appareil physique).
+- **Améliorations livrées :**
+  - **Zéro warning Release iOS (`TimerSurfaceSnapshot.swift` app + widget)** : suppression de `nonisolated` sur `@Parameter` de `FocusControlToggleIntent`, éliminant les 3 diagnostics Swift 6 préexistants tout en préservant la parité binaire exacte.
+  - **Focus iPhone & Récupération (`FocusScreen.swift`, `DurationDial.swift`)** : suppression du conflit `.bar` / cadran sur la récupération `05:00` (désormais intégralement visible avec `completionCard` sur `iPhone 18 Pro` et `iPhone 17e`), restauration du CTA bas dès l’initialisation `GeometryReader` à hauteur nulle, proportions petit écran ajustées (`154 pt` libres entre presets et `Démarrer`), presets 1 ligne adaptatifs, paysage 2 colonnes équilibré (`874×402`), noms de profils actifs localisés (`Lecture`/`Lesen`/`阅读`), haptique `+5 min` (`commandHapticTick += 1`) et suppression des césures `AX5` allemandes (`Bearbeiten`, `Aufgabe`, `Profile und Pausen`).
+  - **Tâches, Profils & Historique (`TaskQueueScreen.swift`, `SessionPreparation.swift`, `SessionPreparationViews.swift`, `HistoryScreen.swift`, `HistorySummary.swift`, `LocalizationTests.swift`, `iPhoneProductionRenderingTests.swift`)** : métadonnées de tâches sur 2 lignes non tronquées, heure raccourcie sous durée dans `Sessions`, pluriel singulier exact dans `Bilan` (`1 min · 1 session` via `aevoraLocalized(for:)`), 58 rendus contrôlés UIKit et couverture localisée 7 langues renforcée.
+- **Preuves exécutées après la toute dernière modification de code (`HistoryScreen.swift`) :**
+  - **Tests Xcode & SwiftPM :** `RunAllTests` **234 / 234 iOS** (`iPhone 18 Pro`, iOS 27.2) et **234 / 234 macOS** (`My Mac`, macOS 27.2.1), **131 / 131 SwiftPM (19 suites)**, `0` échec, `0` ignoré.
+  - **4 Builds verts (`0` warning, `0` erreur) :** macOS Debug, macOS Release signée (`0` symbole `DesignLab`), iOS Simulator Debug et iOS Device Release signée (`0` symbole `DesignLab`). Parité `TimerSurfaceSnapshot.swift` & `AevoraDesignTokens.swift` (`diff -u` vide).
+  - **Recettes interactives simulateurs isolées (`AEVORA_ISOLATED_*`, 27 captures vérifiées OCR) :** `iPhone 18 Pro` FR (prêt, sheet titre libre `Écrire l’été 🧠`, rotation directe cadran `22:00`, actif, pause `+5 min`, paysage prêt/actif, arrière-plan/reprise `59:13`, récupération `05:00`, accessoire sur tous onglets, tâches peuplées, Bilan `1 min · 1 session`, sélection heatmap `mardi 1 décembre 2026`, **export CSV écrit dans Fichiers** `Aevora.csv` 139 octets, **retry après erreur réelle `AEVORA_FAIL_SAVE_FLAG` sans doublon** `2 sessions · 2 min`), `iPhone 17e` (`390×844` prêt/actif/récupération), `iPhone 18 Pro Max` (`DE Dark AX5` sans césure et `ZH-Hans Light AX3`).
+  - **Galerie finale Bureau (hors Git) :** `~/Desktop/Aevora 3.0 — Phase 06 Final Review/` (27 captures simulateur, 58 rendus contrôlés, 2 références `DesignLab`, 12 paires Avant/Après, `index.html`, `VALIDATION_REPORT.md`, `SHA256.json`) + `.zip` vérifié `unzip -tq` ; galerie précédente `Phase 06 Review` intacte.
+- **Validations restant ouvertes (non revendiquées) :** protocole physique `IOS-003` sur iPhone Taptic Engine, VoiceOver humain complet, énergie physique (`xctrace` simulateur échoue toujours par assertion `XRAugmentationManager`), export/import JSON interactif, et intégrations Apple signées (`TEST-003` CloudKit, EventKit, Widgets/Activity).
+
+## Synthèse historique — Phase 06 Codex (1 décembre 2026)
 
 `IOS-001`, `IOS-002` et `IOS-003` implémentés, validation complémentaire restante. Branche `transform/quiet-sophistication`, version **2.0 (4)** inchangée. Aucun moteur, runtime, schéma, snapshot, token, réglage de signature ou distribution modifié.
 

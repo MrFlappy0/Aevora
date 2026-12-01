@@ -3,6 +3,7 @@ import SwiftData
 
 struct FocusProfilesSettings: View {
     @Environment(\.aevoraPalette) private var palette
+    @Environment(\.locale) private var locale
     @AppStorage("focusProfiles.v1") private var storedProfiles = Data()
     @AppStorage("preferredFocusProfileID.v1") private var preferredProfileID = ""
     @State private var editingProfile: FocusProfile?
@@ -25,7 +26,7 @@ struct FocusProfilesSettings: View {
                                         .foregroundStyle(palette.statusText(for: .attention))
                                         .accessibilityHidden(true)
                                 }
-                                Text(profile.name)
+                                Text(profile.localizedName(locale: locale, storedData: storedProfiles))
                                     .font(.body.weight(isPreferred ? .semibold : .regular))
                                     .foregroundStyle(palette.textPrimary)
                                 Spacer(minLength: AevoraSpacing.xs)
@@ -38,7 +39,7 @@ struct FocusProfilesSettings: View {
                         }
                         .buttonStyle(.plain)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityLabel(profile.name)
+                        .accessibilityLabel(profile.localizedName(locale: locale, storedData: storedProfiles))
                         .accessibilityValue(isPreferred
                                             ? String(localized: "Profil préféré") + ", " + String(localized: "\(profile.focusMinutes) min · pause \(profile.breakMinutes) min")
                                             : String(localized: "\(profile.focusMinutes) min · pause \(profile.breakMinutes) min"))
@@ -186,7 +187,10 @@ struct RecentTasksView: View {
         let recent = TaskSuggestions.uniqueTitles(sessions.filter { $0.sessionID.map { !deleted.contains($0) } ?? true }.map(\.title))
         let suggestions = TaskSuggestions.uniqueTitles(pinned + recent, limit: 28)
         let title = TitleValidation.normalize(taskName)
-        HStack(spacing: 12) {
+        let rowLayout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: AevoraSpacing.xs))
+            : AnyLayout(HStackLayout(spacing: 12))
+        rowLayout {
             if !suggestions.isEmpty {
                 Menu {
                     if !pinned.isEmpty {
@@ -202,11 +206,14 @@ struct RecentTasksView: View {
                 } label: {
                     Label("À reprendre", systemImage: "clock.arrow.circlepath")
                         .font(.subheadline.weight(.medium))
+                        .fixedSize(horizontal: false, vertical: true)
                         .padding(.vertical, 10)
                 }
                 .accessibilityHint("Choisir cette tâche pour la prochaine concentration")
             }
-            Spacer(minLength: 0)
+            if !dynamicTypeSize.isAccessibilitySize {
+                Spacer(minLength: 0)
+            }
             if !title.isEmpty {
                 Button {
                     do {

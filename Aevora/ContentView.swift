@@ -363,6 +363,7 @@ struct ContentView: View {
 }
 
 private struct ActiveSessionBarContainer: View {
+    @Environment(\.locale) private var locale
     let timerSession: TimerSessionModel
     let focusMinutes: Int
     let breakMinutes: Int
@@ -376,9 +377,10 @@ private struct ActiveSessionBarContainer: View {
             focusMinutes: focusMinutes,
             breakMinutes: breakMinutes
         )
+        let bundle = Bundle.aevoraLocalized(for: locale)
         let title = presentation.isBreak
-            ? String(localized: "Pause")
-            : (presentation.activeTitle.isEmpty ? String(localized: "Concentration") : presentation.activeTitle)
+            ? String(localized: "Pause", bundle: bundle, locale: locale)
+            : (presentation.activeTitle.isEmpty ? String(localized: "Concentration", bundle: bundle, locale: locale) : presentation.activeTitle)
         ActiveSessionBar(
             title: title,
             presentation: presentation,
@@ -392,9 +394,11 @@ private struct ActiveSessionBarContainer: View {
 private struct ActiveSessionBar: View {
     @Environment(\.aevoraPalette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @AppStorage("interactionHapticsEnabled.v1") private var interactionHapticsEnabled = true
     #if os(iOS)
     @Environment(\.tabViewBottomAccessoryPlacement) private var accessoryPlacement
     #endif
+    @State private var toggleHapticTick = 0
     let title: String
     let presentation: FocusPresentation
     var isTabAccessory: Bool = false
@@ -452,7 +456,10 @@ private struct ActiveSessionBar: View {
                         .accessibilityLabel("Temps restant")
                         .accessibilityValue("\(remainingSeconds / 60) minutes et \(remainingSeconds % 60) secondes")
                 }
-                Button(action: onToggle) {
+                Button {
+                    toggleHapticTick += 1
+                    onToggle()
+                } label: {
                     Image(systemName: presentation.primaryActionSymbolName)
                         .font((isTabAccessory ? Font.caption : Font.subheadline).weight(.semibold))
                         .foregroundStyle(stateTint)
@@ -480,16 +487,23 @@ private struct ActiveSessionBar: View {
             }
         }
 
-        if usesCompactAccessory {
-            compactAccessory
-        } else if isTabAccessory {
-            content
-        } else {
-            content
-                .aevoraFloatingChrome(in: RoundedRectangle(cornerRadius: AevoraRadius.prominentCard, style: .continuous))
-                .frame(maxWidth: 600)
-                .frame(maxWidth: .infinity)
+        Group {
+            if usesCompactAccessory {
+                compactAccessory
+            } else if isTabAccessory {
+                content
+            } else {
+                content
+                    .aevoraFloatingChrome(in: RoundedRectangle(cornerRadius: AevoraRadius.prominentCard, style: .continuous))
+                    .frame(maxWidth: 600)
+                    .frame(maxWidth: .infinity)
+            }
         }
+        #if os(iOS)
+        .sensoryFeedback(.impact(flexibility: .soft), trigger: toggleHapticTick) { _, _ in
+            interactionHapticsEnabled
+        }
+        #endif
     }
 
     // The system accessory stays 48 pt tall. At accessibility sizes, show the
@@ -516,7 +530,10 @@ private struct ActiveSessionBar: View {
             .accessibilityValue("\(remainingSeconds / 60) minutes et \(remainingSeconds % 60) secondes")
             .accessibilityHint("Revenir au minuteur")
 
-            Button(action: onToggle) {
+            Button {
+                toggleHapticTick += 1
+                onToggle()
+            } label: {
                 Image(systemName: presentation.primaryActionSymbolName)
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(stateTint)

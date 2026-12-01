@@ -493,7 +493,10 @@ struct DurationDial: View {
     // MARK: - AX3–AX5 Accessible Linear Dial
 
     private var accessibleLinearDial: some View {
-        AevoraCardSurface(cornerRadius: AevoraRadius.card, padding: AevoraPlatformMetrics.cardPadding) {
+        AevoraCardSurface(
+            cornerRadius: AevoraRadius.card,
+            padding: dynamicTypeSize >= .accessibility3 ? AevoraSpacing.sm : AevoraPlatformMetrics.cardPadding
+        ) {
             VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
                 Text(timeString)
                     .font(.largeTitle.weight(.light).monospacedDigit())
@@ -526,9 +529,14 @@ struct DurationDial: View {
                             .labelsHidden()
 
                         Button(action: openDurationEditor) {
-                            Label("Modifier", systemImage: "keyboard")
+                            if dynamicTypeSize >= .accessibility4 {
+                                Text("Modifier")
+                            } else {
+                                Label("Modifier", systemImage: "keyboard")
+                            }
                         }
                         .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true))
+                        .accessibilityLabel("Modifier")
                     }
                 }
             }

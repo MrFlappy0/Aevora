@@ -65,31 +65,46 @@ struct TaskQueueScreen: View {
                 desktopTasks(counts: counts)
                 #else
                 List {
-                    if !projects.isEmpty {
-                        Section { projectFilterBar }
-                    }
-                    if pending.isEmpty {
+                    if pending.isEmpty && finished.isEmpty {
                         emptyQueueView
                             .listRowBackground(Color.clear)
-                    } else if displayedPending.isEmpty {
-                        ContentUnavailableView {
-                            Label(searchText.isEmpty ? "Aucune tâche dans ce projet" : "Aucun résultat", systemImage: searchText.isEmpty ? "folder" : "magnifyingglass")
-                        } description: {
-                            Text(searchText.isEmpty ? "Ajoute une tâche ou affiche toute ta file pour continuer." : "Aucune tâche correspondante")
-                        } actions: {
-                            Button("Voir toutes les tâches") { selectedProjectFilter = nil; searchText = "" }
-                                .buttonStyle(.bordered)
+                            .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 12, trailing: 0))
+                    } else if displayedPending.isEmpty && displayedFinished.isEmpty {
+                        AevoraEmptyState(
+                            symbol: searchText.isEmpty ? "folder" : "magnifyingglass",
+                            title: searchText.isEmpty ? "Aucune tâche dans ce projet" : "Aucun résultat",
+                            message: searchText.isEmpty ? "Ajoute une tâche ou affiche toute ta file pour continuer." : "Aucune tâche correspondante",
+                            role: .focus,
+                            actionTitle: "Voir toutes les tâches"
+                        ) {
+                            selectedProjectFilter = nil
+                            withoutProject = false
+                            searchText = ""
                         }
-                        .frame(maxWidth: .infinity)
                         .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 12, trailing: 0))
+                    } else if displayedPending.isEmpty {
+                        AevoraEmptyState(
+                            symbol: searchText.isEmpty ? "folder" : "magnifyingglass",
+                            title: searchText.isEmpty ? "Aucune tâche dans ce projet" : "Aucun résultat",
+                            message: searchText.isEmpty ? "Ajoute une tâche ou affiche toute ta file pour continuer." : "Aucune tâche correspondante",
+                            role: .focus,
+                            actionTitle: "Voir toutes les tâches"
+                        ) {
+                            selectedProjectFilter = nil
+                            withoutProject = false
+                            searchText = ""
+                        }
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 12, trailing: 0))
                     } else {
                         Section {
                             ForEach(displayedPending) { task in
                                 taskRow(task, completed: counts[task.id, default: 0])
-                                    .moveDisabled(activeProjectFilter != nil || !searchText.isEmpty)
+                                    .moveDisabled(activeProjectFilter != nil || withoutProject || !searchText.isEmpty)
                             }
                             .onMove { source, destination in
-                                guard activeProjectFilter == nil, searchText.isEmpty else { return }
+                                guard activeProjectFilter == nil, !withoutProject, searchText.isEmpty else { return }
                                 move(source: source, destination: destination)
                             }
                         } header: {
@@ -108,21 +123,16 @@ struct TaskQueueScreen: View {
                         }
                     }
                 }
-                #if os(iOS)
                 .listStyle(.insetGrouped)
-                #else
-                .listStyle(.inset)
-                #endif
+                .background(palette.canvas)
                 #endif
             }
             .searchable(text: $searchText, prompt: "Rechercher une tâche ou un projet")
-            #if os(macOS)
             .safeAreaInset(edge: .top, spacing: 0) {
                 if !projects.isEmpty || !tasks.isEmpty {
                     projectFilterBar
                 }
             }
-            #endif
             .onChange(of: activeFocusProjectID, initial: true) { _, newProjectID in
                 if let newProjectID, projects.contains(where: { $0.id == newProjectID }) {
                     selectedProjectFilter = newProjectID
@@ -204,6 +214,13 @@ struct TaskQueueScreen: View {
         }.max()
     }
 
+    private func formattedDurationKey(_ minutes: Int) -> LocalizedStringKey {
+        if minutes < 60 { return "\(minutes) min" }
+        return minutes % 60 == 0
+            ? "\(minutes / 60) h"
+            : "\(minutes / 60) h \(minutes % 60) min"
+    }
+
     #if os(macOS)
     private var desktopFilteredTasks: [FocusTask] {
         let filter = TaskWorkspaceFilter(query: searchText, projectID: activeProjectFilter,
@@ -213,13 +230,6 @@ struct TaskQueueScreen: View {
                            projectName: projects.first(where: { $0.id == task.projectID })?.name,
                            taskProjectID: task.projectID, completed: task.completedAt != nil)
         }
-    }
-
-    private func formattedDurationKey(_ minutes: Int) -> LocalizedStringKey {
-        if minutes < 60 { return "\(minutes) min" }
-        return minutes % 60 == 0
-            ? "\(minutes / 60) h"
-            : "\(minutes / 60) h \(minutes % 60) min"
     }
 
     private func desktopTasks(counts: [UUID: Int]) -> some View {
@@ -425,17 +435,14 @@ struct TaskQueueScreen: View {
 
     private var emptyQueueView: some View {
         #if os(iOS)
-        VStack(spacing: AevoraSpacing.md) {
-            ContentUnavailableView {
-                Label("Ta file est prête", systemImage: "checklist")
-            } description: {
-                Text("Ajoute une tâche pour organiser ta prochaine concentration.")
-            }
-            Button { addingTask = true } label: {
-                Label("Ajouter une tâche", systemImage: "plus")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(AevoraPrimaryButtonStyle(fullWidth: true))
+        AevoraEmptyState(
+            symbol: "checklist",
+            title: "Ta file est prête",
+            message: "Ajoute une tâche pour organiser ta prochaine concentration.",
+            role: .focus,
+            actionTitle: "Ajouter une tâche"
+        ) {
+            addingTask = true
         }
         .frame(maxWidth: .infinity)
         #else
@@ -459,16 +466,40 @@ struct TaskQueueScreen: View {
     @ViewBuilder private var projectFilterBar: some View {
         #if os(iOS)
         if dynamicTypeSize.isAccessibilitySize {
-            Picker("Projet", selection: $selectedProjectFilter) {
-                Text("Tous les projets").tag(nil as UUID?)
+            Picker("Projet", selection: Binding<String>(
+                get: {
+                    if withoutProject { return "none" }
+                    return activeProjectFilter?.uuidString ?? ""
+                },
+                set: { value in
+                    if value == "none" {
+                        withoutProject = true
+                        selectedProjectFilter = nil
+                    } else if let uuid = UUID(uuidString: value) {
+                        withoutProject = false
+                        selectedProjectFilter = uuid
+                    } else {
+                        withoutProject = false
+                        selectedProjectFilter = nil
+                    }
+                }
+            )) {
+                Text("Tous les projets").tag("")
+                Text("Sans projet").tag("none")
                 ForEach(projects) { project in
-                    Text(project.name).tag(Optional(project.id))
+                    Text(project.name).tag(project.id.uuidString)
                 }
             }
             .pickerStyle(.menu)
             .padding(.horizontal, 16)
-            .frame(minHeight: 44)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .background(palette.surfacePrimary)
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(palette.borderSubtle)
+                    .frame(height: 0.75)
+                    .allowsHitTesting(false)
+            }
         } else {
             projectFilterChips
         }
@@ -484,12 +515,10 @@ struct TaskQueueScreen: View {
                     selectedProjectFilter = nil
                     withoutProject = false
                 }
-                #if os(macOS)
                 filterChip(titleKey: "Sans projet", selected: withoutProject) {
                     withoutProject.toggle()
                     if withoutProject { selectedProjectFilter = nil }
                 }
-                #endif
                 ForEach(projects) { project in
                     filterChip(verbatimTitle: project.name, selected: activeProjectFilter == project.id && !withoutProject) {
                         withoutProject = false
@@ -500,7 +529,7 @@ struct TaskQueueScreen: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
         }
-        .background(palette.surfacePrimary.opacity(0.85))
+        .background(palette.surfacePrimary.opacity(0.92))
         .overlay(alignment: .bottom) {
             Rectangle()
                 .fill(palette.borderSubtle)
@@ -537,94 +566,212 @@ struct TaskQueueScreen: View {
     }
 
     private func taskRow(_ task: FocusTask, completed: Int) -> some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 14))
+        let isCompleted = task.completedAt != nil
+        let isPrepared = selectedTaskID == task.id.uuidString && !isCompleted
+        let project = projects.first(where: { $0.id == task.projectID })
+        let recorded = recordedMinutes(for: task.id)
+        let progress = task.estimatedSessions > 0
+            ? Double(min(completed, task.estimatedSessions)) / Double(task.estimatedSessions)
+            : 0
+        let isAX = dynamicTypeSize.isAccessibilitySize
+        let layout = isAX
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
+
         return layout {
-            Image(systemName: task.completedAt != nil ? "checkmark.circle.fill"
-                  : selectedTaskID == task.id.uuidString ? "record.circle.fill" : "circle")
-                .font(.title3)
-                .foregroundStyle(task.completedAt != nil ? Color.secondary : Color.accentColor)
-                .padding(.top, 3)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 9) {
-                Button { inspectingTask = task } label: { Text(task.title) }
-                    .buttonStyle(.plain)
-                    .font(.headline)
-                    .foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let project = projects.first(where: { $0.id == task.projectID }) {
-                    Label(project.name, systemImage: "folder")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .background(.quaternary.opacity(0.65), in: RoundedRectangle(cornerRadius: AevoraRadius.compact))
-                }
-                if task.estimatedSessions > 0 {
-                    Text("\(completed) réalisée(s) / \(task.estimatedSessions) prévue(s)")
-                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                    ProgressView(value: Double(min(completed, task.estimatedSessions)), total: Double(task.estimatedSessions))
-                        .tint(task.completedAt != nil ? .secondary : .accentColor)
-                        .accessibilityHidden(true)
-                } else {
-                    Text("\(completed) sessions · Sans estimation")
-                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                }
-                if task.completedAt == nil {
-                    Button(selectedTaskID == task.id.uuidString ? "Préparer à nouveau" : "Préparer") { onSelect(task) }
-                        .font(.subheadline.weight(.semibold))
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
-                        .disabled(!canPrepare)
-                        .accessibilityLabel("Préparer \(task.title)")
-                }
+            if !isAX {
+                taskIndicatorButton(task: task, isCompleted: isCompleted, isPrepared: isPrepared)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Menu {
-                Button("Modifier") { editingTask = task }
-                Button(task.completedAt == nil ? "Terminer" : "Rouvrir") { toggleCompleted(task) }
-                if activeProjectFilter == nil, let index = pending.firstIndex(where: { $0.id == task.id }) {
-                    Divider()
-                    Button("Monter", systemImage: "arrow.up") {
-                        move(source: IndexSet(integer: index), destination: index - 1)
-                    }
-                    .disabled(index == 0)
-                    Button("Descendre", systemImage: "arrow.down") {
-                        move(source: IndexSet(integer: index), destination: index + 2)
-                    }
-                    .disabled(index == pending.count - 1)
-                }
+
+            Button {
+                inspectingTask = task
             } label: {
-                Group {
-                    if dynamicTypeSize.isAccessibilitySize {
-                        Label("Modifier", systemImage: "ellipsis.circle")
+                VStack(alignment: .leading, spacing: 6) {
+                    if isAX && isPrepared {
+                        AevoraStatusPill(title: "Préparée", systemImage: "record.circle.fill", role: .focus)
+                    }
+
+                    Text(task.title)
+                        .font(.body.weight(isPrepared ? .semibold : .medium))
+                        .foregroundStyle(isCompleted ? palette.textSecondary : palette.textPrimary)
+                        .strikethrough(isCompleted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .multilineTextAlignment(.leading)
+
+                    if isAX {
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack(spacing: 6) {
+                                Circle()
+                                    .fill(project == nil ? palette.textTertiary.opacity(0.45) : palette.identityAccent)
+                                    .frame(width: 6, height: 6)
+                                if let project {
+                                    Text(verbatim: project.name)
+                                        .foregroundStyle(palette.statusText(for: .focus))
+                                } else {
+                                    Text("Sans projet")
+                                        .foregroundStyle(palette.textTertiary)
+                                }
+                            }
+                            if task.estimatedSessions > 0 {
+                                Text("\(completed) / \(task.estimatedSessions) sessions")
+                                    .foregroundStyle(palette.textSecondary)
+                            } else {
+                                Text("\(completed) sessions · Sans estimation")
+                                    .foregroundStyle(palette.textSecondary)
+                            }
+                            if recorded > 0 {
+                                Text(formattedDurationKey(recorded))
+                                    .foregroundStyle(palette.textTertiary)
+                            }
+                        }
+                        .font(.caption.monospacedDigit())
+                        .fixedSize(horizontal: false, vertical: true)
                     } else {
-                        Image(systemName: "ellipsis")
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(spacing: 6) {
+                                Circle()
+                                    .fill(project == nil ? palette.textTertiary.opacity(0.45) : palette.identityAccent)
+                                    .frame(width: 6, height: 6)
+                                if let project {
+                                    Text(verbatim: project.name)
+                                        .font(.caption.weight(.medium))
+                                        .foregroundStyle(palette.statusText(for: .focus))
+                                        .lineLimit(1)
+                                } else {
+                                    Text("Sans projet")
+                                        .font(.caption)
+                                        .foregroundStyle(palette.textTertiary)
+                                        .lineLimit(1)
+                                }
+                            }
+                            HStack(spacing: 5) {
+                                if task.estimatedSessions > 0 {
+                                    Text("\(completed) / \(task.estimatedSessions) sessions")
+                                        .foregroundStyle(palette.textSecondary)
+                                } else {
+                                    Text("\(completed) sessions · Sans estimation")
+                                        .foregroundStyle(palette.textSecondary)
+                                }
+                                if recorded > 0 {
+                                    Text(verbatim: "·")
+                                        .foregroundStyle(palette.textTertiary)
+                                    Text(formattedDurationKey(recorded))
+                                        .foregroundStyle(palette.textTertiary)
+                                }
+                            }
+                            .font(.caption.monospacedDigit())
+                            .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+
+                    if task.estimatedSessions > 0 {
+                        AevoraProgressTrack(
+                            progress: progress,
+                            role: isCompleted ? .recovery : .focus,
+                            height: 4
+                        )
+                        .padding(.top, 1)
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            if !isAX && isPrepared {
+                AevoraStatusPill(title: "Préparée", role: .focus)
+            }
+
+            HStack(spacing: AevoraSpacing.xs) {
+                if isAX && !isCompleted && canPrepare {
+                    Button(isPrepared ? "Préparer à nouveau" : "Préparer") {
+                        onSelect(task)
+                    }
+                    .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true, minHeight: 44))
+                    .accessibilityLabel("Préparer \(task.title)")
+                }
+
+                Menu {
+                    if !isCompleted && canPrepare {
+                        Button(isPrepared ? "Préparer à nouveau" : "Préparer", systemImage: "scope") {
+                            onSelect(task)
+                        }
+                    }
+                    Button("Détails", systemImage: "info.circle") { inspectingTask = task }
+                    Button("Modifier", systemImage: "pencil") { editingTask = task }
+                    Button(isCompleted ? "Rouvrir" : "Terminer",
+                           systemImage: isCompleted ? "arrow.uturn.backward" : "checkmark.circle") {
+                        toggleCompleted(task)
+                    }
+                    if activeProjectFilter == nil && !withoutProject, let index = pending.firstIndex(where: { $0.id == task.id }) {
+                        Divider()
+                        Button("Monter", systemImage: "arrow.up") {
+                            move(source: IndexSet(integer: index), destination: index - 1)
+                        }
+                        .disabled(index == 0)
+                        Button("Descendre", systemImage: "arrow.down") {
+                            move(source: IndexSet(integer: index), destination: index + 2)
+                        }
+                        .disabled(index == pending.count - 1)
+                    }
+                } label: {
+                    Group {
+                        if isAX {
+                            Label("Modifier", systemImage: "ellipsis.circle")
+                        } else {
+                            Image(systemName: "ellipsis.circle")
+                                .font(.body)
+                                .foregroundStyle(palette.textTertiary)
+                        }
+                    }
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Modifier \(task.title)")
             }
-            .accessibilityLabel("Modifier \(task.title)")
         }
-        .padding(.vertical, 12)
+        .padding(.vertical, 6)
         #if os(iOS)
+        .listRowBackground(isPrepared ? palette.selectionFill : palette.surfacePrimary)
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
-            if task.completedAt == nil && canPrepare {
+            if !isCompleted && canPrepare {
                 Button("Préparer", systemImage: "scope") { onSelect(task) }
-                    .tint(.blue)
+                    .tint(palette.identityAccent)
             }
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            Button(task.completedAt == nil ? "Terminer" : "Rouvrir",
-                   systemImage: task.completedAt == nil ? "checkmark.circle" : "arrow.uturn.backward") {
+            Button(isCompleted ? "Rouvrir" : "Terminer",
+                   systemImage: isCompleted ? "arrow.uturn.backward" : "checkmark.circle") {
                 toggleCompleted(task)
             }
-            .tint(task.completedAt == nil ? .green : .orange)
+            .tint(isCompleted ? palette.progressColor(for: .attention) : palette.progressColor(for: .recovery))
         }
         #endif
+    }
+
+    @ViewBuilder
+    private func taskIndicatorButton(task: FocusTask, isCompleted: Bool, isPrepared: Bool) -> some View {
+        let symbol = isCompleted ? "checkmark.circle.fill" : (isPrepared ? "record.circle.fill" : "circle")
+        let color = isCompleted ? palette.symbolColor(for: .recovery) : (isPrepared ? palette.symbolColor(for: .focus) : palette.textTertiary)
+        if !isCompleted && canPrepare {
+            Button {
+                onSelect(task)
+            } label: {
+                Image(systemName: symbol)
+                    .font(.title3)
+                    .foregroundStyle(color)
+                    .frame(minWidth: 36, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Préparer \(task.title)")
+        } else {
+            Image(systemName: symbol)
+                .font(.title3)
+                .foregroundStyle(color)
+                .frame(minWidth: 36, minHeight: 44)
+                .accessibilityHidden(true)
+        }
     }
 
     private func toggleCompleted(_ task: FocusTask) {

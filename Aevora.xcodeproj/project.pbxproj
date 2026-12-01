@@ -42,7 +42,6 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		A17D1700C000000000000108 /* PHASE06_REVIEW.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = PHASE06_REVIEW.md; sourceTree = "<group>"; };
 		120A1A99EE039A717FC77169 /* Configuration */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Configuration; sourceTree = "<group>"; };
 		2AF963A636F0EB829C39F730 /* PROJECT_CONTEXT.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = PROJECT_CONTEXT.md; sourceTree = "<group>"; };
 		3918CD6832A8657773A5258B /* Package.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Package.swift; sourceTree = "<group>"; };
@@ -56,6 +55,7 @@
 		A17D1700C000000000000104 /* CONSOLIDATION_2026-11-30.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "CONSOLIDATION_2026-11-30.md"; sourceTree = "<group>"; };
 		A17D1700C000000000000105 /* Delivery README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = "Delivery README.md"; path = Delivery/README.md; sourceTree = SOURCE_ROOT; };
 		A17D1700C000000000000107 /* RELEASE_WORKFLOW.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = RELEASE_WORKFLOW.md; sourceTree = "<group>"; };
+		A17D1700C000000000000108 /* PHASE06_REVIEW.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = PHASE06_REVIEW.md; sourceTree = "<group>"; };
 		A2A2A9E03E96BC30EFD25459 /* LOCAL_DEVELOPMENT.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = LOCAL_DEVELOPMENT.md; sourceTree = "<group>"; };
 		BEBC35C7AC1D06F4EBA0117B /* AevoraWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AevoraWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		D267D9F44A173D80BED2E3AF /* AevoraTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AevoraTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };

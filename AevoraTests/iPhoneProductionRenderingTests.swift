@@ -16,38 +16,102 @@ struct iPhoneProductionRenderingTests {
         defaults.set(25, forKey: "focusMinutes")
         defaults.set(5, forKey: "breakMinutes")
         defaults.set(120, forKey: "dailyFocusGoalMinutes")
+        defaults.set(420, forKey: "weeklyFocusGoalMinutes")
         let container = try ModelContainer(
             for: Schema(versionedSchema: PomodoroSchemaV2.self),
             configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         )
-        let project = FocusProject(name: "Recherche et création")
-        container.mainContext.insert(project)
-        let task = FocusTask(title: "Préparer une semaine sereine — 深度工作 ✨", projectID: project.id, estimatedSessions: 4)
-        container.mainContext.insert(task)
+        let projectWriting = FocusProject(name: "Recherche et création")
+        let projectProduct = FocusProject(name: "Architecture produit")
+        let projectReading = FocusProject(name: "Lecture critique")
+        for project in [projectWriting, projectProduct, projectReading] {
+            container.mainContext.insert(project)
+        }
+
+        let primaryTask = FocusTask(
+            title: "Préparer une semaine sereine — 深度工作 ✨",
+            projectID: projectWriting.id,
+            estimatedSessions: 4
+        )
+        primaryTask.position = 0
+        let longTask = FocusTask(
+            title: "Finaliser l’audit typographique, la hiérarchie tactile et les graphiques Swift Charts sur grand format",
+            projectID: projectProduct.id,
+            estimatedSessions: 6
+        )
+        longTask.position = 1
+        let unestimatedTask = FocusTask(
+            title: "Relecture des notes d’entretien 🎧",
+            projectID: projectReading.id,
+            estimatedSessions: 0
+        )
+        unestimatedTask.position = 2
+        let unassignedTask = FocusTask(
+            title: "Trier les idées rapides sans projet",
+            projectID: nil,
+            estimatedSessions: 2
+        )
+        unassignedTask.position = 3
+        let completedTask = FocusTask(
+            title: "Exporter le bilan trimestriel ✅",
+            projectID: projectProduct.id,
+            estimatedSessions: 3,
+            position: 4,
+            completedAt: .now
+        )
+        for task in [primaryTask, longTask, unestimatedTask, unassignedTask, completedTask] {
+            container.mainContext.insert(task)
+        }
+
         let calendar = Calendar.current
-        for offset in 0..<42 where offset % 5 != 0 {
-            let date = calendar.date(byAdding: .day, value: -offset, to: .now) ?? .now
-            let session = PomodoroSession(title: offset % 2 == 0 ? "Écriture du chapitre" : "Recherche produit",
-                                          startedAt: date, durationMinutes: [25, 45, 50, 90][offset % 4],
-                                          sessionID: UUID())
+        let sampleProjects = [projectWriting, projectProduct, projectReading]
+        let sampleTasks = [primaryTask, longTask, unestimatedTask, unassignedTask]
+        for offset in 0..<220 where offset % 4 != 0 {
+            let baseDate = calendar.date(byAdding: .day, value: -offset, to: .now) ?? .now
+            let date = calendar.date(bySettingHour: 9 + (offset % 10), minute: (offset * 13) % 60, second: 0, of: baseDate) ?? baseDate
+            let chosenProject = sampleProjects[offset % sampleProjects.count]
+            let chosenTask = sampleTasks[offset % sampleTasks.count]
+            let title = offset % 3 == 0 ? "Écriture du chapitre" : (offset % 3 == 1 ? "Revue d’architecture SwiftUI" : "Notes de synthèse ✨")
+            let session = PomodoroSession(
+                title: title,
+                startedAt: date,
+                durationMinutes: [25, 45, 50, 90][offset % 4],
+                sessionID: UUID()
+            )
             container.mainContext.insert(session)
-            container.mainContext.insert(SessionOrganization(sessionID: try #require(session.sessionID),
-                                                             taskID: task.id, projectID: project.id,
-                                                             projectName: project.name))
+            container.mainContext.insert(
+                SessionOrganization(
+                    sessionID: try #require(session.sessionID),
+                    taskID: chosenTask.id,
+                    projectID: chosenProject.id,
+                    projectName: chosenProject.name
+                )
+            )
         }
         try container.mainContext.save()
+
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("aevora-phase06-controlled")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         print("PHASE06_RENDERS=\(root.path)")
 
-        func render<V: View>(_ view: V, name: String, size: CGSize = CGSize(width: 402, height: 874),
-                             dark: Bool = false, language: String = "fr", type: DynamicTypeSize = .large,
-                             opaque: Bool = false, contrast: Bool = false) async throws {
+        func render<V: View>(
+            _ view: V,
+            name: String,
+            size: CGSize = CGSize(width: 402, height: 874),
+            dark: Bool = false,
+            language: String = "fr",
+            type: DynamicTypeSize = .large,
+            opaque: Bool = false,
+            contrast: Bool = false
+        ) async throws {
             let content = view.modelContainer(container).defaultAppStorage(defaults)
                 .environment(\.locale, Locale(identifier: language))
                 .environment(\.dynamicTypeSize, type)
-                .environment(\.aevoraPalette, AevoraPalette(colorScheme: dark ? .dark : .light,
-                                                         increasedContrast: contrast, reduceTransparency: opaque))
+                .environment(\.aevoraPalette, AevoraPalette(
+                    colorScheme: dark ? .dark : .light,
+                    increasedContrast: contrast,
+                    reduceTransparency: opaque
+                ))
                 .aevoraSceneTheme(appearanceMode: dark ? 2 : 1)
             let controller = UIHostingController(rootView: content)
             controller.overrideUserInterfaceStyle = dark ? .dark : .light
@@ -56,7 +120,7 @@ struct iPhoneProductionRenderingTests {
             window.isHidden = false
             controller.view.frame = window.bounds
             window.layoutIfNeeded()
-            try await Task.sleep(for: .milliseconds(150))
+            try await Task.sleep(for: .milliseconds(160))
             controller.view.layoutIfNeeded()
             let format = UIGraphicsImageRendererFormat()
             format.scale = 3
@@ -73,47 +137,136 @@ struct iPhoneProductionRenderingTests {
             Attachment.record(data, named: name + ".png")
         }
 
-        func focus(_ state: TimerState, pending: Bool = false) -> some View {
+        let sampleCompletion = CompletedFocusInterval(
+            id: UUID(),
+            startedAt: .now.addingTimeInterval(-1500),
+            completedAt: .now,
+            durationMinutes: 25,
+            calendarEventIdentifier: nil,
+            title: "Écriture du chapitre"
+        )
+
+        func focus(_ state: TimerState, pending: Bool = false, readyTitle: String = "") -> some View {
             let running = state == .focusing || state == .takingBreak
             return FocusScreen(
-                focusMinutes: .constant(25), deadline: running ? .now.addingTimeInterval(1125) : nil,
-                presentation: FocusPresentation(state: state, hasPendingCompletion: pending,
-                                                remainingSeconds: 1125, deadline: running ? .now.addingTimeInterval(1125) : nil,
-                                                focusMinutes: 25, breakMinutes: 5, progress: 0.25,
-                                                sessionTitle: state == .ready ? "" : "Écriture du chapitre"),
-                cycle: nil, completedFocusCount: 0, completion: nil,
-                taskName: .constant(state == .ready ? "" : "Écriture du chapitre"),
-                onStartPause: {}, onReset: {}, onNewFocus: {}, onSelectProfile: { _ in }, onOpenSettings: {}
+                focusMinutes: .constant(25),
+                deadline: running ? .now.addingTimeInterval(1125) : nil,
+                presentation: FocusPresentation(
+                    state: state,
+                    hasPendingCompletion: pending,
+                    remainingSeconds: 1125,
+                    deadline: running ? .now.addingTimeInterval(1125) : nil,
+                    focusMinutes: 25,
+                    breakMinutes: 5,
+                    progress: 0.25,
+                    sessionTitle: state == .ready ? readyTitle : "Écriture du chapitre"
+                ),
+                cycle: nil,
+                completedFocusCount: 0,
+                completion: state == .breakReady && !pending ? sampleCompletion : nil,
+                taskName: .constant(state == .ready ? readyTitle : "Écriture du chapitre"),
+                onStartPause: {},
+                onReset: {},
+                onNewFocus: {},
+                onSelectProfile: { _ in },
+                onOpenSettings: {}
             )
         }
+
+        let settingsView = SettingsScreen(
+            focusMinutes: .constant(25),
+            breakMinutes: .constant(5),
+            appearanceMode: .constant(0),
+            calendarEnabled: .constant(false),
+            calendarBreaksEnabled: .constant(true),
+            selectedCalendarIdentifier: .constant(""),
+            calendarManager: CalendarManager(),
+            notificationsEnabled: .constant(false),
+            notificationManager: NotificationManager.shared
+        )
+
         for dark in [false, true] {
             let mode = dark ? "dark" : "light"
-            for (name, state) in [("ready", TimerState.ready), ("active", .focusing), ("paused", .focusPaused),
-                                  ("recovery-ready", .breakReady), ("recovery-active", .takingBreak)] {
+            for (name, state) in [
+                ("ready", TimerState.ready),
+                ("active", .focusing),
+                ("paused", .focusPaused),
+                ("recovery-ready", .breakReady),
+                ("recovery-active", .takingBreak)
+            ] {
                 try await render(focus(state), name: "controlled-focus-\(name)-\(mode)", dark: dark)
             }
+            defaults.set(primaryTask.id.uuidString, forKey: "selectedFocusTaskID")
+            try await render(
+                focus(.ready, readyTitle: primaryTask.title),
+                name: "controlled-focus-ready-context-\(mode)",
+                dark: dark
+            )
+            defaults.set("", forKey: "selectedFocusTaskID")
+
             try await render(focus(.breakReady, pending: true), name: "controlled-focus-save-error-\(mode)", dark: dark)
             try await render(TaskQueueScreen(canPrepare: true, onSelect: { _ in }), name: "controlled-tasks-\(mode)", dark: dark)
             try await render(HistoryScreen(), name: "controlled-history-overview-\(mode)", dark: dark)
             try await render(HistoryScreen(initiallyShowsSessions: true), name: "controlled-history-sessions-\(mode)", dark: dark)
-            try await render(TaskWorkspaceInspector(task: task, projectName: project.name, completedSessions: 3,
-                                                   recordedMinutes: 135, canPrepare: true, onPrepare: {}, onEdit: {},
-                                                   onToggleCompleted: {}),
-                             name: "controlled-task-detail-\(mode)", dark: dark)
+            try await render(settingsView, name: "controlled-settings-\(mode)", dark: dark)
+            try await render(
+                TaskWorkspaceInspector(
+                    task: primaryTask,
+                    projectName: projectWriting.name,
+                    completedSessions: 3,
+                    recordedMinutes: 135,
+                    canPrepare: true,
+                    onPrepare: {},
+                    onEdit: {},
+                    onToggleCompleted: {}
+                ),
+                name: "controlled-task-detail-\(mode)",
+                dark: dark
+            )
             try await render(LabPhoneFocusScreen(state: .ready), name: "reference-designlab-focus-ready-\(mode)", dark: dark)
         }
-        for (name, size) in [("small", CGSize(width: 375, height: 667)), ("large", CGSize(width: 440, height: 956)),
-                             ("landscape", CGSize(width: 874, height: 402))] {
+
+        for (name, size) in [
+            ("small", CGSize(width: 375, height: 667)),
+            ("large", CGSize(width: 440, height: 956)),
+            ("landscape", CGSize(width: 874, height: 402))
+        ] {
             try await render(focus(.ready), name: "controlled-focus-ready-\(name)", size: size)
             try await render(focus(.focusing), name: "controlled-focus-active-\(name)", size: size)
+            try await render(focus(.breakReady), name: "controlled-focus-recovery-ready-\(name)", size: size)
         }
-        for (name, type) in [("ax3", DynamicTypeSize.accessibility3), ("ax4", .accessibility4), ("ax5", .accessibility5)] {
+
+        for (name, type) in [
+            ("ax3", DynamicTypeSize.accessibility3),
+            ("ax4", .accessibility4),
+            ("ax5", .accessibility5)
+        ] {
             for language in ["fr", "de", "zh-Hans"] {
                 try await render(focus(.ready), name: "controlled-focus-ready-\(name)-\(language)", language: language, type: type)
-                try await render(TaskQueueScreen(canPrepare: true, onSelect: { _ in }),
-                                 name: "controlled-tasks-\(name)-\(language)", language: language, type: type)
+                try await render(
+                    TaskQueueScreen(canPrepare: true, onSelect: { _ in }),
+                    name: "controlled-tasks-\(name)-\(language)",
+                    language: language,
+                    type: type
+                )
             }
         }
+
+        for language in ["fr", "de", "zh-Hans"] {
+            try await render(
+                HistoryScreen(),
+                name: "controlled-history-overview-\(language)",
+                language: language
+            )
+            try await render(
+                settingsView,
+                name: "controlled-settings-ax5-\(language)",
+                dark: language == "de",
+                language: language,
+                type: .accessibility5
+            )
+        }
+
         try await render(focus(.focusPaused), name: "controlled-palette-opaque-increased-contrast", opaque: true, contrast: true)
     }
 }

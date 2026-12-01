@@ -39,6 +39,23 @@ nonisolated struct FocusProfile: Codable, Identifiable, Equatable, Sendable {
               Set(profiles.map(\.id)).count == profiles.count else { return defaults }
         return profiles
     }
+
+    func localizedName(locale: Locale, storedData: Data) -> String {
+        let matchesBuiltInDefault = storedData.isEmpty
+            || Self.defaults.first(where: { $0.id == id })?.name == name
+        guard matchesBuiltInDefault else { return name }
+        let bundle = Bundle.aevoraLocalized(for: locale)
+        switch id {
+        case "reading":
+            return String(localized: "Lecture", bundle: bundle, locale: locale)
+        case "deep-work":
+            return String(localized: "Travail profond", bundle: bundle, locale: locale)
+        case "revision":
+            return String(localized: "Révision", bundle: bundle, locale: locale)
+        default:
+            return name
+        }
+    }
 }
 
 nonisolated enum TaskSuggestions {

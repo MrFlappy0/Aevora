@@ -116,7 +116,7 @@ struct LiveActivityTimerIntent: LiveActivityIntent {
     }
 }
 
-nonisolated struct FocusControlToggleIntent: AppIntent {
+struct FocusControlToggleIntent: AppIntent {
     static let title: LocalizedStringResource = "Démarrer ou suspendre la concentration"
     static var isDiscoverable: Bool { false }
     static var supportedModes: IntentModes { .background }

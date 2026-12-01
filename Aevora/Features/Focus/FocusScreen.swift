@@ -17,12 +17,14 @@ struct FocusScreen: View {
     @AppStorage("preferredFocusProfileID.v1") private var preferredProfileID = ""
     @AppStorage("focusDurationPresets.v1") private var durationPresets = DurationPresets.defaultValue
     @AppStorage("selectedFocusTaskID") private var selectedTaskID = ""
+    @AppStorage("interactionHapticsEnabled.v1") private var interactionHapticsEnabled = true
     @Query(sort: \FocusTask.position) private var tasks: [FocusTask]
     @Query(sort: \FocusProject.name) private var projects: [FocusProject]
     @State private var showProfiles = false
     @State private var showFocusGuidance = false
     @State private var showsMobilePreparation = false
     @State private var immersionOverride: Bool?
+    @State private var commandHapticTick = 0
     @FocusState private var isTaskFocused: Bool
     @Binding var focusMinutes: Int
     let deadline: Date?
@@ -110,114 +112,18 @@ struct FocusScreen: View {
             #if os(macOS)
             macWorkspace
             #else
-            GeometryReader { geometry in
-                let usesCompactTimer = geometry.size.height < 430
-                let isAXLinearDial = dynamicTypeSize >= .accessibility3
-                let maxDialWidth: CGFloat = usesCompactTimer ? 220 : (isImmersed ? 326 : 304)
-                let dialSize = max(0, min(maxDialWidth, geometry.size.width - 48))
-                ScrollViewReader { scrollProxy in
-                    ScrollView {
-                        VStack(spacing: isImmersed ? AevoraSpacing.xl + 4 : AevoraSpacing.xl) {
-                            if isIntervalStarted && !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: AevoraSpacing.xs) }
-                            RemoteSessionView(enabled: ActiveSessionSync.shared.isEnabled,
-                                              sessions: ActiveSessionSync.shared.remoteSessions,
-                                              failure: ActiveSessionSync.shared.failure,
-                                              localActive: presentation.hasActiveLocalWork)
-                            if !usesCompactTimer { header }
-                            if hasPendingCompletion {
-                                AevoraErrorBanner(
-                                    message: String(localized: "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. ")
-                                        + String(localized: "Enregistre cette session avant d’en démarrer une autre."),
-                                    role: .attention
-                                )
-                            }
-                            if !isImmersed, isBreak, !hasPendingCompletion, let completion {
-                                completionCard(completion)
-                            }
-                            Group {
-                                DurationDial(
-                                    minutes: $focusMinutes,
-                                    displayedSeconds: displayedSeconds,
-                                    isAdjustable: presentation.isFocusDurationAdjustable,
-                                    isBreak: isBreak,
-                                    isIntervalStarted: isIntervalStarted,
-                                    isPaused: isPaused,
-                                    hasPendingCompletion: hasPendingCompletion,
-                                    activeProgress: activeProgress,
-                                    prominence: 1.15,
-                                    compact: usesCompactTimer
-                                )
-                                .frame(
-                                    width: isAXLinearDial || usesCompactTimer ? nil : dialSize,
-                                    height: isAXLinearDial || usesCompactTimer ? nil : dialSize
-                                )
-                                .frame(maxWidth: isAXLinearDial ? .infinity : nil)
-                            }
-                            if isIntervalStarted && !hasPendingCompletion {
-                                activeMetaRow(includeExtendButton: true)
-                            }
-                            if !isIntervalStarted {
-                                if showDurationPresets {
-                                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: dynamicTypeSize.isAccessibilitySize ? 1 : 2), spacing: 8) {
-                                        ForEach(DurationPresets.read(durationPresets), id: \.self) { value in
-                                            Button { focusMinutes = value } label: {
-                                                Text("\(value) min")
-                                                    .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
-                                                    .frame(maxWidth: .infinity)
-                                            }
-                                                .buttonStyle(AevoraSecondaryButtonStyle(role: focusMinutes == value ? .focus : .neutral, fullWidth: true, minHeight: 44))
-                                                .accessibilityAddTraits(focusMinutes == value ? .isSelected : [])
-                                        }
-                                    }
-                                }
-                                Button { showsMobilePreparation = true } label: {
-                                    Label("Préparation", systemImage: "slider.horizontal.3")
-                                        .frame(maxWidth: .infinity, minHeight: 44)
-                                }
-                                .buttonStyle(AevoraSecondaryButtonStyle())
-                            }
-                            if !isImmersed, let cycle {
-                                cycleProgress(cycle)
-                            }
-                            if isIntervalStarted && !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: AevoraSpacing.xs) }
-                        }
-                        .padding(.horizontal, AevoraPlatformMetrics.contentHorizontalMargin)
-                        .padding(.vertical, AevoraSpacing.lg)
-                        .frame(maxWidth: 460)
-                        .frame(minHeight: isIntervalStarted && !dynamicTypeSize.isAccessibilitySize ? max(0, geometry.size.height - 48) : 0)
-                        .frame(maxWidth: .infinity)
-                        .animation(stateAnimation, value: transitionToken)
-                    }
-                    .clipped()
-                    .scrollDismissesKeyboard(.interactively)
-                    .onChange(of: geometry.size.height) { _, _ in
-                        if isTaskFocused { scrollProxy.scrollTo("focusTaskField", anchor: .bottom) }
-                    }
-                    .onChange(of: isTaskFocused) { _, focused in
-                        if focused { scrollProxy.scrollTo("focusTaskField", anchor: .center) }
-                    }
-                }
-            }
+            mobileWorkspace
             #endif
             }
             .background {
                 palette.canvas
                     .ignoresSafeArea()
             }
-            .safeAreaInset(edge: .bottom) {
-                #if os(iOS)
-                if !isTaskFocused {
-                    controls(fullWidth: true)
-                    .padding(.horizontal, 24).padding(.vertical, 12)
-                    .frame(maxWidth: 460).frame(maxWidth: .infinity)
-                    .background(.bar)
-                    .buttonBorderShape(.capsule)
-                    .animation(stateAnimation, value: transitionToken)
-                }
-                #else
-                Color.clear.frame(height: 0)
-                #endif
+            #if os(iOS)
+            .sensoryFeedback(.impact(flexibility: .soft), trigger: commandHapticTick) { _, _ in
+                interactionHapticsEnabled
             }
+            #endif
             .navigationTitle(Text(isBreak ? "Pause" : "Concentration"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -284,7 +190,7 @@ struct FocusScreen: View {
                         ScrollViewReader { proxy in
                             ScrollView {
                                 preparationView(isDesktopPanel: false, includesDurationPresets: false)
-                                    .padding(AevoraSpacing.lg)
+                                    .padding(dynamicTypeSize.isAccessibilitySize ? AevoraSpacing.sm : AevoraSpacing.lg)
                                 if isTaskFocused {
                                     Color.clear
                                         .frame(height: geometry.size.height * 0.5)
@@ -333,6 +239,444 @@ struct FocusScreen: View {
             }
         }
     }
+
+    #if !os(macOS)
+    private var mobileWorkspace: some View {
+        GeometryReader { geometry in
+            let isAXLinearDial = dynamicTypeSize >= .accessibility3
+            let usesCompactTimer = geometry.size.height > 10 && geometry.size.height < 430
+            let isLandscapeNow = usesCompactTimer && geometry.size.width > geometry.size.height && !dynamicTypeSize.isAccessibilitySize
+            let isSmallHeight = geometry.size.height > 10 && geometry.size.height < 580
+            let availableWidth = max(200, geometry.size.width - 48)
+            let targetDialMax: CGFloat = isIntervalStarted
+                ? (isImmersed ? 304 : ((isBreak && !hasPendingCompletion && completion != nil) ? 248 : 274))
+                : (isSmallHeight ? min(232, max(188, geometry.size.height * 0.40)) : min(256, max(196, geometry.size.height * 0.43)))
+            let dialSize = max(180, min(targetDialMax, availableWidth))
+
+            Group {
+                if isLandscapeNow {
+                    mobileLandscapeBody(geometry: geometry)
+                } else {
+                    ScrollViewReader { scrollProxy in
+                        ScrollView {
+                            VStack(spacing: isImmersed ? AevoraSpacing.xl + 4 : (isSmallHeight ? AevoraSpacing.sm : AevoraSpacing.md)) {
+                                if isIntervalStarted && !isBreak && !hasPendingCompletion && !dynamicTypeSize.isAccessibilitySize {
+                                    Spacer(minLength: 4)
+                                }
+                                RemoteSessionView(
+                                    enabled: ActiveSessionSync.shared.isEnabled,
+                                    sessions: ActiveSessionSync.shared.remoteSessions,
+                                    failure: ActiveSessionSync.shared.failure,
+                                    localActive: presentation.hasActiveLocalWork
+                                )
+                                if !usesCompactTimer { header }
+                                if hasPendingCompletion {
+                                    let bundle = Bundle.aevoraLocalized(for: locale)
+                                    AevoraErrorBanner(
+                                        message: String(localized: "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. ", bundle: bundle, locale: locale)
+                                            + String(localized: "Enregistre cette session avant d’en démarrer une autre.", bundle: bundle, locale: locale),
+                                        role: .attention
+                                    )
+                                }
+                                DurationDial(
+                                    minutes: $focusMinutes,
+                                    displayedSeconds: displayedSeconds,
+                                    isAdjustable: presentation.isFocusDurationAdjustable,
+                                    isBreak: isBreak,
+                                    isIntervalStarted: isIntervalStarted,
+                                    isPaused: isPaused,
+                                    hasPendingCompletion: hasPendingCompletion,
+                                    activeProgress: activeProgress,
+                                    prominence: 1.15,
+                                    compact: usesCompactTimer
+                                )
+                                .frame(
+                                    width: isAXLinearDial || usesCompactTimer ? nil : dialSize,
+                                    height: isAXLinearDial || usesCompactTimer ? nil : dialSize
+                                )
+                                .frame(maxWidth: isAXLinearDial ? .infinity : nil)
+
+                                if isIntervalStarted && !hasPendingCompletion {
+                                    activeMetaRow(includeExtendButton: true)
+                                }
+                                if !isImmersed, isBreak, !hasPendingCompletion, let completion {
+                                    completionCard(completion)
+                                }
+                                if !isIntervalStarted {
+                                    if showDurationPresets {
+                                        mobilePresetsGrid(availableWidth: geometry.size.width - (AevoraPlatformMetrics.contentHorizontalMargin * 2))
+                                    }
+                                    mobilePreparationSummaryCard
+                                }
+                                if !isImmersed, let cycle {
+                                    cycleProgress(cycle)
+                                }
+                                if isIntervalStarted && !isBreak && !hasPendingCompletion && !dynamicTypeSize.isAccessibilitySize {
+                                    Spacer(minLength: 4)
+                                }
+                            }
+                            .padding(.horizontal, AevoraPlatformMetrics.contentHorizontalMargin)
+                            .padding(.vertical, isSmallHeight ? AevoraSpacing.sm : AevoraSpacing.md)
+                            .frame(maxWidth: 460)
+                            .frame(minHeight: (isIntervalStarted && !isBreak && !hasPendingCompletion && !dynamicTypeSize.isAccessibilitySize) ? max(0, geometry.size.height - 24) : 0)
+                            .frame(maxWidth: .infinity)
+                            .animation(stateAnimation, value: transitionToken)
+                        }
+                        .clipped()
+                        .scrollDismissesKeyboard(.interactively)
+                        .safeAreaInset(edge: .bottom) {
+                            if !isTaskFocused {
+                                controls(fullWidth: true)
+                                    .padding(.horizontal, 24)
+                                    .padding(.vertical, 12)
+                                    .frame(maxWidth: 460)
+                                    .frame(maxWidth: .infinity)
+                                    .background(.bar)
+                                    .buttonBorderShape(.capsule)
+                                    .animation(stateAnimation, value: transitionToken)
+                            }
+                        }
+                        .onChange(of: geometry.size.height) { _, _ in
+                            if isTaskFocused { scrollProxy.scrollTo("focusTaskField", anchor: .bottom) }
+                        }
+                        .onChange(of: isTaskFocused) { _, focused in
+                            if focused { scrollProxy.scrollTo("focusTaskField", anchor: .center) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func mobileLandscapeBody(geometry: GeometryProxy) -> some View {
+        let trailingWidth = min(360, max(260, geometry.size.width * 0.43))
+        return HStack(spacing: 0) {
+            VStack(spacing: AevoraSpacing.sm) {
+                Spacer(minLength: 4)
+                header
+                DurationDial(
+                    minutes: $focusMinutes,
+                    displayedSeconds: displayedSeconds,
+                    isAdjustable: presentation.isFocusDurationAdjustable,
+                    isBreak: isBreak,
+                    isIntervalStarted: isIntervalStarted,
+                    isPaused: isPaused,
+                    hasPendingCompletion: hasPendingCompletion,
+                    activeProgress: activeProgress,
+                    prominence: 1.0,
+                    compact: true
+                )
+                if isIntervalStarted && !hasPendingCompletion {
+                    AevoraProgressTrack(
+                        progress: activeProgress,
+                        role: semanticRole,
+                        height: 6
+                    )
+                    .frame(maxWidth: 220)
+                    activeMetaRow(includeExtendButton: false)
+                }
+                Spacer(minLength: 4)
+            }
+            .padding(.horizontal, AevoraSpacing.lg)
+            .padding(.vertical, AevoraSpacing.sm)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            Rectangle()
+                .fill(palette.borderSubtle)
+                .frame(width: 0.75)
+                .allowsHitTesting(false)
+
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
+                        RemoteSessionView(
+                            enabled: ActiveSessionSync.shared.isEnabled,
+                            sessions: ActiveSessionSync.shared.remoteSessions,
+                            failure: ActiveSessionSync.shared.failure,
+                            localActive: presentation.hasActiveLocalWork
+                        )
+                        if hasPendingCompletion {
+                            let bundle = Bundle.aevoraLocalized(for: locale)
+                            AevoraErrorBanner(
+                                message: String(localized: "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. ", bundle: bundle, locale: locale)
+                                    + String(localized: "Enregistre cette session avant d’en démarrer une autre.", bundle: bundle, locale: locale),
+                                role: .attention
+                            )
+                        }
+                        if !isIntervalStarted {
+                            if showDurationPresets {
+                                mobilePresetsGrid(availableWidth: trailingWidth - (AevoraSpacing.md * 2))
+                            }
+                            mobilePreparationSummaryCard
+                        } else if !isImmersed, isBreak, !hasPendingCompletion, let completion {
+                            completionCard(completion)
+                        }
+                        if !isImmersed, let cycle {
+                            cycleProgress(cycle)
+                        }
+                    }
+                    .padding(AevoraSpacing.md)
+                }
+                .scrollDismissesKeyboard(.interactively)
+
+                Rectangle()
+                    .fill(palette.borderSubtle)
+                    .frame(height: 0.75)
+                    .allowsHitTesting(false)
+
+                controls(fullWidth: true, includeExtendButton: isIntervalStarted && !hasPendingCompletion && !isBreak)
+                    .padding(.horizontal, AevoraSpacing.md)
+                    .padding(.vertical, AevoraSpacing.sm)
+                    .background(palette.surfacePrimary.opacity(0.65))
+            }
+            .frame(width: trailingWidth)
+            .background(palette.surfaceSecondary.opacity(0.35))
+        }
+        .animation(stateAnimation, value: transitionToken)
+    }
+
+    @ViewBuilder
+    private func mobilePresetsGrid(availableWidth: CGFloat) -> some View {
+        let presets = DurationPresets.read(durationPresets)
+        let usesSingleRow = !dynamicTypeSize.isAccessibilitySize && presets.count <= 4 && availableWidth >= 300
+        let gridColumns = dynamicTypeSize.isAccessibilitySize
+            ? [GridItem(.adaptive(minimum: 120), spacing: 8)]
+            : [GridItem(.adaptive(minimum: 74), spacing: 8)]
+
+        Group {
+            if usesSingleRow {
+                HStack(spacing: 8) {
+                    ForEach(presets, id: \.self) { value in
+                        mobilePresetPill(value)
+                    }
+                }
+            } else {
+                LazyVGrid(columns: gridColumns, spacing: 8) {
+                    ForEach(presets, id: \.self) { value in
+                        mobilePresetPill(value)
+                    }
+                }
+            }
+        }
+        .animation(AevoraMotion.selectionTransition(reduceMotion: reduceMotion), value: focusMinutes)
+    }
+
+    private func mobilePresetPill(_ value: Int) -> some View {
+        let isSelected = focusMinutes == value
+        let isAX = dynamicTypeSize.isAccessibilitySize
+        let label = Text("\(value) min")
+            .font(.subheadline.weight(isSelected ? .semibold : .medium).monospacedDigit())
+            .lineLimit(isAX ? nil : 1)
+            .minimumScaleFactor(isAX ? 1.0 : 0.78)
+            .fixedSize(horizontal: false, vertical: isAX)
+            .foregroundStyle(isSelected ? palette.interactivePrimaryLabel : palette.textPrimary)
+            .padding(.horizontal, isAX ? AevoraSpacing.sm : 8)
+            .padding(.vertical, isAX ? AevoraSpacing.xs : 0)
+            .frame(maxWidth: .infinity, minHeight: AevoraPlatformMetrics.minControlHeight)
+
+        return Button {
+            focusMinutes = value
+            commandHapticTick += 1
+        } label: {
+            if isAX {
+                label
+                    .background(
+                        isSelected ? palette.interactivePrimaryFill(for: .focus) : palette.surfacePrimary,
+                        in: RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous)
+                    )
+                    .overlay {
+                        if !isSelected {
+                            RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous)
+                                .strokeBorder(palette.border, lineWidth: 0.85)
+                        }
+                    }
+            } else {
+                label
+                    .background(
+                        isSelected ? palette.interactivePrimaryFill(for: .focus) : palette.surfacePrimary,
+                        in: Capsule()
+                    )
+                    .overlay {
+                        if !isSelected {
+                            Capsule()
+                                .strokeBorder(palette.border, lineWidth: 0.85)
+                        }
+                    }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var mobilePreparationSummaryCard: some View {
+        let hasAttribution = selectedTask != nil || !trimmedDraftTitle.isEmpty
+        let isAX = dynamicTypeSize.isAccessibilitySize
+        let iconName = selectedTask != nil
+            ? "checklist"
+            : (!trimmedDraftTitle.isEmpty ? "text.cursor" : "slider.horizontal.3")
+
+        return AevoraCardSurface(cornerRadius: AevoraRadius.card, padding: isAX ? AevoraSpacing.sm : AevoraSpacing.sm) {
+            HStack(spacing: AevoraSpacing.xs) {
+                Button {
+                    commandHapticTick += 1
+                    showsMobilePreparation = true
+                } label: {
+                    HStack(spacing: AevoraSpacing.sm) {
+                        if !isAX {
+                            Image(systemName: iconName)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(palette.symbolColor(for: .focus))
+                                .frame(width: 34, height: 34)
+                                .background(palette.badgeFill(for: .focus), in: Circle())
+                                .accessibilityHidden(true)
+                        }
+
+                        VStack(alignment: .leading, spacing: 3) {
+                            Group {
+                                if let selectedTask {
+                                    Text(verbatim: selectedTask.title)
+                                } else if !trimmedDraftTitle.isEmpty {
+                                    Text(verbatim: trimmedDraftTitle)
+                                } else {
+                                    Text("Préparation")
+                                }
+                            }
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(palette.textPrimary)
+                            .lineLimit(isAX ? nil : 2)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                            VStack(alignment: .leading, spacing: 2) {
+                                if selectedTask != nil {
+                                    let subtitleContent = Group {
+                                        if let project = selectedProject {
+                                            Text(verbatim: project.name)
+                                                .foregroundStyle(palette.statusText(for: .focus))
+                                        } else {
+                                            Text("Tâche liée")
+                                                .foregroundStyle(palette.statusText(for: .focus))
+                                        }
+                                    }
+                                    if isAX {
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            subtitleContent
+                                            if let profile = activeMatchingProfile {
+                                                Text(verbatim: profile.localizedName(locale: locale, storedData: storedProfiles))
+                                            }
+                                            Text("\(focusMinutes)/\(breakMinutes) min")
+                                        }
+                                        .font(.caption.monospacedDigit())
+                                        .foregroundStyle(palette.textSecondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    } else {
+                                        HStack(spacing: 4) {
+                                            subtitleContent.lineLimit(1)
+                                            Text(verbatim: "·")
+                                            if let profile = activeMatchingProfile {
+                                                Text(verbatim: profile.localizedName(locale: locale, storedData: storedProfiles)).lineLimit(1)
+                                                Text(verbatim: "·")
+                                            }
+                                            Text("\(focusMinutes)/\(breakMinutes) min")
+                                        }
+                                        .font(.caption.monospacedDigit())
+                                        .foregroundStyle(palette.textSecondary)
+                                        .lineLimit(1)
+                                    }
+                                } else if !trimmedDraftTitle.isEmpty {
+                                    if isAX {
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text("Titre libre")
+                                                .foregroundStyle(palette.statusText(for: .focus))
+                                            if let profile = activeMatchingProfile {
+                                                Text(verbatim: profile.localizedName(locale: locale, storedData: storedProfiles))
+                                            }
+                                            Text("\(focusMinutes)/\(breakMinutes) min")
+                                        }
+                                        .font(.caption.monospacedDigit())
+                                        .foregroundStyle(palette.textSecondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    } else {
+                                        HStack(spacing: 4) {
+                                            Text("Titre libre")
+                                                .foregroundStyle(palette.statusText(for: .focus))
+                                            Text(verbatim: "·")
+                                            if let profile = activeMatchingProfile {
+                                                Text(verbatim: profile.localizedName(locale: locale, storedData: storedProfiles)).lineLimit(1)
+                                                Text(verbatim: "·")
+                                            }
+                                            Text("\(focusMinutes)/\(breakMinutes) min")
+                                        }
+                                        .font(.caption.monospacedDigit())
+                                        .foregroundStyle(palette.textSecondary)
+                                        .lineLimit(1)
+                                    }
+                                } else if let profile = activeMatchingProfile {
+                                    if isAX {
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text("Profil actif")
+                                                .foregroundStyle(palette.statusText(for: .focus))
+                                            Text(verbatim: profile.localizedName(locale: locale, storedData: storedProfiles))
+                                            Text("\(focusMinutes)/\(breakMinutes) min")
+                                        }
+                                        .font(.caption.monospacedDigit())
+                                        .foregroundStyle(palette.textSecondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    } else {
+                                        HStack(spacing: 4) {
+                                            Text("Profil actif")
+                                                .foregroundStyle(palette.statusText(for: .focus))
+                                            Text(verbatim: "·")
+                                            Text(verbatim: profile.localizedName(locale: locale, storedData: storedProfiles)).lineLimit(1)
+                                            Text(verbatim: "·")
+                                            Text("\(focusMinutes)/\(breakMinutes) min")
+                                        }
+                                        .font(.caption.monospacedDigit())
+                                        .foregroundStyle(palette.textSecondary)
+                                        .lineLimit(1)
+                                    }
+                                } else {
+                                    Text("\(focusMinutes) min de concentration · \(breakMinutes) min de pause")
+                                        .font(.caption.monospacedDigit())
+                                        .foregroundStyle(palette.textSecondary)
+                                        .lineLimit(isAX ? nil : 1)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                        if !hasAttribution {
+                            Image(systemName: "chevron.right")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(palette.textTertiary)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .frame(minHeight: AevoraPlatformMetrics.minControlHeight)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Préparation")
+
+                if hasAttribution {
+                    Button {
+                        commandHapticTick += 1
+                        clearDraftAndSelection()
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.body)
+                            .foregroundStyle(palette.textTertiary)
+                            .frame(minWidth: AevoraPlatformMetrics.minimumHitTarget, minHeight: AevoraPlatformMetrics.minimumHitTarget)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Effacer le brouillon")
+                }
+            }
+        }
+    }
+    #endif
 
     #if os(macOS)
     private var macWorkspace: some View {
@@ -510,7 +854,10 @@ struct FocusScreen: View {
                         deadlineBadge(deadline)
                     }
                     if includeExtendButton {
-                        Button("+5 min", action: onAddTime)
+                        Button("+5 min") {
+                            commandHapticTick += 1
+                            onAddTime()
+                        }
                             .buttonStyle(AevoraSecondaryButtonStyle())
                             .disabled(!presentation.canExtendByFiveMinutes)
                             .accessibilityHint("Ajoute cinq minutes restantes, sans changer le temps déjà concentré. Limite : 180 minutes restantes.")
@@ -794,17 +1141,8 @@ struct FocusScreen: View {
             }
 
             VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
-                HStack(spacing: AevoraSpacing.xs) {
-                    if isDesktopPanel {
-                        Text("Tâche liée & file")
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(palette.textSecondary)
-                    } else {
-                        Label("Tâche", systemImage: "pencil.line")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(palette.textPrimary)
-                    }
-                    Spacer(minLength: AevoraSpacing.xs)
+                let isAXMobileSheet = !isDesktopPanel && dynamicTypeSize.isAccessibilitySize
+                let headerTools = HStack(spacing: AevoraSpacing.xs) {
                     if isDesktopPanel && !selectedTaskID.isEmpty {
                         Button("Détacher") { selectedTaskID = "" }
                             .buttonStyle(.plain)
@@ -850,6 +1188,30 @@ struct FocusScreen: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Toutes les tâches")
+                }
+
+                if isAXMobileSheet {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Tâche")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(palette.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        headerTools
+                    }
+                } else {
+                    HStack(spacing: AevoraSpacing.xs) {
+                        if isDesktopPanel {
+                            Text("Tâche liée & file")
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(palette.textSecondary)
+                        } else {
+                            Label("Tâche", systemImage: "pencil.line")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(palette.textPrimary)
+                        }
+                        Spacer(minLength: AevoraSpacing.xs)
+                        headerTools
+                    }
                 }
 
                 HStack(spacing: 6) {
@@ -965,38 +1327,52 @@ struct FocusScreen: View {
                         .overlay(palette.separator)
                     Menu {
                         if let preferred = profiles.first(where: { $0.id == preferredProfileID }) {
-                            Button("Appliquer \(preferred.name)") { onSelectProfile(preferred) }
+                            Button("Appliquer \(preferred.localizedName(locale: locale, storedData: storedProfiles))") { onSelectProfile(preferred) }
                         }
                         ForEach(profiles) { profile in
-                            Button("\(profile.id == preferredProfileID ? "★ " : "")\(profile.name) · \(profile.focusMinutes)/\(profile.breakMinutes) min") {
+                            Button("\(profile.id == preferredProfileID ? "★ " : "")\(profile.localizedName(locale: locale, storedData: storedProfiles)) · \(profile.focusMinutes)/\(profile.breakMinutes) min") {
                                 onSelectProfile(profile)
                             }
                         }
                         Divider()
                         Button("Gérer les profils") { showProfiles = true }
                     } label: {
-                        HStack(spacing: AevoraSpacing.sm) {
-                            Image(systemName: "slider.horizontal.3")
-                                .foregroundStyle(palette.textSecondary)
-                            Text("Profils et pause")
-                                .fontWeight(.medium)
-                                .foregroundStyle(palette.textPrimary)
-                            Spacer(minLength: AevoraSpacing.xxs)
-                            Text("\(breakMinutes) min")
-                                .foregroundStyle(palette.textSecondary)
-                            Image(systemName: "chevron.up.chevron.down")
-                                .font(.caption2.weight(.semibold))
-                                .foregroundStyle(palette.textTertiary)
+                        Group {
+                            if dynamicTypeSize.isAccessibilitySize {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("Profils et pause")
+                                        .fontWeight(.medium)
+                                        .foregroundStyle(palette.textPrimary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    Text("\(breakMinutes) min")
+                                        .foregroundStyle(palette.textSecondary)
+                                }
+                            } else {
+                                HStack(spacing: AevoraSpacing.sm) {
+                                    Image(systemName: "slider.horizontal.3")
+                                        .foregroundStyle(palette.textSecondary)
+                                    Text("Profils et pause")
+                                        .fontWeight(.medium)
+                                        .foregroundStyle(palette.textPrimary)
+                                    Spacer(minLength: AevoraSpacing.xxs)
+                                    Text("\(breakMinutes) min")
+                                        .foregroundStyle(palette.textSecondary)
+                                    Image(systemName: "chevron.up.chevron.down")
+                                        .font(.caption2.weight(.semibold))
+                                        .foregroundStyle(palette.textTertiary)
+                                }
+                            }
                         }
                         .font(.subheadline)
                         .padding(.vertical, AevoraSpacing.xs)
-                        .frame(minHeight: AevoraPlatformMetrics.minimumHitTarget)
+                        .frame(maxWidth: .infinity, minHeight: AevoraPlatformMetrics.minimumHitTarget, alignment: .leading)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            .padding(isDesktopPanel ? 0 : AevoraPlatformMetrics.cardPadding)
+            .padding(isDesktopPanel ? 0 : (dynamicTypeSize.isAccessibilitySize ? AevoraSpacing.sm : AevoraPlatformMetrics.cardPadding))
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 isDesktopPanel ? Color.clear : palette.surfacePrimary,
@@ -1123,7 +1499,10 @@ struct FocusScreen: View {
         let secondaryHeight = fullWidth ? AevoraPlatformMetrics.minControlHeight : AevoraPlatformMetrics.prominentControlHeight
         return layout {
             if presentation.primaryAction != nil {
-                Button(action: onStartPause) {
+                Button {
+                    commandHapticTick += 1
+                    onStartPause()
+                } label: {
                     Label(actionTitle, systemImage: presentation.primaryActionSymbolName)
                 }
                 .buttonStyle(AevoraPrimaryButtonStyle(role: semanticRole, fullWidth: fullWidth))
@@ -1134,13 +1513,19 @@ struct FocusScreen: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if includeExtendButton {
-                Button("+5 min", action: onAddTime)
+                Button("+5 min") {
+                    commandHapticTick += 1
+                    onAddTime()
+                }
                     .buttonStyle(AevoraSecondaryButtonStyle(minHeight: secondaryHeight))
                     .disabled(!presentation.canExtendByFiveMinutes)
                     .accessibilityHint("Ajoute cinq minutes restantes, sans changer le temps déjà concentré. Limite : 180 minutes restantes.")
             }
             if presentation.canAbandonOrFinish {
-                Button(action: onReset) {
+                Button {
+                    commandHapticTick += 1
+                    onReset()
+                } label: {
                     Label("Terminer", systemImage: "stop.fill")
                 }
                 .buttonStyle(AevoraSecondaryButtonStyle(minHeight: secondaryHeight))
@@ -1213,32 +1598,67 @@ struct FocusScreen: View {
     }
 
     private func completionCard(_ completed: CompletedFocusInterval) -> some View {
-        AevoraCardSurface(cornerRadius: AevoraRadius.card, padding: AevoraPlatformMetrics.cardPadding, secondary: true) {
+        AevoraCardSurface(cornerRadius: AevoraRadius.card, padding: AevoraPlatformMetrics.cardPadding, secondary: false) {
             VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
                 HStack(spacing: AevoraSpacing.xs) {
-                    Image(systemName: "checkmark.circle")
+                    Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(palette.symbolColor(for: .recovery))
                         .accessibilityHidden(true)
                     Text("\(completed.durationMinutes) min enregistrées")
                         .foregroundStyle(palette.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .font(.headline)
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isHeader)
 
-                Text(completed.title)
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textSecondary)
+                if !completed.title.isEmpty {
+                    Text(completed.title)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(palette.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Text(completionMessage)
                     .font(.footnote)
                     .foregroundStyle(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 if !isRunning && !isPaused {
+                    #if os(macOS)
                     Button("Préparer la même tâche", action: onNewFocus)
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(palette.interactiveLinkText)
                     Button("Choisir la prochaine tâche", action: onOpenTasks)
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(palette.interactiveLinkText)
+                    #else
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: AevoraSpacing.xs) {
+                            Button("Préparer la même tâche") {
+                                commandHapticTick += 1
+                                onNewFocus()
+                            }
+                            .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true, minHeight: AevoraPlatformMetrics.minControlHeight))
+                            Button("Choisir la prochaine tâche") {
+                                commandHapticTick += 1
+                                onOpenTasks()
+                            }
+                            .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true, minHeight: AevoraPlatformMetrics.minControlHeight))
+                        }
+                        VStack(spacing: AevoraSpacing.xs) {
+                            Button("Préparer la même tâche") {
+                                commandHapticTick += 1
+                                onNewFocus()
+                            }
+                            .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true, minHeight: AevoraPlatformMetrics.minControlHeight))
+                            Button("Choisir la prochaine tâche") {
+                                commandHapticTick += 1
+                                onOpenTasks()
+                            }
+                            .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true, minHeight: AevoraPlatformMetrics.minControlHeight))
+                        }
+                    }
+                    .padding(.top, 2)
+                    #endif
                 }
             }
         }
