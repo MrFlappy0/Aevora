@@ -75,13 +75,13 @@ struct HistoryScreen: View {
                         .pickerStyle(.menu)
                         .disabled(showTrash)
                     } else {
-                    Picker("Historique", selection: $showsSessions) {
-                        Text("Bilan").tag(false)
-                        Text("Sessions").tag(true)
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(maxWidth: 240)
-                    .disabled(showTrash)
+                        Picker("Historique", selection: $showsSessions) {
+                            Text("Bilan").tag(false)
+                            Text("Sessions").tag(true)
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(maxWidth: 240)
+                        .disabled(showTrash)
                     }
                 }
                 ToolbarItem {

@@ -2,11 +2,11 @@
 
 ## Synthèse actuelle — Phase 06 autorisée, 1 décembre 2026
 
-`IOS-001`, `IOS-002` et `IOS-003` implémentés, validation finale en cours. Branche `transform/quiet-sophistication`, version **2.0 (4)** inchangée. Aucun moteur, runtime, schéma, snapshot, token, réglage de signature ou distribution modifié.
+`IOS-001`, `IOS-002` et `IOS-003` implémentés, validation complémentaire restante. Branche `transform/quiet-sophistication`, version **2.0 (4)** inchangée. Aucun moteur, runtime, schéma, snapshot, token, réglage de signature ou distribution modifié.
 
-Focus iPhone : préparation facultative en sheet, titre libre multiligne, durée numérique stable au clavier, faible hauteur lisible, commandes pleine largeur, accessoire natif inline/expanded et haptique des interactions indépendante du retour de fin. Quatre passes interactives isolées ont permis de corriger les défauts de clavier, confirmation, durée et paysage. Test de relance ajouté pour la cohérence du titre de tâche sélectionnée.
+Focus iPhone : préparation facultative en sheet, titre libre multiligne, durée numérique stable au clavier, faible hauteur lisible, commandes pleine largeur, accessoire natif inline/expanded et haptique des interactions indépendante du retour de fin. Les passes interactives isolées ont permis de corriger les défauts de clavier (dont titre DE AX5), état vide Tâches, confirmation, durée et paysage. Test de relance ajouté pour la cohérence du titre de tâche sélectionnée.
 
-Builds Debug Mac/iOS réussis ; derniers résultats Xcode **227/227** chaque destination (journaux Swift Testing : **188 cas macOS**, **186 cas iOS**, 27 suites), SwiftPM **131/19 suites**. Benchmark synthétique : **464,47 ms**, CSV **337,91 ms**. Release initiales réussies ; répétition finale en cours, trois avertissements iOS distincts sur l’Intent partagé inchangé. Aucun résultat de performance iPhone déduit : xctrace a échoué dans Instruments.
+Builds Debug Mac/iOS réussis ; derniers résultats Xcode **227/227** chaque destination (journaux Swift Testing : **188 cas macOS**, **186 cas iOS**, 27 suites), SwiftPM **131/19 suites**. Benchmark synthétique : **464,47 ms**, CSV **337,91 ms**. Release finales signées réussies ; trois avertissements iOS distincts sur l’Intent partagé inchangé. Aucun résultat de performance iPhone déduit : xctrace a échoué dans Instruments.
 
 Détails et limites : [PHASE06_REVIEW.md](PHASE06_REVIEW.md), [VALIDATION.md](VALIDATION.md), reprise [TRANSFORMATION_PROGRESS.md](TRANSFORMATION_PROGRESS.md). Les réserves physiques/VoiceOver/CSV/énergie des phases 04/05 restent ouvertes. Phase 06 non marquée Validé ; phase 07 non engagée.
 

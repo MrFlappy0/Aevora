@@ -566,7 +566,11 @@ struct DurationDial: View {
             durationEditorActions
         }
         .padding(AevoraSpacing.md)
+        #if os(macOS)
+        .frame(idealWidth: 260, maxWidth: 300)
+        #else
         .frame(idealWidth: 320, maxWidth: 340)
+        #endif
         #if os(iOS)
         .presentationCompactAdaptation(.sheet)
         .presentationDetents([.medium, .large])
@@ -574,17 +578,22 @@ struct DurationDial: View {
     }
 
     private var durationEditorActions: some View {
-        VStack(spacing: AevoraSpacing.xs) {
-                Button("Annuler") {
-                    showDurationEditor = false
-                }
-                .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true))
-
-                Button("Enregistrer") {
-                    applyDurationInput()
-                }
-                .buttonStyle(AevoraPrimaryButtonStyle(role: .focus, fullWidth: true, minHeight: AevoraPlatformMetrics.minControlHeight))
+        #if os(macOS)
+        let layout = AnyLayout(HStackLayout(spacing: AevoraSpacing.xs))
+        #else
+        let layout = AnyLayout(VStackLayout(spacing: AevoraSpacing.xs))
+        #endif
+        return layout {
+            Button("Annuler") {
+                showDurationEditor = false
             }
+            .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true))
+
+            Button("Enregistrer") {
+                applyDurationInput()
+            }
+            .buttonStyle(AevoraPrimaryButtonStyle(role: .focus, fullWidth: true, minHeight: AevoraPlatformMetrics.minControlHeight))
+        }
     }
 
     private func openDurationEditor() {

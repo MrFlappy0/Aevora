@@ -1,5 +1,17 @@
 # Carnet de validation
 
+## Phase 06 — clôture technique du lot, 1 décembre 2026
+
+- Dernier code : préparation sans presets redondants, titre allemand AX5 intégral au-dessus du clavier vérifié après réinstallation (capture finale inspectée), brouillon conservé et aucun départ implicite ; état vide Tâches petit écran corrigé. Rapports interactifs `scratch/phase06/INTERACTIVE_PASS_01..08.md` selon fichiers présents.
+- BuildProject Debug Mac 20:27 et iOS 20:28 réussis ; RunAllTests Mac 20:27 : **227/227**, aucun échec/non-exécuté (`55EE150E-0E21-4AFF-BA15-3F9204CFE895.txt`). iOS 20:28 : **227/227**, aucun échec/non-exécuté (`CD5B05B5-9206-44E3-BA75-DE353BF4D57C.txt`). Journaux Swift Testing : 188 cas Mac / 186 cas iOS, 27 suites.
+- SwiftPM final : **131 tests / 19 suites**, 1,149 s. Release iOS/macOS finales `BUILD SUCCEEDED`, signature stricte valide, version 2.0 (4), zéro chaîne DesignLab/AEVORA_ISOLATED_/PHASE06_RENDERS dans binaires. Journaux `/private/tmp/aevora-phase06-release-{ios,mac}-final.log`. Mac : aucun warning ; iOS : trois diagnostics distincts préexistants `nonisolated` sur les paramètres Intent, snapshots inchangés.
+- Parité binaire des deux sources TimerSurfaceSnapshot et AevoraDesignTokens ; cinq catalogues, 742 clés application / 37 widget, sept langues complètes. Aucun changement de signature, version, modèle ou runtime.
+- Erreur de sauvegarde réelle injectée : message intégral, Retry seul, réessai depuis Historique réussi ; totaux 2 sessions/3 min → 3 sessions/32 min, une nouvelle ligne 29 min, aucun doublon observé. Partage CSV natif atteint ; écriture externe non validée.
+- Benchmark comparable 50 000 sessions / sept itérations : médiane 464,47 ms (452,49–479,45), CSV 337,91 ms / 4 140 044 octets. Pas de régression synthétique significative ; aucun gain UI/énergie revendiqué. xctrace simulateur échoue par assertion interne XRAugmentationManager, aucune trace exploitable.
+- Galerie Bureau et ZIP homonymes `Aevora 3.0 — Phase 06 Review`, manifeste SHA-256 et archive contrôlés ; captures simulateur interactives, UIKit contrôlées, DesignLab et diagnostics distingués. Comparaisons = itérations internes Phase 06. Rapport complet [PHASE06_REVIEW.md](PHASE06_REVIEW.md).
+- IOS-001/002/003 restent **En cours de validation**, pas Validé : physique/haptique, VoiceOver humain, énergie, matrice exhaustive, JSON/CSV externe et liens système signés résiduels. Réserves phases 04/05 maintenues ; aucune phase 07.
+
+
 > Journal de preuves historiques, non trié intégralement par heure. Une entrée décrit uniquement le lot et la destination cités ; un ancien blocage peut être dépassé par une entrée ultérieure. Synthèse actuelle : [CURRENT_STATE.md](CURRENT_STATE.md). Procédures courantes : [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md).
 
 ## Phase 06 — lot tactile IOS-002, complément

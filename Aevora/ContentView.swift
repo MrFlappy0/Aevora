@@ -458,7 +458,7 @@ private struct ActiveSessionBar: View {
                         .foregroundStyle(stateTint)
                         .frame(width: isTabAccessory ? 32 : 36, height: isTabAccessory ? 32 : 36)
                         .background(palette.badgeFill(for: role), in: Circle())
-                        .frame(minWidth: 44, minHeight: 44)
+                        .frame(minWidth: isTabAccessory ? 44 : AevoraPlatformMetrics.minimumHitTarget, minHeight: isTabAccessory ? 44 : AevoraPlatformMetrics.minimumHitTarget)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

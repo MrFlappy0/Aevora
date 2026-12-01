@@ -280,11 +280,29 @@ struct FocusScreen: View {
             #if os(iOS)
             .sheet(isPresented: $showsMobilePreparation) {
                 NavigationStack {
-                    ScrollView {
-                        preparation
-                            .padding(AevoraSpacing.lg)
+                    GeometryReader { geometry in
+                        ScrollViewReader { proxy in
+                            ScrollView {
+                                preparationView(isDesktopPanel: false, includesDurationPresets: false)
+                                    .padding(AevoraSpacing.lg)
+                                if isTaskFocused {
+                                    Color.clear
+                                        .frame(height: geometry.size.height * 0.5)
+                                        .accessibilityHidden(true)
+                                }
+                            }
+                            .scrollDismissesKeyboard(.interactively)
+                            .onChange(of: isTaskFocused) { _, focused in
+                                if focused { proxy.scrollTo("focusTaskField", anchor: .center) }
+                            }
+                            .onChange(of: geometry.size.height) { _, _ in
+                                if isTaskFocused { proxy.scrollTo("focusTaskField", anchor: .center) }
+                            }
+                            .onChange(of: taskName) { _, _ in
+                                if isTaskFocused { proxy.scrollTo("focusTaskField", anchor: .bottom) }
+                            }
+                        }
                     }
-                    .scrollDismissesKeyboard(.interactively)
                     .navigationTitle("Préparation")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
@@ -600,7 +618,7 @@ struct FocusScreen: View {
         preparationView(isDesktopPanel: false)
     }
 
-    private func preparationView(isDesktopPanel: Bool) -> some View {
+    private func preparationView(isDesktopPanel: Bool, includesDurationPresets: Bool = true) -> some View {
         let presets = DurationPresets.read(durationPresets)
         return VStack(alignment: .leading, spacing: isDesktopPanel ? 14 : AevoraSpacing.lg) {
             if isDesktopPanel {
@@ -613,7 +631,7 @@ struct FocusScreen: View {
                 }
             }
 
-            if showDurationPresets {
+            if showDurationPresets && includesDurationPresets {
                 if isDesktopPanel && !dynamicTypeSize.isAccessibilitySize {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {

@@ -64,69 +64,65 @@ struct TaskQueueScreen: View {
                 #if os(macOS)
                 desktopTasks(counts: counts)
                 #else
-                if pending.isEmpty && finished.isEmpty {
-                    emptyQueueView
-                } else {
-                    List {
-                        if !projects.isEmpty {
-                            Section { projectFilterBar }
-                        }
-                        if pending.isEmpty {
-                            emptyQueueView
-                                .listRowBackground(Color.clear)
-                        } else if displayedPending.isEmpty {
-                            ContentUnavailableView {
-                                Label("Aucune tâche dans ce projet", systemImage: "folder")
-                            } description: {
-                                Text("Ajoute une tâche ou affiche toute ta file pour continuer.")
-                            } actions: {
-                                Button("Voir toutes les tâches") { selectedProjectFilter = nil }
-                                    .buttonStyle(.bordered)
-                            }
-                            .frame(maxWidth: .infinity)
+                List {
+                    if !projects.isEmpty {
+                        Section { projectFilterBar }
+                    }
+                    if pending.isEmpty {
+                        emptyQueueView
                             .listRowBackground(Color.clear)
-                        } else {
-                            Section {
-                                ForEach(displayedPending) { task in
-                                    taskRow(task, completed: counts[task.id, default: 0])
-                                        .moveDisabled(activeProjectFilter != nil || !searchText.isEmpty)
-                                }
-                                .onMove { source, destination in
-                                    guard activeProjectFilter == nil, searchText.isEmpty else { return }
-                                    move(source: source, destination: destination)
-                                }
-                            } header: {
-                                Text("À faire")
-                            } footer: {
-                                Text("Choisir prépare la tâche sans démarrer le minuteur.")
-                            }
+                    } else if displayedPending.isEmpty {
+                        ContentUnavailableView {
+                            Label(searchText.isEmpty ? "Aucune tâche dans ce projet" : "Aucun résultat", systemImage: searchText.isEmpty ? "folder" : "magnifyingglass")
+                        } description: {
+                            Text(searchText.isEmpty ? "Ajoute une tâche ou affiche toute ta file pour continuer." : "Aucune tâche correspondante")
+                        } actions: {
+                            Button("Voir toutes les tâches") { selectedProjectFilter = nil; searchText = "" }
+                                .buttonStyle(.bordered)
                         }
-                        if !displayedFinished.isEmpty {
-                            Section {
-                                DisclosureGroup("Terminées", isExpanded: $showFinished) {
-                                    ForEach(displayedFinished) { task in
-                                        taskRow(task, completed: counts[task.id, default: 0])
-                                    }
+                        .frame(maxWidth: .infinity)
+                        .listRowBackground(Color.clear)
+                    } else {
+                        Section {
+                            ForEach(displayedPending) { task in
+                                taskRow(task, completed: counts[task.id, default: 0])
+                                    .moveDisabled(activeProjectFilter != nil || !searchText.isEmpty)
+                            }
+                            .onMove { source, destination in
+                                guard activeProjectFilter == nil, searchText.isEmpty else { return }
+                                move(source: source, destination: destination)
+                            }
+                        } header: {
+                            Text("À faire")
+                        } footer: {
+                            Text("Choisir prépare la tâche sans démarrer le minuteur.")
+                        }
+                    }
+                    if !displayedFinished.isEmpty {
+                        Section {
+                            DisclosureGroup("Terminées", isExpanded: $showFinished) {
+                                ForEach(displayedFinished) { task in
+                                    taskRow(task, completed: counts[task.id, default: 0])
                                 }
                             }
                         }
                     }
-                    #if os(iOS)
-                    .listStyle(.insetGrouped)
-                    #else
-                    .listStyle(.inset)
-                    #endif
                 }
+                #if os(iOS)
+                .listStyle(.insetGrouped)
+                #else
+                .listStyle(.inset)
+                #endif
                 #endif
             }
             .searchable(text: $searchText, prompt: "Rechercher une tâche ou un projet")
+            #if os(macOS)
             .safeAreaInset(edge: .top, spacing: 0) {
-                #if os(macOS)
                 if !projects.isEmpty || !tasks.isEmpty {
                     projectFilterBar
                 }
-                #endif
             }
+            #endif
             .onChange(of: activeFocusProjectID, initial: true) { _, newProjectID in
                 if let newProjectID, projects.contains(where: { $0.id == newProjectID }) {
                     selectedProjectFilter = newProjectID
@@ -428,6 +424,21 @@ struct TaskQueueScreen: View {
     #endif
 
     private var emptyQueueView: some View {
+        #if os(iOS)
+        VStack(spacing: AevoraSpacing.md) {
+            ContentUnavailableView {
+                Label("Ta file est prête", systemImage: "checklist")
+            } description: {
+                Text("Ajoute une tâche pour organiser ta prochaine concentration.")
+            }
+            Button { addingTask = true } label: {
+                Label("Ajouter une tâche", systemImage: "plus")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(AevoraPrimaryButtonStyle(fullWidth: true))
+        }
+        .frame(maxWidth: .infinity)
+        #else
         ContentUnavailableView {
             Label("Ta file est prête", systemImage: "checklist")
         } description: {
@@ -442,6 +453,7 @@ struct TaskQueueScreen: View {
             .fixedSize()
         }
         .frame(maxWidth: .infinity)
+        #endif
     }
 
     @ViewBuilder private var projectFilterBar: some View {
@@ -807,7 +819,7 @@ struct TaskWorkspaceInspector: View {
                     Button(action: onPrepare) {
                         Label(isPrepared ? "Préparer à nouveau" : "Préparer", systemImage: "timer")
                     }
-                    .buttonStyle(AevoraPrimaryButtonStyle(role: .focus, fullWidth: true, minHeight: AevoraPlatformMetrics.minimumHitTarget))
+                    .buttonStyle(AevoraPrimaryButtonStyle(role: .focus, fullWidth: true, minHeight: max(38, AevoraPlatformMetrics.minimumHitTarget)))
                     .disabled(!canPrepare || isCompleted)
 
                     Text("Choisir prépare la tâche sans démarrer le minuteur.")

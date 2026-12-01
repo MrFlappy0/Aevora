@@ -2,17 +2,17 @@
 
 ## Sauvegarde Phase 06 — lots de production
 
-Premier lot : `22a05fd751452872069efe653ae470f9218459b1`, poussé et SHA serveur confirmé. Deuxième lot : Tâches/Historique et rendus UIKit isolés, prêt après revue ; recherche titre/projet et tâches terminées conservées, détail sans nouveau stockage, reflow AX vertical, filtres dans la liste native, projets recherchables et temps par identité. Historique Bilan/Sessions séparé ; navigation vers heatmap/rythmes, cellules tactiles 44 points, CSV complet distinct des lignes chargées. Aucun mécanisme de purge/suppression définitive ajouté au protocole CloudKit existant.
-
-Dernier iOS : BuildProject (20:11) et 227 résultats Xcode verts après déplacement des filtres Tâches dans la liste ; rendus contrôlés à réexporter depuis le journal de ce run. Répétition finale Mac/Release après recette des autres dimensions, puis galerie et reçu Git final. Les deux copies snapshots/tokens restent inchangées.
+Premier lot poussé : `22a05fd751452872069efe653ae470f9218459b1` (Focus/navigation/haptique). Deuxième lot poussé : `09f04feac7aabf5ba04b57f481cef937364427c9` (Tâches/Historique/tests de rendu). Les SHA distants ont été comparés après chaque push. Troisième lot : corrections finales issues des captures et rapport, sans artefacts volumineux.
 
 ## Reprise immédiate — Phase 06 (Codex), 1 décembre 2026
 
-- Autorisation propriétaire reçue pour IOS-001 → IOS-002/003 ; base réelle propre `43691a68acd3e7d87bfb2fd34d444788ccd8322c`, branche `transform/quiet-sophistication`, version 2.0 (4) conservée. Réserves phases 04/05 maintenues.
-- Lot Focus/navigation/haptique : ContentView, FocusScreen, DurationDial, SettingsScreen, AppSceneCoordinator, Localizable.xcstrings, FocusPresentationTests, LocalizationTests. Préparation iPhone en sheet, cadran stable au clavier et compact en paysage, accessoire inline, commandes pleine largeur, préférence tactile distincte et titre de tâche relu à la relance. Moteur unique inchangé.
-- Lot tactile suivant dans l’arbre : TaskQueueScreen (recherche effective, détail, reflow AX, projets), HistoryScreen (Bilan/Sessions, heatmap tactile, navigation de détails), iPhoneProductionRenderingTests (47 rendus contrôlés synthétiques). Ne pas perdre ces fichiers en changeant de branche.
-- Preuves : builds Debug iOS/Mac, Xcode 227 résultats verts par destination (Swift Testing 186 iOS / 188 Mac), SwiftPM 131/19, benchmark 464,47 ms et CSV 337,91 ms ; quatre passes interactives isolées décrites dans scratch/phase06. Release finales à confirmer ; xctrace simulateur échoue par assertion interne.
-- Première action exacte : terminer la sauvegarde des lots après inspection de l’index, confirmer Release finales et parité, réinspecter preset 60 min corrigé puis petites/grandes dimensions, actualiser la galerie Bureau et son ZIP. Recettes physiques et VoiceOver humain restent ouvertes ; aucun tag ni phase 07.
+- IOS-001/002/003 implémentés, **pas Validé** : critères physiques, VoiceOver humain, matrice exhaustive et intégrations signées résiduels dans PHASE06_REVIEW. Version 2.0 (4), branche exclusive conservée ; phases 04/05 non clôturées, phase 07 non engagée.
+- Fichiers : ContentView, FocusScreen, DurationDial, SettingsScreen, AppSceneCoordinator, TaskQueueScreen, HistoryScreen, catalogues et tests FocusPresentation/Localization/iPhoneProductionRendering. Aucune modification du moteur, schéma, snapshot ou token.
+- Dernières décisions : presets sur Focus, non répétés dans la sheet de préparation ; titre AX5 allemand intégral au-dessus du clavier vérifié après réinstallation. État vide Tâches dans List avec bouton 44+ points ; proportions du cadran, éditeur et accessoire Mac préservées.
+- Recettes isolées détaillées dans `scratch/phase06/INTERACTIVE_PASS_*.md` : petit FR, grand DE sombre AX5 et ZH-Hans AX3, paysage, titre/profil/durée, session/accessoire, tâches/projets, historique/CSV/corbeille, erreur réelle de sauvegarde et réessai sans doublon. Les diagnostics antérieurs restent séparés de la galerie finale.
+- Preuves : builds Debug et Release signées Mac/iOS, tests Xcode 227 résultats verts par destination (journaux Swift Testing 186 iOS / 188 Mac, 27 suites), SwiftPM 131/19. Parité snapshots/tokens et sept langues OK. Release Mac sans warning ; trois diagnostics iOS distincts sur l’Intent partagé inchangé. Benchmark 464,47 ms et CSV 337,91 ms, pas de mesure UI/énergie iPhone : xctrace échoue par assertion interne.
+- Galerie et archive : `~/Desktop/Aevora 3.0 — Phase 06 Review/` et ZIP homonyme ; manifeste SHA-256, captures réelles/contrôlées/références/diagnostics séparés. Détails définitifs dans PHASE06_REVIEW et VALIDATION.
+- **Première action exacte à reprendre :** exécuter IOS-003 sur iPhone compatible physique avec interaction/fin on/off, glissement interrompu, fin et erreur, premier/arrière-plan ; compléter VoiceOver et matrice IOS-001/002 puis preuves JSON/CSV et liens système avant clôture. Ne pas démarrer Phase 07.
 
 ## Reprise immédiate — Phase 05 (revue finale Antigravity), 01/12/2026
 
