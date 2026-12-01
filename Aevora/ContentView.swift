@@ -144,10 +144,10 @@ struct ContentView: View {
         .onChange(of: geometry.size.width < 700, initial: true) { _, compact in
             sidebarVisibility = compact ? .detailOnly : .all
         }
-        .onChange(of: sceneCoordinator.selectedRoute) { _, route in
+        .onChange(of: sceneCoordinator.selectedRoute) { previous, route in
             if route == .settings {
                 openSettings()
-                sceneCoordinator.selectedRoute = .focus
+                sceneCoordinator.selectedRoute = previous == .settings ? .focus : previous
             }
         }
         }

@@ -17,6 +17,7 @@ struct DurationDial: View {
     var isPaused: Bool = false
     var hasPendingCompletion: Bool = false
     var activeProgress: Double = 1
+    var prominence: Double = 1
 
     @FocusState private var isDialFocused: Bool
     @State private var lastGestureAngle: Double?
@@ -261,7 +262,7 @@ struct DurationDial: View {
     private func centerReadout(diameter: CGFloat) -> some View {
         let content = VStack(spacing: max(4, diameter * 0.02)) {
             Text(timeString)
-                .font(.system(size: min(scaledTimeFont, diameter * 0.236), weight: palette.increasedContrast ? .regular : .light))
+                .font(.system(size: min(scaledTimeFont * prominence, diameter * 0.236), weight: palette.increasedContrast ? .regular : .light))
                 .monospacedDigit()
                 .tracking(-0.8)
                 .contentTransition(reduceMotion ? .identity : .numericText())

@@ -147,3 +147,26 @@ struct DesignSystemTests {
     }
     #endif
 }
+
+struct MacWorkspaceLayoutTests {
+    @Test func compactRetainsReadableTimerAndSingleColumn() {
+        let compact = AevoraMacFocusLayout(width: 480, height: 390, accessibility: false, immersed: false)
+        #expect(!compact.hasSidePanel)
+        #expect(compact.dialDiameter == 160)
+    }
+
+    @Test func extendedUsesContextWithoutShrinkingTheSignatureDial() {
+        let standard = AevoraMacFocusLayout(width: 700, height: 650, accessibility: false, immersed: false)
+        let extended = AevoraMacFocusLayout(width: 980, height: 710, accessibility: false, immersed: false)
+        #expect(standard.hasSidePanel && extended.hasSidePanel)
+        #expect(standard.dialDiameter == 336)
+        #expect(extended.dialDiameter == 380)
+    }
+
+    @Test func accessibilityAndImmersionReclaimContextSpace() {
+        #expect(!AevoraMacFocusLayout(width: 980, height: 710, accessibility: true, immersed: false).hasSidePanel)
+        let immersed = AevoraMacFocusLayout(width: 980, height: 710, accessibility: false, immersed: true)
+        #expect(!immersed.hasSidePanel)
+        #expect(immersed.dialDiameter == 420)
+    }
+}

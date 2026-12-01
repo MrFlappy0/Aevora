@@ -183,4 +183,49 @@ struct MacProductionRenderingTests {
         }
     }
 }
+
+extension MacProductionRenderingTests {
+    @Test func phase05WorkspaceRendersWithSyntheticData() throws {
+        let suite = "Phase05Rendering.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(25, forKey: "focusMinutes")
+        defaults.set(5, forKey: "breakMinutes")
+        defaults.set(120, forKey: "dailyFocusGoalMinutes")
+        let container = try ModelContainer(for: Schema(versionedSchema: PomodoroSchemaV2.self), configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+        let project = FocusProject(name: "Design & recherche")
+        container.mainContext.insert(project)
+        for (index, title) in ["Préparer la présentation de l’équipe", "Étudier les retours et organiser les prochaines étapes", "Recherche approfondie — 集中と創造 ✨"].enumerated() {
+            container.mainContext.insert(FocusTask(title: title, projectID: index == 2 ? nil : project.id, estimatedSessions: index + 2, position: index))
+        }
+        for index in 0..<90 {
+            let id = UUID()
+            container.mainContext.insert(PomodoroSession(title: index % 2 == 0 ? "Recherche produit" : "Conception du workspace", startedAt: .now.addingTimeInterval(-Double(index) * 28800), durationMinutes: index % 3 == 0 ? 50 : 25, sessionID: id))
+            container.mainContext.insert(SessionOrganization(sessionID: id, projectID: project.id, projectName: project.name))
+        }
+        try container.mainContext.save()
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("aevora-phase05-controlled").path
+        print("PHASE05_RENDERS=\(root)")
+        for dark in [false, true] {
+            func render<V: View>(_ view: V, _ name: String, _ size: CGSize) throws {
+                let path = "\(root)/\(name)_\(dark ? "dark" : "light").png"
+                try DesignLabMacRenderer.render(view.modelContainer(container).defaultAppStorage(defaults)
+                    .environment(\.locale, Locale(identifier: "fr"))
+                    .aevoraSceneTheme(appearanceMode: dark ? 2 : 1), size: size, dark: dark, outputPath: path)
+                Attachment.record(try Data(contentsOf: URL(fileURLWithPath: path)), named: "\(name).png")
+            }
+            for (name, width, height) in [("compact", 480.0, 440.0), ("standard", 700.0, 650.0), ("extended", 980.0, 710.0)] {
+                for state in [TimerState.ready, .focusing, .focusPaused, .takingBreak, .breakPaused, .breakReady] {
+                    let presentation = FocusPresentation(state: state, hasPendingCompletion: false, remainingSeconds: [TimerState.takingBreak, .breakPaused, .breakReady].contains(state) ? 300 : 1500, deadline: nil, focusMinutes: 25, breakMinutes: 5, progress: 0.6, sessionTitle: "Préparer la présentation")
+                    try render(FocusScreen(focusMinutes: .constant(25), deadline: nil, presentation: presentation, cycle: nil, completedFocusCount: 0, completion: nil, taskName: .constant("Préparer la présentation"), onStartPause: {}, onReset: {}, onNewFocus: {}, onSelectProfile: { _ in }, onOpenSettings: {}), "focus_\(name)_\(state.rawValue)", CGSize(width: width, height: height))
+                }
+            }
+            try render(TaskQueueScreen(canPrepare: true, onSelect: { _ in }), "tasks", CGSize(width: 980, height: 710))
+            try render(HistoryScreen(), "history_overview", CGSize(width: 980, height: 710))
+            try render(HistoryScreen(initiallyShowsSessions: true), "history_sessions", CGSize(width: 980, height: 710))
+            try render(MacSettingsRoot(), "settings", CGSize(width: 820, height: 620))
+            try render(LabMacFocusWorkspace(mode: .extended, state: .ready), "reference_designlab", CGSize(width: 1180, height: 760))
+        }
+    }
+}
 #endif

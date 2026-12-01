@@ -254,3 +254,16 @@ nonisolated enum AevoraSemanticRoleCore: Equatable, Sendable {
     case destructive
     case neutral
 }
+
+/// Layout inputs come from the detail region, after native sidebar allocation.
+/// Large text and immersion deliberately reclaim the context column for the timer.
+nonisolated struct AevoraMacFocusLayout: Equatable, Sendable {
+    let hasSidePanel: Bool
+    let dialDiameter: Double
+
+    init(width: Double, height: Double, accessibility: Bool, immersed: Bool) {
+        hasSidePanel = width >= 680 && !accessibility && !immersed
+        let stageWidth = hasSidePanel ? width - 300 : width
+        dialDiameter = max(160, min(immersed ? 420 : 380, stageWidth - 64, height - 230))
+    }
+}

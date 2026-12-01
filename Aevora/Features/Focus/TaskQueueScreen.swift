@@ -14,6 +14,11 @@ struct TaskQueueScreen: View {
     @State private var showFinished = false
     @State private var selectedProjectFilter: UUID?
     @State private var errorMessage: String?
+    @State private var searchText = ""
+    @State private var desktopSelection: UUID?
+    @State private var showInspector = false
+    @State private var statusFilter = 0
+    @State private var withoutProject = false
     var canPrepare: Bool
     var activeFocusProjectID: UUID? = nil
     var onSelect: (FocusTask) -> Void
@@ -47,6 +52,9 @@ struct TaskQueueScreen: View {
         let counts = completedCounts
         return NavigationStack {
             Group {
+                #if os(macOS)
+                desktopTasks(counts: counts)
+                #else
                 if pending.isEmpty && finished.isEmpty {
                     emptyQueueView
                 } else {
@@ -97,7 +105,9 @@ struct TaskQueueScreen: View {
                     .listStyle(.inset)
                     #endif
                 }
+                #endif
             }
+            .searchable(text: $searchText, prompt: "Rechercher une tâche")
             .safeAreaInset(edge: .top, spacing: 0) {
                 if !projects.isEmpty {
                     projectFilterBar
@@ -114,6 +124,7 @@ struct TaskQueueScreen: View {
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Ajouter une tâche", systemImage: "plus") { addingTask = true }
+                        .keyboardShortcut("n", modifiers: .command)
                 }
                 ToolbarItem(placement: .automatic) {
                     Menu {
@@ -136,6 +147,117 @@ struct TaskQueueScreen: View {
             } message: { Text(errorMessage ?? "") }
         }
     }
+
+    #if os(macOS)
+    private func recordedMinutes(for taskID: UUID) -> Int {
+        let sessionIDs = Set(organization.filter { $0.taskID == taskID && $0.deletedAt == nil }.map(\.sessionID))
+        return sessions.reduce(0) { total, session in
+            total + (session.sessionID.map { sessionIDs.contains($0) } == true ? session.durationMinutes : 0)
+        }
+    }
+
+    private var desktopFilteredTasks: [FocusTask] {
+        tasks.filter { task in
+            (statusFilter == 2 || (statusFilter == 0 ? task.completedAt == nil : task.completedAt != nil))
+                && (activeProjectFilter == nil || task.projectID == activeProjectFilter)
+                && (!withoutProject || task.projectID == nil)
+                && (searchText.isEmpty || task.title.localizedStandardContains(searchText)
+                    || projects.first(where: { $0.id == task.projectID })?.name.localizedStandardContains(searchText) == true)
+        }
+    }
+
+    private func desktopTasks(counts: [UUID: Int]) -> some View {
+        VStack(spacing: 0) {
+            HStack {
+                Picker("Tâches", selection: $statusFilter) {
+                    Text("À faire").tag(0)
+                    Text("Terminées").tag(1)
+                    Text("Tous").tag(2)
+                }
+                .pickerStyle(.segmented)
+                .frame(maxWidth: 320)
+                Spacer()
+                Toggle("Sans projet", isOn: $withoutProject)
+                    .toggleStyle(.checkbox)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(16)
+            Divider()
+            if tasks.isEmpty {
+                emptyQueueView
+            } else {
+                Table(desktopFilteredTasks, selection: $desktopSelection) {
+                    TableColumn("Tâche") { task in
+                        Label(task.title, systemImage: task.completedAt == nil ? "circle" : "checkmark.circle")
+                            .lineLimit(2)
+                            .help(task.title)
+                    }
+                    .width(min: 180, ideal: 320)
+                    TableColumn("Projet") { task in
+                        Text(projects.first(where: { $0.id == task.projectID })?.name ?? String(localized: "Sans projet"))
+                    }
+                    .width(min: 100, ideal: 150)
+                    TableColumn("Sessions") { task in
+                        Text("\(counts[task.id, default: 0]) réalisée(s) / \(task.estimatedSessions) prévue(s)")
+                            .monospacedDigit()
+                    }
+                    .width(min: 150, ideal: 180)
+                }
+                .contextMenu(forSelectionType: UUID.self) { ids in
+                    if let id = ids.first, let task = tasks.first(where: { $0.id == id }) {
+                        Button("Modifier") { editingTask = task }
+                        Button("Préparer") { onSelect(task) }
+                            .disabled(!canPrepare || task.completedAt != nil)
+                        Button(task.completedAt == nil ? "Terminer" : "Rouvrir") { toggleCompleted(task) }
+                        if let index = pending.firstIndex(where: { $0.id == id }) {
+                            Button("Monter") { move(source: IndexSet(integer: index), destination: index - 1) }
+                                .disabled(index == 0)
+                            Button("Descendre") { move(source: IndexSet(integer: index), destination: index + 2) }
+                                .disabled(index == pending.count - 1)
+                        }
+                    }
+                } primaryAction: { ids in
+                    if let id = ids.first, let task = tasks.first(where: { $0.id == id }) {
+                        editingTask = task
+                    }
+                }
+                .overlay {
+                    if desktopFilteredTasks.isEmpty {
+                        ContentUnavailableView.search(text: searchText)
+                    }
+                }
+            }
+        }
+        .inspector(isPresented: $showInspector) {
+            if let task = tasks.first(where: { $0.id == desktopSelection }) {
+                Form {
+                    Section("Tâche") {
+                        Text(task.title).font(.title3).textSelection(.enabled)
+                        LabeledContent("Projet", value: projects.first(where: { $0.id == task.projectID })?.name ?? String(localized: "Sans projet"))
+                        Text("\(counts[task.id, default: 0]) réalisée(s) / \(task.estimatedSessions) prévue(s)")
+                        LabeledContent("Concentration", value: String(localized: "\(recordedMinutes(for: task.id)) min"))
+                        ProgressView(value: Double(min(counts[task.id, default: 0], task.estimatedSessions)), total: Double(max(1, task.estimatedSessions)))
+                    }
+                    Section {
+                        Button("Préparer") { onSelect(task) }
+                            .disabled(!canPrepare || task.completedAt != nil)
+                        Button("Modifier") { editingTask = task }
+                        Button(task.completedAt == nil ? "Terminer" : "Rouvrir") { toggleCompleted(task) }
+                    }
+                }
+                .formStyle(.grouped)
+                .inspectorColumnWidth(min: 240, ideal: 280, max: 360)
+            } else {
+                ContentUnavailableView("Tâches", systemImage: "checklist")
+            }
+        }
+        .toolbar {
+            ToolbarItem {
+                Button("Détails", systemImage: "sidebar.right") { showInspector.toggle() }
+            }
+        }
+    }
+    #endif
 
     private var emptyQueueView: some View {
         ContentUnavailableView {
@@ -336,6 +458,11 @@ private struct TaskEditor: View {
     @State private var projectID: UUID?
     @State private var estimate: Int
     @State private var errorMessage: String?
+    @State private var searchText = ""
+    @State private var desktopSelection: UUID?
+    @State private var showInspector = false
+    @State private var statusFilter = 0
+    @State private var withoutProject = false
 
     init(task: FocusTask?, position: Int) {
         self.task = task
@@ -411,6 +538,11 @@ private struct ProjectEditorScreen: View {
     @State private var name = ""
     @State private var editing: FocusProject?
     @State private var errorMessage: String?
+    @State private var searchText = ""
+    @State private var desktopSelection: UUID?
+    @State private var showInspector = false
+    @State private var statusFilter = 0
+    @State private var withoutProject = false
 
     private var validationIssue: TitleValidation.Issue? {
         if case .failure(let issue) = TitleValidation.validateRequired(name) {

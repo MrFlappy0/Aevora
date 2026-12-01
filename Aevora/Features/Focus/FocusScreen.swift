@@ -18,7 +18,7 @@ struct FocusScreen: View {
     @AppStorage("selectedFocusTaskID") private var selectedTaskID = ""
     @State private var showProfiles = false
     @State private var showFocusGuidance = false
-        @State private var immersionOverride: Bool?
+    @State private var immersionOverride: Bool?
     @FocusState private var isTaskFocused: Bool
     @Binding var focusMinutes: Int
     let deadline: Date?
@@ -143,6 +143,8 @@ struct FocusScreen: View {
                     .background(.bar)
                     .buttonBorderShape(.capsule)
                     .animation(stateAnimation, value: transitionToken)
+                #else
+                Color.clear.frame(height: 0)
                 #endif
             }
             .navigationTitle(isBreak ? String(localized: "Pause") : String(localized: "Concentration"))
@@ -201,9 +203,10 @@ struct FocusScreen: View {
     #if os(macOS)
     private var macWorkspace: some View {
         GeometryReader { geometry in
-            let hasSidePanel = geometry.size.width >= 680 && !dynamicTypeSize.isAccessibilitySize && !isImmersed
-            let stageWidth = hasSidePanel ? geometry.size.width - 300 : geometry.size.width
-            let diameter = max(160, min(isImmersed ? 420 : 380, stageWidth - 64, geometry.size.height - 230))
+            let composition = AevoraMacFocusLayout(width: geometry.size.width, height: geometry.size.height,
+                                                  accessibility: dynamicTypeSize.isAccessibilitySize, immersed: isImmersed)
+            let hasSidePanel = composition.hasSidePanel && (!isIntervalStarted || cycle != nil || completion != nil)
+            let diameter = composition.dialDiameter
             // AnyLayout preserves the preparation field's identity and focus during resizing.
             let layout = hasSidePanel
                 ? AnyLayout(HStackLayout(alignment: .top, spacing: AevoraSpacing.xl))
@@ -221,7 +224,8 @@ struct FocusScreen: View {
                             isIntervalStarted: isIntervalStarted,
                             isPaused: isPaused,
                             hasPendingCompletion: hasPendingCompletion,
-                            activeProgress: activeProgress
+                            activeProgress: activeProgress,
+                            prominence: 1.6
                         )
                         .frame(width: dynamicTypeSize >= .accessibility3 ? nil : diameter,
                                height: dynamicTypeSize >= .accessibility3 ? nil : diameter)
@@ -695,7 +699,11 @@ extension FocusPresentation {
         onOpenSettings: {}
     )
     .modelContainer(for: PomodoroSchemaV2.models, inMemory: true)
+    #if os(macOS)
+    .frame(width: 900, height: 700)
+    #else
     .frame(width: 400, height: 650)
+    #endif
     .aevoraThemed()
 }
 
