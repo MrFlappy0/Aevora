@@ -236,7 +236,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### HIST-001 — Séparer Bilan et Sessions sans changer les calculs
 
-- Statut : En cours — composition de production implémentée le 01/12/2026 ; recettes clavier/VoiceOver et validation finale restantes.
+- Statut : En cours — composition de production implémentée le 01/12/2026, table triable/chargement progressif, heatmap jours/mois/année et previews peuplées compilées et inspectées ; recettes clavier/VoiceOver et validation finale restantes.
 - Priorité : P1. Plateforme : macOS puis partagé.
 - Objectif / contexte : U03/W06/B14 : écran mélange exploration et liste, preview fragile ; sections par responsabilité.
 - Dépendances : MAC-002. Fichiers concernés : H/HistoryScreen.swift ; HistorySummary ; HistoryProjectSummary (symboles exacts à relire au début du lot).

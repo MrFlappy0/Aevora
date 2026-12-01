@@ -8,7 +8,7 @@ Autorisation explicite du propriétaire reçue après un premier essai favorable
 
 Après la dernière modification : BuildProject Debug Mac/iOS réussis, **210/210 tests Mac et 210/210 iOS**, **131 SwiftPM / 19 suites**, Release macOS signée et vérifiée, 0 issue Navigator, parité tokens/snapshots, 7 langues. Benchmark 50k Debug : médiane 509,76 ms, CSV 382,19 ms ; aucune non-régression CPU/RSS réelle prouvée pour cette phase.
 
-Revue : `~/Desktop/Aevora 3.0 — Phase 05 Review/` et archive du même nom `.zip`, intégrité contrôlée. **52 rendus contrôlés**, pas de capture interactive Mac ; limites du rendu AppKit et matrice restante dans le rapport. DeviceInteraction ne propose pas de Mac. Restent notamment recette interactive/clavier/VoiceOver, captures inspecteurs/projets/recherche/corbeille, revue complète des variantes, performances du workspace réel. Aucun statut Validé attribué à ces tâches.
+Revue : `~/Desktop/Aevora 3.0 — Phase 05 Review/` et archive du même nom `.zip`, intégrité contrôlée. **54 rendus contrôlés + previews natives peuplées**, pas de capture interactive Mac ; limites du rendu AppKit et matrice restante dans le rapport. DeviceInteraction ne propose pas de Mac. Restent notamment recette interactive/clavier/VoiceOver, captures interactives projets/recherche/corbeille, revue complète des variantes, performances du workspace réel. Aucun statut Validé attribué à ces tâches.
 
 ## Synthèse historique — 1 décembre 2026, Phase 04 (revue finale Antigravity)
 

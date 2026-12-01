@@ -20,6 +20,10 @@ struct HistoryScreen: View {
     @State private var showTrash = false
     @State private var showsSessions = false
     @State private var selectedSessionID: PersistentIdentifier?
+    #if os(macOS)
+    @State private var sessionSortOrder = [KeyPathComparator(\PomodoroSession.startedAt, order: .reverse)]
+    @State private var additionalVisibleSessions = 0
+    #endif
     @State private var heatmapYearOffset = 0
     private var showsOverview: Bool {
         #if os(macOS)
@@ -412,9 +416,10 @@ struct HistoryScreen: View {
 
     #if os(macOS)
     private func macSessions(_ filtered: [PomodoroSession], projectChoices: [HistoryProjectSummary], metadata: [UUID: SessionOrganization], limit: Int) -> some View {
-        VStack(spacing: 0) {
+        let visibleLimit = limit + additionalVisibleSessions
+        return VStack(spacing: 0) {
             HStack {
-                Picker("Période", selection: $period) {
+                Picker("Période", selection: Binding(get: { period }, set: { period = $0; selectedDay = nil; chartSelection = nil })) {
                     ForEach(HistoryPeriod.allCases) { Text($0.title).tag($0) }
                 }
                 Picker("Projet", selection: $projectFilter) {
@@ -423,22 +428,29 @@ struct HistoryScreen: View {
                 }
             }
             .padding(16)
+            if let selectedDay {
+                HStack {
+                    Text(selectedDay.formatted(date: .abbreviated, time: .omitted))
+                    Button("Effacer la sélection") { self.selectedDay = nil; chartSelection = nil }
+                }
+                .padding(.bottom, 8)
+            }
             if period == .custom {
                 HStack {
                     DatePicker("Du", selection: $customStart, in: ...customEnd, displayedComponents: .date)
                     DatePicker("Au (inclus)", selection: $customEnd, in: customStart..., displayedComponents: .date)
                 }.padding(.horizontal, 16)
             }
-            Table(Array(filtered.prefix(limit)), selection: $selectedSessionID) {
-                TableColumn("Date") { session in
+            Table(Array(filtered.sorted(using: sessionSortOrder).prefix(visibleLimit)), selection: $selectedSessionID, sortOrder: $sessionSortOrder) {
+                TableColumn("Date", value: \.startedAt) { session in
                     Text(session.startedAt.formatted(date: .abbreviated, time: .shortened))
                 }.width(min: 140, ideal: 180)
-                TableColumn("Titre") { session in Text(session.title).help(session.title) }
+                TableColumn("Titre", value: \.title) { session in Text(session.title).help(session.title) }
                     .width(min: 160, ideal: 300)
                 TableColumn("Projet") { session in
                     Text(session.sessionID.flatMap { metadata[$0]?.projectName } ?? "")
                 }.width(min: 100, ideal: 150)
-                TableColumn("Durée") { session in Text(session.durationMinutes.formattedDuration).monospacedDigit() }
+                TableColumn("Durée", value: \.durationMinutes) { session in Text(session.durationMinutes.formattedDuration).monospacedDigit() }
                     .width(90)
             }
             .contextMenu(forSelectionType: PersistentIdentifier.self) { ids in
@@ -467,11 +479,20 @@ struct HistoryScreen: View {
                     }
                 }
             }.padding(16)
-            if filtered.count > limit {
-                Text("Les \(limit) sessions les plus récentes sont affichées. Les totaux et l’export incluent tous les résultats.")
-                    .font(.caption).foregroundStyle(.secondary).padding(.bottom, 12)
+            if filtered.count > visibleLimit {
+                Button("Plus") {
+                    additionalVisibleSessions += max(100, limit)
+                }
+                .padding(.bottom, 12)
             }
         }
+        .onChange(of: searchText) { _, _ in additionalVisibleSessions = 0 }
+        .onChange(of: period) { _, _ in additionalVisibleSessions = 0 }
+        .onChange(of: projectFilter) { _, _ in additionalVisibleSessions = 0 }
+        .onChange(of: showTrash) { _, _ in additionalVisibleSessions = 0 }
+        .onChange(of: historyDisplayLimit) { _, _ in additionalVisibleSessions = 0 }
+        .onChange(of: customStart) { _, _ in selectedDay = nil; chartSelection = nil; additionalVisibleSessions = 0 }
+        .onChange(of: customEnd) { _, _ in selectedDay = nil; chartSelection = nil; additionalVisibleSessions = 0 }
     }
     #endif
 
@@ -541,8 +562,28 @@ struct HistoryScreen: View {
                 }
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 3) {
+                        VStack(spacing: 3) {
+                            Color.clear.frame(width: 20, height: 16)
+                            ForEach(0..<7, id: \.self) { offset in
+                                let weekday = (calendar.firstWeekday - 1 + offset) % 7
+                                Text(calendar.veryShortStandaloneWeekdaySymbols[weekday])
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                    .frame(width: 20, height: 20)
+                            }
+                        }
+                        .accessibilityHidden(true)
                         ForEach(columns.indices, id: \.self) { columnIndex in
                             VStack(spacing: 3) {
+                                let monthStart = columns[columnIndex].compactMap { $0 }.first {
+                                    calendar.component(.day, from: $0.date) == 1
+                                }
+                                Text(monthStart?.date.formatted(.dateTime.month(.abbreviated)) ?? "")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize()
+                                    .frame(width: 20, height: 16, alignment: .leading)
+                                    .accessibilityHidden(true)
                                 ForEach(0..<columns[columnIndex].count, id: \.self) { rowIndex in
                                     if let day = columns[columnIndex][rowIndex] {
                                         let isSelected = selectedHeatmapDay?.date == day.date
@@ -941,3 +982,40 @@ private extension Int {
         #endif
         .tint(.blue)
 }
+
+#if DEBUG && os(macOS)
+@MainActor
+private func makeHistoryWorkspacePreviewContainer() -> ModelContainer? {
+    guard let container = try? ModelContainer(
+        for: Schema(versionedSchema: PomodoroSchemaV2.self),
+        configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+    ) else { return nil }
+    for index in 0..<45 {
+        container.mainContext.insert(PomodoroSession(
+            title: index.isMultiple(of: 2) ? "Recherche et préparation" : "Conception du workspace",
+            startedAt: .now.addingTimeInterval(-Double(index) * 28_800),
+            durationMinutes: index.isMultiple(of: 3) ? 50 : 25,
+            sessionID: UUID()
+        ))
+    }
+    return container
+}
+
+#Preview("Historique — Sessions macOS") {
+    if let container = makeHistoryWorkspacePreviewContainer() {
+        HistoryScreen(initiallyShowsSessions: true)
+            .modelContainer(container)
+            .frame(width: 900, height: 700)
+            .aevoraThemed()
+    }
+}
+
+#Preview("Historique — Bilan macOS") {
+    if let container = makeHistoryWorkspacePreviewContainer() {
+        HistoryScreen()
+            .modelContainer(container)
+            .frame(width: 900, height: 700)
+            .aevoraThemed()
+    }
+}
+#endif

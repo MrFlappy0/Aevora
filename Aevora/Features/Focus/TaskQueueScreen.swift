@@ -220,22 +220,16 @@ struct TaskQueueScreen: View {
         }
         .inspector(isPresented: $showInspector) {
             if let task = tasks.first(where: { $0.id == desktopSelection }) {
-                Form {
-                    Section("Tâche") {
-                        Text(task.title).font(.title3).textSelection(.enabled)
-                        LabeledContent("Projet", value: projects.first(where: { $0.id == task.projectID })?.name ?? String(localized: "Sans projet"))
-                        Text("\(counts[task.id, default: 0]) réalisée(s) / \(task.estimatedSessions) prévue(s)")
-                        LabeledContent("Concentration", value: String(localized: "\(recordedMinutes(for: task.id)) min"))
-                        ProgressView(value: Double(min(counts[task.id, default: 0], task.estimatedSessions)), total: Double(max(1, task.estimatedSessions)))
-                    }
-                    Section {
-                        Button("Préparer") { onSelect(task) }
-                            .disabled(!canPrepare || task.completedAt != nil)
-                        Button("Modifier") { editingTask = task }
-                        Button(task.completedAt == nil ? "Terminer" : "Rouvrir") { toggleCompleted(task) }
-                    }
-                }
-                .formStyle(.grouped)
+                TaskWorkspaceInspector(
+                    task: task,
+                    projectName: projects.first(where: { $0.id == task.projectID })?.name,
+                    completedSessions: counts[task.id, default: 0],
+                    recordedMinutes: recordedMinutes(for: task.id),
+                    canPrepare: canPrepare,
+                    onPrepare: { onSelect(task) },
+                    onEdit: { editingTask = task },
+                    onToggleCompleted: { toggleCompleted(task) }
+                )
                 .inspectorColumnWidth(min: 240, ideal: 280, max: 360)
             } else {
                 ContentUnavailableView("Tâches", systemImage: "checklist")
@@ -452,6 +446,38 @@ private struct TaskQueuePreview: View {
 #Preview("File — grands textes") {
     TaskQueuePreview().environment(\.dynamicTypeSize, .accessibility5).frame(width: 360, height: 600)
 }
+
+#if os(macOS)
+/// Read-only inspection has no draft or persistence owner; editing stays in TaskEditor.
+struct TaskWorkspaceInspector: View {
+    let task: FocusTask
+    let projectName: String?
+    let completedSessions: Int
+    let recordedMinutes: Int
+    let canPrepare: Bool
+    var onPrepare: () -> Void
+    var onEdit: () -> Void
+    var onToggleCompleted: () -> Void
+
+    var body: some View {
+        Form {
+            Section("Tâche") {
+                Text(task.title).font(.title3).textSelection(.enabled)
+                LabeledContent("Projet", value: projectName ?? String(localized: "Sans projet"))
+                Text("\(completedSessions) réalisée(s) / \(task.estimatedSessions) prévue(s)")
+                LabeledContent("Concentration", value: String(localized: "\(recordedMinutes) min"))
+                ProgressView(value: Double(min(completedSessions, task.estimatedSessions)), total: Double(max(1, task.estimatedSessions)))
+            }
+            Section {
+                Button("Préparer", action: onPrepare).disabled(!canPrepare || task.completedAt != nil)
+                Button("Modifier", action: onEdit)
+                Button(task.completedAt == nil ? "Terminer" : "Rouvrir", action: onToggleCompleted)
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+#endif
 
 private struct TaskEditor: View {
     @Environment(\.modelContext) private var context

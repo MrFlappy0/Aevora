@@ -207,6 +207,7 @@ struct FocusScreen: View {
                                                   accessibility: dynamicTypeSize.isAccessibilitySize, immersed: isImmersed)
             let hasSidePanel = composition.hasSidePanel && (!isIntervalStarted || cycle != nil || completion != nil)
             let diameter = composition.dialDiameter
+            let pinsControls = geometry.size.width < 680 || geometry.size.height < 500 || dynamicTypeSize.isAccessibilitySize
             // AnyLayout preserves the preparation field's identity and focus during resizing.
             let layout = hasSidePanel
                 ? AnyLayout(HStackLayout(alignment: .top, spacing: AevoraSpacing.xl))
@@ -230,8 +231,9 @@ struct FocusScreen: View {
                         .frame(width: dynamicTypeSize >= .accessibility3 ? nil : diameter,
                                height: dynamicTypeSize >= .accessibility3 ? nil : diameter)
                         if isIntervalStarted && !hasPendingCompletion { activeMetaRow }
-                        controls
-                            .frame(maxWidth: 360)
+                        if !pinsControls {
+                            controls.frame(maxWidth: 360)
+                        }
                         Spacer(minLength: 0)
                     }
                     .frame(maxWidth: .infinity)
@@ -256,6 +258,17 @@ struct FocusScreen: View {
                 }
                 .padding(AevoraSpacing.xl)
                 .frame(maxWidth: .infinity)
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if pinsControls {
+                    controls
+                        .padding(.horizontal, AevoraSpacing.xl)
+                        .padding(.vertical, AevoraSpacing.sm)
+                        .frame(maxWidth: .infinity)
+                        .background(.bar)
+                } else {
+                    Color.clear.frame(height: 0)
+                }
             }
         }
     }
@@ -509,12 +522,18 @@ struct FocusScreen: View {
             ? AnyLayout(VStackLayout(spacing: AevoraSpacing.sm))
             : AnyLayout(HStackLayout(spacing: AevoraSpacing.sm))
         return layout {
-            Button(action: onStartPause) {
-                Label(actionTitle, systemImage: presentation.primaryActionSymbolName)
+            if presentation.primaryAction != nil {
+                Button(action: onStartPause) {
+                    Label(actionTitle, systemImage: presentation.primaryActionSymbolName)
+                }
+                .buttonStyle(AevoraPrimaryButtonStyle(role: semanticRole, fullWidth: true))
+                .keyboardShortcut(.return, modifiers: .command)
+            } else {
+                Text(presentation.detailedStatusKey)
+                    .foregroundStyle(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .buttonStyle(AevoraPrimaryButtonStyle(role: semanticRole, fullWidth: true))
-            .keyboardShortcut(.return, modifiers: .command)
-            if isIntervalStarted {
+            if presentation.canAbandonOrFinish {
                 Button(action: onReset) {
                     Label("Terminer", systemImage: "stop.fill")
                 }

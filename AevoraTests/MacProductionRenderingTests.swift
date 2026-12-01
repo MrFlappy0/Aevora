@@ -204,6 +204,7 @@ extension MacProductionRenderingTests {
             container.mainContext.insert(SessionOrganization(sessionID: id, projectID: project.id, projectName: project.name))
         }
         try container.mainContext.save()
+        let inspectedTask = try #require(container.mainContext.fetch(FetchDescriptor<FocusTask>()).first)
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("aevora-phase05-controlled").path
         print("PHASE05_RENDERS=\(root)")
         for dark in [false, true] {
@@ -230,6 +231,7 @@ extension MacProductionRenderingTests {
             try render(TaskQueueScreen(canPrepare: true, onSelect: { _ in }), "tasks", CGSize(width: 980, height: 710))
             try render(HistoryScreen(), "history_overview", CGSize(width: 980, height: 710))
             try render(HistoryScreen(initiallyShowsSessions: true), "history_sessions", CGSize(width: 980, height: 710))
+            try render(TaskWorkspaceInspector(task: inspectedTask, projectName: project.name, completedSessions: 0, recordedMinutes: 0, canPrepare: true, onPrepare: {}, onEdit: {}, onToggleCompleted: {}), "task_inspector", CGSize(width: 320, height: 600))
             try render(MacSettingsRoot(), "settings", CGSize(width: 820, height: 620))
             try render(LabMacFocusWorkspace(mode: .extended, state: .ready), "reference_designlab", CGSize(width: 1180, height: 760))
         }
