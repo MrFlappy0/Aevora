@@ -1,5 +1,16 @@
 # Transformation Aevora — point de reprise
 
+## Phase 12 — Ultimate Quality Review (`POLISH-001`, `POLISH-002`, `B09`), 2 décembre 2026
+
+- **Lot consolidé sur `transform/quiet-sophistication`** (commits `cf60171`, `c79e253`, `1c7121b`, `7799256`, version **`2.0 (4)`** inchangée, Phase 13 non engagée).
+- **Fichiers modifiés/créés en Phase 12 :**
+  - Production : `Aevora/AevoraApp.swift`, `Aevora/ContentView.swift`, `Aevora/Features/Focus/DurationDial.swift`, `Aevora/Features/Focus/FocusScreen.swift`, `Aevora/Features/Focus/MenuDailySummary.swift`, `Aevora/Features/Focus/MenuPreparationView.swift`, `Aevora/Features/Focus/MenuTimerView.swift`, `Aevora/Features/Focus/RemoteSessionView.swift`, `Aevora/Features/History/HistoryScreen.swift`, `Aevora/Features/Settings/OnboardingGuideView.swift`, `Aevora/Features/Settings/BackupScreen.swift`, `Aevora/Features/Settings/CloudSyncScreen.swift`, `Aevora/Features/Settings/SettingsScreen.swift`, `Aevora/Localizable.xcstrings` (`826` clés).
+  - Tests & UI tests : `AevoraTests/DesignSystemTests.swift`, `AevoraTests/LocalizationTests.swift`, `AevoraTests/MacProductionRenderingTests.swift`, `AevoraTests/iPhoneProductionRenderingTests.swift`, `AevoraUITests/AevoraUITests.swift`.
+  - Documentation & projet : `PHASE12_ULTIMATE_QUALITY_REVIEW.md`, `Aevora.xcodeproj/project.pbxproj`, `ROADMAP.md`, `CURRENT_STATE.md`, `TRANSFORMATION_PROGRESS.md`, `VALIDATION.md`.
+- **Preuves post-dernière modification (`7799256`) :** `My Mac` **314/314** (`237/237`), `iPad Pro 13-inch (M5)` **315/315** (`238/238`), `iPhone 18 Pro` **314 + 1 ignoré (test iPad)** (`237/238`), SwiftPM Debug/Release **146/146 (20 suites)**, Release macOS & iOS signées `BUILD SUCCEEDED` (`0` warning code, `0` `DesignLab`/`AEVORA_ISOLATED_`/`AEVORA_FAIL_SAVE`, version `2.0 (4)`), parité snapshots/tokens OK, 7 langues (`886` clés) OK, profil `xctrace` & benchmarks 50k Release OK, galerie Bureau (`~/Desktop/Aevora 3.0 — Ultimate Quality Review/` + `.zip` vérifié `unzip -tq`).
+- **Préservation stricte :** les **16 modifications déjà indexées** dans `AevoraWidgets/Assets.xcassets/` restent intactes (`8c5c51904b448cd1cf27821e1124a84e28ff841a13a010dc9040fbf4a8c47f3b`).
+- **Prochain point de reprise exact (Phase 13 — `RELEASE-001`, `RELEASE-002`, `CI-002`) :** ne pas engager automatiquement la phase 13. Exécuter la campagne physique `R1`–`R7` ([VALIDATION.md](VALIDATION.md)), contrôler les conditions Xcode Cloud (`CI-001`) et compteurs (`VERSION-001`), puis attendre une autorisation explicite du propriétaire.
+
 ## Phase 11 — Qualité, résilience, non-régression multiplateforme & endurance (`TEST-004`, `TEST-005`, `TEST-006`), 2 décembre 2026
 
 - **Lot consolidé sur `transform/quiet-sophistication`** (version **`2.0 (4)`** inchangée, Phase 12 `POLISH-001` non engagée). Stratégie d’économie respectée : aucune refonte visuelle, aucune exploration hors périmètre et aucune galerie intermédiaire.

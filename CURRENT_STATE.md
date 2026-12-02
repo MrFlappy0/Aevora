@@ -1,5 +1,20 @@
 # Aevora — état actuel
 
+## Phase 12 — Ultimate Quality Review (`POLISH-001`, `POLISH-002`, `B09`), 2 décembre 2026
+
+`POLISH-001` et `POLISH-002` **Implémentés — campagne de recette humaine/physique `R1`–`R7` restante** (`transform/quiet-sophistication`, version **`2.0 (4)`** inchangée, Phase 13 non engagée). Revue complète consignée dans [PHASE12_ULTIMATE_QUALITY_REVIEW.md](PHASE12_ULTIMATE_QUALITY_REVIEW.md).
+
+- **Revue transversale & finitions livrées (`cf60171`, `c79e253`, `1c7121b`, `7799256`) :**
+  - **Cadran & Design System (`DurationDial.swift`, `AevoraApp.swift`, `ContentView.swift`, `FocusScreen.swift`, `HistoryScreen.swift`, `MenuDailySummary.swift`, `MenuPreparationView.swift`, `RemoteSessionView.swift`, `SettingsScreen.swift`) :** garde finie `> 0` sur la géométrie du cadran éliminant les 2 avertissements `UIHostingController` d’`AevoraTests` sur iPad ; suppression des derniers matériaux/couleurs hors jetons et propagation explicite de `Bundle.aevoraLocalized(for: locale)`.
+  - **Mini Player compact (`MenuTimerView.swift:447`) :** correction `compactStatusDescription(locale: locale)` éliminant le mélange `fr`/`en` (« Paused · Préparer u… » → « En pause · Préparer u… ») vérifié par OCR.
+  - **Accueil guidé facultatif & explications exactes (`OnboardingGuideView.swift`, `FocusScreen.swift`, `SettingsScreen.swift`, `BackupScreen.swift`, `CloudSyncScreen.swift`, `Localizable.xcstrings`) :** guide ignorable et rejouable sans bloquer le démarrage en 1 action ni demander de permissions ; cartes clarifiant CSV vs JSON, archive iCloud vs projection lecture seule, titres privés par défaut, arrêt forcé et aide `B09` iOS/macOS localisée en 7 langues (`826` clés app).
+  - **Stabilité `AevoraUITests` macOS :** ajout de `-ApplePersistenceIgnoreState YES` et `.firstMatch` dans `taskField(in:)`.
+- **Preuves post-dernière modification (`7799256`) :**
+  - `xcodebuild test` (`AevoraTests` + `AevoraUITests` `2/2`) : `My Mac` **314/314** (`237/237` tests, `0` warning runtime), `iPad Pro 13-inch (M5)` **315/315** (`238/238` tests, `0` warning dans `AevoraTests`, `2` warnings transitoires `AevoraUITests` `Synthesize event`), `iPhone 18 Pro` **314 + 1 ignoré** (`237/238` tests, `0` warning runtime).
+  - SwiftPM Debug & Release **146/146 (20 suites)** ; benchmarks 50k Release (`370,19 ms` agg, `201,71 ms` CSV, `96,40 ms` merge) ; profilage Mac `xctrace` isolé (`0` ligne SwiftUI au repos ; `868` lignes / `4,00 ms` CPU actif) ; Release signées macOS & iOS `BUILD SUCCEEDED` (`codesign --verify --deep --strict`, version `2.0 (4)`, `0` `DesignLab`/`AEVORA_ISOLATED_`/`AEVORA_FAIL_SAVE`, `0` warning code hors `WidgetBackground`) ; parité `ci_post_clone.sh` + tokens OK ; 5 catalogues `.xcstrings` × 7 langues (`886` clés) à `0` clé cible manquante/`new`.
+  - Galerie Bureau hors Git : `~/Desktop/Aevora 3.0 — Ultimate Quality Review/` (`308` fichiers dont `295` PNG, `index.html`, `FINAL_REVIEW.md`, `VALIDATION_REPORT.md`, `CAPTURES.json`, `SHA256.json`) + `.zip` vérifié `unzip -tq`.
+  - Actifs utilisateur `AevoraWidgets/Assets.xcassets/` (16 modifications indexées) strictement inchangés (`8c5c51904b448cd1cf27821e1124a84e28ff841a13a010dc9040fbf4a8c47f3b`).
+
 ## Phase 11 — Qualité, résilience, non-régression multiplateforme & endurance (`TEST-004`, `TEST-005`, `TEST-006`), 2 décembre 2026
 
 `TEST-004` et `TEST-005` **Implémentés — validations physiques sur produits signés restantes** ; `TEST-006` **En cours — cible `AevoraUITests` multiplateforme (2/2) & endurance déterministe 200 cycles vertes ; endurance multi-heures et autonomie physique ouvertes** (`transform/quiet-sophistication`, suite de Phase 10, version **`2.0 (4)`** inchangée, Phase 12 non engagée). Les optimisations Phase 09 (`0` invalidation `@Observable` à 1 Hz) et les 7 langues sont strictement conservées.

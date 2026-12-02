@@ -1,5 +1,38 @@
 # Carnet de validation
 
+## Phase 12 — Ultimate Quality Review (`POLISH-001`, `POLISH-002`, `B09`, 2 décembre 2026)
+
+Périmètre : `POLISH-001` et `POLISH-002` **Implémentés — campagne physique `R1`–`R7` & relecture humaine `R7` restantes**. Branche `transform/quiet-sophistication`, version **`2.0 (4)`**, optimisations Phase 09 (`0` invalidation `@Observable` à 1 Hz) intégralement préservées ; aucune donnée personnelle manipulée. Rapport détaillé : [PHASE12_ULTIMATE_QUALITY_REVIEW.md](PHASE12_ULTIMATE_QUALITY_REVIEW.md).
+
+### 1. Défauts identifiés & corrigés durant la revue globale
+
+- **`DurationDial.swift` (`cf60171`) :** garde de dimensions finies `> 0` supprimant les 2 avertissements `UIHostingController` (`"Invalid frame dimension (negative or non-finite)."`) observés sur iPad dans `AevoraTests`.
+- **`OnboardingGuideView.swift`, `FocusScreen.swift`, `SettingsScreen.swift`, `BackupScreen.swift`, `CloudSyncScreen.swift` (`c79e253`) :** guide d’accueil facultatif/rejouable (`POLISH-002`) préservant le démarrage en 1 action sans aucune permission préalable, cartes CSV vs JSON / archive iCloud vs projection / titres privés / arrêt forcé, et aide widgets/Control Center `B09` testée en 7 langues (`DesignSystemTests`, `LocalizationTests`).
+- **`AevoraApp.swift`, `ContentView.swift`, `FocusScreen.swift`, `HistoryScreen.swift`, `MenuDailySummary.swift`, `MenuPreparationView.swift`, `RemoteSessionView.swift`, `SettingsScreen.swift` (`cf60171`) :** élimination des derniers matériaux/couleurs bruts hors `AevoraPalette` et propagation systématique de `Bundle.aevoraLocalized(for: locale)`.
+- **`MenuTimerView.swift:447` (`1c7121b`) :** `MiniTimerView.compactSubtitle` passe désormais `locale: locale` à `presentation.compactStatusDescription(locale: locale)` (correction d’un mélange `Paused · Préparer u…` → `En pause · Préparer u…` vérifié par Vision OCR).
+- **`AevoraUITests/AevoraUITests.swift` (`7799256`) :** ajout de `-ApplePersistenceIgnoreState YES` sur macOS et `.firstMatch` dans `taskField(in:)`.
+
+### 2. Contrôles automatisés post-dernière modification (`7799256`)
+
+- **Suites Xcode complètes (`xcodebuild test`, `AevoraTests` + `AevoraUITests` `2/2`) :**
+  - `My Mac` (macOS 27.2.1) : **314/314** résultats `.xcresult` (`237/237` tests : `235` Swift Testing + `2` `AevoraUITests`, `0` échec, `0` ignoré, `0` warning runtime).
+  - `iPad Pro 13-inch (M5)` (iOS 27.2) : **315/315** résultats `.xcresult` (`238/238` tests : `236` Swift Testing + `2` `AevoraUITests`, `0` échec, `0` ignoré ; `0` warning dans `AevoraTests`, les `2` warnings `"Invalid frame dimension (negative or non-finite)."` proviennent exclusivement du driver XCTest `Synthesize event` après fermeture clavier).
+  - `iPhone 18 Pro` (iOS 27.2) : **314** résultats `.xcresult` réussis, **1** ignoré volontairement (`237/238` tests : `ipadImmersionStageAndSplitSettingsAdaptWithoutRegression`, `0` échec, `0` warning runtime).
+- **Tests SwiftPM (`swift test --package-path Aevora --disable-sandbox`) :** **146/146 tests dans 20 suites** en Debug (`1,149 s`) et Release (`1,060 s`), `0` échec.
+- **Benchmarks 50 000 sessions (`POMODORO_BENCHMARK=1 AEVORA_PHASE09_BENCHMARK=1 swift test -c release`) :**
+  - `HISTORY_BASELINE` (7 itérations) : **370,19 ms** médiane (`368,05–375,71 ms` vs `450,21 ms` pré-Phase 09), CSV **201,71 ms** (`4 140 044` o vs `294,31 ms`).
+  - `PHASE09_HISTORY` (`0 / 1k / 10k / 50k`) : agrégats `0,09 / 8,42 / 68,37 / 328,44 ms`, CSV `0,0004 / 6,74 / 63,51 / 314,55 ms` (`4 540 044` o).
+  - `PHASE09_BACKUP` 50k (`18 444 935` o / `18,44 Mo`) : encodage `147,51 ms`, décodage `138,15 ms`, `CloudMerge.merge` **96,40 ms** (vs `235,84 ms` pré-Phase 09).
+- **Profilage `xctrace` Mac isolé (`Debug`, Apple M5 Pro `Mac17,9`, macOS 27.2.1) :**
+  - Repos `6 s` : **`0` ligne** `SwiftUI Updates`, `0,1 %` CPU (`ps`), `101,2 Mio` RSS.
+  - Actif `aevora://start?minutes=25` `6 s` : **`868` lignes** `SwiftUI Updates` (vs `58 230` pré-Phase 09 / `2 142` Phase 09), **`4,00 ms` CPU Total** (`3,00 ms` Thread Principal), `3,0 %` CPU (`ps`), `119,4 Mio` RSS.
+- **Release signées (`generic/platform=macOS` & `iOS`), Parité & Langues :**
+  - **`BUILD SUCCEEDED`**, `codesign --verify --deep --strict` (`CODESIGN_MAC_OK`, `CODESIGN_IOS_OK`), version **`2.0 (4)`** `.app` et `AevoraWidgets.appex`, **`0` hit** `DesignLab`/`AEVORA_ISOLATED_`/`AEVORA_FAIL_SAVE`, **`0` warning code** (seul `WidgetBackground` préexistant sur les 16 ressources utilisateur préservées).
+  - `./ci_scripts/ci_post_clone.sh` (`SNAPSHOT_PARITY_OK`) + `cmp -s` `AevoraDesignTokens.swift` (`TOKENS_PARITY_OK`).
+  - `5` catalogues `.xcstrings` × `7` langues (`886` clés : `826 + 4 + 7 + 46 + 3`) à `0` clé manquante/`new` sur les 6 langues cibles (`en/vi/es/nl/de/zh-Hans`), `fr` source complet.
+  - Empreinte des **16 modifications widget utilisateur indexées** inchangée (`8c5c51904b448cd1cf27821e1124a84e28ff841a13a010dc9040fbf4a8c47f3b`).
+- **Galerie finale Bureau (hors Git) :** `~/Desktop/Aevora 3.0 — Ultimate Quality Review/` (`308` fichiers dont `295` PNG, `Preuves techniques/`, `index.html`, `FINAL_REVIEW.md`, `VALIDATION_REPORT.md`, `CAPTURES.json`, `SHA256.json`) + `~/Desktop/Aevora 3.0 — Ultimate Quality Review.zip` (`132 Mio`, vérifié `unzip -tq`).
+
 ## Phase 11 — Qualité, résilience, non-régression multiplateforme & endurance (`TEST-004`, `TEST-005`, `TEST-006`, 2 décembre 2026)
 
 Périmètre : `TEST-004` et `TEST-005` **Implémentés (validations physiques sur produits signés restantes)** ; `TEST-006` **En cours (`AevoraUITests` multiplateforme 2/2 et endurance déterministe 200 cycles verts ; endurance physique multi-heures et autonomie ouvertes)**. Branche `transform/quiet-sophistication`, version **`2.0 (4)`**, optimisations Phase 09 (`0` invalidation `@Observable` à 1 Hz) intégralement préservées ; aucune donnée personnelle manipulée.

@@ -65,6 +65,7 @@
 		E475472D30BDE3C400EA433B /* ACTIVE_SESSION_PROTOCOL.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = ACTIVE_SESSION_PROTOCOL.md; sourceTree = "<group>"; };
 		E475472E30BDEA2C00EA433B /* audit-2026-11-30.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "audit-2026-11-30.md"; sourceTree = "<group>"; };
 		E4B60E8130BF77320033E350 /* PHASE07_REVIEW.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = PHASE07_REVIEW.md; sourceTree = "<group>"; };
+		E4B60E8130BF77320033E351 /* PHASE12_ULTIMATE_QUALITY_REVIEW.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = PHASE12_ULTIMATE_QUALITY_REVIEW.md; sourceTree = "<group>"; };
 		E65E31F03338D91BF19075A4 /* VALIDATION.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = VALIDATION.md; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -151,6 +152,7 @@
 				A17D1700C000000000000107 /* RELEASE_WORKFLOW.md */,
 				A17D1700C000000000000106 /* Archives */,
 				E4B60E8130BF77320033E350 /* PHASE07_REVIEW.md */,
+				E4B60E8130BF77320033E351 /* PHASE12_ULTIMATE_QUALITY_REVIEW.md */,
 				E44AF84C30C06B4000CEB08D /* AevoraUITests */,
 				FBDC4F23F93125BBEEAE800C /* Products */,
 			);
