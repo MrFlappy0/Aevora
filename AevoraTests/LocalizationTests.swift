@@ -334,5 +334,54 @@ struct LocalizationTests {
             }
         }
     }
+
+    @Test(arguments: ["fr", "en", "vi", "es", "nl", "de", "zh-Hans"])
+    func b09WidgetExplanationCopyIsLocalizedWithoutObsoletePhrase(language: String) throws {
+        let path = try #require(Bundle.main.path(forResource: language, ofType: "lproj"))
+        let appBundle = try #require(Bundle(path: path))
+
+        let iosWidgetKey = "Ajoute le widget Concentration depuis la galerie ou le bouton dans le Centre de contrôle. Modifie le widget pour choisir un profil, une durée et autoriser le titre. Contrôle la session en cours depuis le widget ou l’écran verrouillé ; démarrer un nouvel intervalle ouvre Aevora."
+        let macWidgetKey = "Ajoute le widget Concentration depuis la galerie des widgets. Modifie-le pour choisir un profil ou une durée et autoriser le titre. Cliquer sur le widget ouvre Aevora."
+
+        for key in [iosWidgetKey, macWidgetKey] {
+            let value = appBundle.localizedString(forKey: key, value: "MISSING", table: "Localizable")
+            #expect(value != "MISSING" && !value.isEmpty)
+            #expect(!value.contains("Ses commandes ouvrent Aevora."))
+            #expect(!value.contains("Its controls open Aevora."))
+            if language != "fr" {
+                #expect(value != key)
+            }
+        }
+    }
+
+    @Test(arguments: ["fr", "en", "vi", "es", "nl", "de", "zh-Hans"])
+    func phase12OnboardingAndExplanationsResolveAcrossAllLanguages(language: String) throws {
+        let path = try #require(Bundle.main.path(forResource: language, ofType: "lproj"))
+        let appBundle = try #require(Bundle(path: path))
+        for key in [
+            "Accueil facultatif",
+            "Accueil guidé",
+            "Démarre sans attendre",
+            "Guide d’accueil",
+            "Ouvrir le guide",
+            "Ouvrir le guide d’accueil",
+            "Passer",
+            "Commencer",
+            "Export CSV vs sauvegarde JSON",
+            "Archive iCloud vs projection distante",
+            "Titres masqués par défaut",
+            "Limites en cas d’arrêt forcé",
+            "Autorisations toujours facultatives",
+            "Bien démarrer · Guide rapide",
+            "Ignorer le guide",
+            "Confidentialité et limites en cas d’arrêt forcé"
+        ] {
+            let value = appBundle.localizedString(forKey: key, value: "MISSING", table: "Localizable")
+            #expect(value != "MISSING" && !value.isEmpty)
+            if language != "fr" {
+                #expect(value != key)
+            }
+        }
+    }
 }
 #endif

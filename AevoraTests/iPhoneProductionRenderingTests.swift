@@ -305,6 +305,9 @@ struct iPhoneProductionRenderingTests {
         try await render(HistoryScreen(), name: "pad-history-overview", size: padLandscape)
         try await render(HistoryScreen(initiallyShowsSessions: true), name: "pad-history-sessions-dark", size: padPortrait, dark: true)
         try await render(settingsView, name: "pad-settings-dark", size: padPortrait, dark: true)
+        try await render(OnboardingGuideView(isDismissedOnHome: false, onDismissFromHome: {}, onOpenSettings: {}), name: "controlled-onboarding-guide-light")
+        try await render(OnboardingGuideView(isDismissedOnHome: false, onDismissFromHome: {}, onOpenSettings: {}), name: "controlled-onboarding-guide-dark", dark: true)
+        try await render(OnboardingGuideView(isDismissedOnHome: false, onDismissFromHome: {}, onOpenSettings: {}), name: "pad-onboarding-guide-dark", size: padPortrait, dark: true)
         try await render(LabPadAdaptiveView(domain: .focus, sessionState: .ready), name: "reference-pad-designlab-wide", size: padLandscape)
         try await render(LabPadAdaptiveView(domain: .focus, sessionState: .ready), name: "reference-pad-designlab-compact", size: CGSize(width: 400, height: 700))
 

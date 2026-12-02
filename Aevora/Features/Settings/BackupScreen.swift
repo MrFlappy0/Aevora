@@ -41,6 +41,8 @@ struct BackupScreen: View {
             Section("Sauvegarde locale") {
                 Text("Historique complet, corbeille, tâches, projets et certaines préférences. Les titres sont inclus. Le minuteur actif, les permissions, Calendrier, les profils et les épingles sont exclus.")
                     .font(.footnote).foregroundStyle(.secondary)
+                Text("À la différence de l’export CSV (relevé filtré en lecture seule depuis l’Historique, sans réimport), le fichier JSON inclut la corbeille et permet la restauration par fusion.")
+                    .font(.footnote).foregroundStyle(.secondary)
                 Button("Enregistrer une sauvegarde JSON", systemImage: "square.and.arrow.up") { export() }
                     .disabled(processing)
                 Button("Ouvrir une sauvegarde", systemImage: "square.and.arrow.down") { importing = true }

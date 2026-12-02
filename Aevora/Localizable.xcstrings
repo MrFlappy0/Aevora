@@ -3373,6 +3373,98 @@
         }
       }
     },
+    "1. Préparer en un geste" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Mit einem Griff vorbereiten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Prepare in one step"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Prepara en un gesto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Préparer en un geste"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Bereid voor in één gebaar"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Chuẩn bị chỉ với một bước"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. 一步准备"
+          }
+        }
+      }
+    },
+    "2. Rester maître du temps" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Die Zeit im Griff behalten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Stay in control of time"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Mantén el control del tiempo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Rester maître du temps"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Houd controle over je tijd"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Làm chủ thời gian"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. 掌控专注时间"
+          }
+        }
+      }
+    },
     "2. Se concentrer" : {
       "localizations" : {
         "de" : {
@@ -3415,6 +3507,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "2. 专注"
+          }
+        }
+      }
+    },
+    "3. Récupérer à ton rythme" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Im eigenen Tempo erholen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Recover at your own pace"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Recupera a tu ritmo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Récupérer à ton rythme"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Herstel in je eigen tempo"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Nghỉ ngơi theo nhịp độ của bạn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. 按自己的节奏休息"
           }
         }
       }
@@ -3772,6 +3910,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已同步 · %@"
+          }
+        }
+      }
+    },
+    "À la différence de l’export CSV (relevé filtré en lecture seule depuis l’Historique, sans réimport), le fichier JSON inclut la corbeille et permet la restauration par fusion." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Gegensatz zum CSV-Export (eine schreibgeschützte, gefilterte Übersicht aus dem Verlauf ohne Reimport) enthält die JSON-Datei den Papierkorb und ermöglicht eine Wiederherstellung durch Zusammenführen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlike CSV export (a read-only filtered statement from History with no re-import), the JSON file includes the Trash and supports merge-based restoration."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A diferencia de la exportación CSV (un informe filtrado de solo lectura desde Historial sin reimportación), el archivo JSON incluye la papelera y permite restaurar mediante fusión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À la différence de l’export CSV (relevé filtré en lecture seule depuis l’Historique, sans réimport), le fichier JSON inclut la corbeille et permet la restauration par fusion."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In tegenstelling tot CSV-export (een gefilterd alleen-lezenoverzicht vanuit Geschiedenis zonder herimport), bevat het JSON-bestand de prullenbak en ondersteunt het herstel door samenvoeging."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khác với xuất CSV (bản tổng hợp chỉ đọc theo bộ lọc từ Lịch sử và không nhập lại được), tệp JSON bao gồm Thùng rác và cho phép khôi phục bằng hợp nhất."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与 CSV 导出（来自历史记录的只读筛选清单，不支持重新导入）不同，JSON 文件包含废纸篓并支持合并恢复。"
           }
         }
       }
@@ -4278,6 +4462,98 @@
         }
       }
     },
+    "Accueil facultatif" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optionale Einführung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional Guide"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guía opcional"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accueil facultatif"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optionele gids"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hướng dẫn tùy chọn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可选引导"
+          }
+        }
+      }
+    },
+    "Accueil guidé" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geführter Einstieg"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guided Welcome"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bienvenida guiada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accueil guidé"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Begeleide introductie"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hướng dẫn chào mừng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "引导介绍"
+          }
+        }
+      }
+    },
     "Action" : {
       "localizations" : {
         "de" : {
@@ -4780,6 +5056,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aevora"
+          }
+        }
+      }
+    },
+    "Aevora fonctionne immédiatement hors ligne, sans compte ni autorisation préalable. Tu peux ignorer ce guide ou le rouvrir à tout moment depuis l’écran Concentration ou Réglages." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora funktioniert sofort offline, ohne Konto oder vorab erforderliche Berechtigungen. Du kannst diese Einführung überspringen oder jederzeit unter Fokus oder Einstellungen erneut öffnen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora works immediately offline, with no account or upfront permissions required. You can skip this guide or reopen it anytime from Focus or Settings."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora funciona de inmediato sin conexión, sin cuenta ni permisos previos. Puedes omitir esta guía o volver a abrirla en cualquier momento desde Concentración o Ajustes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora fonctionne immédiatement hors ligne, sans compte ni autorisation préalable. Tu peux ignorer ce guide ou le rouvrir à tout moment depuis l’écran Concentration ou Réglages."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora werkt direct offline, zonder account of voorafgaande toestemmingen. Je kunt deze gids overslaan of op elk moment opnieuw openen via Focus of Instellingen."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora hoạt động ngoại tuyến ngay lập tức, không cần tài khoản hay cấp quyền trước. Bạn có thể bỏ qua hướng dẫn này hoặc mở lại bất cứ lúc nào từ Tập trung hoặc Cài đặt."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aevora 可立即离线使用，无需账号或预先授权。你可以跳过此指南，或随时从“专注”或“设置”中重新打开。"
           }
         }
       }
@@ -5655,6 +5977,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加任务"
+          }
+        }
+      }
+    },
+    "Ajuste le cadran de 1 à 180 minutes (échelle précise jusqu’à 60 min), saisis un titre libre si besoin ou choisis une tâche ou un profil, puis touche Démarrer." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stelle das Zifferblatt von 1 bis 180 Minuten ein (feine Skala bis 60 Min.), gib bei Bedarf einen freien Titel ein oder wähle eine Aufgabe bzw. ein Profil, und tippe auf Starten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set the dial from 1 to 180 minutes (fine scale up to 60 min), enter a custom title if needed or pick a task or profile, then tap Start."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajusta el dial de 1 a 180 minutos (escala precisa hasta 60 min), escribe un título libre si quieres o elige una tarea o un perfil, y pulsa Iniciar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajuste le cadran de 1 à 180 minutes (échelle précise jusqu’à 60 min), saisis un titre libre si besoin ou choisis une tâche ou un profil, puis touche Démarrer."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stel de wijzerplaat in van 1 tot 180 minuten (fijne schaal tot 60 min), voer desgewenst een vrije titel in of kies een taak of profiel, en tik op Start."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Điều chỉnh mặt số từ 1 đến 180 phút (thang chia chi tiết đến 60 phút), nhập tiêu đề tự do nếu cần hoặc chọn tác vụ hay hồ sơ, rồi nhấn Bắt đầu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将表盘调至 1 至 180 分钟（60 分钟内为精细刻度），按需输入自由标题或选择任务/专注模式，然后轻点“开始”。"
           }
         }
       }
@@ -6621,6 +6989,52 @@
         }
       }
     },
+    "Après la session, commence ta pause ou prépare directement l’intervalle suivant. Les options avancées (cycles, objectifs, calendrier) restent regroupées dans Réglages." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starte nach der Sitzung deine Pause oder bereite direkt das nächste Intervall vor. Erweiterte Optionen (Zyklen, Ziele, Kalender) bleiben gebündelt in den Einstellungen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After a session, start your break or prepare the next interval right away. Advanced options (cycles, goals, calendar) remain organized in Settings."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tras la sesión, inicia tu descanso o prepara directamente el siguiente intervalo. Las opciones avanzadas (ciclos, objetivos, calendario) permanecen agrupadas en Ajustes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après la session, commence ta pause ou prépare directement l’intervalle suivant. Les options avancées (cycles, objectifs, calendrier) restent regroupées dans Réglages."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na een sessie start je je pauze of bereid je direct het volgende interval voor. Geavanceerde opties (cycli, doelen, agenda) blijven gebundeld in Instellingen."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sau phiên làm việc, hãy bắt đầu giờ nghỉ hoặc chuẩn bị ngay khoảng tiếp theo. Các tùy chọn nâng cao (chu kỳ, mục tiêu, lịch) được tập trung trong Cài đặt."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "专注结束后，可开始休息或直接准备下一个时段。高级选项（循环、目标、日历）均整理在“设置”中。"
+          }
+        }
+      }
+    },
     "archive iCloud incomplète." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6803,6 +7217,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "iCloud 归档过大。"
+          }
+        }
+      }
+    },
+    "Archive iCloud vs projection distante" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud-Archiv vs. entfernte Projektion"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud Archive vs. Remote Projection"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivo en iCloud frente a proyección remota"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archive iCloud vs projection distante"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud-archief vs. weergave op afstand"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lưu trữ iCloud và Chiếu trạng thái từ xa"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud 归档与远程投影对比"
           }
         }
       }
@@ -7727,6 +8187,52 @@
         }
       }
     },
+    "Autorisations toujours facultatives" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berechtigungen immer optional"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always Optional Permissions"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permisos siempre opcionales"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisations toujours facultatives"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toestemmingen altijd optioneel"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quyền luôn là tùy chọn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "权限始终为可选项"
+          }
+        }
+      }
+    },
     "Autorisé" : {
       "localizations" : {
         "de" : {
@@ -8091,6 +8597,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "快速上手"
+          }
+        }
+      }
+    },
+    "Bien démarrer · Guide rapide" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erste Schritte · Kurzanleitung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getting Started · Quick Guide"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primeros pasos · Guía rápida"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bien démarrer · Guide rapide"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aan de slag · Snelgids"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bắt đầu · Hướng dẫn nhanh"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快速上手 · 简明指南"
           }
         }
       }
@@ -9935,6 +10487,52 @@
         }
       }
     },
+    "Commencer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loslegen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get Started"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comenzar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commencer"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aan de slag"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bắt đầu ngay"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始使用"
+          }
+        }
+      }
+    },
     "Commencer la pause" : {
       "localizations" : {
         "de" : {
@@ -10431,6 +11029,98 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "专注已完成"
+          }
+        }
+      }
+    },
+    "Confidentialité et comportement système" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenschutz und Systemverhalten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy & System Behavior"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacidad y comportamiento del sistema"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confidentialité et comportement système"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy en systeemgedrag"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quyền riêng tư và Hành vi hệ thống"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐私与系统行为"
+          }
+        }
+      }
+    },
+    "Confidentialité et limites en cas d’arrêt forcé" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenschutz und Grenzen beim erzwungenen Beenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy & Force-Quit Limits"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacidad y límites al forzar el cierre"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confidentialité et limites en cas d’arrêt forcé"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy en beperkingen bij geforceerd stoppen"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quyền riêng tư và Giới hạn khi buộc thoát"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐私与强制退出限制"
           }
         }
       }
@@ -11986,6 +12676,98 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "设为首选"
+          }
+        }
+      }
+    },
+    "Démarre en un geste, ou consulte le guide sur la confidentialité, les sauvegardes et les limites système." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starte mit einem Griff oder lies die Anleitung zu Datenschutz, Backups und Systemgrenzen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start in one step, or review the guide covering privacy, backups, and system limits."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empieza en un gesto o consulta la guía sobre privacidad, copias de seguridad y límites del sistema."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarre en un geste, ou consulte le guide sur la confidentialité, les sauvegardes et les limites système."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start in één gebaar of bekijk de gids over privacy, back-ups en systeembeperkingen."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bắt đầu chỉ với một chạm, hoặc xem hướng dẫn về quyền riêng tư, sao lưu và giới hạn hệ thống."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一步开始专注，或查看关于隐私、备份与系统限制的说明指南。"
+          }
+        }
+      }
+    },
+    "Démarre sans attendre" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sofort loslegen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start right away"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empieza sin esperas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarre sans attendre"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direct aan de slag"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bắt đầu không cần chờ đợi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即刻开始"
           }
         }
       }
@@ -13590,6 +14372,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已同步数据"
+          }
+        }
+      }
+    },
+    "Données, sauvegardes et iCloud" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daten, Backups und iCloud"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data, Backups & iCloud"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datos, copias de seguridad e iCloud"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Données, sauvegardes et iCloud"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gegevens, back-ups en iCloud"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dữ liệu, Sao lưu và iCloud"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数据、备份与 iCloud"
           }
         }
       }
@@ -16822,6 +17650,52 @@
         }
       }
     },
+    "Export CSV vs sauvegarde JSON" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CSV-Export vs. JSON-Backup"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CSV Export vs. JSON Backup"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportación CSV frente a copia JSON"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export CSV vs sauvegarde JSON"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CSV-export vs. JSON-back-up"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xuất CSV và Sao lưu JSON"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CSV 导出与 JSON 备份对比"
+          }
+        }
+      }
+    },
     "Exporter en CSV" : {
       "localizations" : {
         "de" : {
@@ -16864,6 +17738,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "导出为 CSV"
+          }
+        }
+      }
+    },
+    "Facultatif et rejouable à tout moment. Aucune autorisation n’est demandée au lancement." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional und jederzeit wiederholbar. Beim Start werden keine Berechtigungen angefordert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional and replayable anytime. No permissions are requested on launch."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional y repetible en cualquier momento. No se solicitan permisos al iniciar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facultatif et rejouable à tout moment. Aucune autorisation n’est demandée au lancement."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optioneel en op elk moment opnieuw te openen. Bij het starten worden geen toestemmingen gevraagd."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tùy chọn và có thể mở lại bất cứ lúc nào. Không yêu cầu quyền khi khởi chạy."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可随时重温此引导，启动时不请求任何系统权限。"
           }
         }
       }
@@ -17883,6 +18803,52 @@
         }
       }
     },
+    "Guide d’accueil" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einführung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welcome Guide"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guía de bienvenida"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guide d’accueil"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welkomstgids"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hướng dẫn ban đầu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "欢迎指南"
+          }
+        }
+      }
+    },
     "Heure" : {
       "localizations" : {
         "de" : {
@@ -18892,6 +19858,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "存在重复标识。"
+          }
+        }
+      }
+    },
+    "Ignorer le guide" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anleitung ausblenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dismiss guide"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Omitir guía"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorer le guide"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gids sluiten"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bỏ qua hướng dẫn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "忽略指南"
           }
         }
       }
@@ -20500,6 +21512,52 @@
         }
       }
     },
+    "L’archive iCloud synchronise tes données au repos (mise en pause pendant un intervalle) ; le partage de session active ci-dessus reste une projection distante en lecture seule, sans titre de tâche." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das iCloud-Archiv synchronisiert deine Daten im Ruhezustand (während eines aktiven Intervalls pausiert); die aktive Sitzungsfreigabe oben bleibt eine schreibgeschützte entfernte Projektion ohne Aufgabentitel."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The iCloud archive syncs your data at rest (paused during an active interval); active session sharing above remains a read-only remote projection without task titles."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El archivo de iCloud sincroniza tus datos en reposo (en pausa durante un intervalo); el uso compartido de sesión activa anterior es solo una proyección remota de solo lectura, sin títulos de tareas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’archive iCloud synchronise tes données au repos (mise en pause pendant un intervalle) ; le partage de session active ci-dessus reste une projection distante en lecture seule, sans titre de tâche."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het iCloud-archief synchroniseert je gegevens in rust (gepauzeerd tijdens een actief interval); het delen van de actieve sessie hierboven blijft een alleen-lezenweergave op afstand zonder taaktitels."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kho lưu trữ iCloud đồng bộ dữ liệu khi nghỉ (tạm dừng trong khoảng tập trung); tính năng chia sẻ phiên hoạt động ở trên chỉ là hình chiếu từ xa chỉ đọc, không kèm tiêu đề tác vụ."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud 归档仅在空闲时同步数据（专注或休息期间暂停）；上方的实时会话共享仅作只读远程投影，不包含任务标题。"
+          }
+        }
+      }
+    },
     "L’attribution de la concentration n’a pas pu être enregistrée : " : {
       "extractionState" : "stale",
       "localizations" : {
@@ -20681,6 +21739,98 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本次专注的日程已在“日历”中被删除或移动。"
+          }
+        }
+      }
+    },
+    "L’export CSV dans Historique produit un relevé de consultation selon tes filtres, sans corbeille ni préférences et sans réimport. La sauvegarde JSON enregistre l’archive complète (corbeille, tâches, projets et réglages choisis) avec aperçu, gestion des conflits et annulation." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der CSV-Export im Verlauf erstellt eine schreibgeschützte Übersicht nach deinen Filtern, ohne Papierkorb, Einstellungen oder Reimport. Das JSON-Backup sichert das vollständige Archiv (Papierkorb, Aufgaben, Projekte und ausgewählte Einstellungen) mit Vorschau, Konfliktlösung und Widerruf."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CSV export in History creates a read-only statement matching your filters, without Trash, preferences, or re-import. JSON backup saves the complete archive (Trash, tasks, projects, and selected settings) with preview, conflict handling, and undo."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La exportación CSV en Historial genera un informe de solo lectura según tus filtros, sin papelera ni preferencias y sin reimportación. La copia JSON guarda el archivo completo (papelera, tareas, proyectos y ajustes seleccionados) con vista previa, gestión de conflictos y deshacer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’export CSV dans Historique produit un relevé de consultation selon tes filtres, sans corbeille ni préférences et sans réimport. La sauvegarde JSON enregistre l’archive complète (corbeille, tâches, projets et réglages choisis) avec aperçu, gestion des conflits et annulation."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De CSV-export in Geschiedenis maakt een alleen-lezenoverzicht op basis van je filters, zonder prullenbak, voorkeuren of herimport. De JSON-back-up bewaart het volledige archief (prullenbak, taken, projecten en gekozen instellingen) met voorbeeld, conflictafhandeling en ongedaan maken."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xuất CSV trong Lịch sử tạo báo cáo chỉ đọc theo bộ lọc, không gồm Thùng rác hay tùy chọn và không nhập lại được. Sao lưu JSON lưu toàn bộ kho lưu trữ (Thùng rác, tác vụ, dự án và cài đặt đã chọn) kèm xem trước, xử lý xung đột và hoàn tác."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“历史”中的 CSV 导出会按当前筛选生成只读清单，不包含废纸篓或偏好设置，也不可重新导入。JSON 备份则保存完整归档（含废纸篓、任务、项目及所选设置），支持预览、冲突处理与撤销。"
+          }
+        }
+      }
+    },
+    "L’export CSV reste un relevé de consultation en lecture seule, sans corbeille ni préférences et sans réimport. La sauvegarde JSON enregistre l’archive complète et permet une restauration par fusion avec prévisualisation, gestion des conflits et annulation." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der CSV-Export bleibt eine schreibgeschützte Übersicht ohne Papierkorb, Einstellungen oder Reimport. Das JSON-Backup sichert das vollständige Archiv und ermöglicht eine Wiederherstellung durch Zusammenführen mit Vorschau, Konfliktlösung und Widerruf."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CSV export remains a read-only statement without Trash, preferences, or re-import. JSON backup saves the full archive and supports merge-based restoration with preview, conflict handling, and undo."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La exportación CSV sigue siendo un informe de consulta de solo lectura, sin papelera ni preferencias y sin reimportación. La copia JSON guarda el archivo completo y permite restaurar mediante fusión con vista previa, gestión de conflictos y deshacer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’export CSV reste un relevé de consultation en lecture seule, sans corbeille ni préférences et sans réimport. La sauvegarde JSON enregistre l’archive complète et permet une restauration par fusion avec prévisualisation, gestion des conflits et annulation."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CSV-export blijft een alleen-lezenoverzicht zonder prullenbak, voorkeuren of herimport. Een JSON-back-up bewaart het volledige archief en maakt herstel door samenvoeging mogelijk met voorbeeld, conflictafhandeling en ongedaan maken."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xuất CSV chỉ là bản tổng hợp chỉ đọc, không gồm Thùng rác hay tùy chọn và không nhập lại được. Sao lưu JSON lưu toàn bộ dữ liệu và hỗ trợ khôi phục hợp nhất kèm xem trước, xử lý xung đột và hoàn tác."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CSV 导出始终是只读清单，不包含废纸篓、偏好设置，也无法重新导入。JSON 备份保存完整归档，支持合并恢复、预览、冲突处理与撤销。"
           }
         }
       }
@@ -21372,6 +22522,52 @@
         }
       }
     },
+    "La synchronisation iCloud réplique tes données au repos (mise en pause pendant un intervalle actif). La projection de session active entre appareils est en lecture seule : elle estime le décompte sans titre de tâche, sans transfert de contrôle et dépend du réseau et du système." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die iCloud-Synchronisierung repliziert deine Daten im Ruhezustand (während eines aktiven Intervalls pausiert). Die geräteübergreifende Projektion aktiver Sitzungen ist schreibgeschützt: Sie schätzt den Countdown ohne Aufgabentitel oder Steuerungsübergabe und hängt von Netzwerk und System ab."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud sync replicates your data at rest (paused during an active interval). Cross-device active session projection is read-only: it estimates the countdown without task titles or control handoff and depends on network and system conditions."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sincronización de iCloud replica tus datos en reposo (en pausa durante un intervalo activo). La proyección de sesión activa entre dispositivos es de solo lectura: estima la cuenta atrás sin título de tarea, sin transferencia de control y depende de la red y del sistema."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La synchronisation iCloud réplique tes données au repos (mise en pause pendant un intervalle actif). La projection de session active entre appareils est en lecture seule : elle estime le décompte sans titre de tâche, sans transfert de contrôle et dépend du réseau et du système."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud-synchronisatie repliceert je gegevens in rust (gepauzeerd tijdens een actief interval). De projectie van actieve sessies tussen apparaten is alleen-lezen: deze schat de aftelling zonder taaktitel, zonder bedieningsoverdracht en is afhankelijk van netwerk en systeem."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đồng bộ iCloud sao chép dữ liệu khi nghỉ (tạm dừng khi khoảng đang chạy). Chiếu phiên hoạt động giữa các thiết bị chỉ ở chế độ đọc: ước tính thời gian đếm ngược không kèm tiêu đề, không chuyển quyền điều khiển và phụ thuộc vào mạng cùng hệ thống."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud 同步仅在空闲时复制数据（活动时段内暂停）。跨设备活动会话投影为只读状态：仅估算倒计时，不包含任务标题或控制权移交，并受网络与系统状态影响。"
+          }
+        }
+      }
+    },
     "La tâche d’origine et le temps mesuré sont conservés. Une correction du projet s’applique uniquement à cette session." : {
       "localizations" : {
         "de" : {
@@ -21603,6 +22799,7 @@
       }
     },
     "Le CSV reste un relevé de consultation. La sauvegarde JSON permet une restauration par fusion avec prévisualisation et gestion des conflits." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -21828,6 +23025,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法保存方案。"
+          }
+        }
+      }
+    },
+    "Le stockage local n’a pas pu être ouvert. Réessaie après avoir vérifié l’espace disponible. Aucun fichier n’a été supprimé." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der lokale Speicher konnte nicht geöffnet werden. Prüfe den verfügbaren Speicherplatz und versuche es erneut. Es wurden keine Dateien gelöscht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local storage could not be opened. Check available disk space and try again. No files were deleted."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo abrir el almacenamiento local. Comprueba el espacio disponible e inténtalo de nuevo. No se eliminó ningún archivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le stockage local n’a pas pu être ouvert. Réessaie après avoir vérifié l’espace disponible. Aucun fichier n’a été supprimé."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lokale opslag kon niet worden geopend. Controleer de beschikbare ruimte en probeer het opnieuw. Er zijn geen bestanden verwijderd."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thể mở bộ nhớ cục bộ. Hãy kiểm tra dung lượng trống rồi thử lại. Không có tệp nào bị xóa."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法打开本地存储。请检查可用空间后重试。未删除任何文件。"
           }
         }
       }
@@ -23025,6 +24268,52 @@
         }
       }
     },
+    "Les titres de tâches sont masqués par défaut sur l’écran verrouillé, Dynamic Island, les widgets et la projection iCloud. Si l’app est quittée de force, les mises à jour système, alertes et l’enregistrement automatique attendent sa réouverture." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufgabentitel sind standardmäßig auf dem Sperrbildschirm, in der Dynamic Island, in Widgets und in der iCloud-Projektion ausgeblendet. Wird die App zwangsweise beendet, warten Systemaktualisierungen, Hinweise und das automatische Speichern bis zum erneuten Öffnen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Task titles are hidden by default on the Lock Screen, Dynamic Island, widgets, and iCloud projection. If the app is force-quit, system updates, alerts, and automatic saving wait until it is reopened."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los títulos de las tareas se ocultan de forma predeterminada en la pantalla bloqueada, Dynamic Island, widgets y proyección de iCloud. Si se fuerza el cierre de la app, las actualizaciones del sistema, avisos y guardado automático esperan hasta volver a abrirla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les titres de tâches sont masqués par défaut sur l’écran verrouillé, Dynamic Island, les widgets et la projection iCloud. Si l’app est quittée de force, les mises à jour système, alertes et l’enregistrement automatique attendent sa réouverture."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taaktitels zijn standaard verborgen op het toegangsscherm, Dynamic Island, widgets en iCloud-weergave. Als de app geforceerd wordt afgesloten, wachten systeemupdates, meldingen en automatisch opslaan totdat je de app weer opent."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiêu đề tác vụ được ẩn mặc định trên Màn hình khóa, Dynamic Island, tiện ích và chiếu iCloud. Nếu buộc thoát ứng dụng, các cập nhật hệ thống, thông báo và lưu tự động sẽ chờ đến khi mở lại."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任务标题在锁屏、灵动岛、小组件和 iCloud 投影上默认隐藏。如果强制退出应用，系统更新、提醒和自动保存将等待重新打开应用后恢复。"
+          }
+        }
+      }
+    },
     "Les totaux et l’export incluent toujours tous les résultats de la période choisie." : {
       "localizations" : {
         "de" : {
@@ -23067,6 +24356,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "总计与导出始终包含所选时间段内的全部结果。"
+          }
+        }
+      }
+    },
+    "Limites en cas d’arrêt forcé" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grenzen beim erzwungenen Beenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Force-Quit Limits"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Límites al forzar el cierre"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limites en cas d’arrêt forcé"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beperkingen bij geforceerd stoppen"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giới hạn khi buộc thoát"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "强制退出限制"
           }
         }
       }
@@ -24452,6 +25787,52 @@
         }
       }
     },
+    "Notifications, Calendrier, Widgets / Activités en direct, Spotlight et iCloud ne sont jamais demandés au lancement. Active uniquement ce qui t’est utile dans Réglages." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mitteilungen, Kalender, Widgets / Live-Aktivitäten, Spotlight und iCloud werden beim Start nie angefordert. Aktiviere in den Einstellungen nur das, was dir nützt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications, Calendar, Widgets / Live Activities, Spotlight, and iCloud are never requested on launch. Enable only what you need in Settings."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notificaciones, Calendario, Widgets / Actividades en directo, Spotlight e iCloud nunca se solicitan al iniciar. Activa solo lo que necesites en Ajustes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications, Calendrier, Widgets / Activités en direct, Spotlight et iCloud ne sont jamais demandés au lancement. Active uniquement ce qui t’est utile dans Réglages."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meldingen, Agenda, Widgets / Live activiteiten, Spotlight en iCloud worden nooit bij het opstarten gevraagd. Schakel in Instellingen alleen in wat je gebruikt."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thông báo, Lịch, Tiện ích / Hoạt động trực tiếp, Spotlight và iCloud không bao giờ được yêu cầu khi mở app. Chỉ bật những gì bạn cần trong Cài đặt."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知、日历、小组件/实时活动、Spotlight 与 iCloud 在启动时均不会自动请求权限。仅在“设置”中按需开启。"
+          }
+        }
+      }
+    },
     "Nouveau projet" : {
       "localizations" : {
         "de" : {
@@ -25329,6 +26710,190 @@
         }
       }
     },
+    "Ouvrir" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开"
+          }
+        }
+      }
+    },
+    "Ouvrir le guide" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anleitung öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Guide"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir guía"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir le guide"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gids openen"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở hướng dẫn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开指南"
+          }
+        }
+      }
+    },
+    "Ouvrir le guide complet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vollständige Anleitung öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Full Guide"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir guía completa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir le guide complet"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volledige gids openen"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở hướng dẫn đầy đủ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开完整指南"
+          }
+        }
+      }
+    },
+    "Ouvrir le guide d’accueil" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einführung öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Welcome Guide"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir guía de bienvenida"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir le guide d’accueil"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welkomstgids openen"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở hướng dẫn ban đầu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开欢迎指南"
+          }
+        }
+      }
+    },
     "Ouvrir le minuteur" : {
       "localizations" : {
         "de" : {
@@ -25371,6 +26936,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开计时器"
+          }
+        }
+      }
+    },
+    "Ouvrir les réglages" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Ajustes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir les réglages"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Instellingen"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở Cài đặt"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开设置"
           }
         }
       }
@@ -25601,6 +27212,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按月"
+          }
+        }
+      }
+    },
+    "Par souci de discrétion, les titres de tâches restent masqués sur l’écran verrouillé, Dynamic Island, les widgets et la projection iCloud. Active leur affichage uniquement si tu le souhaites dans Réglages → Widgets et Raccourcis." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Diskretion bleiben Aufgabentitel auf dem Sperrbildschirm, in der Dynamic Island, in Widgets und in der iCloud-Projektion verborgen. Aktiviere sie nur bei Bedarf unter Einstellungen → Widgets und Kurzbefehle."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For privacy, task titles stay hidden on the Lock Screen, Dynamic Island, widgets, and iCloud projection. Enable them only if desired in Settings → Widgets and Shortcuts."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por privacidad, los títulos de las tareas permanecen ocultos en la pantalla bloqueada, Dynamic Island, widgets y proyección de iCloud. Actívalos solo si lo deseas en Ajustes → Widgets y Atajos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par souci de discrétion, les titres de tâches restent masqués sur l’écran verrouillé, Dynamic Island, les widgets et la projection iCloud. Active leur affichage uniquement si tu le souhaites dans Réglages → Widgets et Raccourcis."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voor privacy blijven taaktitels verborgen op het toegangsscherm, Dynamic Island, widgets en iCloud-weergave. Schakel weergave alleen in als je dat wilt via Instellingen → Widgets en Opdrachten."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Để giữ riêng tư, tiêu đề tác vụ luôn ẩn trên Màn hình khóa, Dynamic Island, tiện ích và chiếu iCloud. Chỉ bật hiển thị nếu muốn trong Cài đặt → Tiện ích và Phím tắt."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出于隐私考虑，任务标题在锁屏、灵动岛、小组件和 iCloud 投影上默认保持隐藏。仅在需要时可在“设置 → 小组件与快捷指令”中开启显示。"
           }
         }
       }
@@ -25865,6 +27522,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "暂无专注记录"
+          }
+        }
+      }
+    },
+    "Passer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Überspringen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Omitir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passer"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overslaan"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bỏ qua"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳过"
           }
         }
       }
@@ -32605,6 +34308,98 @@
         }
       }
     },
+    "Si l’app est quittée de force, les activités en direct et widgets cessent de se mettre à jour jusqu’à la réouverture d’Aevora." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird die App zwangsweise beendet, werden Live-Aktivitäten und Widgets erst wieder aktualisiert, wenn Aevora erneut geöffnet wird."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If the app is force-quit, Live Activities and widgets stop updating until Aevora is reopened."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si se fuerza el cierre de la app, las Actividades en directo y los widgets dejan de actualizarse hasta volver a abrir Aevora."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si l’app est quittée de force, les activités en direct et widgets cessent de se mettre à jour jusqu’à la réouverture d’Aevora."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als de app geforceerd wordt afgesloten, stoppen Live activiteiten en widgets met bijwerken totdat Aevora opnieuw wordt geopend."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nếu buộc thoát ứng dụng, Hoạt động trực tiếp và tiện ích sẽ ngừng cập nhật cho đến khi mở lại Aevora."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果强制退出应用，实时活动和小组件将停止更新，直至重新打开 Aevora。"
+          }
+        }
+      }
+    },
+    "Si tu forces la fermeture d’Aevora, le système suspend les mises à jour en direct (Dynamic Island, widgets), les alertes locales et l’enregistrement automatique jusqu’à la réouverture, où l’échéance écoulée est réconciliée." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn du Aevora zwangsweise beendest, pausiert das System Live-Aktualisierungen (Dynamic Island, Widgets), lokale Hinweise und das automatische Speichern bis zum erneuten Öffnen, bei dem ein abgelaufenes Intervall abgeglichen wird."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you force-quit Aevora, the system suspends live updates (Dynamic Island, widgets), local alerts, and automatic saving until reopening, when any elapsed deadline is reconciled."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si fuerzas el cierre de Aevora, el sistema suspende las actualizaciones en directo (Dynamic Island, widgets), los avisos locales y el guardado automático hasta volver a abrirla, cuando se concilia el plazo transcurrido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si tu forces la fermeture d’Aevora, le système suspend les mises à jour en direct (Dynamic Island, widgets), les alertes locales et l’enregistrement automatique jusqu’à la réouverture, où l’échéance écoulée est réconciliée."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als je Aevora geforceerd afsluit, stopt het systeem live-updates (Dynamic Island, widgets), lokale meldingen en automatisch opslaan totdat je de app opnieuw opent en het verstreken eindtijdstip wordt verwerkt."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nếu bạn buộc thoát Aevora, hệ thống sẽ tạm ngừng cập nhật trực tiếp (Dynamic Island, tiện ích), thông báo cục bộ và lưu tự động cho đến khi mở lại để đối soát mốc đã qua."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果强制退出 Aevora，系统会暂停实时更新（灵动岛、小组件）、本地提醒及自动保存，直到重新打开应用并核对已到期的时段为止。"
+          }
+        }
+      }
+    },
     "Silencieux" : {
       "localizations" : {
         "de" : {
@@ -33565,6 +35360,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "暂停"
+          }
+        }
+      }
+    },
+    "Suspendre fige l’intervalle ; +5 min prolonge l’échéance jusqu’à 180 minutes sans compter le temps en pause. Conserver enregistre le temps réel ; Abandonner remet à zéro." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausieren hält das Intervall an; +5 Min. verlängert das Ende bis zu 180 Minuten ohne Pausenzeit. Behalten speichert die echte Zeit; Verwerfen setzt auf null zurück."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause freezes the interval; +5 min extends the deadline up to 180 minutes without counting paused time. Save & Finish records actual focused time; Discard resets to zero."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausar detiene el intervalo; +5 min amplía el plazo hasta 180 minutos sin contar el tiempo en pausa. Conservar guarda el tiempo real; Descartar reinicia a cero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suspendre fige l’intervalle ; +5 min prolonge l’échéance jusqu’à 180 minutes sans compter le temps en pause. Conserver enregistre le temps réel ; Abandonner remet à zéro."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pauzeer bevriest het interval; +5 min verlengt de eindtijd tot 180 minuten zonder pauzetijd mee te tellen. Bewaar legt de echte focustijd vast; Verwerp zet terug op nul."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tạm dừng giữ nguyên khoảng thời gian; +5 phút gia hạn tối đa 180 phút mà không tính thời gian tạm dừng. Lưu lại sẽ ghi nhận thời gian thực; Bỏ sẽ đặt lại về 0."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“暂停”会冻结当前时段；“+5 分钟”最多可延长至 180 分钟且不计入暂停时长。“保留”记录实际专注时间，“放弃”则归零重置。"
           }
         }
       }
@@ -36367,6 +38208,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "缺少标题或标识。"
+          }
+        }
+      }
+    },
+    "Titres masqués par défaut" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel standardmäßig ausgeblendet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titles Hidden by Default"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Títulos ocultos por defecto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titres masqués par défaut"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titels standaard verborgen"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiêu đề được ẩn mặc định"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标题默认隐藏"
           }
         }
       }

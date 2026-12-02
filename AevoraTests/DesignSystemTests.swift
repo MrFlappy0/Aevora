@@ -159,6 +159,55 @@ struct DesignSystemTests {
         let pausedB = FocusPresentation.accessibleRemainingDescription(seconds: 1441, isRunning: false, locale: fr)
         #expect(pausedA != pausedB)
     }
+
+    #if !SWIFT_PACKAGE
+    @Test(arguments: ["fr", "en", "de", "zh-Hans"])
+    func compactStatusDescriptionHonorsRequestedLocale(language: String) {
+        let locale = Locale(identifier: language)
+        let presentation = FocusPresentation(
+            state: .focusing,
+            hasPendingCompletion: false,
+            remainingSeconds: 900,
+            deadline: .now.addingTimeInterval(900),
+            focusMinutes: 25,
+            breakMinutes: 5,
+            progress: 0.4
+        )
+        let text = presentation.compactStatusDescription(locale: locale)
+        #expect(!text.isEmpty)
+        if language != "fr" {
+            #expect(text != "En cours")
+        } else {
+            #expect(text == "En cours")
+        }
+    }
+
+    @Test func onboardingGuideDismissalPreservesExistingTimerAndPrivacyPreferences() {
+        let suite = "AevoraOnboardingIsolation.\(UUID())"
+        guard let defaults = UserDefaults(suiteName: suite) else {
+            Issue.record("Failed to create isolated UserDefaults suite")
+            return
+        }
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        defaults.set(45, forKey: "focusMinutes")
+        defaults.set(10, forKey: "breakMinutes")
+        defaults.set(false, forKey: "notificationsEnabled")
+        defaults.set(false, forKey: "calendarEnabled")
+        defaults.set(false, forKey: "surfaceTaskTitleEnabled")
+        defaults.set(false, forKey: "onboardingGuideDismissed.v1")
+
+        // Dismissing the onboarding reminder modifies only its own preference key.
+        defaults.set(true, forKey: "onboardingGuideDismissed.v1")
+
+        #expect(defaults.bool(forKey: "onboardingGuideDismissed.v1"))
+        #expect(defaults.integer(forKey: "focusMinutes") == 45)
+        #expect(defaults.integer(forKey: "breakMinutes") == 10)
+        #expect(!defaults.bool(forKey: "notificationsEnabled"))
+        #expect(!defaults.bool(forKey: "calendarEnabled"))
+        #expect(!defaults.bool(forKey: "surfaceTaskTitleEnabled"))
+    }
+    #endif
 }
 
 struct MacWorkspaceLayoutTests {

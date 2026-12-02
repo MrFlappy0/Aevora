@@ -59,6 +59,8 @@ struct SettingsScreen: View {
     @AppStorage("focusProfiles.v1") private var storedProfiles = Data()
 
     @AppStorage("showFocusTips") private var showFocusTips = true
+    @AppStorage("onboardingGuideDismissed.v1") private var onboardingGuideDismissed = false
+    @State private var showOnboardingGuide = false
     @AppStorage("showDurationPresets") private var showDurationPresets = true
     @AppStorage("historyDisplayLimit") private var historyDisplayLimit = 30
     @AppStorage("historyDefaultPeriod") private var historyDefaultPeriod = "Tout"
@@ -120,6 +122,12 @@ struct SettingsScreen: View {
         }
         .onChange(of: spotlightIndexingEnabled) { _, enabled in
             syncSpotlight(enabled: enabled)
+        }
+        .sheet(isPresented: $showOnboardingGuide) {
+            OnboardingGuideView(
+                isDismissedOnHome: onboardingGuideDismissed,
+                onDismissFromHome: { onboardingGuideDismissed = true }
+            )
         }
     }
 
@@ -650,6 +658,8 @@ struct SettingsScreen: View {
                 Toggle("Afficher le titre de la tâche", isOn: $surfaceTaskTitleEnabled)
                 Text("Le titre est masqué par défaut sur les widgets et l’écran verrouillé.")
                     .font(.caption).foregroundStyle(.secondary)
+                Text("Si l’app est quittée de force, les activités en direct et widgets cessent de se mettre à jour jusqu’à la réouverture d’Aevora.")
+                    .font(.caption).foregroundStyle(.secondary)
                 #if os(iOS)
                 Text(TimerSurfaceSnapshot.sharedStorageAvailable
                      ? "Ajoute le widget Concentration depuis la galerie ou le bouton dans le Centre de contrôle. Modifie le widget pour choisir un profil, une durée et autoriser le titre. Contrôle la session en cours depuis le widget ou l’écran verrouillé ; démarrer un nouvel intervalle ouvre Aevora."
@@ -717,7 +727,7 @@ struct SettingsScreen: View {
             }
             Section("Sauvegarde et restauration") {
                 NavigationLink("Sauvegarder, restaurer et récupérer") { BackupScreen(canRestoreData: canRestoreData) }
-                Text("Le CSV reste un relevé de consultation. La sauvegarde JSON permet une restauration par fusion avec prévisualisation et gestion des conflits.")
+                Text("L’export CSV reste un relevé de consultation en lecture seule, sans corbeille ni préférences et sans réimport. La sauvegarde JSON enregistre l’archive complète et permet une restauration par fusion avec prévisualisation, gestion des conflits et annulation.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
@@ -733,6 +743,13 @@ struct SettingsScreen: View {
 
     private var helpSettings: some View {
         Form {
+            Section("Accueil guidé") {
+                Button("Ouvrir le guide d’accueil", systemImage: "sparkles") {
+                    showOnboardingGuide = true
+                }
+                Text("Facultatif et rejouable à tout moment. Aucune autorisation n’est demandée au lancement.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
             Section("Diagnostic local et capacités") {
                 LabeledContent("Stockage local") {
                     Text(AppPersistence.shared.container != nil ? "Disponible hors ligne" : "Erreur de stockage")
@@ -774,6 +791,10 @@ struct SettingsScreen: View {
                 Text("Calendrier et notifications sont facultatifs. En cas de refus, ouvre les réglages système puis reviens dans l’app. Sur Mac : Confidentialité et sécurité → Calendriers, ou Notifications → Aevora.")
                 systemSettingsButton
                 Text("Sans App Group signé, le widget ouvre l’app mais ne partage pas le minuteur. iCloud reste facultatif et se configure séparément.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            Section("Confidentialité et limites en cas d’arrêt forcé") {
+                Text("Les titres de tâches sont masqués par défaut sur l’écran verrouillé, Dynamic Island, les widgets et la projection iCloud. Si l’app est quittée de force, les mises à jour système, alertes et l’enregistrement automatique attendent sa réouverture.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }

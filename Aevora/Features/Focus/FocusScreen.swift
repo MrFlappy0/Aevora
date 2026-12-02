@@ -7,10 +7,14 @@ struct FocusScreen: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.locale) private var locale
     @Environment(\.openWindow) private var openWindow
+    #if os(macOS)
+    @Environment(\.openSettings) private var openSettings
+    #endif
     #if os(iOS)
     @Environment(\.supportsMultipleWindows) private var supportsMultipleWindows
     #endif
     @AppStorage("showFocusTips") private var showFocusTips = true
+    @AppStorage("onboardingGuideDismissed.v1") private var onboardingGuideDismissed = false
     @AppStorage("showDurationPresets") private var showDurationPresets = true
     @AppStorage("immersionAutomatically") private var immersionAutomatically = false
     @AppStorage("focusProfiles.v1") private var storedProfiles = Data()
@@ -23,6 +27,7 @@ struct FocusScreen: View {
     @Query(sort: \FocusProject.name) private var projects: [FocusProject]
     @State private var showProfiles = false
     @State private var showFocusGuidance = false
+    @State private var showOnboardingGuide = false
     @State private var showsMobilePreparation = false
     @State private var immersionOverride: Bool?
     @State private var commandHapticTick = 0
@@ -190,6 +195,17 @@ struct FocusScreen: View {
                         .accessibilityLabel(isImmersed ? "Quitter le mode immersion" : "Mode immersion")
                     }
                 }
+                if !isImmersed {
+                    ToolbarItem(placement: .automatic) {
+                        Button {
+                            showOnboardingGuide = true
+                        } label: {
+                            Image(systemName: "questionmark.circle")
+                        }
+                        .help("Guide d’accueil")
+                        .accessibilityLabel("Guide d’accueil")
+                    }
+                }
                 ToolbarItem(placement: .automatic) {
                     #if os(macOS)
                     SettingsLink { Image(systemName: "gearshape") }
@@ -199,6 +215,19 @@ struct FocusScreen: View {
                         .accessibilityLabel("Réglages")
                     #endif
                 }
+            }
+            .sheet(isPresented: $showOnboardingGuide) {
+                OnboardingGuideView(
+                    isDismissedOnHome: onboardingGuideDismissed,
+                    onDismissFromHome: { onboardingGuideDismissed = true },
+                    onOpenSettings: {
+                        #if os(macOS)
+                        openSettings()
+                        #else
+                        onOpenSettings()
+                        #endif
+                    }
+                )
             }
             #if os(macOS)
             .sheet(isPresented: $showProfiles) {
@@ -415,6 +444,9 @@ struct FocusScreen: View {
                                         mobilePresetsGrid(availableWidth: geometry.size.width - (AevoraPlatformMetrics.contentHorizontalMargin * 2))
                                     }
                                     mobilePreparationSummaryCard
+                                    if !onboardingGuideDismissed && showFocusTips && !usesCompactTimer && !dynamicTypeSize.isAccessibilitySize && !isTightLayout && !hasCycleSection && availableViewportHeight >= 565 {
+                                        mobileOnboardingStrip
+                                    }
                                 }
                                 if !isImmersed, let cycle {
                                     cycleProgress(cycle)
@@ -588,6 +620,7 @@ struct FocusScreen: View {
                             } else if !isIntervalStarted {
                                 AevoraSectionHeader(title: "Préparation")
                                 preparationView(isDesktopPanel: false)
+                                onboardingBannerCard
                             } else if isBreak, let completion {
                                 completionCard(completion)
                             }
@@ -1005,7 +1038,93 @@ struct FocusScreen: View {
             }
         }
     }
+
+    private var mobileOnboardingStrip: some View {
+        HStack(spacing: AevoraSpacing.xs) {
+            Button {
+                commandHapticTick += 1
+                showOnboardingGuide = true
+            } label: {
+                HStack(spacing: AevoraSpacing.xs) {
+                    Image(systemName: "sparkles")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(palette.symbolColor(for: .focus))
+                        .accessibilityHidden(true)
+                    Text("Bien démarrer · Guide rapide")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(palette.textPrimary)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Text("Ouvrir")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(palette.statusText(for: .focus))
+                }
+                .padding(.leading, AevoraSpacing.sm)
+                .frame(maxWidth: .infinity, minHeight: AevoraPlatformMetrics.minControlHeight)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                commandHapticTick += 1
+                onboardingGuideDismissed = true
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(palette.textTertiary)
+                    .frame(width: AevoraPlatformMetrics.minimumHitTarget, height: AevoraPlatformMetrics.minimumHitTarget)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Ignorer le guide")
+        }
+        .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous)
+                .strokeBorder(palette.borderSubtle, lineWidth: 0.75)
+        }
+    }
     #endif
+
+    @ViewBuilder
+    private var onboardingBannerCard: some View {
+        if !isIntervalStarted && !onboardingGuideDismissed && showFocusTips {
+            AevoraCardSurface(cornerRadius: AevoraRadius.compact, padding: AevoraSpacing.sm, secondary: true) {
+                VStack(alignment: .leading, spacing: AevoraSpacing.xs) {
+                    HStack(alignment: .center, spacing: AevoraSpacing.xs) {
+                        Image(systemName: "sparkles")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(palette.symbolColor(for: .focus))
+                            .accessibilityHidden(true)
+                        Text("Bien démarrer")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(palette.textPrimary)
+                        Spacer(minLength: 4)
+                        Button {
+                            onboardingGuideDismissed = true
+                        } label: {
+                            Text("Passer")
+                                .font(.caption)
+                                .foregroundStyle(palette.textSecondary)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    Text("Démarre en un geste, ou consulte le guide sur la confidentialité, les sauvegardes et les limites système.")
+                        .font(.caption2)
+                        .foregroundStyle(palette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button("Ouvrir le guide") {
+                        showOnboardingGuide = true
+                    }
+                    #if os(macOS)
+                    .buttonStyle(MacSecondaryControlButtonStyle(fullWidth: true, minHeight: 28))
+                    #else
+                    .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true, minHeight: AevoraPlatformMetrics.minControlHeight))
+                    #endif
+                }
+            }
+        }
+    }
 
     #if os(macOS)
     private var macWorkspace: some View {
@@ -1101,6 +1220,9 @@ struct FocusScreen: View {
                         VStack(alignment: .leading, spacing: AevoraSpacing.md) {
                             if !isIntervalStarted {
                                 preparationView(isDesktopPanel: hasSidePanel)
+                                if hasSidePanel {
+                                    onboardingBannerCard
+                                }
                             } else {
                                 if hasSidePanel {
                                     activeContextHeader
@@ -1513,12 +1635,22 @@ struct FocusScreen: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel("Bien démarrer")
                         .popover(isPresented: $showFocusGuidance) {
-                            Text("Choisis une durée, nomme ta tâche et accorde-lui toute ton attention.")
-                                .font(.body)
-                                .foregroundStyle(palette.textPrimary)
-                                .padding(AevoraSpacing.xl)
-                                .frame(idealWidth: 280, maxWidth: 320)
-                                .presentationCompactAdaptation(.popover)
+                            VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
+                                Text("Choisis une durée, nomme ta tâche et accorde-lui toute ton attention.")
+                                    .font(.body)
+                                    .foregroundStyle(palette.textPrimary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Button("Ouvrir le guide complet") {
+                                    showFocusGuidance = false
+                                    showOnboardingGuide = true
+                                }
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(palette.statusText(for: .focus))
+                                .buttonStyle(.plain)
+                            }
+                            .padding(AevoraSpacing.xl)
+                            .frame(idealWidth: 280, maxWidth: 320)
+                            .presentationCompactAdaptation(.popover)
                         }
                     }
                     Menu {

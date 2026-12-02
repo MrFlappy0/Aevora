@@ -145,6 +145,8 @@ struct CloudSyncScreen: View {
                 LabeledContent("Projets", value: projects.count.formatted())
                 Text("Historique, corbeille, tâches et projets uniquement. Le minuteur actif, les profils, les préférences et les autorisations restent sur cet appareil.")
                     .font(.footnote).foregroundStyle(.secondary)
+                Text("L’archive iCloud synchronise tes données au repos (mise en pause pendant un intervalle) ; le partage de session active ci-dessus reste une projection distante en lecture seule, sans titre de tâche.")
+                    .font(.footnote).foregroundStyle(.secondary)
                 Text("Lorsque l’app s’exécute, les modifications sont envoyées automatiquement et une vérification a lieu chaque minute. Hors ligne, elles restent locales et sont réessayées.")
                     .font(.footnote).foregroundStyle(.secondary)
             }

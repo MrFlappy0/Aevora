@@ -393,6 +393,7 @@ extension MacProductionRenderingTests {
                 CGSize(width: 320, height: 640)
             )
             try render(MacSettingsRoot(), "settings", CGSize(width: 820, height: 620))
+            try render(OnboardingGuideView(isDismissedOnHome: false, onDismissFromHome: {}), "onboarding_guide", CGSize(width: 540, height: 620))
             try render(LabMacFocusWorkspace(mode: .extended, state: .ready), "reference_designlab", CGSize(width: 1180, height: 760))
 
             for (langTag, suffix) in [("de", "de"), ("zh-Hans", "zhHans")] {
