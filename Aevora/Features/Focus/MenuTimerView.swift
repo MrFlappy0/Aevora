@@ -444,7 +444,7 @@ struct MiniTimerView: View {
         let statusColor = presentation.isPaused ? palette.statusText(for: .attention) : palette.textSecondary
         return Group {
             if !presentation.activeTitle.isEmpty {
-                Text(verbatim: "\(presentation.compactStatusDescription) · \(presentation.activeTitle)")
+                Text(verbatim: "\(presentation.compactStatusDescription(locale: locale)) · \(presentation.activeTitle)")
                     .help(presentation.activeTitle)
             } else {
                 Text(presentation.compactStatusKey)
