@@ -55,17 +55,26 @@ import SwiftData
         #endif
         #if os(iOS) && canImport(AppIntents)
         TimerSurfaceLiveActivityBridge.performHandler = { action, intervalID, commandID, expectedState in
-            guard let container = AppPersistence.shared.container else { return }
+            guard let container = AppPersistence.shared.container else {
+                throw FocusIntentError.storageUnavailable
+            }
             let coordinator = CalendarCoordinator.shared
             coordinator.configureRuntime(container: container)
             coordinator.runtime?.process()
-            _ = coordinator.executeSurfaceAction(
+            let outcome = coordinator.executeSurfaceAction(
                 action: action,
                 intervalID: intervalID,
                 commandID: commandID,
                 expectedStateRaw: expectedState
             )
+            TimerSurfaces.shared.reconcile(coordinator.timerSession, force: true)
             await TimerSurfaces.shared.waitForPendingUpdate()
+            switch outcome {
+            case .rejected(.pendingCompletion), .failed:
+                throw FocusIntentError.timerBusy
+            default:
+                break
+            }
         }
         #endif
     }

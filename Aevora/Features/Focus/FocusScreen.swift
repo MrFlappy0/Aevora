@@ -373,7 +373,8 @@ struct FocusScreen: View {
                                     enabled: ActiveSessionSync.shared.isEnabled,
                                     sessions: ActiveSessionSync.shared.remoteSessions,
                                     failure: ActiveSessionSync.shared.failure,
-                                    localActive: presentation.hasActiveLocalWork
+                                    localActive: presentation.hasActiveLocalWork,
+                                    lastCheckedAt: ActiveSessionSync.shared.lastCheckedAt
                                 )
                                 if !usesCompactTimer { header }
                                 if hasPendingCompletion {
@@ -559,7 +560,8 @@ struct FocusScreen: View {
                                 enabled: sync.isEnabled,
                                 sessions: sync.remoteSessions,
                                 failure: sync.failure,
-                                localActive: presentation.hasActiveLocalWork
+                                localActive: presentation.hasActiveLocalWork,
+                                lastCheckedAt: sync.lastCheckedAt
                             )
                             if hasPendingCompletion {
                                 let bundle = Bundle.aevoraLocalized(for: locale)
@@ -673,7 +675,8 @@ struct FocusScreen: View {
                                 enabled: ActiveSessionSync.shared.isEnabled,
                                 sessions: ActiveSessionSync.shared.remoteSessions,
                                 failure: ActiveSessionSync.shared.failure,
-                                localActive: presentation.hasActiveLocalWork
+                                localActive: presentation.hasActiveLocalWork,
+                                lastCheckedAt: ActiveSessionSync.shared.lastCheckedAt
                             )
                             if hasPendingCompletion {
                                 let bundle = Bundle.aevoraLocalized(for: locale)
@@ -1093,7 +1096,8 @@ struct FocusScreen: View {
                                 enabled: ActiveSessionSync.shared.isEnabled,
                                 sessions: ActiveSessionSync.shared.remoteSessions,
                                 failure: ActiveSessionSync.shared.failure,
-                                localActive: presentation.hasActiveLocalWork
+                                localActive: presentation.hasActiveLocalWork,
+                                lastCheckedAt: ActiveSessionSync.shared.lastCheckedAt
                             )
                             if hasSidePanel {
                                 Spacer(minLength: AevoraSpacing.xs)

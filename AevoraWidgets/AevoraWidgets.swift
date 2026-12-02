@@ -37,8 +37,12 @@ struct TimerEntry: TimelineEntry {
     let snapshot: TimerSurfaceSnapshot
     var minutes = 25
     var profileID: String?
+    var profileName: String?
+    var configuredProfileMissing = false
     var showTitle = false
+
     var startURL: URL? {
+        guard !configuredProfileMissing else { return nil }
         var components = URLComponents()
         components.scheme = "aevora"; components.host = "start"
         components.queryItems = [URLQueryItem(name: "minutes", value: String(minutes))]
@@ -56,16 +60,45 @@ struct TimerProvider: AppIntentTimelineProvider {
         let current = entry(configuration)
         var entries = [current]
         if let deadline = current.snapshot.deadline, deadline > .now {
-            let expired = TimerEntry(date: deadline, snapshot: current.snapshot, minutes: current.minutes,
-                                 profileID: current.profileID, showTitle: current.showTitle)
+            let expired = TimerEntry(
+                date: deadline,
+                snapshot: current.snapshot,
+                minutes: current.minutes,
+                profileID: current.profileID,
+                profileName: current.profileName,
+                configuredProfileMissing: current.configuredProfileMissing,
+                showTitle: current.showTitle
+            )
             entries.append(expired)
         }
         return Timeline(entries: entries, policy: .after(.now.addingTimeInterval(900)))
     }
     private func entry(_ configuration: TimerWidgetConfiguration, preview: Bool = false) -> TimerEntry {
-        TimerEntry(date: .now, snapshot: preview ? .ready : .read(),
-                   minutes: min(180, max(1, configuration.minutes)), profileID: configuration.profile?.id,
-                   showTitle: configuration.showTitle)
+        let sharedAvailable = TimerSurfaceSnapshot.sharedStorageAvailable
+        let snapshot = preview ? .ready : TimerSurfaceSnapshot.read()
+        var minutes = min(180, max(1, configuration.minutes))
+        let profileID = configuration.profile?.id
+        var profileName = configuration.profile?.name
+        var configuredProfileMissing = false
+
+        if !preview, sharedAvailable, let profileID {
+            if let matching = TimerSurfaceProfile.read().first(where: { $0.id == profileID }) {
+                minutes = matching.focusMinutes
+                profileName = matching.name
+            } else {
+                configuredProfileMissing = true
+            }
+        }
+
+        return TimerEntry(
+            date: .now,
+            snapshot: snapshot,
+            minutes: minutes,
+            profileID: profileID,
+            profileName: profileName,
+            configuredProfileMissing: configuredProfileMissing,
+            showTitle: configuration.showTitle
+        )
     }
 }
 
@@ -86,6 +119,7 @@ struct SurfaceCountdown: View {
 
 struct AevoraWidgetView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var renderingMode
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -97,95 +131,274 @@ struct AevoraWidgetView: View {
 
     private var widgetRole: AevoraSemanticRole {
         guard TimerSurfaceSnapshot.sharedStorageAvailable else { return .neutral }
-        if entry.snapshot.isExpired { return .neutral }
+        if entry.snapshot.isPendingSave || entry.snapshot.isExpired { return .attention }
         if entry.snapshot.isActive && !entry.snapshot.isRunning { return .attention }
+        if !entry.snapshot.isActive && entry.configuredProfileMissing { return .attention }
         return entry.snapshot.isBreak ? .recovery : .focus
     }
 
-    private var canControlFocusInPlace: Bool {
+    private var statusSymbol: String {
+        guard TimerSurfaceSnapshot.sharedStorageAvailable else { return "timer" }
+        if entry.snapshot.isPendingSave { return "exclamationmark.triangle.fill" }
+        if entry.snapshot.isExpired { return "clock.badge.exclamationmark" }
+        if entry.snapshot.isActive && !entry.snapshot.isRunning { return "pause.circle.fill" }
+        if !entry.snapshot.isActive && entry.configuredProfileMissing { return "person.crop.circle.badge.xmark" }
+        return entry.snapshot.isBreak ? "leaf.fill" : "timer"
+    }
+
+    private var statusLabel: String {
+        guard TimerSurfaceSnapshot.sharedStorageAvailable else { return String(localized: "Ouvrir Aevora") }
+        if entry.snapshot.isPendingSave { return String(localized: "Enregistrement en attente") }
+        if entry.snapshot.isExpired { return String(localized: "Échéance atteinte") }
+        if entry.snapshot.isActive && !entry.snapshot.isRunning {
+            return entry.snapshot.isBreak ? String(localized: "Pause · En pause") : String(localized: "En pause")
+        }
+        if !entry.snapshot.isActive && entry.configuredProfileMissing {
+            return String(localized: "Profil supprimé")
+        }
+        return entry.snapshot.label
+    }
+
+    private var canPauseOrResumeInPlace: Bool {
         TimerSurfaceSnapshot.sharedStorageAvailable
             && !entry.snapshot.isExpired
-            && !entry.snapshot.isBreak
+            && !entry.snapshot.isPendingSave
             && entry.snapshot.isActive
             && UUID(uuidString: entry.snapshot.intervalID) != nil
     }
 
     private var canAddFiveMinutes: Bool {
-        canControlFocusInPlace
+        canPauseOrResumeInPlace
+            && !entry.snapshot.isBreak
             && entry.snapshot.remainingSeconds > 0
             && entry.snapshot.remainingSeconds <= 175 * 60
+    }
+
+    private var deepLinkURL: URL? {
+        if TimerSurfaceSnapshot.sharedStorageAvailable,
+           entry.snapshot.state == "ready",
+           !entry.snapshot.isPendingSave,
+           !entry.configuredProfileMissing {
+            return entry.startURL
+        }
+        return URL(string: "aevora://focus")
     }
 
     var body: some View {
         let statusTint = palette.statusText(for: widgetRole)
         let ctaFill = palette.interactivePrimaryFill(for: widgetRole)
-        VStack(alignment: .leading, spacing: 10) {
-            Label(TimerSurfaceSnapshot.sharedStorageAvailable ? entry.snapshot.label : "Ouvrir Aevora", systemImage: entry.snapshot.isBreak ? "leaf.fill" : "timer")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(entry.snapshot.isActive || entry.snapshot.isBreak ? statusTint : palette.textSecondary)
-            if TimerSurfaceSnapshot.sharedStorageAvailable {
-                SurfaceCountdown(snapshot: entry.snapshot)
-                    .font(.system(.largeTitle, weight: .light))
-                    .foregroundStyle(entry.snapshot.isActive ? statusTint : palette.textPrimary)
-                    .minimumScaleFactor(0.7)
+        VStack(alignment: .leading, spacing: family == .systemMedium ? 10 : 8) {
+            headerRow(statusTint: statusTint)
+            if !TimerSurfaceSnapshot.sharedStorageAvailable {
+                unavailableBody
+            } else if !entry.snapshot.isActive && !entry.snapshot.isPendingSave && entry.configuredProfileMissing {
+                missingProfileBody
             } else {
-                Text("Suivi partagé indisponible").font(.subheadline)
-                Text("App Group signé requis.").font(.caption).foregroundStyle(.secondary)
+                activeOrReadyBody(statusTint: statusTint)
             }
-            if entry.showTitle && !entry.snapshot.title.isEmpty {
-                Text(entry.snapshot.title).font(.caption).lineLimit(2).privacySensitive()
-            }
-            #if os(iOS)
-            if canControlFocusInPlace {
-                let primaryAction = entry.snapshot.isRunning ? "pause" : "resume"
-                HStack(spacing: 8) {
-                    Button(intent: LiveActivityTimerIntent(
-                        action: primaryAction,
-                        intervalID: entry.snapshot.intervalID,
-                        commandID: entry.snapshot.commandToken(for: primaryAction),
-                        expectedState: entry.snapshot.state
-                    )) {
-                        Label(entry.snapshot.isRunning ? "Suspendre" : "Reprendre",
-                              systemImage: entry.snapshot.isRunning ? "pause.fill" : "play.fill")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(palette.interactivePrimaryLabel)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.small)
-                    .tint(ctaFill)
-                    if family == .systemMedium && canAddFiveMinutes {
-                        Button(intent: LiveActivityTimerIntent(
-                            action: "addFive",
-                            intervalID: entry.snapshot.intervalID,
-                            commandID: entry.snapshot.commandToken(for: "addFive"),
-                            expectedState: entry.snapshot.state
-                        )) {
-                            Text("+5 min")
-                                .font(.caption.weight(.semibold).monospacedDigit())
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                    }
-                }
-            } else if !entry.snapshot.isActive && entry.snapshot.state == "ready", let startURL = entry.startURL {
-                Link(entry.profileID == nil ? "Démarrer · \(entry.minutes) min" : "Démarrer le profil", destination: startURL)
-                    .font(.caption.weight(.semibold))
-            } else if let focusURL = URL(string: "aevora://focus") {
-                Link(entry.snapshot.isExpired ? "Ouvrir pour actualiser" : "Ouvrir le minuteur", destination: focusURL)
-                    .font(.caption.weight(.semibold))
-            }
-            #else
-            if !entry.snapshot.isActive && entry.snapshot.state == "ready", let startURL = entry.startURL {
-                Link(entry.profileID == nil ? "Démarrer · \(entry.minutes) min" : "Démarrer le profil", destination: startURL)
-                    .font(.caption.weight(.semibold))
-            } else if let focusURL = URL(string: "aevora://focus") {
-                Link(entry.snapshot.isExpired ? "Ouvrir pour actualiser" : "Ouvrir le minuteur", destination: focusURL)
-                    .font(.caption.weight(.semibold))
-            }
-            #endif
+            Spacer(minLength: 0)
+            actionRow(ctaFill: ctaFill)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .widgetURL(entry.snapshot.state == "ready" ? entry.startURL : URL(string: "aevora://focus"))
+        .widgetURL(deepLinkURL)
+    }
+
+    @ViewBuilder
+    private func headerRow(statusTint: Color) -> some View {
+        HStack(spacing: 6) {
+            Label(statusLabel, systemImage: statusSymbol)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(entry.snapshot.isActive || entry.snapshot.isBreak || entry.snapshot.isPendingSave || entry.snapshot.isExpired || entry.configuredProfileMissing ? statusTint : palette.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .widgetAccentable()
+            if family == .systemMedium {
+                Spacer(minLength: 4)
+                if TimerSurfaceSnapshot.sharedStorageAvailable,
+                   entry.snapshot.isRunning,
+                   !entry.snapshot.isExpired,
+                   let deadline = entry.snapshot.deadline {
+                    Text("Fin à \(deadline.formatted(date: .omitted, time: .shortened))")
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(palette.textSecondary)
+                        .lineLimit(1)
+                } else if entry.snapshot.state == "ready",
+                          let profileName = entry.profileName,
+                          !entry.configuredProfileMissing {
+                    Text(verbatim: profileName)
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(palette.textSecondary)
+                        .lineLimit(1)
+                }
+            }
+        }
+    }
+
+    private var unavailableBody: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text("Suivi partagé indisponible")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(palette.textPrimary)
+            Text("App Group signé requis.")
+                .font(.caption)
+                .foregroundStyle(palette.textSecondary)
+        }
+    }
+
+    private var missingProfileBody: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            if let profileName = entry.profileName, !profileName.isEmpty {
+                Text(verbatim: profileName)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(palette.textPrimary)
+                    .lineLimit(1)
+            }
+            Text("Modifie le widget ou ouvre Aevora.")
+                .font(.caption)
+                .foregroundStyle(palette.textSecondary)
+                .lineLimit(2)
+        }
+    }
+
+    @ViewBuilder
+    private func activeOrReadyBody(statusTint: Color) -> some View {
+        let isReadyConfigured = entry.snapshot.state == "ready" && !entry.snapshot.isPendingSave
+        let countdownColor = (entry.snapshot.isActive || entry.snapshot.isPendingSave || entry.snapshot.isExpired)
+            ? statusTint
+            : palette.textPrimary
+
+        if family == .systemMedium {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                countdownView(isReadyConfigured: isReadyConfigured)
+                    .font(.system(size: 34, weight: .light, design: .rounded))
+                    .foregroundStyle(countdownColor)
+                    .minimumScaleFactor(0.7)
+                    .lineLimit(1)
+                    .widgetAccentable()
+                if entry.showTitle && !entry.snapshot.title.isEmpty {
+                    Text(entry.snapshot.title)
+                        .font(.subheadline)
+                        .foregroundStyle(palette.textSecondary)
+                        .lineLimit(2)
+                        .privacySensitive()
+                }
+            }
+            if entry.snapshot.isRunning, !entry.snapshot.isExpired,
+               let deadline = entry.snapshot.deadline, entry.snapshot.updatedAt < deadline {
+                ProgressView(timerInterval: entry.snapshot.updatedAt...deadline, countsDown: true) {
+                    EmptyView()
+                } currentValueLabel: {
+                    EmptyView()
+                }
+                .tint(statusTint)
+                .widgetAccentable()
+            } else if entry.snapshot.isPendingSave {
+                Text("Ouvre Aevora pour terminer l’enregistrement.")
+                    .font(.caption)
+                    .foregroundStyle(palette.textSecondary)
+                    .lineLimit(1)
+            }
+        } else {
+            countdownView(isReadyConfigured: isReadyConfigured)
+                .font(.system(.largeTitle, design: .rounded, weight: .light))
+                .foregroundStyle(countdownColor)
+                .minimumScaleFactor(0.7)
+                .lineLimit(1)
+                .widgetAccentable()
+            if entry.showTitle && !entry.snapshot.title.isEmpty {
+                Text(entry.snapshot.title)
+                    .font(.caption)
+                    .foregroundStyle(palette.textSecondary)
+                    .lineLimit(1)
+                    .privacySensitive()
+            } else if isReadyConfigured, let profileName = entry.profileName {
+                Text(verbatim: profileName)
+                    .font(.caption)
+                    .foregroundStyle(palette.textSecondary)
+                    .lineLimit(1)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func countdownView(isReadyConfigured: Bool) -> some View {
+        if isReadyConfigured {
+            Text(Duration.seconds(entry.minutes * 60).formatted(.time(pattern: .minuteSecond)))
+                .monospacedDigit()
+        } else {
+            SurfaceCountdown(snapshot: entry.snapshot)
+        }
+    }
+
+    @ViewBuilder
+    private func actionRow(ctaFill: Color) -> some View {
+        #if os(iOS)
+        if canPauseOrResumeInPlace {
+            let primaryAction = entry.snapshot.isRunning ? "pause" : "resume"
+            HStack(spacing: 8) {
+                let button = Button(intent: LiveActivityTimerIntent(
+                    action: primaryAction,
+                    intervalID: entry.snapshot.intervalID,
+                    commandID: entry.snapshot.commandToken(for: primaryAction),
+                    expectedState: entry.snapshot.state
+                )) {
+                    Label(entry.snapshot.isRunning ? "Suspendre" : "Reprendre",
+                          systemImage: entry.snapshot.isRunning ? "pause.fill" : "play.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(renderingMode == .fullColor ? palette.interactivePrimaryLabel : palette.textPrimary)
+                }
+                .controlSize(.small)
+
+                if renderingMode == .fullColor {
+                    button
+                        .buttonStyle(.borderedProminent)
+                        .tint(ctaFill)
+                } else {
+                    button
+                        .buttonStyle(.bordered)
+                }
+
+                if family == .systemMedium && canAddFiveMinutes {
+                    Button(intent: LiveActivityTimerIntent(
+                        action: "addFive",
+                        intervalID: entry.snapshot.intervalID,
+                        commandID: entry.snapshot.commandToken(for: "addFive"),
+                        expectedState: entry.snapshot.state
+                    )) {
+                        Text("+5 min")
+                            .font(.caption.weight(.semibold).monospacedDigit())
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
+            }
+        } else {
+            fallbackLinkRow
+        }
+        #else
+        fallbackLinkRow
+        #endif
+    }
+
+    @ViewBuilder
+    private var fallbackLinkRow: some View {
+        if TimerSurfaceSnapshot.sharedStorageAvailable,
+           !entry.snapshot.isActive,
+           !entry.snapshot.isPendingSave,
+           !entry.configuredProfileMissing,
+           entry.snapshot.state == "ready",
+           let startURL = entry.startURL {
+            Link(entry.profileID == nil ? "Démarrer · \(entry.minutes) min" : "Démarrer le profil", destination: startURL)
+                .font(.caption.weight(.semibold))
+                .lineLimit(1)
+        } else if let focusURL = URL(string: "aevora://focus") {
+            let linkTitle: LocalizedStringKey = !TimerSurfaceSnapshot.sharedStorageAvailable || entry.snapshot.isPendingSave || entry.configuredProfileMissing
+                ? "Ouvrir Aevora"
+                : (entry.snapshot.isExpired ? "Ouvrir pour actualiser" : "Ouvrir le minuteur")
+            Link(linkTitle, destination: focusURL)
+                .font(.caption.weight(.semibold))
+                .lineLimit(1)
+        }
     }
 }
 
@@ -195,6 +408,7 @@ struct FocusControlState: Sendable {
     let isPaused: Bool
     let isBreak: Bool
     let isExpired: Bool
+    let isPendingSave: Bool
     let available: Bool
     let intervalID: String
     let expectedState: String?
@@ -206,6 +420,7 @@ struct FocusControlState: Sendable {
             isPaused: false,
             isBreak: false,
             isExpired: false,
+            isPendingSave: false,
             available: true,
             intervalID: "",
             expectedState: nil,
@@ -220,6 +435,7 @@ struct FocusControlState: Sendable {
                 isPaused: false,
                 isBreak: false,
                 isExpired: false,
+                isPendingSave: false,
                 available: false,
                 intervalID: "",
                 expectedState: nil,
@@ -229,9 +445,10 @@ struct FocusControlState: Sendable {
         let snapshot = TimerSurfaceSnapshot.read()
         return Self(
             isRunning: snapshot.isRunning && !snapshot.isExpired,
-            isPaused: snapshot.isActive && !snapshot.isRunning,
+            isPaused: snapshot.isActive && !snapshot.isRunning && !snapshot.isPendingSave,
             isBreak: snapshot.isBreak,
             isExpired: snapshot.isExpired,
+            isPendingSave: snapshot.isPendingSave,
             available: true,
             intervalID: snapshot.intervalID,
             expectedState: snapshot.state,
@@ -240,14 +457,18 @@ struct FocusControlState: Sendable {
     }
 
     var title: LocalizedStringKey {
-        if !available || isExpired { return "Aevora" }
+        if !available { return "Aevora" }
+        if isPendingSave { return "En attente" }
+        if isExpired { return "Actualiser" }
         if isRunning { return "Suspendre" }
         if isPaused { return "Reprendre" }
         return isBreak ? "Pause" : "Concentration"
     }
 
     var symbol: String {
-        if !available || isExpired { return "timer" }
+        if !available { return "timer" }
+        if isPendingSave { return "exclamationmark.triangle.fill" }
+        if isExpired { return "clock.badge.exclamationmark" }
         if isRunning { return "pause.fill" }
         if isPaused { return "play.fill" }
         return isBreak ? "leaf.fill" : "timer"

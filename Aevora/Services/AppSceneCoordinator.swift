@@ -234,6 +234,9 @@ final class AppSceneCoordinator {
             return calendarCoordinator.handleSurfaceCommand(command).didExecute
         case .launch(let request):
             guard timerSession.state == .ready, timerSession.pendingCompletion == nil else {
+                calendarCoordinator.appMessage = timerSession.pendingCompletion != nil
+                    ? String(localized: "Enregistre la session terminée avant d’en démarrer une autre.")
+                    : String(localized: "Un intervalle est déjà en cours. Le minuteur actif est conservé.")
                 return false
             }
             if let id = request.profileID {

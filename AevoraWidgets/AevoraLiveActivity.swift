@@ -63,13 +63,20 @@ private struct LockScreenLiveActivityView: View {
             HStack(spacing: 12) {
                 ActivityStateMark(snapshot: snapshot, isStale: isStale, tint: tint, size: 40)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(headerTitle(for: snapshot, stale: isStale))
-                        .font(.headline)
-                        .lineLimit(1)
-                    if snapshot.isActive && !snapshot.isRunning && !isStale {
-                        Text("En pause")
-                            .font(.caption)
+                    HStack(spacing: 6) {
+                        Text(headerTitle(for: snapshot, stale: isStale))
+                            .font(.headline)
+                            .lineLimit(1)
+                        Text(verbatim: "· Aevora")
+                            .font(.caption.weight(.medium))
                             .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    if let subtitle = headerSubtitle(for: snapshot, stale: isStale) {
+                        Text(subtitle)
+                            .font(.caption)
+                            .foregroundStyle(isStale || snapshot.isExpired ? tint : .secondary)
+                            .lineLimit(1)
                     } else if !snapshot.title.isEmpty {
                         Text(snapshot.title)
                             .font(.subheadline)
@@ -88,7 +95,7 @@ private struct LockScreenLiveActivityView: View {
                     .frame(width: lockScreenCountdownWidth(for: snapshot), alignment: .trailing)
                     .contentTransition(.numericText(countsDown: true))
             }
-            if snapshot.isActive && !snapshot.isRunning && !isStale && !snapshot.title.isEmpty {
+            if (isPaused(snapshot, stale: isStale) || (snapshot.isRunning && snapshot.deadline != nil)) && !snapshot.title.isEmpty {
                 Text(snapshot.title)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -113,12 +120,28 @@ private struct IslandExpandedLeadingView: View {
         let tint = palette.statusText(for: activityRole(snapshot, stale: isStale))
         HStack(spacing: 8) {
             ActivityStateMark(snapshot: snapshot, isStale: isStale, tint: tint, size: 30)
-            Text(expandedHeaderTitle(for: snapshot, stale: isStale))
-                .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(expandedHeaderTitle(for: snapshot, stale: isStale))
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                if isPaused(snapshot, stale: isStale) {
+                    HStack(spacing: 3) {
+                        Text("En pause")
+                        Text(verbatim: "· Aevora")
+                    }
+                    .font(.caption2)
+                    .foregroundStyle(tint.opacity(0.9))
+                    .lineLimit(1)
+                } else {
+                    Text(verbatim: "Aevora")
+                        .font(.caption2)
+                        .foregroundStyle(.white.opacity(0.68))
+                        .lineLimit(1)
+                }
+            }
         }
-        .frame(height: 32, alignment: .leading)
+        .frame(height: 34, alignment: .leading)
     }
 }
 
@@ -135,9 +158,9 @@ private struct IslandExpandedTrailingView: View {
             .font(.system(size: 24, weight: .semibold, design: .rounded))
             .foregroundStyle(tint)
             .lineLimit(1)
-            .minimumScaleFactor(0.75)
+            .minimumScaleFactor(0.72)
             .multilineTextAlignment(.trailing)
-            .frame(width: expandedCountdownWidth(for: snapshot), height: 32, alignment: .trailing)
+            .frame(width: expandedCountdownWidth(for: snapshot), height: 34, alignment: .trailing)
             .contentTransition(.numericText(countsDown: true))
     }
 }
@@ -151,13 +174,24 @@ private struct IslandExpandedBottomView: View {
     var body: some View {
         let palette = AevoraPalette(colorScheme: .dark, contrast: contrast, reduceTransparency: reduceTransparency)
         let tint = palette.statusText(for: activityRole(snapshot, stale: isStale))
-        VStack(alignment: .leading, spacing: 10) {
-            if !snapshot.title.isEmpty {
-                Text(snapshot.title)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.white.opacity(0.85))
-                    .lineLimit(1)
-                    .privacySensitive()
+        VStack(alignment: .leading, spacing: 8) {
+            if !snapshot.title.isEmpty || (snapshot.isRunning && !isStale && !snapshot.isExpired && snapshot.deadline != nil) {
+                HStack(spacing: 8) {
+                    if !snapshot.title.isEmpty {
+                        Text(snapshot.title)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.white.opacity(0.88))
+                            .lineLimit(1)
+                            .privacySensitive()
+                    }
+                    Spacer(minLength: 4)
+                    if !isStale, !snapshot.isExpired, snapshot.isRunning, let deadline = snapshot.deadline {
+                        Text("Fin à \(deadline.formatted(date: .omitted, time: .shortened))")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.white.opacity(0.68))
+                            .lineLimit(1)
+                    }
+                }
             }
             ActivityRemainingTrack(snapshot: snapshot, isStale: isStale, tint: tint)
             ActivityControls(snapshot: snapshot, isStale: isStale, isExpandedIsland: true, palette: palette)
@@ -208,10 +242,10 @@ private struct CompactTrailingView: View {
     let isStale: Bool
 
     private var targetWidth: CGFloat {
-        if isLimitedInWidth { return 36 }
-        if snapshot.remainingSeconds >= 6000 { return 48 }
-        if snapshot.remainingSeconds >= 600 { return 41 }
-        return 35
+        if isLimitedInWidth { return snapshot.remainingSeconds >= 6000 ? 42 : 36 }
+        if snapshot.remainingSeconds >= 6000 { return 52 }
+        if snapshot.remainingSeconds >= 600 { return 42 }
+        return 36
     }
 
     var body: some View {
@@ -221,43 +255,59 @@ private struct CompactTrailingView: View {
             .font(.system(size: isLimitedInWidth ? 11 : 13, weight: .semibold, design: .rounded))
             .foregroundStyle(tint)
             .lineLimit(1)
-            .minimumScaleFactor(0.75)
+            .minimumScaleFactor(0.68)
             .multilineTextAlignment(.trailing)
             .frame(width: targetWidth, alignment: .trailing)
             .contentTransition(.numericText(countsDown: true))
     }
 }
 
-private func headerTitle(for snapshot: TimerSurfaceSnapshot, stale: Bool) -> String {
-    stale ? String(localized: "Intervalle terminé") : snapshot.label
+private func isPaused(_ snapshot: TimerSurfaceSnapshot, stale: Bool) -> Bool {
+    !stale && !snapshot.isExpired && snapshot.isActive && !snapshot.isRunning
 }
 
-private func expandedHeaderTitle(for snapshot: TimerSurfaceSnapshot, stale: Bool) -> String {
+private func headerTitle(for snapshot: TimerSurfaceSnapshot, stale: Bool) -> String {
     if stale || snapshot.isExpired {
-        return String(localized: "Intervalle terminé")
-    }
-    if snapshot.isActive && !snapshot.isRunning {
-        return String(localized: "En pause")
+        return String(localized: "Échéance atteinte")
     }
     return snapshot.label
 }
 
+private func headerSubtitle(for snapshot: TimerSurfaceSnapshot, stale: Bool) -> String? {
+    if stale || snapshot.isExpired {
+        return String(localized: "Ouvrir pour actualiser")
+    }
+    if !snapshot.isRunning && snapshot.isActive {
+        return String(localized: "En pause")
+    }
+    if snapshot.isRunning, let deadline = snapshot.deadline {
+        return String(localized: "Fin à \(deadline.formatted(date: .omitted, time: .shortened))")
+    }
+    return nil
+}
+
+private func expandedHeaderTitle(for snapshot: TimerSurfaceSnapshot, stale: Bool) -> String {
+    if stale || snapshot.isExpired {
+        return String(localized: "Échéance atteinte")
+    }
+    return snapshot.isBreak ? String(localized: "Pause") : String(localized: "Concentration")
+}
+
 private func expandedCountdownWidth(for snapshot: TimerSurfaceSnapshot) -> CGFloat {
-    snapshot.remainingSeconds >= 6000 ? 88 : 72
+    snapshot.remainingSeconds >= 6000 ? 92 : 74
 }
 
 private func lockScreenCountdownWidth(for snapshot: TimerSurfaceSnapshot) -> CGFloat {
-    snapshot.remainingSeconds >= 6000 ? 110 : 90
+    snapshot.remainingSeconds >= 6000 ? 112 : 92
 }
 
 private func activityRole(_ snapshot: TimerSurfaceSnapshot, stale: Bool) -> AevoraSemanticRole {
-    if stale || snapshot.isExpired { return .neutral }
-    if !snapshot.isRunning { return .attention }
+    if stale || snapshot.isExpired || snapshot.isPendingSave || !snapshot.isRunning { return .attention }
     return snapshot.isBreak ? .recovery : .focus
 }
 
 private func activitySymbol(_ snapshot: TimerSurfaceSnapshot, stale: Bool) -> String {
-    if stale || snapshot.isExpired { return "checkmark.circle.fill" }
+    if stale || snapshot.isExpired { return "clock.badge.exclamationmark" }
     if !snapshot.isRunning { return "pause.circle.fill" }
     return snapshot.isBreak ? "leaf.fill" : "timer"
 }
@@ -305,13 +355,13 @@ private struct ActivityControls: View {
     let isExpandedIsland: Bool
     let palette: AevoraPalette
 
-    private var canControlFocusInPlace: Bool {
-        !isStale && !snapshot.isExpired && !snapshot.isBreak
+    private var canPauseOrResumeInPlace: Bool {
+        !isStale && !snapshot.isExpired && !snapshot.isPendingSave
             && snapshot.isActive && UUID(uuidString: snapshot.intervalID) != nil
     }
 
     private var canAddFiveMinutes: Bool {
-        canControlFocusInPlace && snapshot.remainingSeconds > 0 && snapshot.remainingSeconds <= 175 * 60
+        canPauseOrResumeInPlace && !snapshot.isBreak && snapshot.remainingSeconds > 0 && snapshot.remainingSeconds <= 175 * 60
     }
 
     var body: some View {
@@ -320,7 +370,7 @@ private struct ActivityControls: View {
         let ctaFill = palette.interactivePrimaryFill(for: role)
         let controlHeight: CGFloat = isExpandedIsland ? 38 : 40
         HStack(spacing: 8) {
-            if canControlFocusInPlace {
+            if canPauseOrResumeInPlace {
                 let primaryAction = snapshot.isRunning ? "pause" : "resume"
                 Button(intent: LiveActivityTimerIntent(
                     action: primaryAction,

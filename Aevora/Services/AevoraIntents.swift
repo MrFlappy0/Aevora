@@ -74,8 +74,13 @@ struct StartFocusIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        try await AevoraCommands.execute(.start, minutes: minutes, title: task)
-        return .result()
+        let outcome = try await AevoraCommands.execute(.start, minutes: minutes, title: task)
+        switch outcome {
+        case .executed, .rejected(.duplicateCommand):
+            return .result()
+        case .rejected, .failed:
+            throw FocusIntentError.timerBusy
+        }
     }
 }
 
@@ -85,7 +90,10 @@ struct PauseFocusIntent: AppIntent {
     static var allowedExecutionTargets: IntentExecutionTargets { .main }
 
     func perform() async throws -> some IntentResult {
-        try await AevoraCommands.execute(.pause)
+        let outcome = try await AevoraCommands.execute(.pause)
+        if case .rejected(.pendingCompletion) = outcome {
+            throw FocusIntentError.timerBusy
+        }
         return .result()
     }
 }
@@ -96,7 +104,10 @@ struct ResumeFocusIntent: AppIntent {
     static var allowedExecutionTargets: IntentExecutionTargets { .main }
 
     func perform() async throws -> some IntentResult {
-        try await AevoraCommands.execute(.resume)
+        let outcome = try await AevoraCommands.execute(.resume)
+        if case .rejected(.pendingCompletion) = outcome {
+            throw FocusIntentError.timerBusy
+        }
         return .result()
     }
 }
@@ -108,7 +119,15 @@ struct FocusStatusIntent: AppIntent {
 
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
         let status = await MainActor.run {
-            let timer = CalendarCoordinator.shared.timerSession
+            let coordinator = CalendarCoordinator.shared
+            if let container = AppPersistence.shared.container {
+                coordinator.configureRuntime(container: container)
+                coordinator.runtime?.process()
+            }
+            let timer = coordinator.timerSession
+            if timer.pendingCompletion != nil {
+                return String(localized: "Enregistrement en attente")
+            }
             let remaining = timer.deadline.map { max(0, Int(ceil($0.timeIntervalSinceNow))) } ?? timer.remainingSeconds
             let label = timer.isBreak ? String(localized: "Pause") : String(localized: "Concentration")
             let state = timer.isRunning ? String(localized: "en cours")

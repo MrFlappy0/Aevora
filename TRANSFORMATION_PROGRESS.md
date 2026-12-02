@@ -1,5 +1,16 @@
 # Transformation Aevora — point de reprise
 
+## Phase 08 — Intégrations natives Apple (`SYS-001` à `SYS-003`, 2 décembre 2026)
+
+- **Lot consolidé sur `transform/quiet-sophistication`** (suite de `f85b238`, version **`2.0 (4)`** inchangée, Phase 09 non engagée, `SYS-004` maintenu `À faire`). Stratégie d’économie appliquée (§10) : pas de galerie exhaustive ni de revue artistique indépendante intermédiaire — la grande revue globale technique, fonctionnelle et artistique des trois plateformes et intégrations est reportée à la **Phase 12 (`POLISH-001`)**.
+- **Fichiers modifiés dans le lot Phase 08 (19 fichiers code/ressources/tests + 4 documents de suivi) :**
+  - Production app & extension : `Aevora/Features/Focus/RemoteSessionView.swift`, `Aevora/Features/Focus/FocusScreen.swift`, `Aevora/Features/Focus/SessionPreparationViews.swift`, `Aevora/Features/Settings/SettingsScreen.swift`, `Aevora/Services/TimerSurfaceSnapshot.swift`, `AevoraWidgets/TimerSurfaceSnapshot.swift`, `Aevora/Services/TimerSurfaces.swift`, `Aevora/Services/CalendarCoordinator.swift`, `Aevora/Services/AevoraIntents.swift`, `Aevora/Services/AppSceneCoordinator.swift`, `Aevora/AevoraApp.swift`, `AevoraWidgets/AevoraLiveActivity.swift`, `AevoraWidgets/AevoraWidgets.swift`.
+  - Localisations (7 langues) & tests : `Aevora/Localizable.xcstrings` (`752` clés), `AevoraWidgets/Localizable.xcstrings` (`46` clés), `AevoraTests/TimerSurfaceTests.swift`, `AevoraTests/FocusCommandTests.swift`, `AevoraTests/LocalizationTests.swift`, `AevoraTests/iPhoneProductionRenderingTests.swift`.
+  - Suivi : `ROADMAP.md`, `CURRENT_STATE.md`, `TRANSFORMATION_PROGRESS.md`, `VALIDATION.md`.
+- **Préservation stricte des changements utilisateur :** les **16 modifications déjà indexées** dans `AevoraWidgets/Assets.xcassets/` sont conservées intactes avant et après commit (`8c5c51904b448cd1cf27821e1124a84e28ff841a13a010dc9040fbf4a8c47f3b`), sans modification de ressource pour le warning `WidgetBackground`, grâce à un commit isolé ciblant uniquement les fichiers Phase 08.
+- **Preuves post-dernière édition :** Xcode `iPad Pro 13-inch (M5)` **249/249**, Xcode `My Mac` **249/249**, SwiftPM **132/132 (19 suites)**, Debug `BuildProject` `iPhone 18 Pro` (`2,465 s`, `0` erreur, `AevoraWidgets.appex` présente), lancement isolé `iPhone 18 Pro` FR, Release iOS & macOS signés (`BUILD SUCCEEDED`, `codesign --verify --deep --strict`, `0` `DesignLab`/`AEVORA_ISOLATED_`, `0` warning code / `1` préexistant `WidgetBackground`), parité `cmp -s` / `ci_post_clone.sh` OK, 7 langues à `0` manquante, et 2 rendus représentatifs OCR (`phase08-remote-session-light.png`, `phase08-remote-session-multi-dark.png`).
+- **Prochain point de reprise exact :** traiter **`SYS-004`** (Spotlight diagnostiquable & recette continuité/Focus Filter) ou exécuter les **validations physiques restantes** (`SYS-001..003` sur iPhone/Mac signés + `IPAD-001..002`), uniquement sur autorisation explicite du propriétaire ; ne pas démarrer automatiquement la Phase 09.
+
 ## Phase 07 — reprise d’urgence & revue indépendante iPadOS (1 décembre 2026)
 
 - **Lot consolidé sur `transform/quiet-sophistication`** (suite de `c87bada`, récupération complète du travail de GPT-6.1 Sol + finalisation et revue indépendante Antigravity ; version `2.0 (4)` inchangée, Phase 08 non engagée).

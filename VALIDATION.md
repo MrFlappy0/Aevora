@@ -1,5 +1,25 @@
 # Carnet de validation
 
+## Phase 08 — Intégrations natives Apple (`SYS-001` à `SYS-003`, 2 décembre 2026)
+
+Périmètre : `SYS-001`, `SYS-002` et `SYS-003` **Implémentés — validations physiques restantes** (`SYS-004` hors périmètre, maintenu `À faire`), branche `transform/quiet-sophistication`, version **`2.0 (4)`**. Stratégie d’économie (§10) : aucune galerie exhaustive ni revue artistique indépendante intermédiaire (reportées à la Phase 12 `POLISH-001`).
+
+- **Tests contrôlés exécutés après la dernière modification de code :**
+  - `RunAllTests` `iPad Pro 13-inch (M5)` (iOS 27.2) : **249/249 résultats Xcode réussis** (`0` échec, `0` ignoré).
+  - `RunAllTests` `My Mac` (macOS 27.2.1) : **249/249 résultats Xcode réussis** (`0` échec, `0` ignoré ; `Test-Aevora-2026.12.02_08-47-31-+0100.xcresult`).
+  - `swift test --disable-sandbox` (`AevoraCore`) : **132/132 tests réussis dans 19 suites** (`0` échec).
+  - Nouveaux tests ciblés exécutés dans ces suites : `TimerSurfaceTests/pendingSaveAndBreakIdentityHelpersAreConsistent` & `timerSurfacesSnapshotMapsPendingSaveAndBreakTransitions`, `FocusCommandCoordinatorTests/breakSurfaceActionsHonorIdentityReplayAndRejectExtension` & `pendingSaveSurfaceActionAndIncomingLaunchURLPreserveActiveSession`, `LocalizationTests/phase08SystemIntegrationKeysAreLocalizedInAppAndWidgets` (7 langues dans `Bundle.main` et `AevoraWidgets.appex`), et `iPhoneProductionRenderingTests/phase08RemoteSessionRepresentativeRenders`.
+  - Note de couverture simulateur : `ipadImmersionStageAndSplitSettingsAdaptWithoutRegression` teste la largeur iPad (`1032×1360`) et passe intégralement sur `iPad Pro 13-inch (M5)` (`249/249`) ; sur `iPhone 18 Pro`, tous les tests Phase 08 (`TimerSurfaceTests`, `FocusCommandTests`, `LocalizationTests`, `phase08RemoteSessionRepresentativeRenders`) ont également réussi.
+- **Rendus contrôlés représentatifs (UIKit + Vision OCR, hors Git dans l’espace temporaire de session) :**
+  - `phase08-remote-session-light.png` (`1206×1260`) et `phase08-remote-session-multi-dark.png` (`1206×1920`) : vérifient `Lecture seule`, les états actifs/en pause/incertitude, les `Détails de réception` développés (`Publié par le propriétaire`, `Reçu sur cet appareil`, `Dernière lecture iCloud`), le respect de la confidentialité et la lisibilité clair/sombre.
+- **Recettes simulateur & vérifications Release signées :**
+  - `BuildProject` Debug `iPhone 18 Pro` (`2,465 s`, `0` erreur) confirmant l’intégration de `PlugIns/AevoraWidgets.appex`, suivi d’un lancement isolé en français (`AEVORA_ISOLATED_VALIDATION_DIR` / `AEVORA_ISOLATED_DEFAULTS_SUITE`).
+  - Release signées `generic/platform=iOS` & `generic/platform=macOS` : **`BUILD SUCCEEDED`**, `codesign --verify --deep --strict` OK, version **`2.0 (4)`**, **`0` symbole `DesignLab` / `AEVORA_ISOLATED_`** dans les binaires app & widget, **`0` warning code** (seul le warning préexistant `WidgetBackground` sur les 16 ressources utilisateur préservées ; `XcodeListNavigatorIssues` mentionne également 3 diagnostics macro Swift 6 préexistants dans `DesignSystemTests.swift`).
+  - Parité & langues : `ci_post_clone.sh` (`SNAPSHOT_PARITY_OK`) + `cmp -s` `TimerSurfaceSnapshot.swift` & `AevoraDesignTokens.swift` ; `0` clé manquante sur 7 langues (`fr, en, de, es, nl, vi, zh-Hans`) dans `Aevora/Localizable.xcstrings` (`752`), `Aevora-InfoPlist` (`4`), `AppShortcuts` (`7`), `AevoraWidgets/Localizable.xcstrings` (`46`), `AevoraWidgets/InfoPlist` (`3`).
+- **Protection & limites physiques (impossibles à certifier sans appareil physique) :**
+  - Empreinte des 16 modifications widget utilisateur indexées strictement préservée (`8c5c51904b448cd1cf27821e1124a84e28ff841a13a010dc9040fbf4a8c47f3b`).
+  - Non certifiables sans appareil physique signé : Dynamic Island matérielle (compact/minimal/expanded) et Live Activity sur écran verrouillé (transition, stale/expiry OS réel, arrêt forcé/relance, désactivation système, plafond 1 activité, commandes retardées), galerie Widgets iOS/macOS réelle, bouton Centre de contrôle et Action Button, Siri & Raccourcis à froid/en arrière-plan, confidentialité écran verrouillé réelle, recette CloudKit signée deux appareils (`SYS-001`/`TEST-003`), ainsi que les validations physiques antérieures (phases 04–07).
+
 ## Phase 07 — Finalisation, revue indépendante & livraison galerie (1 décembre 2026)
 
 Périmètre : `IPAD-001` et `IPAD-002` **Implémentés — validation physique / matériel / VoiceOver restante** (non marqués `Validé`). Reprise sur base `c87bada` (travaux GPT-6.1 Sol + revue finale Antigravity), branche `transform/quiet-sophistication`, version `2.0 (4)`. Rapport détaillé : [PHASE07_REVIEW.md](PHASE07_REVIEW.md).

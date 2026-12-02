@@ -110,6 +110,7 @@ struct FocusProfilesSettings: View {
         do {
             storedProfiles = try JSONEncoder().encode(profiles)
             if !profiles.contains(where: { $0.id == preferredProfileID }) { preferredProfileID = "" }
+            TimerSurfaces.shared.publishProfiles()
             saveError = nil
         } catch {
             saveError = String(localized: "Le profil n’a pas pu être enregistré.")

@@ -302,6 +302,7 @@ final class CalendarCoordinator {
             guard timerSession.prepareFocusAfterBreak(focusMinutes: resolvedFocus) else {
                 return .rejected(.notApplicable)
             }
+            TimerSurfaceSnapshot.clearBreakIntervalID(in: defaults)
             recordCommandIfPresent(context.commandID)
             return .executed(sessionID: timerSession.sessionID, generation: timerSession.transitionGeneration)
 
@@ -337,6 +338,7 @@ final class CalendarCoordinator {
             ) else {
                 return .rejected(.notApplicable)
             }
+            TimerSurfaceSnapshot.clearBreakIntervalID(in: defaults)
             recordCommandIfPresent(context.commandID)
             return .executed(sessionID: sessionID, generation: timerSession.transitionGeneration)
 
@@ -414,6 +416,7 @@ final class CalendarCoordinator {
                 focusMinutes: focusDuration ?? currentFocusMinutes(),
                 breakMinutes: breakDuration ?? currentBreakMinutes()
             )
+            TimerSurfaceSnapshot.clearBreakIntervalID(in: defaults)
             if !timerSession.pendingCalendarDeletionIdentifiers.isEmpty {
                 Task { await self.processPendingCalendarDeletions() }
             }
@@ -424,6 +427,7 @@ final class CalendarCoordinator {
             guard timerSession.startRecommendedBreak(minutes: minutes, now: context.now) else {
                 return .rejected(.notApplicable)
             }
+            TimerSurfaceSnapshot.clearBreakIntervalID(in: defaults)
             timerSession.resetFocusSinceBreak()
             let shouldAddCalendar = addToCalendar ?? (defaults.bool(forKey: "calendarEnabled") && defaults.bool(forKey: "calendarBreaksEnabled"))
             if shouldAddCalendar {
@@ -467,6 +471,13 @@ final class CalendarCoordinator {
         expectedStateRaw: String? = nil,
         now: Date = .now
     ) -> FocusCommandOutcome {
+        if expectedStateRaw == "pendingSave" {
+            if timerSession.pendingCompletion != nil {
+                return .rejected(.pendingCompletion)
+            }
+            return .rejected(.staleSnapshot)
+        }
+
         let expectedState: TimerState?
         if let expectedStateRaw {
             guard let parsed = TimerState(rawValue: expectedStateRaw) else {
@@ -486,7 +497,16 @@ final class CalendarCoordinator {
                         return .rejected(.staleSnapshot)
                     }
                     expectedSessionID = parsedID
-                case .ready, .breakReady, .takingBreak, .breakPaused:
+                case .takingBreak, .breakPaused:
+                    guard let parsedID = UUID(uuidString: intervalID) else {
+                        return .rejected(.staleSnapshot)
+                    }
+                    if let activeBreakID = TimerSurfaceSnapshot.currentBreakIntervalID(in: defaults),
+                       activeBreakID != parsedID {
+                        return .rejected(.staleSnapshot)
+                    }
+                    expectedSessionID = nil
+                case .ready, .breakReady:
                     expectedSessionID = nil
                 }
             } else {
@@ -512,26 +532,51 @@ final class CalendarCoordinator {
             }
         }
 
-        guard let sessionID = UUID(uuidString: intervalID) else {
+        guard let parsedIntervalID = UUID(uuidString: intervalID) else {
             return .rejected(.staleSnapshot)
         }
         let command: FocusCommand
+        let isBreakTarget: Bool
         switch action {
         case "pause":
             command = .pause
+            isBreakTarget = expectedState == .takingBreak
         case "resume":
             command = .resume
+            isBreakTarget = expectedState == .breakPaused
         case "addFive":
+            if expectedState == .takingBreak || expectedState == .breakPaused {
+                return .rejected(.notApplicable)
+            }
             command = .extendByFiveMinutes(updateCalendar: nil)
+            isBreakTarget = false
         default:
             return .rejected(.notApplicable)
         }
+
+        if isBreakTarget {
+            if let activeBreakID = TimerSurfaceSnapshot.currentBreakIntervalID(in: defaults),
+               activeBreakID != parsedIntervalID {
+                return .rejected(.staleSession(expected: parsedIntervalID, actual: activeBreakID))
+            }
+            return (try? execute(
+                command,
+                context: FocusCommandContext(
+                    commandID: commandID,
+                    expectedState: expectedState,
+                    expectedSessionID: nil,
+                    requireActiveFocus: false,
+                    now: now
+                )
+            )) ?? .rejected(.notApplicable)
+        }
+
         return (try? execute(
             command,
             context: FocusCommandContext(
                 commandID: commandID,
                 expectedState: expectedState,
-                expectedSessionID: sessionID,
+                expectedSessionID: parsedIntervalID,
                 requireActiveFocus: true,
                 now: now
             )

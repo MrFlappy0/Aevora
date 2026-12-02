@@ -16,6 +16,42 @@ final class TimerSurfaces {
     private var lastEnabled: Bool?
     private var latestRevision = UUID()
 
+    static func snapshot(
+        for model: TimerSessionModel,
+        defaults: UserDefaults = .standard,
+        now: Date = .now
+    ) -> TimerSurfaceSnapshot {
+        let title = defaults.bool(forKey: "surfaceTaskTitleEnabled")
+            ? String(model.sessionTitle.prefix(120))
+            : ""
+        if let pending = model.pendingCompletion {
+            TimerSurfaceSnapshot.clearBreakIntervalID(in: defaults)
+            return TimerSurfaceSnapshot(
+                intervalID: pending.id.uuidString,
+                state: "pendingSave",
+                deadline: nil,
+                remainingSeconds: model.remainingSeconds,
+                title: title,
+                updatedAt: now
+            )
+        }
+        let isActiveBreak = model.state == .takingBreak || model.state == .breakPaused
+        let intervalID = isActiveBreak
+            ? TimerSurfaceSnapshot.resolvedBreakIntervalID(isActiveBreak: true, hasPendingCompletion: false, in: defaults)
+            : {
+                TimerSurfaceSnapshot.clearBreakIntervalID(in: defaults)
+                return model.sessionID?.uuidString ?? "break"
+            }()
+        return TimerSurfaceSnapshot(
+            intervalID: intervalID,
+            state: model.state.rawValue,
+            deadline: model.deadline,
+            remainingSeconds: model.remainingSeconds,
+            title: title,
+            updatedAt: now
+        )
+    }
+
     func publishProfiles() {
         guard let defaults = TimerSurfaceSnapshot.sharedDefaults else { return }
         let profiles = FocusProfile.read(UserDefaults.standard.data(forKey: "focusProfiles.v1") ?? Data())
@@ -28,14 +64,7 @@ final class TimerSurfaces {
 
     func reconcile(_ model: TimerSessionModel, force: Bool = false) {
         let defaults = UserDefaults.standard
-        let snapshot = TimerSurfaceSnapshot(
-            intervalID: model.sessionID?.uuidString ?? "break",
-            state: model.state.rawValue,
-            deadline: model.deadline,
-            remainingSeconds: model.remainingSeconds,
-            title: defaults.bool(forKey: "surfaceTaskTitleEnabled") ? String(model.sessionTitle.prefix(120)) : "",
-            updatedAt: .now
-        )
+        let snapshot = Self.snapshot(for: model, defaults: defaults)
         let enabled = defaults.object(forKey: "liveActivitiesEnabled") == nil || defaults.bool(forKey: "liveActivitiesEnabled")
         var comparable = snapshot
         if let previous = lastSnapshot {
@@ -77,7 +106,7 @@ final class TimerSurfaces {
     private func reconcileActivity(_ snapshot: TimerSurfaceSnapshot, enabled: Bool, revision: UUID) async {
         guard latestRevision == revision else { return }
         let activities = Activity<AevoraActivityAttributes>.activities
-        let shouldDisplay = enabled && snapshot.isActive && !snapshot.isExpired
+        let shouldDisplay = enabled && snapshot.isActive && !snapshot.isExpired && !snapshot.isPendingSave
         var matching: Activity<AevoraActivityAttributes>?
         for activity in activities {
             guard latestRevision == revision else { return }

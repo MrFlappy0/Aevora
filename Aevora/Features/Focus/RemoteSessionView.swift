@@ -3,27 +3,47 @@ import SwiftUI
 /// A display-only surface. It owns no timer and offers no timer commands.
 struct RemoteSessionView: View {
     @Environment(\.aevoraPalette) private var palette
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let enabled: Bool
     let sessions: [RemoteSessionReceipt]
     let failure: String?
     let localActive: Bool
+    var lastCheckedAt: Date? = nil
 
     var body: some View {
         if enabled && (!sessions.isEmpty || failure != nil) {
             VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
-                Label("Session sur un autre appareil", systemImage: "icloud")
-                    .font(.headline)
-                    .foregroundStyle(palette.textPrimary)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: AevoraSpacing.xs) {
+                        headerTitle
+                        Spacer(minLength: AevoraSpacing.xs)
+                        readOnlyPill
+                    }
+                    VStack(alignment: .leading, spacing: AevoraSpacing.xs) {
+                        headerTitle
+                        readOnlyPill
+                    }
+                }
                 if localActive || sessions.count > 1 {
                     Text("Sessions indépendantes en cours. Chaque appareil conserve son minuteur et son historique.")
                         .font(.callout)
                         .foregroundStyle(palette.statusText(for: .attention))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if let failure {
-                    Text(failure).font(.footnote).foregroundStyle(palette.textSecondary)
+                    HStack(alignment: .top, spacing: AevoraSpacing.xs) {
+                        Image(systemName: "wifi.exclamationmark")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(palette.statusText(for: .attention))
+                            .accessibilityHidden(true)
+                        Text(failure)
+                            .font(.footnote)
+                            .foregroundStyle(palette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 ForEach(sessions) { receipt in
-                    TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                    TimelineView(.periodic(from: .now, by: receipt.projection.phase.running ? 1 : 30)) { timeline in
                         projection(receipt, now: timeline.date)
                     }
                 }
@@ -38,28 +58,130 @@ struct RemoteSessionView: View {
         }
     }
 
+    private var headerTitle: some View {
+        Label("Session sur un autre appareil", systemImage: "icloud")
+            .font(.headline)
+            .foregroundStyle(palette.textPrimary)
+    }
+
+    private var readOnlyPill: some View {
+        AevoraStatusPill(
+            title: "Lecture seule",
+            systemImage: "eye",
+            role: .neutral
+        )
+    }
+
+    private func deviceSymbol(for device: String) -> String {
+        switch device {
+        case "Mac": return "laptopcomputer"
+        case "iPad": return "ipad"
+        default: return "iphone"
+        }
+    }
+
+    private func phasePresentation(for phase: ActiveSessionProjection.Phase) -> (title: LocalizedStringKey, role: AevoraSemanticRole, symbol: String) {
+        switch phase {
+        case .focus:
+            return ("Concentration", .focus, "timer")
+        case .focusPaused:
+            return ("Concentration · En pause", .attention, "pause.circle.fill")
+        case .rest:
+            return ("Pause", .recovery, "leaf.fill")
+        case .restPaused:
+            return ("Pause · En pause", .attention, "pause.circle.fill")
+        case .ended:
+            return ("Intervalle terminé", .neutral, "checkmark.circle")
+        }
+    }
+
     private func projection(_ receipt: RemoteSessionReceipt, now: Date) -> some View {
         let value = receipt.projection
         let seconds = receipt.remaining(at: now)
-        return VStack(alignment: .leading, spacing: 6) {
-            Text(verbatim: value.device + " · " + String(value.ownerID.uuidString.prefix(6)))
-                .font(.subheadline.weight(.semibold))
-            Text(value.phase == .rest || value.phase == .restPaused ? "Pause" : "Concentration")
-            if value.phase.paused { Text("Suspendu").font(.subheadline) }
-            Text(verbatim: String(format: "%02d:%02d", seconds / 60, seconds % 60))
-                .font(.largeTitle.monospacedDigit())
-            Text("Estimation en lecture seule — aucune commande distante")
-                .font(.footnote).foregroundStyle(palette.textSecondary)
-            if receipt.uncertain(at: now) {
-                Text("Information ancienne ou horloge décalée. Ouvre l’appareil propriétaire pour confirmer.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.statusText(for: .attention))
+        let uncertain = receipt.uncertain(at: now)
+        let phaseInfo = phasePresentation(for: value.phase)
+        let countdownText = String(format: "%02d:%02d", seconds / 60, seconds % 60)
+
+        return VStack(alignment: .leading, spacing: AevoraSpacing.xs) {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: AevoraSpacing.xs) {
+                    deviceRowHeader(device: value.device, phaseInfo: phaseInfo)
+                    Text(verbatim: countdownText)
+                        .font(.title2.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(uncertain ? palette.statusText(for: .attention) : palette.statusText(for: phaseInfo.role))
+                }
+            } else {
+                HStack(alignment: .center, spacing: AevoraSpacing.sm) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        deviceRowHeader(device: value.device, phaseInfo: phaseInfo)
+                    }
+                    Spacer(minLength: AevoraSpacing.xs)
+                    Text(verbatim: countdownText)
+                        .font(.title2.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(uncertain ? palette.statusText(for: .attention) : palette.statusText(for: phaseInfo.role))
+                        .contentTransition(.numericText(countsDown: value.phase.running))
+                }
             }
-            LabeledContent("Publié par le propriétaire", value: value.issuedAt.formatted(date: .abbreviated, time: .standard))
-            LabeledContent("Reçu sur cet appareil", value: receipt.receivedAt.formatted(date: .abbreviated, time: .standard))
+
+            if uncertain {
+                HStack(alignment: .top, spacing: AevoraSpacing.xs) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(palette.statusText(for: .attention))
+                        .accessibilityHidden(true)
+                    Text("Information ancienne ou horloge décalée. Ouvre l’appareil propriétaire pour confirmer.")
+                        .font(.footnote)
+                        .foregroundStyle(palette.statusText(for: .attention))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                Text("Estimation en lecture seule — aucune commande distante")
+                    .font(.footnote)
+                    .foregroundStyle(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            DisclosureGroup("Détails de réception") {
+                VStack(alignment: .leading, spacing: 4) {
+                    LabeledContent("Appareil propriétaire", value: "\(value.device) · \(String(value.ownerID.uuidString.prefix(6)))")
+                    LabeledContent("Session · révision", value: "\(String(value.sessionID.uuidString.prefix(6))) · #\(value.revision)")
+                    LabeledContent("Publié par le propriétaire", value: value.issuedAt.formatted(date: .abbreviated, time: .standard))
+                    LabeledContent("Reçu sur cet appareil", value: receipt.receivedAt.formatted(date: .abbreviated, time: .standard))
+                    if let lastCheckedAt {
+                        LabeledContent("Dernière lecture iCloud", value: lastCheckedAt.formatted(date: .abbreviated, time: .standard))
+                    }
+                }
+                .font(.caption)
+                .foregroundStyle(palette.textSecondary)
+                .padding(.top, 4)
+            }
+            .font(.caption.weight(.medium))
+            .foregroundStyle(palette.textSecondary)
         }
-        .font(.caption)
+        .padding(AevoraSpacing.sm)
+        .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous))
         .accessibilityElement(children: .contain)
+    }
+
+    private func deviceRowHeader(
+        device: String,
+        phaseInfo: (title: LocalizedStringKey, role: AevoraSemanticRole, symbol: String)
+    ) -> some View {
+        HStack(spacing: AevoraSpacing.xs) {
+            Label {
+                Text(verbatim: device)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(palette.textPrimary)
+            } icon: {
+                Image(systemName: deviceSymbol(for: device))
+                    .foregroundStyle(palette.textSecondary)
+            }
+            AevoraStatusPill(
+                title: phaseInfo.title,
+                systemImage: phaseInfo.symbol,
+                role: phaseInfo.role
+            )
+        }
     }
 }
 
@@ -85,12 +207,17 @@ struct ActiveSessionSharingSection: View {
 #Preview("Remote projection — simulation") {
     let now = Date.now
     let value = ActiveSessionProjection(version: 1, ownerID: UUID(), device: "Mac", sessionID: UUID(),
-                                        revision: 1, phase: .focusPaused, issuedAt: now.addingTimeInterval(-180),
+                                        revision: 3, phase: .focusPaused, issuedAt: now.addingTimeInterval(-180),
                                         deadline: nil, remaining: 1234)
     ScrollView {
-        RemoteSessionView(enabled: true, sessions: [.init(projection: value, receivedAt: now)],
-                          failure: nil, localActive: true)
-            .padding()
+        RemoteSessionView(
+            enabled: true,
+            sessions: [.init(projection: value, receivedAt: now.addingTimeInterval(-30))],
+            failure: nil,
+            localActive: true,
+            lastCheckedAt: now
+        )
+        .padding()
     }
     .frame(maxWidth: 380)
 }

@@ -4162,7 +4162,100 @@
         }
       }
     },
+    "Ajoute le widget Concentration depuis la galerie des widgets. Modifie-le pour choisir un profil ou une durée et autoriser le titre. Cliquer sur le widget ouvre Aevora." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge das Fokus-Widget aus der Widget-Galerie hinzu. Bearbeite es, um ein Profil oder eine Dauer zu wählen und den Titel freizugeben. Ein Klick auf das Widget öffnet Aevora."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add the Focus widget from the widget gallery. Edit it to choose a profile or duration and allow the task title. Clicking the widget opens Aevora."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade el widget Concentración desde la galería de widgets. Edítalo para elegir un perfil o una duración y permitir el título. Hacer clic en el widget abre Aevora."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoute le widget Concentration depuis la galerie des widgets. Modifie-le pour choisir un profil ou une durée et autoriser le titre. Cliquer sur le widget ouvre Aevora."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voeg de Focus-widget toe vanuit de widgetgalerij. Bewerk deze om een profiel of duur te kiezen en de titel toe te staan. Klikken op de widget opent Aevora."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thêm tiện ích Tập trung từ thư viện tiện ích. Sửa tiện ích để chọn cấu hình hoặc thời lượng và cho phép hiện tên. Nhấp vào tiện ích để mở Aevora."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从小组件库添加“专注”小组件。编辑小组件可选择方案或时长并允许显示任务标题。点击小组件会打开 Aevora。"
+          }
+        }
+      }
+    },
+    "Ajoute le widget Concentration depuis la galerie ou le bouton dans le Centre de contrôle. Modifie le widget pour choisir un profil, une durée et autoriser le titre. Contrôle la session en cours depuis le widget ou l’écran verrouillé ; démarrer un nouvel intervalle ouvre Aevora." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge das Fokus-Widget aus der Galerie oder die Taste im Kontrollzentrum hinzu. Bearbeite das Widget, um ein Profil oder eine Dauer zu wählen und den Titel freizugeben. Steuere die laufende Sitzung im Widget oder auf dem Sperrbildschirm; ein neues Intervall öffnet Aevora."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add the Focus widget from the gallery or the button in Control Center. Edit the widget to choose a profile or duration and allow the task title. Control the active session from the widget or Lock Screen; starting a new interval opens Aevora."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade el widget Concentración desde la galería o el botón en el Centro de control. Edita el widget para elegir un perfil o una duración y permitir el título. Controla la sesión actual desde el widget o la pantalla bloqueada; iniciar un nuevo intervalo abre Aevora."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoute le widget Concentration depuis la galerie ou le bouton dans le Centre de contrôle. Modifie le widget pour choisir un profil, une durée et autoriser le titre. Contrôle la session en cours depuis le widget ou l’écran verrouillé ; démarrer un nouvel intervalle ouvre Aevora."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voeg de Focus-widget toe vanuit de galerij of de knop in het Bedieningspaneel. Bewerk de widget om een profiel of duur te kiezen en de titel toe te staan. Bedien de actieve sessie vanuit de widget of het toegangsscherm; een nieuw interval starten opent Aevora."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thêm tiện ích Tập trung từ thư viện hoặc nút trong Trung tâm điều khiển. Sửa tiện ích để chọn cấu hình, thời lượng và cho phép hiện tên. Điều khiển phiên đang chạy từ tiện ích hoặc Màn hình khóa; bắt đầu khoảng mới sẽ mở Aevora."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从组件库添加“专注”小组件，或在控制中心添加按钮。编辑小组件可选择方案、时长并允许显示任务标题。可在小组件或锁定屏幕上控制当前时段；开始新时段会打开 Aevora。"
+          }
+        }
+      }
+    },
     "Ajoute le widget Concentration depuis la galerie. Modifie-le pour choisir un profil ou une durée et autoriser le titre. Ses commandes ouvrent Aevora." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -5032,6 +5125,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "需要 App Group"
+          }
+        }
+      }
+    },
+    "Appareil propriétaire" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steuerndes Gerät"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Owner Device"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispositivo de origen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appareil propriétaire"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bronapparaat"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thiết bị chủ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主设备"
           }
         }
       }
@@ -8937,6 +9076,52 @@
         }
       }
     },
+    "Concentration · En pause" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fokus · Pausiert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus · Paused"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concentración · En pausa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concentration · En pause"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus · Gepauzeerd"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tập trung · Đã tạm dừng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "专注 · 已暂停"
+          }
+        }
+      }
+    },
     "Concentration enregistrée" : {
       "localizations" : {
         "de" : {
@@ -11186,37 +11371,43 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Letzter iCloud-Abruf"
           }
         },
         "en" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Last iCloud Check"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Última consulta a iCloud"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dernière lecture iCloud"
           }
         },
         "nl" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Laatste controle van iCloud"
           }
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Lần đọc iCloud gần nhất"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "上次读取 iCloud 的时间"
           }
         }
@@ -11816,6 +12007,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "任务详情"
+          }
+        }
+      }
+    },
+    "Détails de réception" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empfangsdetails"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receipt Details"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detalles de recepción"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détails de réception"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ontvangstdetails"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chi tiết nhận"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接收详情"
           }
         }
       }
@@ -13593,6 +13830,52 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "请先保存本次专注，再开始新的专注。"
+          }
+        }
+      }
+    },
+    "Enregistre la session terminée avant d’en démarrer une autre." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sichere die beendete Sitzung, bevor du eine neue startest."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save the finished session before starting another."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarda la sesión terminada antes de iniciar otra."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistre la session terminée avant d’en démarrer une autre."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewaar de voltooide sessie voordat je een andere start."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hãy lưu phiên đã kết thúc trước khi bắt đầu phiên khác."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先保存已结束的时段，再开始新的时段。"
           }
         }
       }
@@ -19842,6 +20125,52 @@
         }
       }
     },
+    "Lecture seule" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Lesen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read-Only"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo lectura"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture seule"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alleen-lezen"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ đọc"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只读"
+          }
+        }
+      }
+    },
     "lecture travail profond révision ajouter modifier supprimer" : {
       "localizations" : {
         "de" : {
@@ -22096,10 +22425,10 @@
     },
     "Nouvelle fenêtre" : {
       "localizations" : {
-        "fr" : {
+        "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nouvelle fenêtre"
+            "value" : "Neues Fenster"
           }
         },
         "en" : {
@@ -22108,16 +22437,16 @@
             "value" : "New Window"
           }
         },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neues Fenster"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nueva ventana"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvelle fenêtre"
           }
         },
         "nl" : {
@@ -23507,6 +23836,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "休息：%lld 分钟"
+          }
+        }
+      }
+    },
+    "Pause · En pause" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause · Pausiert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Break · Paused"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descanso · En pausa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause · En pause"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pauze · Gepauzeerd"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nghỉ · Đã tạm dừng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "休息 · 已暂停"
           }
         }
       }
@@ -26382,37 +26757,43 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Vom steuernden Gerät veröffentlicht"
           }
         },
         "en" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Published by Owner"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Publicado por el dispositivo de origen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publié par le propriétaire"
           }
         },
         "nl" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Gepubliceerd door het bronapparaat"
           }
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Thiết bị chủ đã đăng"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "主设备发布时间"
           }
         }
@@ -26785,37 +27166,43 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Auf diesem Gerät empfangen"
           }
         },
         "en" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Received on This Device"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Recibido en este dispositivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reçu sur cet appareil"
           }
         },
         "nl" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Ontvangen op dit apparaat"
           }
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Đã nhận trên thiết bị này"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "本机接收时间"
           }
         }
@@ -29515,6 +29902,52 @@
         }
       }
     },
+    "Session · révision" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzung · Revision"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session · Revision"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesión · revisión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session · révision"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessie · revisie"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phiên · phiên bản"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时段 · 修订版"
+          }
+        }
+      }
+    },
     "Session %lld sur %lld" : {
       "localizations" : {
         "de" : {
@@ -31061,6 +31494,7 @@
       }
     },
     "Suspendu" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -34493,6 +34927,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "当前已有时段正在进行或等待保存。请先结束当前时段，再开始新的专注。"
+          }
+        }
+      }
+    },
+    "Un intervalle est déjà en cours. Le minuteur actif est conservé." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Intervall läuft bereits. Der aktive Timer bleibt erhalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An interval is already running. The active timer is preserved."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya hay un intervalo en curso. Se conserva el temporizador activo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un intervalle est déjà en cours. Le minuteur actif est conservé."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er loopt al een interval. De actieve timer blijft behouden."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã có một khoảng thời gian đang chạy. Bộ hẹn giờ hiện tại được giữ nguyên."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已有正在进行的时段，当前计时器已保留。"
           }
         }
       }

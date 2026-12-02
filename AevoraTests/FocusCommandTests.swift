@@ -436,5 +436,144 @@ struct FocusCommandCoordinatorTests {
         #expect(expiredPause == .rejected(.staleState(expected: .takingBreak, actual: .ready)))
         #expect(coordinator.timerSession.state == .ready)
     }
+
+    @Test func breakSurfaceActionsHonorIdentityReplayAndRejectExtension() throws {
+        let (defaults, suite) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let container = try makeContainer()
+        let coordinator = CalendarCoordinator(defaults: defaults, publishesSurfaces: false)
+        coordinator.configureRuntime(container: container)
+
+        let t0 = Date(timeIntervalSince1970: 1_750_000_000)
+        #expect(try coordinator.execute(
+            .startFocus(attribution: .none, fallbackTitle: "Deep Work", focusDuration: 25, breakDuration: 5),
+            context: .init(now: t0),
+            in: container.mainContext
+        ).didExecute)
+        #expect(try coordinator.execute(
+            .finishEarlyAndKeep(breakDuration: 5),
+            context: .init(now: t0.addingTimeInterval(180)),
+            in: container.mainContext
+        ).didExecute)
+        #expect(try coordinator.execute(
+            .startRecommendedBreak(minutes: 5, addToCalendar: false),
+            context: .init(now: t0.addingTimeInterval(181))
+        ).didExecute)
+        #expect(coordinator.timerSession.state == .takingBreak)
+
+        let runningSnapshot = TimerSurfaces.snapshot(for: coordinator.timerSession, defaults: defaults, now: t0.addingTimeInterval(182))
+        let breakUUID = try #require(UUID(uuidString: runningSnapshot.intervalID))
+
+        // Extension (+5 min) is never allowed during a break, even with a valid break UUID.
+        #expect(coordinator.executeSurfaceAction(
+            action: "addFive",
+            intervalID: breakUUID.uuidString,
+            commandID: "break-add5",
+            expectedStateRaw: TimerState.takingBreak.rawValue,
+            now: t0.addingTimeInterval(182)
+        ) == .rejected(.notApplicable))
+
+        // Stale break UUID is rejected cleanly.
+        #expect(coordinator.executeSurfaceAction(
+            action: "pause",
+            intervalID: UUID().uuidString,
+            commandID: "break-wrong-id",
+            expectedStateRaw: TimerState.takingBreak.rawValue,
+            now: t0.addingTimeInterval(182)
+        ).didExecute == false)
+
+        // Valid break pause executes and rejects replay.
+        let pauseOutcome = coordinator.executeSurfaceAction(
+            action: "pause",
+            intervalID: breakUUID.uuidString,
+            commandID: "break-pause-1",
+            expectedStateRaw: TimerState.takingBreak.rawValue,
+            now: t0.addingTimeInterval(185)
+        )
+        #expect(pauseOutcome.didExecute)
+        #expect(coordinator.timerSession.state == .breakPaused)
+
+        #expect(coordinator.executeSurfaceAction(
+            action: "pause",
+            intervalID: breakUUID.uuidString,
+            commandID: "break-pause-1",
+            expectedStateRaw: TimerState.takingBreak.rawValue,
+            now: t0.addingTimeInterval(186)
+        ) == .rejected(.duplicateCommand))
+
+        // Control Center toggle resumes break when expected state matches breakPaused.
+        #expect(coordinator.executeSurfaceAction(
+            action: "toggleControl",
+            intervalID: breakUUID.uuidString,
+            commandID: "break-resume-1",
+            expectedStateRaw: TimerState.breakPaused.rawValue,
+            now: t0.addingTimeInterval(190)
+        ).didExecute)
+        #expect(coordinator.timerSession.state == .takingBreak)
+    }
+
+    @Test func pendingSaveSurfaceActionAndIncomingLaunchURLPreserveActiveSession() throws {
+        let (defaults, suite) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let container = try makeContainer()
+        let coordinator = CalendarCoordinator(
+            defaults: defaults,
+            publishesSurfaces: false,
+            saveContext: { _ in throw SaveFailure.diskFull }
+        )
+        coordinator.configureRuntime(container: container)
+        let sceneCoordinator = AppSceneCoordinator(
+            notificationManager: .shared,
+            calendarCoordinator: coordinator,
+            defaults: defaults,
+            effects: AppSceneEffects(
+                configureRuntime: { _, _ in },
+                processRuntime: { _ in },
+                reconcileSurfaces: { _, _ in },
+                publishProfiles: {},
+                syncSpotlight: { _, _, _ in },
+                currentFocusFilter: { nil },
+                synchronizeCloud: {},
+                synchronizeRemoteSession: {},
+                loadCalendarIfAuthorized: { _ in },
+                processPendingCalendarWork: { _ in }
+            )
+        )
+
+        let t0 = Date(timeIntervalSince1970: 1_750_000_000)
+        #expect(try coordinator.execute(
+            .startFocus(attribution: .none, fallbackTitle: "Session active", focusDuration: 25, breakDuration: 5),
+            context: .init(now: t0),
+            in: container.mainContext
+        ).didExecute)
+
+        // Launch link arriving during active focus must preserve the active timer and inform the user.
+        let launchURL = try #require(URL(string: "aevora://start?minutes=45"))
+        #expect(!sceneCoordinator.handleOpenURL(launchURL, modelContext: container.mainContext))
+        #expect(coordinator.timerSession.state == .focusing)
+        #expect(coordinator.timerSession.remainingSeconds == 1_500)
+        #expect(coordinator.appMessage == String(localized: "Un intervalle est déjà en cours. Le minuteur actif est conservé."))
+
+        // Trigger pending save.
+        coordinator.appMessage = nil
+        #expect(try coordinator.execute(
+            .finishEarlyAndKeep(breakDuration: 5),
+            context: .init(now: t0.addingTimeInterval(60)),
+            in: container.mainContext
+        ).didExecute)
+        let pending = try #require(coordinator.timerSession.pendingCompletion)
+
+        #expect(coordinator.executeSurfaceAction(
+            action: "toggleControl",
+            intervalID: pending.id.uuidString,
+            commandID: "pending-toggle",
+            expectedStateRaw: "pendingSave",
+            now: t0.addingTimeInterval(65)
+        ) == .rejected(.pendingCompletion))
+
+        #expect(!sceneCoordinator.handleOpenURL(launchURL, modelContext: container.mainContext))
+        #expect(coordinator.timerSession.pendingCompletion == pending)
+        #expect(coordinator.appMessage == String(localized: "Enregistre la session terminée avant d’en démarrer une autre."))
+    }
 }
 #endif

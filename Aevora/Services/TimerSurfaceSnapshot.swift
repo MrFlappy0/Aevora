@@ -10,6 +10,7 @@ import AppIntents
 nonisolated struct TimerSurfaceSnapshot: Codable, Hashable, Sendable {
     static let appGroup = "group.com.theonoel.Aevora"
     static let storageKey = "pomodoro.widgetSnapshot.v1"
+    static let breakIntervalIDKey = "pomodoro.surfaceBreakID.v1"
     // Without the entitlement, a named defaults suite is not a shared container.
     static let sharedStorageAvailable = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) != nil
     static var sharedDefaults: UserDefaults? {
@@ -26,7 +27,9 @@ nonisolated struct TimerSurfaceSnapshot: Codable, Hashable, Sendable {
     var isBreak: Bool { state == "breakReady" || state == "takingBreak" || state == "breakPaused" }
     var isRunning: Bool { state == "focusing" || state == "takingBreak" }
     var isActive: Bool { isRunning || state == "focusPaused" || state == "breakPaused" }
+    var isPendingSave: Bool { state == "pendingSave" }
     var label: String {
+        if isPendingSave { return String(localized: "Enregistrement en attente") }
         if let deadline, deadline <= .now, isRunning { return String(localized: "Intervalle terminé") }
         if !isActive { return isBreak ? String(localized: "Prêt pour une pause") : String(localized: "Prêt à se concentrer") }
         return isBreak ? String(localized: "Pause") : String(localized: "Concentration")
@@ -44,6 +47,31 @@ nonisolated struct TimerSurfaceSnapshot: Codable, Hashable, Sendable {
         guard let data = sharedDefaults?.data(forKey: storageKey),
               let value = try? JSONDecoder().decode(Self.self, from: data) else { return .ready }
         return value
+    }
+
+    static func currentBreakIntervalID(in defaults: UserDefaults = .standard) -> UUID? {
+        defaults.string(forKey: breakIntervalIDKey).flatMap(UUID.init(uuidString:))
+    }
+
+    static func clearBreakIntervalID(in defaults: UserDefaults = .standard) {
+        defaults.removeObject(forKey: breakIntervalIDKey)
+    }
+
+    static func resolvedBreakIntervalID(
+        isActiveBreak: Bool,
+        hasPendingCompletion: Bool,
+        in defaults: UserDefaults = .standard
+    ) -> String {
+        guard !hasPendingCompletion, isActiveBreak else {
+            clearBreakIntervalID(in: defaults)
+            return "break"
+        }
+        if let existing = defaults.string(forKey: breakIntervalIDKey), UUID(uuidString: existing) != nil {
+            return existing
+        }
+        let created = UUID().uuidString
+        defaults.set(created, forKey: breakIntervalIDKey)
+        return created
     }
 }
 
@@ -73,7 +101,7 @@ nonisolated struct AevoraActivityAttributes: ActivityAttributes {
 #if os(iOS) && canImport(AppIntents)
 @MainActor
 enum TimerSurfaceLiveActivityBridge {
-    static var performHandler: (@MainActor @Sendable (_ action: String, _ intervalID: String, _ commandID: String?, _ expectedState: String?) async -> Void)?
+    static var performHandler: (@MainActor @Sendable (_ action: String, _ intervalID: String, _ commandID: String?, _ expectedState: String?) async throws -> Void)?
 }
 
 struct LiveActivityTimerIntent: LiveActivityIntent {
@@ -110,7 +138,7 @@ struct LiveActivityTimerIntent: LiveActivityIntent {
 
     func perform() async throws -> some IntentResult {
         if let handler = await MainActor.run(body: { TimerSurfaceLiveActivityBridge.performHandler }) {
-            await handler(action, intervalID, commandID, expectedState)
+            try await handler(action, intervalID, commandID, expectedState)
         }
         return .result()
     }
@@ -145,10 +173,9 @@ struct FocusControlToggleIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         if let handler = await MainActor.run(body: { TimerSurfaceLiveActivityBridge.performHandler }) {
-            await handler("toggleControl", intervalID ?? "", commandID, expectedState)
+            try await handler("toggleControl", intervalID ?? "", commandID, expectedState)
         }
         return .result()
     }
 }
 #endif
-

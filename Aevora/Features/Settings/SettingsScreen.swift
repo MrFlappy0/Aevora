@@ -612,10 +612,17 @@ struct SettingsScreen: View {
                 Toggle("Afficher le titre de la tâche", isOn: $surfaceTaskTitleEnabled)
                 Text("Le titre est masqué par défaut sur les widgets et l’écran verrouillé.")
                     .font(.caption).foregroundStyle(.secondary)
+                #if os(iOS)
                 Text(TimerSurfaceSnapshot.sharedStorageAvailable
-                     ? "Ajoute le widget Concentration depuis la galerie. Modifie-le pour choisir un profil ou une durée et autoriser le titre. Ses commandes ouvrent Aevora."
+                     ? "Ajoute le widget Concentration depuis la galerie ou le bouton dans le Centre de contrôle. Modifie le widget pour choisir un profil, une durée et autoriser le titre. Contrôle la session en cours depuis le widget ou l’écran verrouillé ; démarrer un nouvel intervalle ouvre Aevora."
                      : "Sur cette installation, le widget sert de raccourci pour ouvrir Aevora. Le suivi partagé du minuteur est indisponible.")
                     .font(.caption).foregroundStyle(.secondary)
+                #else
+                Text(TimerSurfaceSnapshot.sharedStorageAvailable
+                     ? "Ajoute le widget Concentration depuis la galerie des widgets. Modifie-le pour choisir un profil ou une durée et autoriser le titre. Cliquer sur le widget ouvre Aevora."
+                     : "Sur cette installation, le widget sert de raccourci pour ouvrir Aevora. Le suivi partagé du minuteur est indisponible.")
+                    .font(.caption).foregroundStyle(.secondary)
+                #endif
             }
             Section("Siri et Raccourcis") {
                 Label("Démarrer, suspendre et reprendre", systemImage: "square.stack.3d.up")

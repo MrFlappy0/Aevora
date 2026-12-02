@@ -189,5 +189,55 @@ struct LocalizationTests {
         let custom = FocusProfile(id: "custom", name: "Mon rythme", focusMinutes: 35, breakMinutes: 7)
         #expect(custom.localizedName(locale: locale, storedData: Data()) == "Mon rythme")
     }
+
+    @Test(arguments: ["fr", "en", "vi", "es", "nl", "de", "zh-Hans"])
+    func phase08SystemIntegrationKeysAreLocalizedInAppAndWidgets(language: String) throws {
+        let appPath = try #require(Bundle.main.path(forResource: language, ofType: "lproj"))
+        let appBundle = try #require(Bundle(path: appPath))
+        for key in [
+            "Lecture seule",
+            "Concentration · En pause",
+            "Pause · En pause",
+            "Détails de réception",
+            "Appareil propriétaire",
+            "Session · révision",
+            "Publié par le propriétaire",
+            "Reçu sur cet appareil",
+            "Dernière lecture iCloud",
+            "Enregistrement en attente",
+            "Enregistre la session terminée avant d’en démarrer une autre.",
+            "Un intervalle est déjà en cours. Le minuteur actif est conservé."
+        ] {
+            let value = appBundle.localizedString(forKey: key, value: "MISSING", table: "Localizable")
+            #expect(value != "MISSING" && !value.isEmpty)
+            if language != "fr" {
+                #expect(value != key)
+            }
+        }
+
+        if let widgetPluginURL = Bundle.main.builtInPlugInsURL?.appendingPathComponent("AevoraWidgets.appex"),
+           FileManager.default.fileExists(atPath: widgetPluginURL.path),
+           let widgetBundle = Bundle(url: widgetPluginURL) {
+            let widgetLangPath = try #require(widgetBundle.path(forResource: language, ofType: "lproj"))
+            let widgetLangBundle = try #require(Bundle(path: widgetLangPath))
+            for key in [
+                "Échéance atteinte",
+                "Enregistrement en attente",
+                "Pause · En pause",
+                "Profil supprimé",
+                "Modifie le widget ou ouvre Aevora.",
+                "Ouvre Aevora pour terminer l’enregistrement.",
+                "Fin à %@",
+                "En attente",
+                "Actualiser"
+            ] {
+                let value = widgetLangBundle.localizedString(forKey: key, value: "MISSING", table: "Localizable")
+                #expect(value != "MISSING" && !value.isEmpty)
+                if language != "fr" {
+                    #expect(value != key)
+                }
+            }
+        }
+    }
 }
 #endif

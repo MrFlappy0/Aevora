@@ -321,7 +321,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### SYS-001 — Clarifier et valider la projection distante existante
 
-- Statut : À faire.
+- Statut : **Implémenté — validations physiques CloudKit deux appareils restantes** (02/12/2026) — carte synthétique lecture seule (`RemoteSessionView.swift`, `FocusScreen.swift`) avec badge `Lecture seule` (`AevoraStatusPill`), icône d’appareil propriétaire, phase localisée (`Concentration · En pause`, `Pause · En pause`, etc.), décompte tabulaire `monospacedDigit()`, bannière d’incertitude au dépassement des seuils du protocole (`TimelineView` 1 s actif / 30 s au repos) et `DisclosureGroup` « Détails de réception » (propriétaire, session/révision, `Publié par le propriétaire`, `Reçu sur cet appareil`, `Dernière lecture iCloud`), sans aucune commande distante ni modification des seuils. Recette physique CloudKit signée deux appareils (`TEST-003`), dérive d’horloge et réseau réel restent ouverts avant `Validé`.
 - Priorité : P1. Plateforme : Mac/iOS.
 - Objectif / contexte : B04/B05/U09 : distinguer propriétaire confirmé, serveur consulté et estimation ancienne sans fausse présence.
 - Dépendances : TEST-003, ARCH-002. Fichiers concernés : ActiveSessionProjection ; ActiveSessionSync ; RemoteSessionView ; ACTIVE_SESSION_PROTOCOL.md (symboles exacts à relire au début du lot).
@@ -331,7 +331,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### SYS-002 — Perfectionner Dynamic Island et Live Activities
 
-- Statut : À faire.
+- Statut : **Implémenté — validations physiques Dynamic Island et Lock Screen restantes** (02/12/2026) — compositions Dynamic Island (compacte, minimale, développée) et écran verrouillé (`AevoraLiveActivity.swift`, `TimerSurfaces.swift`, `TimerSurfaceSnapshot.swift` app/widget, `CalendarCoordinator.swift`, `AevoraApp.swift`) : marque discrète `Aevora`, temps tabulaire `monospacedDigit()`, décompte passif natif `Text(timerInterval:countsDown:)` / `ProgressView(timerInterval:countsDown:)` sans rafraîchissement ActivityKit à 1 Hz, largeur élargie `CompactTrailingView` dès `100:00`, états distincts concentration/suspension/récupération/`pendingSave` (« Enregistrement en attente »)/échéance dépassée (« Échéance atteinte » en ambre `.attention`), titres `.privacySensitive()`, commandes de pause/reprise protégées par UUID persistant `breakIntervalIDKey` + `commandToken` anti-rejeu, rejet immédiat de `+5 min` pendant une pause (`.notApplicable`) ou `pendingCompletion`, réconciliation terminant les activités `isPendingSave`/`isExpired`, et propagation d’erreurs `FocusIntentError` depuis le bridge. Essais physiques Dynamic Island/Lock Screen, stale OS, arrêt forcé et plafond d’1 activité restent ouverts avant `Validé`.
 - Priorité : P1. Plateforme : iOS.
 - Objectif / contexte : B08/V06 : cohérence d’état et contrôles des pauses à étudier avec identité/rejeu sûrs.
 - Dépendances : DS-001, ARCH-001, IOS-001. Fichiers concernés : W/AevoraLiveActivity.swift ; S/TimerSurfaces.swift ; snapshots communs ; AevoraApp (symboles exacts à relire au début du lot).
@@ -341,7 +341,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### SYS-003 — Harmoniser widgets, Controls et Intents existants
 
-- Statut : À faire.
+- Statut : **Implémenté — validations physiques widgets, Control Center, Siri et Raccourcis restantes** (02/12/2026) — widgets Small/Medium et `FocusControlWidget` (`AevoraWidgets.swift`, `TimerSurfaceSnapshot.swift`, `SessionPreparationViews.swift`, `AevoraIntents.swift`, `AppSceneCoordinator.swift`, `SettingsScreen.swift`) : durée configurée et profil actif synchronisés (`publishProfiles()`), détection explicite d’un profil supprimé (`configuredProfileMissing` -> « Profil supprimé » et `widgetURL` de secours), détection `!sharedStorageAvailable`, états `isPendingSave`/`isExpired`, confidentialité `.privacySensitive()` dans l’app ET l’extension, adaptation Liquid Glass `@Environment(\.widgetRenderingMode)` + `.widgetAccentable()`, `FocusControlState` localisé (« En attente » / « Actualiser »), propagation réelle `FocusIntentError` (`StartFocusIntent`, `PauseFocusIntent`, `ResumeFocusIntent`) + réconciliation `runtime?.process()` (`FocusStatusIntent`), protection non destructive de `aevora://launch` pendant une session active ou `pendingCompletion`, et aide `SettingsScreen` (`B09`) différenciée iOS (widgets + Centre de contrôle) vs macOS (galerie widgets), localisée en 7 langues. Galerie widgets réelle, Control Center, Action Button, Siri/Raccourcis sur appareil et écran verrouillé restent ouverts avant `Validé`.
 - Priorité : P2. Plateforme : Mac/iOS/iPadOS.
 - Objectif / contexte : B09/B11 : explications et parité selon phase/plateforme ; vérifier les vrais contextes système.
 - Dépendances : ARCH-001, SYS-002. Fichiers concernés : W/AevoraWidgets.swift ; Bundle ; S/AevoraIntents.swift ; FocusSelectionIntents ; FocusLaunchRequest (symboles exacts à relire au début du lot).
@@ -479,7 +479,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### POLISH-001 — Achever cohérence visuelle et micro-interactions
 
-- Statut : À faire.
+- Statut : À faire (stratégie d’économie adoptée en phase 08 : les revues artistiques indépendantes intermédiaires et galeries exhaustives sont reportées ici ; la phase 12 portera la grande revue globale technique, fonctionnelle et artistique des trois plateformes et de leurs intégrations).
 - Priorité : P2. Plateforme : Toutes.
 - Objectif / contexte : Finaliser l’exécution premium après correction fonctionnelle.
 - Dépendances : A11Y-002, L10N-001, TEST-004, TEST-005. Fichiers concernés : Toutes présentations et DESIGN_SYSTEM (symboles exacts à relire au début du lot).
