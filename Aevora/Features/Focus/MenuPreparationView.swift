@@ -534,7 +534,7 @@ struct MenuPreparationView: View {
                         HStack(spacing: 4) {
                             Image(systemName: "folder")
                                 .font(.caption2.weight(.semibold))
-                            Text(verbatim: selectedProject?.name ?? String(localized: "Projet", locale: locale))
+                            Text(verbatim: selectedProject?.name ?? String(localized: "Projet", bundle: Bundle.aevoraLocalized(for: locale), locale: locale))
                                 .font(.caption.weight(.medium))
                                 .lineLimit(1)
                         }
@@ -663,7 +663,7 @@ struct MenuPreparationView: View {
             if !projects.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 4) {
-                        projectFilterChip(title: String(localized: "Tous", locale: locale), id: nil)
+                        projectFilterChip(title: String(localized: "Tous", bundle: Bundle.aevoraLocalized(for: locale), locale: locale), id: nil)
                         ForEach(projects) { project in
                             projectFilterChip(title: project.name, id: project.id)
                         }

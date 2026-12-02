@@ -136,7 +136,29 @@ import SwiftData
                 if !Self.isTestHost, let container = persistence?.container {
                     MacSettingsRoot().modelContainer(container)
                 } else {
-                    ContentUnavailableView("Historique indisponible", systemImage: "externaldrive.badge.exclamationmark")
+                    VStack(alignment: .leading, spacing: 12) {
+                        ContentUnavailableView {
+                            Label("Historique indisponible", systemImage: "externaldrive.badge.exclamationmark")
+                        } description: {
+                            if let message = persistence?.errorMessage {
+                                Text(verbatim: message)
+                            } else {
+                                Text("Le stockage local n’a pas pu être ouvert. Réessaie après avoir vérifié l’espace disponible. Aucun fichier n’a été supprimé.")
+                            }
+                        } actions: {
+                            Button("Réessayer") {
+                                persistence?.load()
+                                if let container = persistence?.container {
+                                    CalendarCoordinator.shared.configureRuntime(container: container)
+                                    if !Self.isIsolatedValidation {
+                                        CloudSyncService.shared.configure(container: container)
+                                    }
+                                }
+                            }
+                            .buttonStyle(.borderedProminent)
+                        }
+                    }
+                    .padding(24)
                 }
             }
             .aevoraSceneTheme(appearanceMode: appearanceMode)

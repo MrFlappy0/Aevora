@@ -265,6 +265,7 @@ private struct RemoteTransitionKey: Equatable {
 }
 
 struct ActiveSessionSharingSection: View {
+    @Environment(\.aevoraPalette) private var palette
     private var sync: ActiveSessionSync { .shared }
     var body: some View {
         Section("Session active entre appareils") {
@@ -275,7 +276,12 @@ struct ActiveSessionSharingSection: View {
                 .font(.footnote).foregroundStyle(.secondary)
             Text("Vérification toutes les 30 secondes lorsque l’app s’exécute. Livraison et réveil non garantis ; après fermeture ou arrêt forcé, les informations peuvent rester anciennes. Aucun transfert de propriété.")
                 .font(.footnote).foregroundStyle(.secondary)
-            if let failure = sync.failure { Text(failure).font(.footnote).foregroundStyle(.secondary) }
+            if let failure = sync.failure {
+                Text(failure)
+                    .font(.footnote)
+                    .foregroundStyle(palette.statusText(for: .attention))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if let checked = sync.lastCheckedAt {
                 LabeledContent("Dernière lecture iCloud", value: checked.formatted(date: .abbreviated, time: .standard))
             }

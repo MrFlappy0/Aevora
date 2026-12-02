@@ -150,7 +150,8 @@ struct DurationDial: View {
             let pivotTrim = (sweep / 360.0) * AevoraDialScale.pivotFraction
             let ringAnimation: Animation? = (reduceMotion || isDragging) ? nil : AevoraMotion.stateTransition(reduceMotion: false)
 
-            ZStack {
+            if diameter > inset * 2 + 24 {
+                ZStack {
                 ZStack {
                     // Fine outer architectural bezel
                     Circle()
@@ -322,6 +323,10 @@ struct DurationDial: View {
                     onOpenEditor: openDurationEditor
                 )
             )
+            } else {
+                Color.clear
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
         }
     }
 

@@ -591,7 +591,7 @@ private struct ActiveSessionBar: View {
             .buttonStyle(.plain)
             .accessibilityLabel(
                 String(
-                    localized: "\(title), \(presentation.compactStatusDescription)",
+                    localized: "\(title), \(presentation.compactStatusDescription(locale: locale))",
                     bundle: Bundle.aevoraLocalized(for: locale),
                     locale: locale
                 )

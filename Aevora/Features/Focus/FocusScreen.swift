@@ -2035,12 +2035,21 @@ struct FocusScreen: View {
                     .fixedSize(horizontal: false, vertical: true)
                 if !isRunning && !isPaused {
                     #if os(macOS)
-                    Button("Préparer la même tâche", action: onNewFocus)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(palette.interactiveLinkText)
-                    Button("Choisir la prochaine tâche", action: onOpenTasks)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(palette.interactiveLinkText)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: AevoraSpacing.xs) {
+                            Button("Préparer la même tâche", action: onNewFocus)
+                                .buttonStyle(MacSecondaryControlButtonStyle(fullWidth: true, minHeight: 30))
+                            Button("Choisir la prochaine tâche", action: onOpenTasks)
+                                .buttonStyle(MacSecondaryControlButtonStyle(fullWidth: true, minHeight: 30))
+                        }
+                        VStack(spacing: AevoraSpacing.xs) {
+                            Button("Préparer la même tâche", action: onNewFocus)
+                                .buttonStyle(MacSecondaryControlButtonStyle(fullWidth: true, minHeight: 30))
+                            Button("Choisir la prochaine tâche", action: onOpenTasks)
+                                .buttonStyle(MacSecondaryControlButtonStyle(fullWidth: true, minHeight: 30))
+                        }
+                    }
+                    .padding(.top, 2)
                     #else
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: AevoraSpacing.xs) {
@@ -2121,12 +2130,17 @@ extension FocusPresentation {
     }
 
     var compactStatusDescription: String {
+        compactStatusDescription(locale: .current)
+    }
+
+    func compactStatusDescription(locale: Locale = .current) -> String {
+        let bundle = Bundle.aevoraLocalized(for: locale)
         switch phase {
-        case .pendingCompletionSave: return String(localized: "Enregistrement à réessayer")
-        case .focusing, .takingBreak, .awaitingFinalization: return String(localized: "En cours")
-        case .breakReady: return String(localized: "Pause prête")
-        case .ready: return String(localized: "Prêt à démarrer")
-        case .focusPaused, .breakPaused: return String(localized: "En pause")
+        case .pendingCompletionSave: return String(localized: "Enregistrement à réessayer", bundle: bundle, locale: locale)
+        case .focusing, .takingBreak, .awaitingFinalization: return String(localized: "En cours", bundle: bundle, locale: locale)
+        case .breakReady: return String(localized: "Pause prête", bundle: bundle, locale: locale)
+        case .ready: return String(localized: "Prêt à démarrer", bundle: bundle, locale: locale)
+        case .focusPaused, .breakPaused: return String(localized: "En pause", bundle: bundle, locale: locale)
         }
     }
 }

@@ -1967,7 +1967,13 @@ struct HistoryScreen: View {
                         .frame(width: 50, height: 50)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("Objectif quotidien")
-                        .accessibilityValue("\(today.minutes) minutes sur \(dailyGoalMinutes)")
+                        .accessibilityValue(
+                            String(
+                                localized: "\(today.minutes) minutes sur \(dailyGoalMinutes)",
+                                bundle: Bundle.aevoraLocalized(for: locale),
+                                locale: locale
+                            )
+                        )
                     }
                 }
 
@@ -2515,16 +2521,30 @@ struct HistoryScreen: View {
                         .overlay(palette.borderSubtle)
                     VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
                         ForEach(weekdays) { item in
-                            LabeledContent(item.fullName, value: String(localized: "\(item.count) sessions · \(item.minutes.formattedDuration(locale: locale))", locale: locale))
-                                .font(.footnote)
+                            LabeledContent(
+                                item.fullName,
+                                value: String(
+                                    localized: "\(item.count) sessions · \(item.minutes.formattedDuration(locale: locale))",
+                                    bundle: Bundle.aevoraLocalized(for: locale),
+                                    locale: locale
+                                )
+                            )
+                            .font(.footnote)
                         }
                         let activeHours = hours.filter { $0.count > 0 }
                         if !activeHours.isEmpty {
                             Divider()
                                 .overlay(palette.borderSubtle)
                             ForEach(activeHours) { item in
-                                LabeledContent(String(localized: "\(item.hour) h", locale: locale), value: String(localized: "\(item.count) sessions · \(item.minutes.formattedDuration(locale: locale))", locale: locale))
-                                    .font(.footnote)
+                                LabeledContent(
+                                    String(localized: "\(item.hour) h", bundle: Bundle.aevoraLocalized(for: locale), locale: locale),
+                                    value: String(
+                                        localized: "\(item.count) sessions · \(item.minutes.formattedDuration(locale: locale))",
+                                        bundle: Bundle.aevoraLocalized(for: locale),
+                                        locale: locale
+                                    )
+                                )
+                                .font(.footnote)
                             }
                         }
                     }
@@ -3120,7 +3140,9 @@ private struct HistoryTitleEditor: View {
                 }
                 if let saveError {
                     Section("Enregistrement impossible") {
-                        Text(saveError).foregroundStyle(.secondary)
+                        Text(saveError)
+                            .foregroundStyle(palette.statusText(for: .destructive))
+                            .fixedSize(horizontal: false, vertical: true)
                         Text("Ton brouillon est conservé. Réessaie avec Enregistrer.")
                     }
                 }
@@ -3186,24 +3208,27 @@ private struct HistoryReportDocument: Transferable {
 
 private struct HistoryReportSheet: View {
     let reportText: String
+    @Environment(\.aevoraPalette) private var palette
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    Text(verbatim: reportText)
-                        .font(.callout)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(16)
-                        .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 14))
+                VStack(alignment: .leading, spacing: AevoraSpacing.md) {
+                    AevoraCardSurface(cornerRadius: AevoraRadius.card, padding: AevoraSpacing.md) {
+                        Text(verbatim: reportText)
+                            .font(.callout)
+                            .foregroundStyle(palette.textPrimary)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                     Text("Bilan généré localement à partir des mêmes filtres et totaux que l’écran Historique.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(palette.textSecondary)
                 }
-                .padding(16)
+                .padding(AevoraSpacing.md)
             }
+            .background(palette.canvas.ignoresSafeArea())
             .navigationTitle("Bilan")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

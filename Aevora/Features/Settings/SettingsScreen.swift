@@ -641,7 +641,10 @@ struct SettingsScreen: View {
                     systemSettingsButton
                 }
                 if let error = TimerSurfaces.shared.errorMessage {
-                    Text(error).font(.caption).foregroundStyle(.red)
+                    Text(error)
+                        .font(.caption)
+                        .foregroundStyle(palette.statusText(for: .destructive))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 #endif
                 Toggle("Afficher le titre de la tâche", isOn: $surfaceTaskTitleEnabled)

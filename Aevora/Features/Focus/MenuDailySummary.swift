@@ -143,10 +143,11 @@ private struct MenuDayQuery: View {
 
 private extension Int {
     func formattedMenuDuration(locale: Locale) -> String {
-        if self < 60 { return String(localized: "\(self) min", locale: locale) }
+        let bundle = Bundle.aevoraLocalized(for: locale)
+        if self < 60 { return String(localized: "\(self) min", bundle: bundle, locale: locale) }
         return self % 60 == 0
-            ? String(localized: "\(self / 60) h", locale: locale)
-            : String(localized: "\(self / 60) h \(self % 60) min", locale: locale)
+            ? String(localized: "\(self / 60) h", bundle: bundle, locale: locale)
+            : String(localized: "\(self / 60) h \(self % 60) min", bundle: bundle, locale: locale)
     }
 }
 #endif
