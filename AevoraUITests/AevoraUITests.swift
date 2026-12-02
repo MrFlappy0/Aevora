@@ -26,7 +26,8 @@ final class AevoraUITests: XCTestCase {
         app.launchArguments = [
             "-AppleLanguages", "(fr)",
             "-AppleLocale", "fr_FR",
-            "-NSQuitAlwaysKeepsWindows", "NO"
+            "-NSQuitAlwaysKeepsWindows", "NO",
+            "-ApplePersistenceIgnoreState", "YES"
         ]
         #else
         app.launchArguments = ["-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
@@ -50,10 +51,10 @@ final class AevoraUITests: XCTestCase {
     @MainActor
     private func taskField(in app: XCUIApplication) -> XCUIElement? {
         let candidates = [
-            app.textFields["Tâche"],
-            app.textViews["Tâche"],
-            app.textFields["Sur quoi souhaites-tu avancer ?"],
-            app.textViews["Sur quoi souhaites-tu avancer ?"]
+            app.textFields["Tâche"].firstMatch,
+            app.textViews["Tâche"].firstMatch,
+            app.textFields["Sur quoi souhaites-tu avancer ?"].firstMatch,
+            app.textViews["Sur quoi souhaites-tu avancer ?"].firstMatch
         ]
         for candidate in candidates where candidate.exists {
             return candidate
