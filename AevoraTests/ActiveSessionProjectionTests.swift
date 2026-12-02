@@ -82,4 +82,30 @@ import Testing
         #expect(receipt.uncertain(at: date.addingTimeInterval(121)))
         #expect(!receipt.uncertain(at: date.addingTimeInterval(20)))
     }
+
+    @Test func uuidByteOrderingMatchesUUIDStringLexicographicalOrder() throws {
+        let boundary = [
+            "00000000-0000-0000-0000-000000000000",
+            "00000000-0000-0000-0000-000000000009",
+            "00000000-0000-0000-0000-00000000000A",
+            "09FFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF",
+            "0A000000-0000-0000-0000-000000000000",
+            "9FFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF",
+            "A0000000-0000-0000-0000-000000000000",
+            "FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF"
+        ].compactMap(UUID.init(uuidString:))
+        #expect(boundary.count == 8)
+
+        for lhs in boundary {
+            #expect(!UUID.isOrderedBefore(lhs, lhs))
+            for rhs in boundary {
+                #expect(UUID.isOrderedBefore(lhs, rhs) == (lhs.uuidString < rhs.uuidString))
+            }
+        }
+
+        let randomUUIDs = (0..<64).map { _ in UUID() }
+        let byteSorted = randomUUIDs.sorted(by: UUID.isOrderedBefore)
+        let stringSorted = randomUUIDs.sorted { $0.uuidString < $1.uuidString }
+        #expect(byteSorted == stringSorted)
+    }
 }

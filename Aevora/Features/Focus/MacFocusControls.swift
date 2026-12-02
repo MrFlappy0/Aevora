@@ -235,8 +235,8 @@ struct MacFocusReadout: View {
     }
 
     private func readout(now: Date) -> some View {
-        let presentation = FocusPresentation(session: timer, focusMinutes: focusMinutes,
-                                             breakMinutes: breakMinutes, now: now)
+        let presentation = FocusPresentation.live(session: timer, focusMinutes: focusMinutes,
+                                                  breakMinutes: breakMinutes, now: now)
         let seconds = presentation.isPendingCompletionSave ? 0 : presentation.displayedSeconds
 
         return VStack(alignment: .leading, spacing: 8) {

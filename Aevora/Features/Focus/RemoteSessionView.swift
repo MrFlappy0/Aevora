@@ -43,9 +43,10 @@ struct RemoteSessionView: View {
                     }
                 }
                 ForEach(sessions) { receipt in
-                    TimelineView(.periodic(from: .now, by: receipt.projection.phase.running ? 1 : 30)) { timeline in
-                        projection(receipt, now: timeline.date)
-                    }
+                    RemoteSessionReceiptRow(
+                        receipt: receipt,
+                        lastCheckedAt: lastCheckedAt
+                    )
                 }
             }
             .padding(AevoraPlatformMetrics.cardPadding)
@@ -71,6 +72,53 @@ struct RemoteSessionView: View {
             role: .neutral
         )
     }
+}
+
+private struct RemoteSessionReceiptRow: View {
+    @Environment(\.aevoraPalette) private var palette
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let receipt: RemoteSessionReceipt
+    let lastCheckedAt: Date?
+    @State private var isVisible = true
+    @State private var transitionEpoch = Date.now
+
+    var body: some View {
+        let now = Date.now
+        let _ = transitionEpoch
+        let nextTransition = receipt.nextDisplayTransitionDate(after: now)
+        Group {
+            if !isVisible {
+                projection(now: now)
+            } else if receipt.projection.phase.running, nextTransition != nil {
+                TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                    projection(now: timeline.date)
+                }
+            } else if let nextTransition {
+                TimelineView(.explicit([nextTransition])) { timeline in
+                    projection(now: timeline.date)
+                }
+            } else {
+                projection(now: now)
+            }
+        }
+        .onAppear {
+            isVisible = true
+            transitionEpoch = .now
+        }
+        .onDisappear { isVisible = false }
+        .task(id: RemoteTransitionKey(receipt: receipt)) {
+            while !Task.isCancelled {
+                guard let fireDate = receipt.nextDisplayTransitionDate(after: .now) else { return }
+                let delay = max(0.05, fireDate.timeIntervalSinceNow)
+                do {
+                    try await Task.sleep(for: .seconds(delay))
+                } catch {
+                    return
+                }
+                transitionEpoch = .now
+            }
+        }
+    }
 
     private func deviceSymbol(for device: String) -> String {
         switch device {
@@ -95,7 +143,7 @@ struct RemoteSessionView: View {
         }
     }
 
-    private func projection(_ receipt: RemoteSessionReceipt, now: Date) -> some View {
+    private func projection(now: Date) -> some View {
         let value = receipt.projection
         let seconds = receipt.remaining(at: now)
         let uncertain = receipt.uncertain(at: now)
@@ -141,22 +189,11 @@ struct RemoteSessionView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            DisclosureGroup("Détails de réception") {
-                VStack(alignment: .leading, spacing: 4) {
-                    LabeledContent("Appareil propriétaire", value: "\(value.device) · \(String(value.ownerID.uuidString.prefix(6)))")
-                    LabeledContent("Session · révision", value: "\(String(value.sessionID.uuidString.prefix(6))) · #\(value.revision)")
-                    LabeledContent("Publié par le propriétaire", value: value.issuedAt.formatted(date: .abbreviated, time: .standard))
-                    LabeledContent("Reçu sur cet appareil", value: receipt.receivedAt.formatted(date: .abbreviated, time: .standard))
-                    if let lastCheckedAt {
-                        LabeledContent("Dernière lecture iCloud", value: lastCheckedAt.formatted(date: .abbreviated, time: .standard))
-                    }
-                }
-                .font(.caption)
-                .foregroundStyle(palette.textSecondary)
-                .padding(.top, 4)
-            }
-            .font(.caption.weight(.medium))
-            .foregroundStyle(palette.textSecondary)
+            RemoteSessionDetailsDisclosure(
+                value: value,
+                receivedAt: receipt.receivedAt,
+                lastCheckedAt: lastCheckedAt
+            )
         }
         .padding(AevoraSpacing.sm)
         .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous))
@@ -182,6 +219,46 @@ struct RemoteSessionView: View {
                 role: phaseInfo.role
             )
         }
+    }
+}
+
+private struct RemoteSessionDetailsDisclosure: View {
+    @Environment(\.aevoraPalette) private var palette
+    let value: ActiveSessionProjection
+    let receivedAt: Date
+    let lastCheckedAt: Date?
+    @State private var isExpanded = false
+
+    var body: some View {
+        DisclosureGroup("Détails de réception", isExpanded: $isExpanded) {
+            if isExpanded {
+                VStack(alignment: .leading, spacing: 4) {
+                    LabeledContent("Appareil propriétaire", value: "\(value.device) · \(String(value.ownerID.uuidString.prefix(6)))")
+                    LabeledContent("Session · révision", value: "\(String(value.sessionID.uuidString.prefix(6))) · #\(value.revision)")
+                    LabeledContent("Publié par le propriétaire", value: value.issuedAt.formatted(date: .abbreviated, time: .standard))
+                    LabeledContent("Reçu sur cet appareil", value: receivedAt.formatted(date: .abbreviated, time: .standard))
+                    if let lastCheckedAt {
+                        LabeledContent("Dernière lecture iCloud", value: lastCheckedAt.formatted(date: .abbreviated, time: .standard))
+                    }
+                }
+                .font(.caption)
+                .foregroundStyle(palette.textSecondary)
+                .padding(.top, 4)
+            }
+        }
+        .font(.caption.weight(.medium))
+        .foregroundStyle(palette.textSecondary)
+    }
+}
+
+private struct RemoteTransitionKey: Equatable {
+    let id: UUID
+    let revision: Int64
+    let receivedAt: Date
+    init(receipt: RemoteSessionReceipt) {
+        self.id = receipt.id
+        self.revision = receipt.projection.revision
+        self.receivedAt = receipt.receivedAt
     }
 }
 

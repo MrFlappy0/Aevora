@@ -1,6 +1,24 @@
 import Foundation
 import SwiftData
 
+nonisolated extension UUID {
+    /// Zero-allocation big-endian byte ordering matching uppercase `uuidString` lexicographical order.
+    static func isOrderedBefore(_ lhs: UUID, _ rhs: UUID) -> Bool {
+        let a = lhs.uuid
+        let b = rhs.uuid
+        let aHigh = (UInt64(a.0) << 56) | (UInt64(a.1) << 48) | (UInt64(a.2) << 40) | (UInt64(a.3) << 32)
+            | (UInt64(a.4) << 24) | (UInt64(a.5) << 16) | (UInt64(a.6) << 8) | UInt64(a.7)
+        let bHigh = (UInt64(b.0) << 56) | (UInt64(b.1) << 48) | (UInt64(b.2) << 40) | (UInt64(b.3) << 32)
+            | (UInt64(b.4) << 24) | (UInt64(b.5) << 16) | (UInt64(b.6) << 8) | UInt64(b.7)
+        if aHigh != bHigh { return aHigh < bHigh }
+        let aLow = (UInt64(a.8) << 56) | (UInt64(a.9) << 48) | (UInt64(a.10) << 40) | (UInt64(a.11) << 32)
+            | (UInt64(a.12) << 24) | (UInt64(a.13) << 16) | (UInt64(a.14) << 8) | UInt64(a.15)
+        let bLow = (UInt64(b.8) << 56) | (UInt64(b.9) << 48) | (UInt64(b.10) << 40) | (UInt64(b.11) << 32)
+            | (UInt64(b.12) << 24) | (UInt64(b.13) << 16) | (UInt64(b.14) << 8) | UInt64(b.15)
+        return aLow < bLow
+    }
+}
+
 nonisolated struct LocalBackup: Codable, Equatable, Sendable {
     struct Session: Codable, Equatable, Identifiable, Sendable {
         let id: UUID
@@ -52,20 +70,36 @@ nonisolated struct LocalBackup: Codable, Equatable, Sendable {
     }
 
     func validate() throws {
-        func require(_ condition: Bool, _ reason: String) throws {
-            if !condition { throw BackupError.invalid(reason) }
+        func require(_ condition: Bool, _ reason: @autoclosure () -> String) throws {
+            if !condition { throw BackupError.invalid(reason()) }
         }
         try require(formatVersion == 1, String(localized: "version non prise en charge."))
         try require(sessions.count <= 100_000 && tasks.count <= 10_000 && projects.count <= 1_000 && organization.count <= 110_000,
                     String(localized: "trop d’éléments."))
-        try require(Set(sessions.map(\.id)).count == sessions.count && Set(tasks.map(\.id)).count == tasks.count
-                    && Set(projects.map(\.id)).count == projects.count
-                    && Set(organization.map(\.sessionID)).count == organization.count, String(localized: "identités en double."))
+        let duplicateMessage = String(localized: "identités en double.")
+        var sessionIDs = Set<UUID>()
+        sessionIDs.reserveCapacity(sessions.count)
+        for session in sessions {
+            guard sessionIDs.insert(session.id).inserted else { throw BackupError.invalid(duplicateMessage) }
+        }
+        var taskIDs = Set<UUID>()
+        taskIDs.reserveCapacity(tasks.count)
+        for task in tasks {
+            guard taskIDs.insert(task.id).inserted else { throw BackupError.invalid(duplicateMessage) }
+        }
+        var projectIDs = Set<UUID>()
+        projectIDs.reserveCapacity(projects.count)
+        for project in projects {
+            guard projectIDs.insert(project.id).inserted else { throw BackupError.invalid(duplicateMessage) }
+        }
+        var entryIDs = Set<UUID>()
+        entryIDs.reserveCapacity(organization.count)
+        for entry in organization {
+            guard entryIDs.insert(entry.sessionID).inserted else { throw BackupError.invalid(duplicateMessage) }
+        }
         func validTitle(_ value: String) -> Bool {
             TitleValidation.isValidArchiveRequired(value)
         }
-        let projectIDs = Set(projects.map(\.id))
-        let taskIDs = Set(tasks.map(\.id))
         try require(sessions.allSatisfy { validTitle($0.title) && (1...100_000).contains($0.minutes)
             && $0.startedAt.timeIntervalSince1970.isFinite }, String(localized: "session invalide."))
         try require(projects.allSatisfy { validTitle($0.name) }, String(localized: "projet invalide."))
@@ -100,7 +134,7 @@ nonisolated struct LocalBackup: Codable, Equatable, Sendable {
 }
 
 @MainActor enum BackupStore {
-    enum ConflictPolicy: String, CaseIterable, Identifiable {
+    enum ConflictPolicy: String, CaseIterable, Identifiable, Sendable {
         case keepLocal = "Conserver la version locale"
         case useImported = "Utiliser la version importée"
         var id: Self { self }
@@ -112,12 +146,12 @@ nonisolated struct LocalBackup: Codable, Equatable, Sendable {
         }
     }
 
-    struct Conflict: Identifiable {
+    struct Conflict: Identifiable, Sendable {
         let id: String
         let title: String
     }
 
-    struct Preview {
+    struct Preview: Sendable {
         let additions: Int
         let duplicates: Int
         let conflicts: [Conflict]
@@ -135,17 +169,43 @@ nonisolated struct LocalBackup: Codable, Equatable, Sendable {
         let tasks = try context.fetch(FetchDescriptor<FocusTask>())
         let projects = try context.fetch(FetchDescriptor<FocusProject>())
         let entries = try context.fetch(FetchDescriptor<SessionOrganization>())
+        var sessionSnapshots = [LocalBackup.Session]()
+        sessionSnapshots.reserveCapacity(sessions.count)
+        for session in sessions {
+            if let id = session.sessionID {
+                sessionSnapshots.append(.init(id: id, title: session.title, startedAt: session.startedAt, minutes: session.durationMinutes))
+            }
+        }
+        sessionSnapshots.sort { UUID.isOrderedBefore($0.id, $1.id) }
+
+        var taskSnapshots = [LocalBackup.TaskRecord]()
+        taskSnapshots.reserveCapacity(tasks.count)
+        for task in tasks {
+            taskSnapshots.append(.init(id: task.id, title: task.title, projectID: task.projectID,
+                                       estimatedSessions: task.estimatedSessions, position: task.position, completedAt: task.completedAt))
+        }
+        taskSnapshots.sort { UUID.isOrderedBefore($0.id, $1.id) }
+
+        var projectSnapshots = [LocalBackup.Project]()
+        projectSnapshots.reserveCapacity(projects.count)
+        for project in projects {
+            projectSnapshots.append(.init(id: project.id, name: project.name))
+        }
+        projectSnapshots.sort { UUID.isOrderedBefore($0.id, $1.id) }
+
+        var orgSnapshots = [LocalBackup.Organization]()
+        orgSnapshots.reserveCapacity(entries.count)
+        for entry in entries {
+            orgSnapshots.append(.init(sessionID: entry.sessionID, taskID: entry.taskID, projectID: entry.projectID,
+                                      projectName: entry.projectName, deletedAt: entry.deletedAt))
+        }
+        orgSnapshots.sort { UUID.isOrderedBefore($0.sessionID, $1.sessionID) }
+
         return LocalBackup(
-            sessions: sessions.compactMap { session in
-                session.sessionID.map { .init(id: $0, title: session.title, startedAt: session.startedAt, minutes: session.durationMinutes) }
-            }.sorted { $0.id.uuidString < $1.id.uuidString },
-            tasks: tasks.map { .init(id: $0.id, title: $0.title, projectID: $0.projectID,
-                                     estimatedSessions: $0.estimatedSessions, position: $0.position, completedAt: $0.completedAt) }
-                .sorted { $0.id.uuidString < $1.id.uuidString },
-            projects: projects.map { .init(id: $0.id, name: $0.name) }.sorted { $0.id.uuidString < $1.id.uuidString },
-            organization: entries.map { .init(sessionID: $0.sessionID, taskID: $0.taskID, projectID: $0.projectID,
-                                               projectName: $0.projectName, deletedAt: $0.deletedAt) }
-                .sorted { $0.sessionID.uuidString < $1.sessionID.uuidString },
+            sessions: sessionSnapshots,
+            tasks: taskSnapshots,
+            projects: projectSnapshots,
+            organization: orgSnapshots,
             preferences: .init(focusMinutes: defaults.object(forKey: "focusMinutes") as? Int ?? 25,
                                breakMinutes: defaults.object(forKey: "breakMinutes") as? Int ?? 5,
                                appearanceMode: defaults.integer(forKey: "appearanceMode"),
@@ -155,34 +215,78 @@ nonisolated struct LocalBackup: Codable, Equatable, Sendable {
                                immersionAutomatically: defaults.bool(forKey: "immersionAutomatically")))
     }
 
-    static func preview(imported: LocalBackup, local: LocalBackup) -> Preview {
+    nonisolated static func preview(imported: LocalBackup, local: LocalBackup) -> Preview {
         var additions = 0
         var duplicates = 0
         var conflicts: [Conflict] = []
-        func compare<T: Equatable>(_ incoming: [(UUID, String, T)], _ existing: [(UUID, T)]) {
-            let lookup = Dictionary(existing, uniquingKeysWith: { first, _ in first })
-            for (id, title, record) in incoming {
-                if let previous = lookup[id] {
-                    if previous == record { duplicates += 1 } else { conflicts.append(Conflict(id: title + id.uuidString, title: title)) }
-                } else { additions += 1 }
+        func compare<T: Equatable>(
+            _ incoming: [T],
+            _ existing: [T],
+            id: (T) -> UUID,
+            conflictTitle: (T) -> String
+        ) {
+            var lookup = [UUID: T](minimumCapacity: existing.count)
+            for item in existing {
+                let key = id(item)
+                if lookup[key] == nil { lookup[key] = item }
+            }
+            for record in incoming {
+                let key = id(record)
+                if let previous = lookup[key] {
+                    if previous == record {
+                        duplicates += 1
+                    } else {
+                        let title = conflictTitle(record)
+                        conflicts.append(Conflict(id: title + key.uuidString, title: title))
+                    }
+                } else {
+                    additions += 1
+                }
             }
         }
-        compare(imported.sessions.map { ($0.id, String(localized: "Session : \($0.title)"), $0) }, local.sessions.map { ($0.id, $0) })
-        compare(imported.tasks.map { ($0.id, String(localized: "Tâche : \($0.title)"), $0) }, local.tasks.map { ($0.id, $0) })
-        compare(imported.projects.map { ($0.id, String(localized: "Projet : \($0.name)"), $0) }, local.projects.map { ($0.id, $0) })
-        let sessionTitles = Dictionary((local.sessions + imported.sessions).map { ($0.id, $0.title) }, uniquingKeysWith: { _, imported in imported })
-        compare(imported.organization.map { ($0.sessionID, String(localized: "Attribution ou corbeille : \(sessionTitles[$0.sessionID] ?? String(localized: "Session en préparation"))"), $0) },
-                local.organization.map { ($0.sessionID, $0) })
+        compare(imported.sessions, local.sessions, id: { $0.id }) {
+            String(localized: "Session : \($0.title)")
+        }
+        compare(imported.tasks, local.tasks, id: { $0.id }) {
+            String(localized: "Tâche : \($0.title)")
+        }
+        compare(imported.projects, local.projects, id: { $0.id }) {
+            String(localized: "Projet : \($0.name)")
+        }
+        var cachedSessionTitles: [UUID: String]?
+        compare(imported.organization, local.organization, id: { $0.sessionID }) { entry in
+            if cachedSessionTitles == nil {
+                var titles = [UUID: String](minimumCapacity: local.sessions.count + imported.sessions.count)
+                for item in local.sessions { titles[item.id] = item.title }
+                for item in imported.sessions { titles[item.id] = item.title }
+                cachedSessionTitles = titles
+            }
+            let sessionTitle = cachedSessionTitles?[entry.sessionID] ?? String(localized: "Session en préparation")
+            return String(localized: "Attribution ou corbeille : \(sessionTitle)")
+        }
         return Preview(additions: additions, duplicates: duplicates, conflicts: conflicts)
     }
 
-    static func merged(imported: LocalBackup, local: LocalBackup, policy: ConflictPolicy,
-                       includePreferences: Bool) throws -> LocalBackup {
+    nonisolated static func merged(imported: LocalBackup, local: LocalBackup, policy: ConflictPolicy,
+                                   includePreferences: Bool) throws -> LocalBackup {
         try imported.validate()
         func merge<T>(_ existing: [T], _ incoming: [T], id: (T) -> UUID) -> [T] {
-            var values = Dictionary(existing.map { (id($0), $0) }, uniquingKeysWith: { first, _ in first })
-            for item in incoming where values[id(item)] == nil || policy == .useImported { values[id(item)] = item }
-            return values.sorted { $0.key.uuidString < $1.key.uuidString }.map(\.value)
+            var values = [UUID: T](minimumCapacity: existing.count + incoming.count)
+            for item in existing {
+                let key = id(item)
+                if values[key] == nil { values[key] = item }
+            }
+            for item in incoming {
+                let key = id(item)
+                if values[key] == nil || policy == .useImported { values[key] = item }
+            }
+            let sortedKeys = values.keys.sorted(by: UUID.isOrderedBefore)
+            var result = [T]()
+            result.reserveCapacity(sortedKeys.count)
+            for key in sortedKeys {
+                if let value = values[key] { result.append(value) }
+            }
+            return result
         }
         return LocalBackup(sessions: merge(local.sessions, imported.sessions, id: { $0.id }),
                            tasks: merge(local.tasks, imported.tasks, id: { $0.id }),
@@ -201,37 +305,71 @@ nonisolated struct LocalBackup: Codable, Equatable, Sendable {
         let tasks = try context.fetch(FetchDescriptor<FocusTask>())
         let projects = try context.fetch(FetchDescriptor<FocusProject>())
         let entries = try context.fetch(FetchDescriptor<SessionOrganization>())
-        let sessionLookup = Dictionary(sessions.compactMap { item in item.sessionID.map { ($0, item) } }, uniquingKeysWith: { first, _ in first })
-        let taskLookup = Dictionary(tasks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let projectLookup = Dictionary(projects.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let entryLookup = Dictionary(entries.map { ($0.sessionID, $0) }, uniquingKeysWith: { first, _ in first })
+
+        var sessionLookup = [UUID: PomodoroSession](minimumCapacity: sessions.count)
+        for item in sessions {
+            if let id = item.sessionID, sessionLookup[id] == nil { sessionLookup[id] = item }
+        }
+        var taskLookup = [UUID: FocusTask](minimumCapacity: tasks.count)
+        for item in tasks where taskLookup[item.id] == nil { taskLookup[item.id] = item }
+        var projectLookup = [UUID: FocusProject](minimumCapacity: projects.count)
+        for item in projects where projectLookup[item.id] == nil { projectLookup[item.id] = item }
+        var entryLookup = [UUID: SessionOrganization](minimumCapacity: entries.count)
+        for item in entries where entryLookup[item.sessionID] == nil { entryLookup[item.sessionID] = item }
+
         for item in backup.sessions {
-            let model = sessionLookup[item.id] ?? PomodoroSession(title: item.title, startedAt: item.startedAt, durationMinutes: item.minutes, sessionID: item.id)
-            if sessionLookup[item.id] == nil { context.insert(model) }
-            model.title = item.title; model.startedAt = item.startedAt; model.durationMinutes = item.minutes
+            if let model = sessionLookup[item.id] {
+                if model.title != item.title { model.title = item.title }
+                if model.startedAt != item.startedAt { model.startedAt = item.startedAt }
+                if model.durationMinutes != item.minutes { model.durationMinutes = item.minutes }
+            } else {
+                context.insert(PomodoroSession(title: item.title, startedAt: item.startedAt, durationMinutes: item.minutes, sessionID: item.id))
+            }
         }
         for item in backup.projects {
-            let model = projectLookup[item.id] ?? FocusProject(id: item.id, name: item.name)
-            if projectLookup[item.id] == nil { context.insert(model) }
-            model.name = item.name
+            if let model = projectLookup[item.id] {
+                if model.name != item.name { model.name = item.name }
+            } else {
+                context.insert(FocusProject(id: item.id, name: item.name))
+            }
         }
         for item in backup.tasks {
-            let model = taskLookup[item.id] ?? FocusTask(id: item.id, title: item.title)
-            if taskLookup[item.id] == nil { context.insert(model) }
-            model.title = item.title; model.projectID = item.projectID
-            model.estimatedSessions = item.estimatedSessions; model.position = item.position; model.completedAt = item.completedAt
+            if let model = taskLookup[item.id] {
+                if model.title != item.title { model.title = item.title }
+                if model.projectID != item.projectID { model.projectID = item.projectID }
+                if model.estimatedSessions != item.estimatedSessions { model.estimatedSessions = item.estimatedSessions }
+                if model.position != item.position { model.position = item.position }
+                if model.completedAt != item.completedAt { model.completedAt = item.completedAt }
+            } else {
+                context.insert(FocusTask(id: item.id, title: item.title, projectID: item.projectID,
+                                         estimatedSessions: item.estimatedSessions, position: item.position, completedAt: item.completedAt))
+            }
         }
         for item in backup.organization {
-            let model = entryLookup[item.sessionID] ?? SessionOrganization(sessionID: item.sessionID)
-            if entryLookup[item.sessionID] == nil { context.insert(model) }
-            model.taskID = item.taskID; model.projectID = item.projectID
-            model.projectName = item.projectName; model.deletedAt = item.deletedAt
+            if let model = entryLookup[item.sessionID] {
+                if model.taskID != item.taskID { model.taskID = item.taskID }
+                if model.projectID != item.projectID { model.projectID = item.projectID }
+                if model.projectName != item.projectName { model.projectName = item.projectName }
+                if model.deletedAt != item.deletedAt { model.deletedAt = item.deletedAt }
+            } else {
+                context.insert(SessionOrganization(sessionID: item.sessionID, taskID: item.taskID, projectID: item.projectID,
+                                                   projectName: item.projectName, deletedAt: item.deletedAt))
+            }
         }
         if removeAbsent {
-            let sessionIDs = Set(backup.sessions.map(\.id))
-            let taskIDs = Set(backup.tasks.map(\.id))
-            let projectIDs = Set(backup.projects.map(\.id))
-            let entryIDs = Set(backup.organization.map(\.sessionID))
+            var sessionIDs = Set<UUID>()
+            sessionIDs.reserveCapacity(backup.sessions.count)
+            for item in backup.sessions { sessionIDs.insert(item.id) }
+            var taskIDs = Set<UUID>()
+            taskIDs.reserveCapacity(backup.tasks.count)
+            for item in backup.tasks { taskIDs.insert(item.id) }
+            var projectIDs = Set<UUID>()
+            projectIDs.reserveCapacity(backup.projects.count)
+            for item in backup.projects { projectIDs.insert(item.id) }
+            var entryIDs = Set<UUID>()
+            entryIDs.reserveCapacity(backup.organization.count)
+            for item in backup.organization { entryIDs.insert(item.sessionID) }
+
             for item in sessions where item.sessionID.map({ !sessionIDs.contains($0) }) == true { context.delete(item) }
             for item in tasks where !taskIDs.contains(item.id) { context.delete(item) }
             for item in projects where !projectIDs.contains(item.id) { context.delete(item) }

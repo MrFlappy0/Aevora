@@ -149,6 +149,75 @@ nonisolated struct FocusPresentation: Equatable, Sendable {
         )
     }
 
+    /// Live presentation for 1 Hz leaf views: while running with a deadline, derives remaining time and progress
+    /// without reading `session.remainingSeconds`, avoiding double invalidations with `TimerRuntime` ticks.
+    @MainActor
+    static func live(
+        session: TimerSessionModel,
+        focusMinutes: Int,
+        breakMinutes: Int,
+        now: Date = .now
+    ) -> FocusPresentation {
+        if session.pendingCompletion != nil || !session.state.isRunning || session.deadline == nil {
+            return FocusPresentation(
+                session: session,
+                focusMinutes: focusMinutes,
+                breakMinutes: breakMinutes,
+                now: now
+            )
+        }
+        let displayed = session.liveDisplayedSeconds(focusMinutes: focusMinutes, at: now)
+        return FocusPresentation(
+            state: session.state,
+            hasPendingCompletion: false,
+            remainingSeconds: displayed,
+            deadline: session.deadline,
+            focusMinutes: focusMinutes,
+            breakMinutes: breakMinutes,
+            progress: session.intervalProgress(breakMinutes: breakMinutes, now: now),
+            sessionTitle: session.sessionTitle,
+            completionTitle: session.lastCompletion?.title,
+            now: now
+        )
+    }
+
+    /// Coarse presentation for structural containers and controls: avoids 1 Hz `remainingSeconds` and `intervalProgress`
+    /// reads while running, updating only on state, deadline, title, or extend-window boundary changes.
+    @MainActor
+    static func coarse(
+        session: TimerSessionModel,
+        focusMinutes: Int,
+        breakMinutes: Int,
+        now: Date = .now
+    ) -> FocusPresentation {
+        if session.pendingCompletion != nil || !session.state.isRunning {
+            return FocusPresentation(
+                session: session,
+                focusMinutes: focusMinutes,
+                breakMinutes: breakMinutes,
+                now: now
+            )
+        }
+        let placeholderSeconds: Int
+        if session.deadline != nil {
+            placeholderSeconds = session.isWithinExtendWindow ? 60 : 180 * 60
+        } else {
+            placeholderSeconds = 60
+        }
+        return FocusPresentation(
+            state: session.state,
+            hasPendingCompletion: false,
+            remainingSeconds: placeholderSeconds,
+            deadline: session.deadline,
+            focusMinutes: focusMinutes,
+            breakMinutes: breakMinutes,
+            progress: 1,
+            sessionTitle: session.sessionTitle,
+            completionTitle: session.lastCompletion?.title,
+            now: now
+        )
+    }
+
     var isActiveInterval: Bool {
         phase != .ready
     }

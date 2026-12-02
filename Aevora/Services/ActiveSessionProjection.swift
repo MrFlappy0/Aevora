@@ -52,6 +52,20 @@ nonisolated struct RemoteSessionReceipt: Equatable, Sendable, Identifiable {
         return age < -30 || age > 120 || now.timeIntervalSince(receivedAt) > 90
             || (projection.phase.running && remaining(at: now) == 0)
     }
+    func nextDisplayTransitionDate(after now: Date) -> Date? {
+        let minValidIssuedAt = projection.issuedAt.addingTimeInterval(-30)
+        if now < minValidIssuedAt {
+            return minValidIssuedAt.addingTimeInterval(0.05)
+        }
+        guard !uncertain(at: now) else { return nil }
+        let issuedExpiry = projection.issuedAt.addingTimeInterval(120.05)
+        let receivedExpiry = receivedAt.addingTimeInterval(90.05)
+        var earliest = min(issuedExpiry, receivedExpiry)
+        if projection.phase.running, let deadline = projection.deadline {
+            earliest = min(earliest, deadline.addingTimeInterval(0.05))
+        }
+        return earliest > now ? earliest : nil
+    }
 }
 
 nonisolated struct RemoteSessionInbox: Sendable {
@@ -69,6 +83,6 @@ nonisolated struct RemoteSessionInbox: Sendable {
     }
     func visible(excluding owner: UUID) -> [RemoteSessionReceipt] {
         receipts.values.filter { $0.id != owner && $0.projection.phase != .ended }
-            .sorted { $0.id.uuidString < $1.id.uuidString }
+            .sorted { UUID.isOrderedBefore($0.id, $1.id) }
     }
 }

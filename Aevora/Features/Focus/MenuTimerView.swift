@@ -69,7 +69,7 @@ struct MacTimerCommands: Commands {
     private var timer: TimerSessionModel { CalendarCoordinator.shared.timerSession }
 
     var body: some Commands {
-        let presentation = FocusPresentation(session: timer, focusMinutes: focusMinutes, breakMinutes: breakMinutes)
+        let presentation = FocusPresentation.coarse(session: timer, focusMinutes: focusMinutes, breakMinutes: breakMinutes)
         let primaryTitle: LocalizedStringKey = presentation.primaryAction?.titleKey ?? "Suspendre"
         CommandMenu("Minuteur") {
             Button(primaryTitle, systemImage: presentation.primaryActionSymbolName) {
@@ -110,7 +110,7 @@ struct MenuBarTimerLabel: View {
     private var timer: TimerSessionModel { CalendarCoordinator.shared.timerSession }
 
     var body: some View {
-        let presentation = FocusPresentation(
+        let presentation = FocusPresentation.live(
             session: timer,
             focusMinutes: focusMinutes,
             breakMinutes: breakMinutes,
@@ -181,7 +181,7 @@ struct MenuTimerView: View {
         let activeProfile = profiles.first { $0.id == draft.profileID }
         let minutes = activeProfile?.focusMinutes ?? draft.minutes
         let resolvedBreakMinutes = activeProfile?.breakMinutes ?? breakMinutes
-        let presentation = FocusPresentation(session: timer, focusMinutes: minutes, breakMinutes: resolvedBreakMinutes)
+        let presentation = FocusPresentation.coarse(session: timer, focusMinutes: minutes, breakMinutes: resolvedBreakMinutes)
 
         ScrollView {
             VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
@@ -324,7 +324,7 @@ struct MiniTimerView: View {
 
     var body: some View {
         let timer = coordinator.timerSession
-        let presentation = FocusPresentation(session: timer, focusMinutes: focusMinutes, breakMinutes: breakMinutes)
+        let presentation = FocusPresentation.coarse(session: timer, focusMinutes: focusMinutes, breakMinutes: breakMinutes)
         let forcesVerticalLayout = expanded || dynamicTypeSize.isAccessibilitySize || presentation.isPendingCompletionSave
 
         Group {
@@ -352,7 +352,7 @@ struct MiniTimerView: View {
     private func compactHorizontalBody(timer: TimerSessionModel, presentation: FocusPresentation) -> some View {
         if visible && timer.isRunning {
             TimelineView(.periodic(from: .now, by: 1)) { context in
-                let live = FocusPresentation(session: timer, focusMinutes: focusMinutes, breakMinutes: breakMinutes, now: context.date)
+                let live = FocusPresentation.live(session: timer, focusMinutes: focusMinutes, breakMinutes: breakMinutes, now: context.date)
                 compactHorizontalContent(timer: timer, presentation: live)
             }
         } else {

@@ -45,7 +45,7 @@ struct ContentView: View {
     private var calendarManager: CalendarManager { calendarCoordinator.calendarManager }
     private var timerSession: TimerSessionModel { calendarCoordinator.timerSession }
     private var currentPresentation: FocusPresentation {
-        FocusPresentation(
+        FocusPresentation.coarse(
             session: timerSession,
             focusMinutes: focusMinutes,
             breakMinutes: breakMinutes
@@ -90,7 +90,8 @@ struct ContentView: View {
             onOpenSettings: { sceneCoordinator.selectedRoute = .settings },
             onAddTime: { sceneCoordinator.addFiveMinutes(in: modelContext) },
             onOpenTasks: { sceneCoordinator.selectedRoute = .tasks },
-            onSelectTask: { sceneCoordinator.prepareTask($0, in: modelContext) }
+            onSelectTask: { sceneCoordinator.prepareTask($0, in: modelContext) },
+            liveTimer: timerSession
         )
     }
 
@@ -378,7 +379,7 @@ private struct ActiveSessionBarContainer: View {
     let onToggle: () -> Void
 
     var body: some View {
-        let presentation = FocusPresentation(
+        let presentation = FocusPresentation.coarse(
             session: timerSession,
             focusMinutes: focusMinutes,
             breakMinutes: breakMinutes
@@ -391,6 +392,9 @@ private struct ActiveSessionBarContainer: View {
             title: title,
             presentation: presentation,
             isTabAccessory: isTabAccessory,
+            liveTimer: timerSession,
+            focusMinutes: focusMinutes,
+            breakMinutes: breakMinutes,
             onOpen: onOpen,
             onToggle: onToggle
         )
@@ -405,9 +409,13 @@ private struct ActiveSessionBar: View {
     @Environment(\.tabViewBottomAccessoryPlacement) private var accessoryPlacement
     #endif
     @State private var toggleHapticTick = 0
+    @State private var isVisible = true
     let title: String
     let presentation: FocusPresentation
     var isTabAccessory: Bool = false
+    var liveTimer: TimerSessionModel? = nil
+    var focusMinutes: Int = 25
+    var breakMinutes: Int = 5
     let onOpen: () -> Void
     let onToggle: () -> Void
 
@@ -455,12 +463,11 @@ private struct ActiveSessionBar: View {
                 .buttonStyle(.plain)
                 .accessibilityHint("Revenir au minuteur")
                 if !dynamicTypeSize.isAccessibilitySize && !needsSaving {
-                    Text(Duration.seconds(remainingSeconds).formatted(.time(pattern: .minuteSecond)))
-                        .font((isTabAccessory ? Font.subheadline : Font.title3).weight(.medium).monospacedDigit())
-                        .foregroundStyle(palette.textPrimary)
-                        .contentTransition(.numericText())
-                        .accessibilityLabel("Temps restant")
-                        .accessibilityValue("\(remainingSeconds / 60) minutes et \(remainingSeconds % 60) secondes")
+                    liveCountdownText(
+                        font: (isTabAccessory ? Font.subheadline : Font.title3).weight(.medium).monospacedDigit()
+                    )
+                    .contentTransition(.numericText())
+                    .accessibilityLabel("Temps restant")
                 }
                 Button {
                     toggleHapticTick += 1
@@ -483,13 +490,9 @@ private struct ActiveSessionBar: View {
             .padding(.top, isTabAccessory ? AevoraSpacing.xxs : AevoraSpacing.xs)
             .padding(.bottom, isTabAccessory ? (needsSaving ? AevoraSpacing.xxs : 1) : AevoraSpacing.xs)
             if !needsSaving {
-                AevoraProgressTrack(
-                    progress: presentation.progress,
-                    role: role,
-                    height: isTabAccessory ? 2 : 3
-                )
-                .padding(.horizontal, isTabAccessory ? AevoraSpacing.lg : AevoraSpacing.md)
-                .padding(.bottom, isTabAccessory ? 3 : 6)
+                liveProgressTrack
+                    .padding(.horizontal, isTabAccessory ? AevoraSpacing.lg : AevoraSpacing.md)
+                    .padding(.bottom, isTabAccessory ? 3 : 6)
             }
         }
 
@@ -505,11 +508,50 @@ private struct ActiveSessionBar: View {
                     .frame(maxWidth: .infinity)
             }
         }
+        .onAppear { isVisible = true }
+        .onDisappear { isVisible = false }
         #if os(iOS)
         .sensoryFeedback(.impact(flexibility: .soft), trigger: toggleHapticTick) { _, _ in
             interactionHapticsEnabled
         }
         #endif
+    }
+
+    @ViewBuilder
+    private func liveCountdownText(font: Font) -> some View {
+        if let liveTimer, presentation.isRunning, isVisible {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                let seconds = liveTimer.liveDisplayedSeconds(focusMinutes: focusMinutes, at: context.date)
+                Text(Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond)))
+                    .font(font)
+                    .foregroundStyle(palette.textPrimary)
+                    .accessibilityValue("\(seconds / 60) minutes et \(seconds % 60) secondes")
+            }
+        } else {
+            Text(Duration.seconds(remainingSeconds).formatted(.time(pattern: .minuteSecond)))
+                .font(font)
+                .foregroundStyle(palette.textPrimary)
+                .accessibilityValue("\(remainingSeconds / 60) minutes et \(remainingSeconds % 60) secondes")
+        }
+    }
+
+    @ViewBuilder
+    private var liveProgressTrack: some View {
+        if let liveTimer, presentation.isRunning, isVisible {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                AevoraProgressTrack(
+                    progress: liveTimer.intervalProgress(breakMinutes: breakMinutes, now: context.date),
+                    role: role,
+                    height: isTabAccessory ? 2 : 3
+                )
+            }
+        } else {
+            AevoraProgressTrack(
+                progress: presentation.progress,
+                role: role,
+                height: isTabAccessory ? 2 : 3
+            )
+        }
     }
 
     // The system accessory stays 48 pt tall. At accessibility sizes, show the
@@ -522,9 +564,7 @@ private struct ActiveSessionBar: View {
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(stateTint)
                         .accessibilityHidden(true)
-                    Text(Duration.seconds(remainingSeconds).formatted(.time(pattern: .minuteSecond)))
-                        .font(.caption2.monospacedDigit())
-                        .foregroundStyle(palette.textPrimary)
+                    liveCountdownText(font: .caption2.monospacedDigit())
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                 }
@@ -533,7 +573,6 @@ private struct ActiveSessionBar: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text(verbatim: title + ", " + presentation.compactStatusDescription))
-            .accessibilityValue("\(remainingSeconds / 60) minutes et \(remainingSeconds % 60) secondes")
             .accessibilityHint("Revenir au minuteur")
 
             Button {

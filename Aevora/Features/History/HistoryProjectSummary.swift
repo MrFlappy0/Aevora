@@ -8,18 +8,43 @@ struct HistoryProjectSummary: Identifiable {
     let minutes: Int
 
     static func summaries(sessions: [PomodoroSession], organization: [SessionOrganization]) -> [Self] {
-        let metadata = Dictionary(organization.map { ($0.sessionID, $0) }, uniquingKeysWith: { first, _ in first })
-        var totals: [String: (name: String, count: Int, minutes: Int)] = [:]
+        var metadata: [UUID: SessionOrganization] = [:]
+        metadata.reserveCapacity(organization.count)
+        for entry in organization {
+            let sessionID = entry.sessionID
+            if metadata[sessionID] == nil {
+                metadata[sessionID] = entry
+            }
+        }
+        return summaries(sessions: sessions, metadata: metadata)
+    }
+
+    static func summaries(sessions: [PomodoroSession], metadata: [UUID: SessionOrganization]) -> [Self] {
+        var totals: [UUID?: (name: String, count: Int, minutes: Int)] = [:]
+        var fallbackProjectName: String?
         for session in sessions {
             let entry = session.sessionID.flatMap { metadata[$0] }
             guard entry?.deletedAt == nil else { continue }
-            let key = entry?.projectID?.uuidString ?? "none"
-            let name = entry.flatMap { $0.projectName.isEmpty ? nil : $0.projectName } ?? String(localized: "Sans projet")
-            let previous = totals[key] ?? (name, 0, 0)
-            totals[key] = (previous.name, previous.count + 1, previous.minutes + session.durationMinutes)
+            let projectID = entry?.projectID
+            if let index = totals.index(forKey: projectID) {
+                totals.values[index].count += 1
+                totals.values[index].minutes += session.durationMinutes
+            } else {
+                let name: String
+                if let entryName = entry?.projectName, !entryName.isEmpty {
+                    name = entryName
+                } else {
+                    let resolved = fallbackProjectName ?? String(localized: "Sans projet")
+                    fallbackProjectName = resolved
+                    name = resolved
+                }
+                totals[projectID] = (name, 1, session.durationMinutes)
+            }
         }
-        return totals.map { Self(id: $0.key, name: $0.value.name, count: $0.value.count, minutes: $0.value.minutes) }
-            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        return totals.map { key, value in
+            Self(id: key?.uuidString ?? "none", name: value.name, count: value.count, minutes: value.minutes)
+        }
+        .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 }
 
@@ -40,17 +65,42 @@ struct HistoryTaskEstimateSummary: Identifiable, Equatable {
         organization: [SessionOrganization],
         tasks: [FocusTask]
     ) -> [Self] {
-        let metadata = Dictionary(organization.map { ($0.sessionID, $0) }, uniquingKeysWith: { first, _ in first })
-        let taskLookup = Dictionary(tasks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var metadata: [UUID: SessionOrganization] = [:]
+        metadata.reserveCapacity(organization.count)
+        for entry in organization {
+            let sessionID = entry.sessionID
+            if metadata[sessionID] == nil {
+                metadata[sessionID] = entry
+            }
+        }
+        return summaries(sessions: sessions, metadata: metadata, tasks: tasks)
+    }
+
+    @MainActor
+    static func summaries(
+        sessions: [PomodoroSession],
+        metadata: [UUID: SessionOrganization],
+        tasks: [FocusTask]
+    ) -> [Self] {
+        var taskLookup: [UUID: FocusTask] = [:]
+        taskLookup.reserveCapacity(tasks.count)
+        for task in tasks {
+            let id = task.id
+            if taskLookup[id] == nil {
+                taskLookup[id] = task
+            }
+        }
         var totals: [UUID: (title: String, projectName: String, count: Int, minutes: Int)] = [:]
         for session in sessions {
             guard let entry = session.sessionID.flatMap({ metadata[$0] }),
                   entry.deletedAt == nil,
                   let taskID = entry.taskID else { continue }
-            let previous = totals[taskID]
-            let title = previous?.title ?? session.title
-            let project = previous?.projectName ?? entry.projectName
-            totals[taskID] = (title, project, (previous?.count ?? 0) + 1, (previous?.minutes ?? 0) + session.durationMinutes)
+            if let index = totals.index(forKey: taskID) {
+                totals.values[index].count += 1
+                totals.values[index].minutes += session.durationMinutes
+            } else {
+                totals[taskID] = (session.title, entry.projectName, 1, session.durationMinutes)
+            }
         }
         return totals.map { taskID, value in
             let task = taskLookup[taskID]

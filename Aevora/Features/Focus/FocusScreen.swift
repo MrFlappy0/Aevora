@@ -51,6 +51,7 @@ struct FocusScreen: View {
     var onAddTime: () -> Void = {}
     var onOpenTasks: () -> Void = {}
     var onSelectTask: ((FocusTask) -> Void)? = nil
+    var liveTimer: TimerSessionModel? = nil
 
     private var displayedSeconds: Int { presentation.displayedSeconds }
     private var isIntervalStarted: Bool { presentation.isActiveInterval }
@@ -395,7 +396,9 @@ struct FocusScreen: View {
                                     hasPendingCompletion: hasPendingCompletion,
                                     activeProgress: activeProgress,
                                     prominence: 1.15,
-                                    compact: usesCompactTimer
+                                    compact: usesCompactTimer,
+                                    liveTimer: liveTimer,
+                                    breakMinutes: breakMinutes
                                 )
                                 .frame(
                                     width: isAXLinearDial || usesCompactTimer ? nil : dialSize,
@@ -532,7 +535,9 @@ struct FocusScreen: View {
                             isPaused: isPaused,
                             hasPendingCompletion: hasPendingCompletion,
                             activeProgress: activeProgress,
-                            prominence: showsImmersedStage ? 1.55 : 1.3
+                            prominence: showsImmersedStage ? 1.55 : 1.3,
+                            liveTimer: liveTimer,
+                            breakMinutes: breakMinutes
                         )
                         .frame(width: dynamicTypeSize >= .accessibility3 ? nil : diameter,
                                height: dynamicTypeSize >= .accessibility3 ? nil : diameter)
@@ -643,11 +648,16 @@ struct FocusScreen: View {
                     hasPendingCompletion: hasPendingCompletion,
                     activeProgress: activeProgress,
                     prominence: 1.0,
-                    compact: true
+                    compact: true,
+                    liveTimer: liveTimer,
+                    breakMinutes: breakMinutes
                 )
                 if isIntervalStarted && !hasPendingCompletion {
-                    AevoraProgressTrack(
-                        progress: activeProgress,
+                    LiveFocusProgressTrack(
+                        liveTimer: liveTimer,
+                        isRunning: isRunning,
+                        breakMinutes: breakMinutes,
+                        fallbackProgress: activeProgress,
                         role: semanticRole,
                         height: 6
                     )
@@ -1054,7 +1064,9 @@ struct FocusScreen: View {
                             isPaused: isPaused,
                             hasPendingCompletion: hasPendingCompletion,
                             activeProgress: activeProgress,
-                            prominence: isImmersed ? 1.75 : 1.6
+                            prominence: isImmersed ? 1.75 : 1.6,
+                            liveTimer: liveTimer,
+                            breakMinutes: breakMinutes
                         )
                         .frame(
                             width: dynamicTypeSize >= .accessibility3 ? nil : diameter,
@@ -2083,6 +2095,38 @@ extension FocusPresentation {
         case .ready: return String(localized: "Prêt à démarrer")
         case .focusPaused, .breakPaused: return String(localized: "En pause")
         }
+    }
+}
+
+private struct LiveFocusProgressTrack: View {
+    let liveTimer: TimerSessionModel?
+    let isRunning: Bool
+    let breakMinutes: Int
+    let fallbackProgress: Double
+    let role: AevoraSemanticRole
+    var height: CGFloat = 6
+    @State private var isVisible = true
+
+    var body: some View {
+        Group {
+            if let liveTimer, isRunning, isVisible {
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    AevoraProgressTrack(
+                        progress: liveTimer.intervalProgress(breakMinutes: breakMinutes, now: context.date),
+                        role: role,
+                        height: height
+                    )
+                }
+            } else {
+                AevoraProgressTrack(
+                    progress: fallbackProgress,
+                    role: role,
+                    height: height
+                )
+            }
+        }
+        .onAppear { isVisible = true }
+        .onDisappear { isVisible = false }
     }
 }
 

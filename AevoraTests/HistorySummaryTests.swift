@@ -441,4 +441,104 @@ struct HistorySummaryTests {
         #expect(report.contains("50 min"))
     }
 
+    @Test func csvEncodingMatchesFoundationISO8601ByteForByteAcrossEdgeCases() {
+        let dates: [Date] = [
+            Date(timeIntervalSince1970: 0),
+            Date(timeIntervalSince1970: -0.25),
+            Date(timeIntervalSince1970: -1.5),
+            Date(timeIntervalSince1970: -86_400),
+            Date(timeIntervalSince1970: 1_709_251_199.999), // 2024-02-29T23:59:59Z
+            Date(timeIntervalSince1970: 1_795_950_000.45),
+            Date(timeIntervalSince1970: 4_102_444_800) // 2100-01-01T00:00:00Z
+        ]
+        let sampleIDs: [UUID?] = [
+            UUID(uuidString: "01234567-89AB-CDEF-0123-456789ABCDEF"),
+            nil,
+            UUID(uuidString: "FFFFFFFF-FFFF-4FFF-8FFF-FFFFFFFFFFFF")
+        ]
+        let sampleTitles = [
+            "=SUM(A1:A2)",
+            "+cmd",
+            "-neg",
+            "@mention",
+            "\ttab",
+            "\rcr",
+            "Quote \"and\"\nnewline",
+            "Focus café 🚀"
+        ]
+        var records: [HistoryExport.Record] = []
+        for idx in dates.indices {
+            records.append(
+                HistoryExport.Record(
+                    id: sampleIDs[idx % sampleIDs.count],
+                    title: sampleTitles[idx],
+                    startedAt: dates[idx],
+                    minutes: idx == 0 ? 0 : idx * 25,
+                    project: idx % 2 == 0 ? "=Proj\"X\"" : "Aevora"
+                )
+            )
+        }
+
+        func referenceField(_ value: String) -> String {
+            let prefix = value.first.map { "=+-@\t\r".contains($0) } == true ? "'" : ""
+            return "\"" + (prefix + value).replacingOccurrences(of: "\"", with: "\"\"") + "\""
+        }
+        let expectedRows = records.map { record in
+            [
+                record.id?.uuidString ?? "",
+                record.title,
+                record.startedAt.ISO8601Format(),
+                String(record.minutes),
+                record.project
+            ]
+            .map(referenceField)
+            .joined(separator: ",")
+        }
+        let expected = (["identifiant,titre,debut,duree_minutes,projet"] + expectedRows).joined(separator: "\r\n")
+        let actual = HistoryExport.csv(records: records)
+        #expect(Array(actual.utf8) == Array(expected.utf8))
+    }
+
+    @Test func aggregationsHandleSaoPauloMidnightDSTAndLeapDayBucketsAccurately() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "America/Sao_Paulo"))
+        calendar.firstWeekday = 2
+
+        // 2018-11-04 in America/Sao_Paulo started at 01:00 local (midnight skipped forward for DST).
+        let formatter = ISO8601DateFormatter()
+        let dstSpringMidnightUTC = try #require(formatter.date(from: "2018-11-04T03:00:00Z")) // 01:00 -02:00 local
+        let beforeTransitionUTC = try #require(formatter.date(from: "2018-11-04T02:59:59Z")) // 23:59:59 -03:00 local (Nov 3)
+        let febEndRef = try #require(formatter.date(from: "2024-02-29T15:00:00Z"))
+
+        let dstInterval = try #require(HistoryPeriod.week.dateInterval(now: dstSpringMidnightUTC, calendar: calendar))
+        let sessions = [
+            PomodoroSession(title: "Avant minuit", startedAt: beforeTransitionUTC, durationMinutes: 25),
+            PomodoroSession(title: "Après transition", startedAt: dstSpringMidnightUTC, durationMinutes: 35)
+        ]
+
+        let daySummaries = HistoryDaySummary.days(sessions: sessions, interval: dstInterval, calendar: calendar)
+        #expect(daySummaries.count == 7)
+        let nov3 = try #require(daySummaries.first { calendar.isDate($0.date, inSameDayAs: beforeTransitionUTC) })
+        let nov4 = try #require(daySummaries.first { calendar.isDate($0.date, inSameDayAs: dstSpringMidnightUTC) })
+        #expect(nov3.minutes == 25)
+        #expect(nov4.minutes == 35)
+
+        let avg = HistoryAverageSummary(sessions: sessions, interval: dstInterval, calendar: calendar)
+        #expect(avg.activeDayCount == 2)
+        #expect(avg.totalMinutes == 60)
+        #expect(avg.periodDayCount == 7)
+
+        let weekdays = HistoryWeekdaySummary.breakdown(sessions: sessions, calendar: calendar)
+        let saturday = try #require(weekdays.first { $0.weekday == 7 })
+        let sunday = try #require(weekdays.first { $0.weekday == 1 })
+        #expect(saturday.minutes == 25)
+        #expect(sunday.minutes == 35)
+
+        let leapHeatmap = HistoryHeatmap.year(sessions: [
+            PomodoroSession(title: "Bissextile", startedAt: febEndRef, durationMinutes: 40)
+        ], referenceDate: febEndRef, calendar: calendar)
+        #expect(leapHeatmap.count == 366)
+        #expect(leapHeatmap.first { calendar.isDate($0.date, inSameDayAs: febEndRef) }?.minutes == 40)
+    }
+
 }

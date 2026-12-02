@@ -1,5 +1,21 @@
 # Transformation Aevora — point de reprise
 
+## Phase 09 — Performance, mémoire et énergie (`PERF-001`..`PERF-004`, `ARCH-003`), 2 décembre 2026
+
+- **Lot consolidé et poussé sur `transform/quiet-sophistication`** (suite de `f64dbb4` `SYS-004`, version **`2.0 (4)`** inchangée, Phase 10 non engagée). Stratégie d’économie respectée : aucune galerie ni revue artistique intermédiaire (reportées à la Phase 12 `POLISH-001`).
+- **Fichiers modifiés en Phase 09 (27 fichiers code/tests + 4 documents de suivi) :**
+  - Cœur minuteur, focus & surfaces : `Aevora/Features/Focus/TimerSessionModel.swift`, `Aevora/Services/FocusPresentation.swift`, `Aevora/ContentView.swift`, `Aevora/Features/Focus/DurationDial.swift`, `Aevora/Features/Focus/FocusScreen.swift`, `Aevora/Features/Focus/MacFocusControls.swift`, `Aevora/Features/Focus/MenuTimerView.swift`, `Aevora/Features/Focus/MiniWindowAttachment.swift`, `Aevora/Features/Focus/RemoteSessionView.swift`, `Aevora/Features/Focus/TaskQueueScreen.swift`.
+  - Historique & exports : `Aevora/Features/History/HistoryProjectSummary.swift`, `Aevora/Features/History/HistoryScreen.swift`, `Aevora/Features/History/HistorySummary.swift`.
+  - Sauvegarde, Cloud & concurrence : `Aevora/Features/Settings/BackupScreen.swift`, `Aevora/Services/ActiveSessionProjection.swift`, `Aevora/Services/ActiveSessionSync.swift`, `Aevora/Services/AppSceneCoordinator.swift`, `Aevora/Services/CloudMerge.swift`, `Aevora/Services/CloudSyncService.swift`, `Aevora/Services/LocalBackup.swift`.
+  - Tests : `AevoraTests/ActiveSessionProjectionTests.swift`, `AevoraTests/ActiveSessionSyncTests.swift`, `AevoraTests/CloudSyncServiceTests.swift`, `AevoraTests/FocusPresentationTests.swift`, `AevoraTests/HistoryPerformanceTests.swift`, `AevoraTests/HistorySummaryTests.swift`, `AevoraTests/OrganizationDataTests.swift`.
+  - Suivi : `ROADMAP.md`, `CURRENT_STATE.md`, `TRANSFORMATION_PROGRESS.md`, `VALIDATION.md`.
+- **Preuves post-dernière édition :**
+  - Xcode `My Mac` **268/268**, Xcode `iPad Pro 13-inch (M5)` **268/268**, `iPhone 18 Pro` **267/268** (`ipadImmersionStageAndSplitSettingsAdaptWithoutRegression` dédié largeur iPad ; tous tests Phase 09 verts), SwiftPM Debug & Release **137/137 (19 suites)**, `BuildProject` & `XcodeListNavigatorIssues` = `0` erreur/diagnostic.
+  - Release signées macOS & iOS `BUILD SUCCEEDED` (`codesign --verify --deep --strict`, `0` warning code / `1` préexistant `WidgetBackground`, `0` `DesignLab`/`AEVORA_ISOLATED_`), parité `ci_post_clone.sh` + `cmp -s` OK, 7 langues à `0` manquante.
+  - Traces `xctrace` Mac Debug isolé (`idle` `2,00 ms` MT / `0` mise à jour SwiftUI ; actif `-74,8 %` CPU, `-79,4 %` MT, `-96,3 %` mises à jour SwiftUI, `0` fuite `Leaks`) + benchmarks 50k Release (`-17,5 %` agg, `-31,3 %` CSV, `-59,3 %` `CloudMerge.merge`) & Debug (`-19,2 %` agg, `-24,5 %` CSV). Traces temporaires `/tmp/aevora_perf_*` nettoyées.
+- **Préservation stricte :** les **16 modifications déjà indexées** dans `AevoraWidgets/Assets.xcassets/` restent intactes (`8c5c51904b448cd1cf27821e1124a84e28ff841a13a010dc9040fbf4a8c47f3b`), via un commit isolé.
+- **Prochain point de reprise exact :** engager la **Phase 10 (`A11Y-001`, `A11Y-002`, `L10N-001`)** ou exécuter les validations physiques restantes (`PERF-001` batterie/endurance, `TEST-003`/`005`, `SYS-001`..`004`), uniquement sur autorisation explicite du propriétaire.
+
 ## Phase 08 — Intégrations natives Apple (`SYS-001` à `SYS-004`), 2 décembre 2026
 
 - **Achèvement `SYS-004` sur `transform/quiet-sophistication`** (suite de `f0db4f8c`, version **`2.0 (4)`** inchangée, avant engagement Phase 09) :

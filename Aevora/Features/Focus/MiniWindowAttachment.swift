@@ -29,8 +29,16 @@ struct MiniWindowAttachment: NSViewRepresentable {
     final class Attachment: NSView {
         private var observer: NSObjectProtocol?
         private var resizeObserver: NSObjectProtocol?
+        private weak var observedWindow: NSWindow?
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
+            if observedWindow !== window {
+                if let resizeObserver {
+                    NotificationCenter.default.removeObserver(resizeObserver)
+                    self.resizeObserver = nil
+                }
+                observedWindow = window
+            }
             guard NSClassFromString("XCTestCase") == nil, let window else { return }
             window.identifier = NSUserInterfaceItemIdentifier("mini-timer")
             window.setFrameAutosaveName("AevoraMiniTimer")

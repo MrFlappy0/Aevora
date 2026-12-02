@@ -32,6 +32,8 @@ struct BackupScreen: View {
     @State private var undoAfter: LocalBackup?
     @State private var message: String?
     @State private var confirming = false
+    @State private var processing = false
+    @State private var activeTask: Task<Void, Never>?
     @State private var refreshID = UUID()
 
     var body: some View {
@@ -40,7 +42,12 @@ struct BackupScreen: View {
                 Text("Historique complet, corbeille, tâches, projets et certaines préférences. Les titres sont inclus. Le minuteur actif, les permissions, Calendrier, les profils et les épingles sont exclus.")
                     .font(.footnote).foregroundStyle(.secondary)
                 Button("Enregistrer une sauvegarde JSON", systemImage: "square.and.arrow.up") { export() }
+                    .disabled(processing)
                 Button("Ouvrir une sauvegarde", systemImage: "square.and.arrow.down") { importing = true }
+                    .disabled(processing)
+                if processing {
+                    ProgressView()
+                }
                 Text("Préférences incluses : durées concentration/pause, apparence, objectif quotidien, démarrages automatiques et immersion.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
@@ -63,13 +70,16 @@ struct BackupScreen: View {
                     Toggle("Importer aussi les préférences indiquées", isOn: $includePreferences)
                     Text("La fusion conserve les éléments locaux absents du fichier. Une identité identique est fusionnée selon le choix ci-dessus ; des identités distinctes restent distinctes.")
                         .font(.footnote).foregroundStyle(.secondary)
-                    Button("Fusionner cette sauvegarde") { confirming = true }.disabled(!canRestoreData())
+                    Button("Fusionner cette sauvegarde") { confirming = true }
+                        .disabled(!canRestoreData() || processing)
                     Button("Annuler l’import", role: .cancel) { clearPreview() }
+                        .disabled(processing)
                 }
             }
             if undoBefore != nil {
                 Section("Dernière fusion") {
-                    Button("Annuler la dernière fusion") { undo() }.disabled(!canRestoreData())
+                    Button("Annuler la dernière fusion") { undo() }
+                        .disabled(!canRestoreData() || processing)
                     Text("Disponible pendant cette ouverture de l’écran, tant qu’aucune donnée ni préférence sauvegardée n’a changé depuis la fusion.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
@@ -85,6 +95,11 @@ struct BackupScreen: View {
         }
         .formStyle(.grouped)
         .navigationTitle("Sauvegarde")
+        .onDisappear {
+            activeTask?.cancel()
+            activeTask = nil
+            processing = false
+        }
         .fileExporter(isPresented: $exporting, document: exportDocument, contentType: .json,
                       defaultFilename: "Aevora-sauvegarde") { result in
             switch result {
@@ -93,19 +108,7 @@ struct BackupScreen: View {
             }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
-            do {
-                let url = try result.get()
-                let access = url.startAccessingSecurityScopedResource()
-                defer { if access { url.stopAccessingSecurityScopedResource() } }
-                let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-                guard size <= 20_000_000 else { throw LocalBackup.BackupError.invalid(String(localized: "fichier supérieur à 20 Mo.")) }
-                let data = try Data(contentsOf: url)
-                let backup = try LocalBackup.decode(data)
-                let local = try BackupStore.snapshot(in: ModelContext(context.container))
-                incoming = backup; baseline = local
-                preview = BackupStore.preview(imported: backup, local: local)
-                message = nil; includePreferences = false; policy = .keepLocal
-            } catch { message = error.localizedDescription; clearPreview() }
+            importBackup(result)
         }
         .confirmationDialog("Fusionner les données prévisualisées ?", isPresented: $confirming, titleVisibility: .visible) {
             Button("Fusionner") { merge() }
@@ -117,48 +120,152 @@ struct BackupScreen: View {
 
     private func clearPreview() { incoming = nil; baseline = nil; preview = nil }
 
+    private func runOperation(_ work: @escaping @MainActor () async -> Void) {
+        guard !processing else { return }
+        processing = true
+        activeTask = Task { @MainActor in
+            defer {
+                processing = false
+                activeTask = nil
+            }
+            await work()
+        }
+    }
+
+    private func importBackup(_ result: Result<URL, any Error>) {
+        runOperation {
+            do {
+                let url = try result.get()
+                let backup = try await Task.detached(priority: .userInitiated) {
+                    try Task.checkCancellation()
+                    let access = url.startAccessingSecurityScopedResource()
+                    defer { if access { url.stopAccessingSecurityScopedResource() } }
+                    let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+                    guard size <= 20_000_000 else {
+                        throw LocalBackup.BackupError.invalid(String(localized: "fichier supérieur à 20 Mo."))
+                    }
+                    try Task.checkCancellation()
+                    let data = try Data(contentsOf: url)
+                    try Task.checkCancellation()
+                    return try LocalBackup.decode(data)
+                }.value
+                guard !Task.isCancelled else { return }
+                let local = try BackupStore.snapshot(in: ModelContext(context.container))
+                let computedPreview = try await Task.detached(priority: .userInitiated) {
+                    try Task.checkCancellation()
+                    return BackupStore.preview(imported: backup, local: local)
+                }.value
+                guard !Task.isCancelled else { return }
+                incoming = backup; baseline = local
+                preview = computedPreview
+                message = nil; includePreferences = false; policy = .keepLocal
+            } catch is CancellationError {
+                return
+            } catch {
+                message = error.localizedDescription
+                clearPreview()
+            }
+        }
+    }
+
     private func export() {
-        do {
-            let backup = try BackupStore.snapshot(in: ModelContext(context.container))
-            exportDocument = BackupDocument(data: try backup.encoded())
-            exporting = true
-        } catch { message = error.localizedDescription }
+        runOperation {
+            do {
+                let backup = try BackupStore.snapshot(in: ModelContext(context.container))
+                let data = try await Task.detached(priority: .userInitiated) {
+                    try Task.checkCancellation()
+                    return try backup.encoded()
+                }.value
+                guard !Task.isCancelled else { return }
+                exportDocument = BackupDocument(data: data)
+                exporting = true
+            } catch is CancellationError {
+                return
+            } catch {
+                message = error.localizedDescription
+            }
+        }
     }
 
     private func merge() {
         guard canRestoreData(), let incoming, let baseline else { return }
-        do {
-            let current = try BackupStore.snapshot(in: ModelContext(context.container))
-            guard current == baseline else {
-                self.baseline = current
-                preview = BackupStore.preview(imported: incoming, local: current)
-                message = String(localized: "Les données locales ont changé. Vérifie la prévisualisation actualisée puis confirme à nouveau.")
+        let selectedPolicy = policy
+        let shouldIncludePreferences = includePreferences
+        runOperation {
+            do {
+                let current = try BackupStore.snapshot(in: ModelContext(context.container))
+                guard current == baseline else {
+                    let refreshed = try await Task.detached(priority: .userInitiated) {
+                        try Task.checkCancellation()
+                        return BackupStore.preview(imported: incoming, local: current)
+                    }.value
+                    guard !Task.isCancelled else { return }
+                    self.baseline = current
+                    preview = refreshed
+                    message = String(localized: "Les données locales ont changé. Vérifie la prévisualisation actualisée puis confirme à nouveau.")
+                    return
+                }
+                let merged = try await Task.detached(priority: .userInitiated) {
+                    try Task.checkCancellation()
+                    return try BackupStore.merged(imported: incoming, local: current, policy: selectedPolicy, includePreferences: shouldIncludePreferences)
+                }.value
+                guard !Task.isCancelled, canRestoreData() else { return }
+                // Re-read local data after off-main-actor merge so concurrent edits are never overwritten.
+                guard try BackupStore.snapshot(in: ModelContext(context.container)) == current else {
+                    let latest = try BackupStore.snapshot(in: ModelContext(context.container))
+                    let refreshed = await Task.detached(priority: .userInitiated) {
+                        BackupStore.preview(imported: incoming, local: latest)
+                    }.value
+                    guard !Task.isCancelled else { return }
+                    self.baseline = latest
+                    preview = refreshed
+                    message = String(localized: "Les données locales ont changé. Vérifie la prévisualisation actualisée puis confirme à nouveau.")
+                    return
+                }
+                try BackupStore.apply(merged, container: context.container, preferences: shouldIncludePreferences)
+                await SpotlightIndexer.sync(
+                    enabled: spotlightIndexingEnabled,
+                    profilesData: storedProfiles,
+                    modelContext: ModelContext(context.container),
+                    skipIfAlreadyDisabled: true
+                )
+                undoBefore = current
+                // A fresh context avoids stale registered models after the isolated transaction.
+                undoAfter = merged
+                refreshID = UUID()
+                clearPreview()
+                CloudSyncService.shared.scheduleSync()
+                message = String(localized: "Fusion terminée. Tu peux annuler cette fusion tant qu’aucune donnée n’a changé.")
+            } catch is CancellationError {
                 return
+            } catch {
+                message = String(localized: "Fusion impossible : ") + error.localizedDescription
             }
-            let merged = try BackupStore.merged(imported: incoming, local: current, policy: policy, includePreferences: includePreferences)
-            try BackupStore.apply(merged, container: context.container, preferences: includePreferences)
-            undoBefore = current
-            // A fresh context avoids stale registered models after the isolated transaction.
-            undoAfter = merged
-            refreshID = UUID()
-            clearPreview()
-            CloudSyncService.shared.scheduleSync()
-            message = String(localized: "Fusion terminée. Tu peux annuler cette fusion tant qu’aucune donnée n’a changé.")
-        } catch { message = String(localized: "Fusion impossible : ") + error.localizedDescription }
+        }
     }
 
     private func undo() {
         guard canRestoreData(), let before = undoBefore, let after = undoAfter else { return }
-        do {
-            let current = try BackupStore.snapshot(in: ModelContext(context.container))
-            guard current == after else {
-                message = String(localized: "L’annulation est refusée : des données ont changé depuis la fusion. Tes changements sont conservés.")
-                return
+        runOperation {
+            do {
+                let current = try BackupStore.snapshot(in: ModelContext(context.container))
+                guard current == after else {
+                    message = String(localized: "L’annulation est refusée : des données ont changé depuis la fusion. Tes changements sont conservés.")
+                    return
+                }
+                try BackupStore.apply(before, container: context.container, preferences: true, removeAbsent: true)
+                await SpotlightIndexer.sync(
+                    enabled: spotlightIndexingEnabled,
+                    profilesData: storedProfiles,
+                    modelContext: ModelContext(context.container),
+                    skipIfAlreadyDisabled: true
+                )
+                undoBefore = nil; undoAfter = nil; refreshID = UUID()
+                CloudSyncService.shared.scheduleSync()
+                message = String(localized: "La fusion a été annulée.")
+            } catch {
+                message = String(localized: "Annulation impossible : ") + error.localizedDescription
             }
-            try BackupStore.apply(before, container: context.container, preferences: true, removeAbsent: true)
-            undoBefore = nil; undoAfter = nil; refreshID = UUID()
-            CloudSyncService.shared.scheduleSync()
-            message = String(localized: "La fusion a été annulée.")
-        } catch { message = String(localized: "Annulation impossible : ") + error.localizedDescription }
+        }
     }
 }

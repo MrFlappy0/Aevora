@@ -245,15 +245,15 @@ final class CloudSyncService {
         }
     }
 
-    private func readBaseline() -> LocalBackup? {
-        guard let data = try? Data(contentsOf: baselineURL) else { return nil }
+    private nonisolated static func readBaseline(at baselineURL: URL) -> LocalBackup? {
+        let size = (try? baselineURL.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        guard size <= 20_000_000, let data = try? Data(contentsOf: baselineURL) else { return nil }
         return try? LocalBackup.decode(data)
     }
 
-    private func writeBaseline(_ archive: LocalBackup) throws {
+    private nonisolated static func writeBaseline(_ archive: LocalBackup, to baselineURL: URL) throws {
         try FileManager.default.createDirectory(at: baselineURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try archive.encoded().write(to: baselineURL, options: .atomic)
-        defaults.removeObject(forKey: Self.legacyBaselineKey)
     }
 
     var isEnabled: Bool { isAvailable && defaults.bool(forKey: Self.enabledKey) }
@@ -330,18 +330,25 @@ final class CloudSyncService {
         scheduleSync(immediate: true)
     }
 
+    private struct PreparedSyncStep: Sendable {
+        enum Outcome: Sendable {
+            case refreshedConflicts(local: LocalBackup, remote: LocalBackup, result: CloudMerge.Result)
+            case conflicts(local: LocalBackup, remote: LocalBackup, result: CloudMerge.Result)
+            case ready(local: LocalBackup, baseline: LocalBackup?, merged: LocalBackup, needsUpload: Bool)
+        }
+        let outcome: Outcome
+    }
+
     private func beginPolling() {
         guard polling == nil else { return }
         polling = Task { [weak self] in
             while !Task.isCancelled {
                 await self?.synchronize(source: .polling)
-                do { try await Task.sleep(for: .seconds(60)) } catch { return }
+                guard let self, !Task.isCancelled else { return }
+                let delay = min(300.0, max(60.0, nextAutoAttemptAt.timeIntervalSinceNow))
+                do { try await Task.sleep(for: .seconds(delay)) } catch { return }
             }
         }
-    }
-
-    private func localArchive(_ container: ModelContainer) throws -> LocalBackup {
-        CloudMerge.prepare(try BackupStore.snapshot(in: ModelContext(container)))
     }
 
     func synchronize(preferRemote: Bool? = nil) async {
@@ -369,7 +376,7 @@ final class CloudSyncService {
         let generation = revision
         do {
             let owner = (identifier ?? "") + ":" + (try await transport.owner())
-            guard generation == revision && isEnabled else { return }
+            guard generation == revision && isEnabled && !Task.isCancelled else { return }
             if let previousOwner = defaults.string(forKey: Self.ownerKey), previousOwner != owner {
                 setEnabled(false)
                 defaults.removeObject(forKey: Self.legacyBaselineKey)
@@ -383,81 +390,137 @@ final class CloudSyncService {
             }
             defaults.set(owner, forKey: Self.ownerKey)
 
+            let baselineURL = self.baselineURL
             for attempt in 0...1 {
                 let remote = try await transport.fetch()
-                guard generation == revision && isEnabled else { return }
+                guard generation == revision && isEnabled && !Task.isCancelled else { return }
                 // A focus or pause can start in another window while CloudKit is awaiting a response.
                 guard canApplyArchive() else {
                     syncState = .pausedForTimer
                     status = String(localized: "Synchronisation en attente de la fin de l’intervalle. Les données restent locales.")
                     return
                 }
-                let local = try localArchive(container)
-                let baseline = readBaseline()
-                var resolution = preferRemote
-                let dataChangedSinceReview = resolution != nil && (reviewedLocal != local || reviewedRemote != remote)
 
-                let merged: LocalBackup
-                if let remote {
-                    if dataChangedSinceReview {
-                        let refreshed = try CloudMerge.merge(local: local, remote: remote, baseline: baseline, preferRemote: nil)
-                        if !refreshed.conflicts.isEmpty {
-                            reviewedLocal = local
-                            reviewedRemote = remote
-                            conflicts = refreshed.conflicts
-                            conflictDetails = refreshed.conflictDetails
-                            syncState = .conflict(count: refreshed.conflicts.count)
-                            status = String(localized: "Les données ont changé. Vérifie les conflits actualisés puis confirme à nouveau.")
-                            return
+                let localSnapshot = try BackupStore.snapshot(in: ModelContext(container))
+                let previousReviewedLocal = reviewedLocal
+                let previousReviewedRemote = reviewedRemote
+                let resolution = preferRemote
+
+                let step = try await Task.detached(priority: .utility) {
+                    try Task.checkCancellation()
+                    let local = CloudMerge.prepare(localSnapshot)
+                    let baseline = Self.readBaseline(at: baselineURL)
+                    let dataChangedSinceReview = resolution != nil && (previousReviewedLocal != local || previousReviewedRemote != remote)
+
+                    if let remote {
+                        if dataChangedSinceReview {
+                            let refreshed = try CloudMerge.merge(local: local, remote: remote, baseline: baseline, preferRemote: nil)
+                            if !refreshed.conflicts.isEmpty {
+                                return PreparedSyncStep(outcome: .refreshedConflicts(local: local, remote: remote, result: refreshed))
+                            }
+                            let merged = refreshed.archive
+                            return PreparedSyncStep(outcome: .ready(local: local, baseline: baseline, merged: merged, needsUpload: merged != remote))
+                        } else {
+                            let result = try CloudMerge.merge(local: local, remote: remote, baseline: baseline, preferRemote: resolution)
+                            if !result.conflicts.isEmpty && resolution == nil {
+                                return PreparedSyncStep(outcome: .conflicts(local: local, remote: remote, result: result))
+                            }
+                            let merged = result.archive
+                            return PreparedSyncStep(outcome: .ready(local: local, baseline: baseline, merged: merged, needsUpload: merged != remote))
                         }
-                        resolution = nil
-                        merged = refreshed.archive
                     } else {
-                        let result = try CloudMerge.merge(local: local, remote: remote, baseline: baseline, preferRemote: resolution)
-                        if !result.conflicts.isEmpty && resolution == nil {
-                            reviewedLocal = local
-                            reviewedRemote = remote
-                            conflicts = result.conflicts
-                            conflictDetails = result.conflictDetails
-                            syncState = .conflict(count: result.conflicts.count)
-                            status = String(localized: "Choisis comment résoudre les conflits avant toute synchronisation.")
-                            return
-                        }
-                        merged = result.archive
+                        return PreparedSyncStep(outcome: .ready(local: local, baseline: baseline, merged: local, needsUpload: false))
                     }
-                } else {
-                    merged = local
+                }.value
+
+                guard generation == revision && isEnabled && !Task.isCancelled else { return }
+                guard canApplyArchive() else {
+                    syncState = .pausedForTimer
+                    status = String(localized: "Synchronisation en attente de la fin de l’intervalle. Les données restent locales.")
+                    return
+                }
+
+                let local: LocalBackup
+                let baseline: LocalBackup?
+                let merged: LocalBackup
+                let needsUpload: Bool
+                switch step.outcome {
+                case .refreshedConflicts(let preparedLocal, let checkedRemote, let refreshed):
+                    reviewedLocal = preparedLocal
+                    reviewedRemote = checkedRemote
+                    conflicts = refreshed.conflicts
+                    conflictDetails = refreshed.conflictDetails
+                    syncState = .conflict(count: refreshed.conflicts.count)
+                    status = String(localized: "Les données ont changé. Vérifie les conflits actualisés puis confirme à nouveau.")
+                    return
+                case .conflicts(let preparedLocal, let checkedRemote, let result):
+                    reviewedLocal = preparedLocal
+                    reviewedRemote = checkedRemote
+                    conflicts = result.conflicts
+                    conflictDetails = result.conflictDetails
+                    syncState = .conflict(count: result.conflicts.count)
+                    status = String(localized: "Choisis comment résoudre les conflits avant toute synchronisation.")
+                    return
+                case .ready(let preparedLocal, let loadedBaseline, let mergedArchive, let shouldUpload):
+                    local = preparedLocal
+                    baseline = loadedBaseline
+                    merged = mergedArchive
+                    needsUpload = shouldUpload
                 }
 
                 // Polling still fetches remote changes, but an identical archive needs no upload.
-                if merged != remote {
+                if needsUpload {
                     do {
                         try await transport.upload(merged)
                     } catch where Self.isServerRecordChanged(error) && attempt == 0 {
-                        guard generation == revision && isEnabled else { return }
+                        guard generation == revision && isEnabled && !Task.isCancelled else { return }
                         continue
                     }
                 }
-                guard generation == revision && isEnabled else { return }
+                guard generation == revision && isEnabled && !Task.isCancelled else { return }
                 guard canApplyArchive() else {
                     syncState = .pausedForTimer
                     status = String(localized: "Synchronisation en attente de la fin de l’intervalle. Les données restent locales.")
                     return
                 }
                 // A disk edit during upload must survive; retry with a fresh three-way comparison.
-                guard try localArchive(container) == local else {
+                let verifySnapshot = try BackupStore.snapshot(in: ModelContext(container))
+                let verification = await Task.detached(priority: .utility) { () -> (unchanged: Bool, needsApply: Bool, needsBaselineWrite: Bool, completedIDs: Set<UUID>) in
+                    let currentPrepared = CloudMerge.prepare(verifySnapshot)
+                    guard currentPrepared == local else {
+                        return (false, false, false, [])
+                    }
+                    let needsApply = merged != local
+                    let needsBaselineWrite = merged != baseline
+                    var completedIDs = Set<UUID>()
+                    if needsApply {
+                        completedIDs.reserveCapacity(local.sessions.count)
+                        for session in local.sessions { completedIDs.insert(session.id) }
+                    }
+                    return (true, needsApply, needsBaselineWrite, completedIDs)
+                }.value
+
+                guard generation == revision && isEnabled && !Task.isCancelled else { return }
+                guard canApplyArchive() else {
+                    syncState = .pausedForTimer
+                    status = String(localized: "Synchronisation en attente de la fin de l’intervalle. Les données restent locales.")
+                    return
+                }
+                guard verification.unchanged else {
                     syncState = .pending
                     status = String(localized: "Des données locales ont changé pendant l’envoi. Nouvelle tentative au prochain passage.")
                     return
                 }
                 // The local active interval and its attribution never leave the device.
-                let completedIDs = Set(local.sessions.map(\.id))
-                let active = try ModelContext(container).fetch(FetchDescriptor<SessionOrganization>())
-                    .filter { entry in !completedIDs.contains(entry.sessionID) }
-                var applied = merged
-                applied.organization += active.map { .init(sessionID: $0.sessionID, taskID: $0.taskID,
-                                                           projectID: $0.projectID, projectName: $0.projectName, deletedAt: $0.deletedAt) }
-                if merged != local {
+                if verification.needsApply {
+                    let active = try ModelContext(container).fetch(FetchDescriptor<SessionOrganization>())
+                        .filter { entry in !verification.completedIDs.contains(entry.sessionID) }
+                    var applied = merged
+                    applied.organization.reserveCapacity(applied.organization.count + active.count)
+                    for entry in active {
+                        applied.organization.append(.init(sessionID: entry.sessionID, taskID: entry.taskID,
+                                                         projectID: entry.projectID, projectName: entry.projectName, deletedAt: entry.deletedAt))
+                    }
                     try BackupStore.apply(applied, container: container, preferences: false)
                     let spotlightEnabled = defaults.bool(forKey: "spotlightIndexingEnabled")
                     let profilesData = defaults.data(forKey: "focusProfiles.v1") ?? Data()
@@ -468,7 +531,14 @@ final class CloudSyncService {
                         skipIfAlreadyDisabled: true
                     )
                 }
-                if merged != baseline { try writeBaseline(merged) }
+                if verification.needsBaselineWrite {
+                    try await Task.detached(priority: .utility) {
+                        try Self.writeBaseline(merged, to: baselineURL)
+                    }.value
+                    guard generation == revision && isEnabled && !Task.isCancelled else { return }
+                    defaults.removeObject(forKey: Self.legacyBaselineKey)
+                }
+                guard generation == revision && isEnabled && !Task.isCancelled else { return }
                 reviewedLocal = nil; reviewedRemote = nil
                 conflicts = []
                 conflictDetails = []
@@ -482,7 +552,7 @@ final class CloudSyncService {
                 break
             }
         } catch {
-            guard generation == revision && isEnabled else { return }
+            guard generation == revision && isEnabled && !Task.isCancelled else { return }
             applyFailure(error)
         }
     }

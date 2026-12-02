@@ -477,5 +477,41 @@ struct CloudSyncServiceTests {
         #expect(timer.pendingCompletion == nil)
         #expect(canSync())
     }
+
+    @Test func localEditDuringUploadDefersMergeWithoutOverwritingLocalChanges() async throws {
+        let suite = "Aevora.CloudTests.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: directory) }
+        let baseline = directory.appendingPathComponent("baseline.json")
+
+        var remote = emptyArchive()
+        remote.projects = [.init(id: UUID(), name: "Projet distant")]
+        let transport = ControlledCloudTransport(remote: remote)
+        await transport.suspendUpload()
+
+        let store = try container()
+        store.mainContext.insert(FocusProject(name: "Projet initial"))
+        try store.mainContext.save()
+
+        let service = CloudSyncService(defaults: defaults, identifier: "iCloud.test", transport: transport,
+                                       baselineURL: baseline, canApplyArchive: { true })
+        service.configure(container: store)
+        defaults.set(true, forKey: "cloudSyncEnabled.v1")
+
+        let pending = Task { await service.synchronize() }
+        await transport.waitUntilUploading()
+
+        store.mainContext.insert(FocusProject(name: "Édition locale pendant envoi"))
+        try store.mainContext.save()
+
+        await transport.resumeUpload()
+        await pending.value
+
+        #expect(service.syncState == .pending)
+        let localNames = try Set(store.mainContext.fetch(FetchDescriptor<FocusProject>()).map(\.name))
+        #expect(localNames == ["Projet initial", "Édition locale pendant envoi"])
+        #expect(!FileManager.default.fileExists(atPath: baseline.path))
+    }
 }
 #endif

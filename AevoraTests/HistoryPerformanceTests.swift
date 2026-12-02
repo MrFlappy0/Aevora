@@ -41,4 +41,109 @@ struct HistoryPerformanceTests {
         #expect(rows == 11_000)
         #expect(csv.components(separatedBy: "\r\n").count == 50_001)
     }
+
+    @Test func measurePhase09ScalabilityAndBackupWhenRequested() throws {
+        guard ProcessInfo.processInfo.environment["AEVORA_PHASE09_BENCHMARK"] == "1" else { return }
+        let now = Date(timeIntervalSince1970: 1_795_950_000)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
+        let clock = ContinuousClock()
+        func ms(_ start: ContinuousClock.Instant) -> Double {
+            let d = start.duration(to: clock.now).components
+            return Double(d.seconds) * 1000 + Double(d.attoseconds) / 1e15
+        }
+
+        for count in [0, 1_000, 10_000, 50_000] {
+            let projectIDs = (0..<5).map { _ in UUID() }
+            let taskIDs = (0..<20).map { _ in UUID() }
+            let sessions = (0..<count).map { index in
+                PomodoroSession(
+                    title: "Tâche \(index % 50)",
+                    startedAt: now.addingTimeInterval(-Double(index) * 1800),
+                    durationMinutes: 25,
+                    sessionID: UUID()
+                )
+            }
+            let tasks = taskIDs.enumerated().map { idx, id in
+                FocusTask(id: id, title: "Tâche \(idx)", projectID: projectIDs[idx % projectIDs.count], estimatedSessions: 4, position: idx)
+            }
+            let organization: [SessionOrganization] = sessions.enumerated().compactMap { idx, session in
+                guard let sid = session.sessionID else { return nil }
+                return SessionOrganization(
+                    sessionID: sid,
+                    taskID: taskIDs[idx % taskIDs.count],
+                    projectID: projectIDs[idx % projectIDs.count],
+                    projectName: "Projet \(idx % 5)"
+                )
+            }
+
+            var aggSamples: [Double] = []
+            var csvSamples: [Double] = []
+            var csvBytes = 0
+            let iterations = count == 50_000 ? 7 : 5
+            for _ in 0..<iterations {
+                let s0 = clock.now
+                let interval = HistoryPeriod.month.dateInterval(now: now, calendar: calendar)
+                _ = HistorySummary(sessions: sessions, date: now, calendar: calendar)
+                let matching = HistorySearch.filter(sessions, query: "Tâche 2")
+                _ = HistoryDaySummary.days(sessions: matching, interval: interval, calendar: calendar)
+                _ = HistoryComparison(sessions: matching, period: .month, now: now, calendar: calendar, customInterval: interval)
+                _ = HistoryProjectSummary.summaries(sessions: matching, organization: organization)
+                _ = HistoryAverageSummary(sessions: matching, interval: interval, calendar: calendar)
+                _ = HistoryWeekdaySummary.breakdown(sessions: matching, calendar: calendar)
+                _ = HistoryHourSummary.breakdown(sessions: matching, calendar: calendar)
+                _ = HistoryTaskEstimateSummary.summaries(sessions: matching, organization: organization, tasks: tasks)
+                _ = HistoryWeeklyGoalSummary(sessions: sessions, weeklyGoalMinutes: 600, restWeekdays: [1, 7], now: now, calendar: calendar)
+                _ = HistoryHeatmap.year(sessions: matching, referenceDate: now, calendar: calendar)
+                aggSamples.append(ms(s0))
+
+                let c0 = clock.now
+                let csv = HistoryExport.csv(records: HistoryExport.records(sessions: sessions, organization: organization))
+                csvBytes = csv.utf8.count
+                csvSamples.append(ms(c0))
+            }
+            let aggMed = aggSamples.sorted()[aggSamples.count / 2]
+            let csvMed = csvSamples.sorted()[csvSamples.count / 2]
+            print("PHASE09_HISTORY count=\(count) agg_median_ms=\(aggMed) csv_median_ms=\(csvMed) csv_bytes=\(csvBytes)")
+        }
+
+        // Backup + CloudMerge benchmark at 50k sessions
+        let backupCount = 50_000
+        let projIDs = (0..<5).map { _ in UUID() }
+        let projects = projIDs.enumerated().map { LocalBackup.Project(id: $0.element, name: "Projet \($0.offset)") }
+        let taskIDs = (0..<20).map { _ in UUID() }
+        let tasks = taskIDs.enumerated().map {
+            LocalBackup.TaskRecord(id: $0.element, title: "Tâche \($0.offset)", projectID: projIDs[$0.offset % 5], estimatedSessions: 4, position: $0.offset, completedAt: nil)
+        }
+        let bSessions = (0..<backupCount).map { i in
+            LocalBackup.Session(id: UUID(), title: "Focus \(i % 50)", startedAt: now.addingTimeInterval(-Double(i) * 1800), minutes: 25)
+        }
+        let bOrgs = bSessions.enumerated().map { idx, s in
+            LocalBackup.Organization(sessionID: s.id, taskID: taskIDs[idx % 20], projectID: projIDs[idx % 5], projectName: "Projet \(idx % 5)", deletedAt: nil)
+        }
+        let prefs = LocalBackup.Preferences(focusMinutes: 25, breakMinutes: 5, appearanceMode: 0, dailyGoalMinutes: 0, autoStartBreak: false, autoStartFocus: false, immersionAutomatically: false)
+        let backup = LocalBackup(sessions: bSessions, tasks: tasks, projects: projects, organization: bOrgs, preferences: prefs)
+        var remote = backup
+        remote.sessions[0].title = "Modified remote"
+
+        var encSamples: [Double] = []
+        var decSamples: [Double] = []
+        var mergeSamples: [Double] = []
+        var payloadBytes = 0
+        for _ in 0..<3 {
+            let tEnc = clock.now
+            let data = try backup.encoded()
+            payloadBytes = data.count
+            encSamples.append(ms(tEnc))
+
+            let tDec = clock.now
+            _ = try LocalBackup.decode(data)
+            decSamples.append(ms(tDec))
+
+            let tMerge = clock.now
+            _ = try CloudMerge.merge(local: backup, remote: remote, baseline: backup, preferRemote: true)
+            mergeSamples.append(ms(tMerge))
+        }
+        print("PHASE09_BACKUP count=\(backupCount) bytes=\(payloadBytes) enc_median_ms=\(encSamples.sorted()[1]) dec_median_ms=\(decSamples.sorted()[1]) merge_median_ms=\(mergeSamples.sorted()[1])")
+    }
 }

@@ -15,6 +15,7 @@ private actor ProjectionTransport: ActiveSessionTransporting {
     var loseUploadAcknowledgement = false
     var suspended = false
     var continuation: CheckedContinuation<Void, Never>?
+    private var uploadWaiter: (phase: ActiveSessionProjection.Phase, continuation: CheckedContinuation<Void, Never>)?
     func account() async throws -> String { user }
     func fetch(account: String) async throws -> [ActiveSessionProjection] {
         if offline { throw ActiveSessionProjection.ProjectionError.unavailable }
@@ -28,6 +29,10 @@ private actor ProjectionTransport: ActiveSessionTransporting {
     func publish(_ value: ActiveSessionProjection, account: String) async throws {
         if offline { throw ActiveSessionProjection.ProjectionError.unavailable }
         uploads.append(value)
+        if let waiter = uploadWaiter, waiter.phase == value.phase {
+            uploadWaiter = nil
+            waiter.continuation.resume()
+        }
         if holdUpload {
             uploadSuspended = true
             await withCheckedContinuation { uploadContinuation = $0 }
@@ -45,6 +50,16 @@ private actor ProjectionTransport: ActiveSessionTransporting {
     func setUser(_ value: String) { user = value }
     func hold() { suspend = true }
     func release() { suspend = false; continuation?.resume(); continuation = nil }
+    func waitUntilUploaded(phase: ActiveSessionProjection.Phase) async {
+        if uploads.last?.phase == phase { return }
+        await withCheckedContinuation { continuation in
+            if uploads.last?.phase == phase {
+                continuation.resume()
+            } else {
+                uploadWaiter = (phase, continuation)
+            }
+        }
+    }
 }
 
 @Suite(.serialized) @MainActor struct ActiveSessionSyncTests {
@@ -268,6 +283,38 @@ private actor ProjectionTransport: ActiveSessionTransporting {
         await sync.synchronize(now: now.addingTimeInterval(5))
         #expect(await transport.uploads.last?.sessionID == id)
         #expect(await transport.uploads.last?.phase == .rest)
+    }
+
+    @Test func pollingStopsWhenDisabledAndStopsAfterTombstoneFlush() async throws {
+        let defaults = try defaults(), transport = ProjectionTransport(), now = Date.now
+        defaults.set(false, forKey: "activeSessionSharingEnabled.v1")
+        let sync = ActiveSessionSync(
+            defaults: defaults,
+            identifier: "iCloud.test",
+            transport: transport,
+            automaticallySynchronizes: true
+        )
+        let timer = TimerSessionModel(defaults: defaults, now: now)
+        sync.configure(timer: timer)
+        #expect(!sync.isPollingActive)
+
+        toggle(timer, at: now)
+        sync.capture(timer, now: now)
+        sync.setEnabled(true)
+        #expect(sync.isPollingActive)
+
+        await transport.waitUntilUploaded(phase: .focus)
+        #expect(await transport.uploads.last?.phase == .focus)
+
+        sync.setEnabled(false)
+        await transport.waitUntilUploaded(phase: .ended)
+        for _ in 0..<200 {
+            if !sync.isPollingActive { break }
+            await Task.yield()
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        #expect(await transport.uploads.last?.phase == .ended)
+        #expect(!sync.isPollingActive)
     }
 
 }

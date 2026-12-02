@@ -141,13 +141,34 @@ enum HistoryExport {
     }
 
     static func records(sessions: [PomodoroSession], organization: [SessionOrganization] = []) -> [Record] {
-        let entries = Dictionary(organization.map { ($0.sessionID, $0) }, uniquingKeysWith: { first, _ in first })
-        return sessions.compactMap { session in
-            let entry = session.sessionID.flatMap { entries[$0] }
-            guard entry?.deletedAt == nil else { return nil }
-            return Record(id: session.sessionID, title: session.title, startedAt: session.startedAt,
-                          minutes: session.durationMinutes, project: entry?.projectName ?? "")
+        var entries: [UUID: SessionOrganization] = [:]
+        entries.reserveCapacity(organization.count)
+        for entry in organization {
+            let sessionID = entry.sessionID
+            if entries[sessionID] == nil {
+                entries[sessionID] = entry
+            }
         }
+        return records(sessions: sessions, metadata: entries)
+    }
+
+    static func records(sessions: [PomodoroSession], metadata: [UUID: SessionOrganization]) -> [Record] {
+        var result: [Record] = []
+        result.reserveCapacity(sessions.count)
+        for session in sessions {
+            let entry = session.sessionID.flatMap { metadata[$0] }
+            guard entry?.deletedAt == nil else { continue }
+            result.append(
+                Record(
+                    id: session.sessionID,
+                    title: session.title,
+                    startedAt: session.startedAt,
+                    minutes: session.durationMinutes,
+                    project: entry?.projectName ?? ""
+                )
+            )
+        }
+        return result
     }
 
     static func csv(sessions: [PomodoroSession]) -> String {
@@ -156,17 +177,158 @@ enum HistoryExport {
 
     /// Quote every field, including newlines and quotes in user-entered task names.
     nonisolated static func csv(records: [Record]) -> String {
-        func field(_ value: String) -> String {
-            // Prevent spreadsheet applications from interpreting a task title as a formula.
-            let prefix = value.first.map { "=+-@\t\r".contains($0) } == true ? "'" : ""
-            return "\"" + (prefix + value).replacingOccurrences(of: "\"", with: "\"\"") + "\""
+        var bytes: [UInt8] = []
+        bytes.reserveCapacity(40 + records.count * 84)
+        bytes.append(contentsOf: "identifiant,titre,debut,duree_minutes,projet".utf8)
+
+        let quote: UInt8 = 0x22 // "
+        let comma: UInt8 = 0x2C // ,
+        let apostrophe: UInt8 = 0x27 // '
+        let cr: UInt8 = 0x0D
+        let lf: UInt8 = 0x0A
+        let hexDigits: StaticString = "0123456789ABCDEF"
+
+        @inline(__always)
+        func appendQuotedString(_ value: String) {
+            bytes.append(quote)
+            if let first = value.first, "=+-@\t\r".contains(first) {
+                bytes.append(apostrophe)
+            }
+            if value.utf8.contains(quote) {
+                for b in value.utf8 {
+                    if b == quote {
+                        bytes.append(quote)
+                    }
+                    bytes.append(b)
+                }
+            } else {
+                bytes.append(contentsOf: value.utf8)
+            }
+            bytes.append(quote)
         }
-        let rows = records.map { record in
-            [record.id?.uuidString ?? "", record.title,
-             record.startedAt.ISO8601Format(), String(record.minutes), record.project]
-                .map(field).joined(separator: ",")
+
+        @inline(__always)
+        func appendTwoDigits(_ value: Int) {
+            bytes.append(UInt8(48 + (value / 10)))
+            bytes.append(UInt8(48 + (value % 10)))
         }
-        return (["identifiant,titre,debut,duree_minutes,projet"] + rows).joined(separator: "\r\n")
+
+        @inline(__always)
+        func appendFourDigits(_ value: Int) {
+            bytes.append(UInt8(48 + (value / 1000)))
+            bytes.append(UInt8(48 + ((value / 100) % 10)))
+            bytes.append(UInt8(48 + ((value / 10) % 10)))
+            bytes.append(UInt8(48 + (value % 10)))
+        }
+
+        @inline(__always)
+        func appendHexByte(_ byte: UInt8) {
+            hexDigits.withUTF8Buffer { hex in
+                bytes.append(hex[Int(byte >> 4)])
+                bytes.append(hex[Int(byte & 0x0F)])
+            }
+        }
+
+        @inline(__always)
+        func appendQuotedUUID(_ uuid: UUID?) {
+            bytes.append(quote)
+            if let uuid {
+                let b = uuid.uuid
+                appendHexByte(b.0); appendHexByte(b.1); appendHexByte(b.2); appendHexByte(b.3)
+                bytes.append(0x2D)
+                appendHexByte(b.4); appendHexByte(b.5)
+                bytes.append(0x2D)
+                appendHexByte(b.6); appendHexByte(b.7)
+                bytes.append(0x2D)
+                appendHexByte(b.8); appendHexByte(b.9)
+                bytes.append(0x2D)
+                appendHexByte(b.10); appendHexByte(b.11); appendHexByte(b.12); appendHexByte(b.13); appendHexByte(b.14); appendHexByte(b.15)
+            }
+            bytes.append(quote)
+        }
+
+        @inline(__always)
+        func appendQuotedISO8601(_ date: Date) {
+            let interval = date.timeIntervalSince1970
+            guard interval.isFinite, interval >= -62_167_219_200, interval < 253_402_300_800 else {
+                appendQuotedString(date.ISO8601Format())
+                return
+            }
+            let epochSeconds = Int64(floor(interval))
+            var days = epochSeconds / 86_400
+            var secOfDay = epochSeconds - days * 86_400
+            if secOfDay < 0 {
+                days -= 1
+                secOfDay += 86_400
+            }
+            let z = days + 719_468
+            let era = (z >= 0 ? z : z - 146_096) / 146_097
+            let doe = z - era * 146_097
+            let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365
+            let rawYear = yoe + era * 400
+            let daysInPriorYears = 365 * yoe + yoe / 4 - yoe / 100
+            let doy = doe - daysInPriorYears
+            let mp = (5 * doy + 2) / 153
+            let day = Int(doy - (153 * mp + 2) / 5 + 1)
+            let month = Int(mp + (mp < 10 ? 3 : -9))
+            let year = Int(rawYear + (month <= 2 ? 1 : 0))
+            let hour = Int(secOfDay / 3_600)
+            let minute = Int((secOfDay % 3_600) / 60)
+            let second = Int(secOfDay % 60)
+
+            bytes.append(quote)
+            appendFourDigits(year)
+            bytes.append(0x2D)
+            appendTwoDigits(month)
+            bytes.append(0x2D)
+            appendTwoDigits(day)
+            bytes.append(0x54) // T
+            appendTwoDigits(hour)
+            bytes.append(0x3A) // :
+            appendTwoDigits(minute)
+            bytes.append(0x3A)
+            appendTwoDigits(second)
+            bytes.append(0x5A) // Z
+            bytes.append(quote)
+        }
+
+        @inline(__always)
+        func appendQuotedInt(_ value: Int) {
+            bytes.append(quote)
+            if value < 0 {
+                bytes.append(apostrophe)
+                bytes.append(contentsOf: String(value).utf8)
+            } else if value == 0 {
+                bytes.append(0x30)
+            } else {
+                var v = value
+                var digits: [UInt8] = []
+                digits.reserveCapacity(12)
+                while v > 0 {
+                    digits.append(UInt8(48 + (v % 10)))
+                    v /= 10
+                }
+                for digit in digits.reversed() {
+                    bytes.append(digit)
+                }
+            }
+            bytes.append(quote)
+        }
+
+        for record in records {
+            bytes.append(cr)
+            bytes.append(lf)
+            appendQuotedUUID(record.id)
+            bytes.append(comma)
+            appendQuotedString(record.title)
+            bytes.append(comma)
+            appendQuotedISO8601(record.startedAt)
+            bytes.append(comma)
+            appendQuotedInt(record.minutes)
+            bytes.append(comma)
+            appendQuotedString(record.project)
+        }
+        return String(decoding: bytes, as: UTF8.self)
     }
 }
 
@@ -175,6 +337,21 @@ struct HistoryDaySummary: Identifiable {
     let date: Date
     let minutes: Int
     var id: Date { date }
+
+    @inline(__always)
+    private static func bucketIndex(for timestamp: TimeInterval, in starts: [TimeInterval]) -> Int {
+        var low = 0
+        var high = starts.count
+        while low + 1 < high {
+            let mid = low + ((high - low) >> 1)
+            if starts[mid] <= timestamp {
+                low = mid
+            } else {
+                high = mid
+            }
+        }
+        return low
+    }
 
     @MainActor
     static func days(sessions: [PomodoroSession], interval: DateInterval?, calendar: Calendar, component: Calendar.Component = .day) -> [Self] {
@@ -186,12 +363,18 @@ struct HistoryDaySummary: Identifiable {
             guard let next = calendar.date(byAdding: component, value: 1, to: date) else { break }
             date = next
         }
-        var totals: [Date: Int] = [:]
-        for session in sessions where session.startedAt >= interval.start && session.startedAt < interval.end {
-            let bucket = calendar.dateInterval(of: component, for: session.startedAt)?.start ?? calendar.startOfDay(for: session.startedAt)
-            totals[bucket, default: 0] += session.durationMinutes
+        guard !dates.isEmpty else { return [] }
+        let starts = dates.map(\.timeIntervalSinceReferenceDate)
+        let intervalStart = interval.start.timeIntervalSinceReferenceDate
+        let intervalEnd = interval.end.timeIntervalSinceReferenceDate
+        var totals = [Int](repeating: 0, count: dates.count)
+        for session in sessions {
+            let ts = session.startedAt.timeIntervalSinceReferenceDate
+            guard ts >= intervalStart && ts < intervalEnd else { continue }
+            let idx = bucketIndex(for: ts, in: starts)
+            totals[idx] += session.durationMinutes
         }
-        return dates.map { Self(date: $0, minutes: totals[$0, default: 0]) }
+        return dates.indices.map { Self(date: dates[$0], minutes: totals[$0]) }
     }
 
     @MainActor
@@ -199,12 +382,17 @@ struct HistoryDaySummary: Identifiable {
         let today = calendar.startOfDay(for: now)
         let days = (-6...0).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
         guard let first = days.first, let end = calendar.date(byAdding: .day, value: 1, to: today) else { return [] }
-        var totals: [Date: Int] = [:]
-        for session in sessions where session.startedAt >= first && session.startedAt < end {
-            let day = calendar.startOfDay(for: session.startedAt)
-            totals[day, default: 0] += session.durationMinutes
+        let starts = days.map(\.timeIntervalSinceReferenceDate)
+        let firstTs = first.timeIntervalSinceReferenceDate
+        let endTs = end.timeIntervalSinceReferenceDate
+        var totals = [Int](repeating: 0, count: days.count)
+        for session in sessions {
+            let ts = session.startedAt.timeIntervalSinceReferenceDate
+            guard ts >= firstTs && ts < endTs else { continue }
+            let idx = bucketIndex(for: ts, in: starts)
+            totals[idx] += session.durationMinutes
         }
-        return days.map { Self(date: $0, minutes: totals[$0, default: 0]) }
+        return days.indices.map { Self(date: days[$0], minutes: totals[$0]) }
     }
 }
 
@@ -234,10 +422,23 @@ struct HistoryAverageSummary: Equatable {
     @MainActor
     init(sessions: [PomodoroSession], interval: DateInterval? = nil, calendar: Calendar = .current) {
         var total = 0
-        var activeDays = Set<Date>()
+        var activeDays = Set<TimeInterval>()
+        var cachedDayStart = Double.nan
+        var cachedDayEnd = Double.nan
         for session in sessions {
             total += session.durationMinutes
-            activeDays.insert(calendar.startOfDay(for: session.startedAt))
+            let startedAt = session.startedAt
+            let ts = startedAt.timeIntervalSinceReferenceDate
+            if ts >= cachedDayStart && ts < cachedDayEnd {
+                continue
+            }
+            if let dayInterval = calendar.dateInterval(of: .day, for: startedAt) {
+                cachedDayStart = dayInterval.start.timeIntervalSinceReferenceDate
+                cachedDayEnd = dayInterval.end.timeIntervalSinceReferenceDate
+                activeDays.insert(cachedDayStart)
+            } else {
+                activeDays.insert(calendar.startOfDay(for: startedAt).timeIntervalSinceReferenceDate)
+            }
         }
         sessionCount = sessions.count
         totalMinutes = total
@@ -262,12 +463,30 @@ struct HistoryWeekdaySummary: Identifiable, Equatable {
 
     @MainActor
     static func breakdown(sessions: [PomodoroSession], calendar: Calendar = .current) -> [Self] {
-        var counts: [Int: Int] = [:]
-        var totals: [Int: Int] = [:]
+        var counts = [Int](repeating: 0, count: 8)
+        var totals = [Int](repeating: 0, count: 8)
+        var cachedDayStart = Double.nan
+        var cachedDayEnd = Double.nan
+        var cachedWeekday = 1
         for session in sessions {
-            let day = calendar.component(.weekday, from: session.startedAt)
-            counts[day, default: 0] += 1
-            totals[day, default: 0] += session.durationMinutes
+            let startedAt = session.startedAt
+            let ts = startedAt.timeIntervalSinceReferenceDate
+            let day: Int
+            if ts >= cachedDayStart && ts < cachedDayEnd {
+                day = cachedWeekday
+            } else if let dayInterval = calendar.dateInterval(of: .day, for: startedAt) {
+                cachedDayStart = dayInterval.start.timeIntervalSinceReferenceDate
+                cachedDayEnd = dayInterval.end.timeIntervalSinceReferenceDate
+                let resolved = calendar.component(.weekday, from: startedAt)
+                cachedWeekday = resolved
+                day = resolved
+            } else {
+                day = calendar.component(.weekday, from: startedAt)
+            }
+            if day >= 1 && day <= 7 {
+                counts[day] += 1
+                totals[day] += session.durationMinutes
+            }
         }
         let shortSymbols = calendar.shortWeekdaySymbols
         let fullSymbols = calendar.weekdaySymbols
@@ -278,7 +497,7 @@ struct HistoryWeekdaySummary: Identifiable, Equatable {
             let short = index < shortSymbols.count ? shortSymbols[index] : String(day)
             let full = index < fullSymbols.count ? fullSymbols[index] : short
             return Self(weekday: day, shortSymbol: short, fullName: full,
-                        count: counts[day, default: 0], minutes: totals[day, default: 0])
+                        count: counts[day], minutes: totals[day])
         }
     }
 }
@@ -293,15 +512,17 @@ struct HistoryHourSummary: Identifiable, Equatable {
 
     @MainActor
     static func breakdown(sessions: [PomodoroSession], calendar: Calendar = .current) -> [Self] {
-        var counts: [Int: Int] = [:]
-        var totals: [Int: Int] = [:]
+        var counts = [Int](repeating: 0, count: 24)
+        var totals = [Int](repeating: 0, count: 24)
         for session in sessions {
             let hour = calendar.component(.hour, from: session.startedAt)
-            counts[hour, default: 0] += 1
-            totals[hour, default: 0] += session.durationMinutes
+            if hour >= 0 && hour < 24 {
+                counts[hour] += 1
+                totals[hour] += session.durationMinutes
+            }
         }
         return (0..<24).map { hour in
-            Self(hour: hour, count: counts[hour, default: 0], minutes: totals[hour, default: 0])
+            Self(hour: hour, count: counts[hour], minutes: totals[hour])
         }
     }
 }
@@ -331,27 +552,45 @@ enum HistoryHeatmap {
     @MainActor
     static func year(sessions: [PomodoroSession], referenceDate: Date = .now, calendar: Calendar = .current) -> [HistoryHeatmapDay] {
         guard let yearInterval = calendar.dateInterval(of: .year, for: referenceDate) else { return [] }
-        var counts: [Date: Int] = [:]
-        var totals: [Date: Int] = [:]
-        for session in sessions where session.startedAt >= yearInterval.start && session.startedAt < yearInterval.end {
-            let day = calendar.startOfDay(for: session.startedAt)
-            counts[day, default: 0] += 1
-            totals[day, default: 0] += session.durationMinutes
-        }
-        var result: [HistoryHeatmapDay] = []
+        var dayDates: [Date] = []
+        dayDates.reserveCapacity(366)
         var cursor = yearInterval.start
         while cursor < yearInterval.end {
-            let minutes = totals[cursor, default: 0]
-            result.append(HistoryHeatmapDay(
-                date: cursor,
-                count: counts[cursor, default: 0],
-                minutes: minutes,
-                level: HistoryHeatmapDay.intensityLevel(for: minutes)
-            ))
+            dayDates.append(cursor)
             guard let next = calendar.date(byAdding: .day, value: 1, to: cursor) else { break }
             cursor = next
         }
-        return result
+        guard !dayDates.isEmpty else { return [] }
+        let dayStarts = dayDates.map(\.timeIntervalSinceReferenceDate)
+        let yearStart = yearInterval.start.timeIntervalSinceReferenceDate
+        let yearEnd = yearInterval.end.timeIntervalSinceReferenceDate
+        var counts = [Int](repeating: 0, count: dayDates.count)
+        var totals = [Int](repeating: 0, count: dayDates.count)
+        for session in sessions {
+            let ts = session.startedAt.timeIntervalSinceReferenceDate
+            guard ts >= yearStart && ts < yearEnd else { continue }
+            var low = 0
+            var high = dayStarts.count
+            while low + 1 < high {
+                let mid = low + ((high - low) >> 1)
+                if dayStarts[mid] <= ts {
+                    low = mid
+                } else {
+                    high = mid
+                }
+            }
+            counts[low] += 1
+            totals[low] += session.durationMinutes
+        }
+        return dayDates.indices.map { idx in
+            let minutes = totals[idx]
+            return HistoryHeatmapDay(
+                date: dayDates[idx],
+                count: counts[idx],
+                minutes: minutes,
+                level: HistoryHeatmapDay.intensityLevel(for: minutes)
+            )
+        }
     }
 
     /// Arranges calendar days into 7-row week columns ordered from `calendar.firstWeekday`.
@@ -404,10 +643,26 @@ struct HistoryWeeklyGoalSummary: Equatable {
         guard weeklyGoalMinutes > 0,
               let weekInterval = calendar.dateInterval(of: .weekOfYear, for: now) else { return nil }
         var total = 0
-        var days = Set<Date>()
-        for session in sessions where session.startedAt >= weekInterval.start && session.startedAt < weekInterval.end {
+        var days = Set<TimeInterval>()
+        let weekStart = weekInterval.start.timeIntervalSinceReferenceDate
+        let weekEnd = weekInterval.end.timeIntervalSinceReferenceDate
+        var cachedDayStart = Double.nan
+        var cachedDayEnd = Double.nan
+        for session in sessions {
+            let startedAt = session.startedAt
+            let ts = startedAt.timeIntervalSinceReferenceDate
+            guard ts >= weekStart && ts < weekEnd else { continue }
             total += session.durationMinutes
-            days.insert(calendar.startOfDay(for: session.startedAt))
+            if ts >= cachedDayStart && ts < cachedDayEnd {
+                continue
+            }
+            if let dayInterval = calendar.dateInterval(of: .day, for: startedAt) {
+                cachedDayStart = dayInterval.start.timeIntervalSinceReferenceDate
+                cachedDayEnd = dayInterval.end.timeIntervalSinceReferenceDate
+                days.insert(cachedDayStart)
+            } else {
+                days.insert(calendar.startOfDay(for: startedAt).timeIntervalSinceReferenceDate)
+            }
         }
         let validRest = restWeekdays.filter { (1...7).contains($0) }
         self.weeklyGoalMinutes = weeklyGoalMinutes

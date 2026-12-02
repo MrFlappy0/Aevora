@@ -17,7 +17,11 @@ nonisolated enum CloudMerge {
 
     static func prepare(_ value: LocalBackup) -> LocalBackup {
         var copy = value
-        let ids = Set(copy.sessions.map(\.id))
+        var ids = Set<UUID>()
+        ids.reserveCapacity(copy.sessions.count)
+        for session in copy.sessions {
+            ids.insert(session.id)
+        }
         copy.organization = copy.organization.filter { ids.contains($0.sessionID) }
         // Preferences and the active timer are strictly device-local.
         copy.preferences = .init(focusMinutes: 25, breakMinutes: 5, appearanceMode: 0,
@@ -35,15 +39,53 @@ nonisolated enum CloudMerge {
         func combine<T: Equatable>(_ ours: [T], _ theirs: [T], _ ancestor: [T],
                                    id: (T) -> UUID, title: (T) -> String,
                                    summary: (T) -> String) -> [T] {
-            let a = Dictionary(ours.map { (id($0), $0) }, uniquingKeysWith: { first, _ in first })
-            let b = Dictionary(theirs.map { (id($0), $0) }, uniquingKeysWith: { first, _ in first })
-            let base = Dictionary(ancestor.map { (id($0), $0) }, uniquingKeysWith: { first, _ in first })
-            return Set(a.keys).union(b.keys).sorted { $0.uuidString < $1.uuidString }.compactMap { key in
-                guard let ours = a[key] else { return b[key] }
-                guard let theirs = b[key] else { return ours }
-                if ours == theirs { return ours }
-                if base[key] == ours { return theirs }
-                if base[key] == theirs { return ours }
+            var a = [UUID: T](minimumCapacity: ours.count)
+            for item in ours {
+                let key = id(item)
+                if a[key] == nil { a[key] = item }
+            }
+            var b = [UUID: T](minimumCapacity: theirs.count)
+            for item in theirs {
+                let key = id(item)
+                if b[key] == nil { b[key] = item }
+            }
+            var base = [UUID: T](minimumCapacity: ancestor.count)
+            for item in ancestor {
+                let key = id(item)
+                if base[key] == nil { base[key] = item }
+            }
+            var keys = [UUID]()
+            keys.reserveCapacity(a.count + b.count)
+            keys.append(contentsOf: a.keys)
+            for key in b.keys where a[key] == nil {
+                keys.append(key)
+            }
+            keys.sort(by: UUID.isOrderedBefore)
+
+            var merged = [T]()
+            merged.reserveCapacity(keys.count)
+            for key in keys {
+                guard let ours = a[key] else {
+                    if let theirs = b[key] { merged.append(theirs) }
+                    continue
+                }
+                guard let theirs = b[key] else {
+                    merged.append(ours)
+                    continue
+                }
+                if ours == theirs {
+                    merged.append(ours)
+                    continue
+                }
+                let ancestorValue = base[key]
+                if ancestorValue == ours {
+                    merged.append(theirs)
+                    continue
+                }
+                if ancestorValue == theirs {
+                    merged.append(ours)
+                    continue
+                }
                 let itemTitle = title(ours)
                 conflicts.append(itemTitle)
                 conflictDetails.append(ConflictDetail(
@@ -52,8 +94,9 @@ nonisolated enum CloudMerge {
                     localSummary: summary(ours),
                     remoteSummary: summary(theirs)
                 ))
-                return preferRemote == true ? theirs : ours
+                merged.append(preferRemote == true ? theirs : ours)
             }
+            return merged
         }
         let sessions = combine(
             local.sessions, remote.sessions, baseline?.sessions ?? [],
@@ -76,11 +119,21 @@ nonisolated enum CloudMerge {
             title: { String(localized: "Projet : \($0.name)") },
             summary: { $0.name }
         )
-        let titles = Dictionary(sessions.map { ($0.id, $0.title) }, uniquingKeysWith: { first, _ in first })
+        var cachedTitles: [UUID: String]?
+        func sessionTitle(for sessionID: UUID) -> String? {
+            if cachedTitles == nil {
+                var built = [UUID: String](minimumCapacity: sessions.count)
+                for session in sessions where built[session.id] == nil {
+                    built[session.id] = session.title
+                }
+                cachedTitles = built
+            }
+            return cachedTitles?[sessionID]
+        }
         let entries = combine(
             local.organization, remote.organization, baseline?.organization ?? [],
             id: { $0.sessionID },
-            title: { String(localized: "Attribution / corbeille : \(titles[$0.sessionID] ?? String(localized: "Session"))") },
+            title: { String(localized: "Attribution / corbeille : \(sessionTitle(for: $0.sessionID) ?? String(localized: "Session"))") },
             summary: { entry in
                 let project = entry.projectName.isEmpty ? String(localized: "Sans projet") : entry.projectName
                 let state = entry.deletedAt != nil ? String(localized: "Dans la corbeille") : String(localized: "Active")

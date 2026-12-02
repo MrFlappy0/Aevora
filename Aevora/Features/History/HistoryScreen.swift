@@ -28,6 +28,8 @@ struct HistoryScreen: View {
     @Environment(\.locale) private var locale
     @Environment(\.calendar) private var environmentCalendar
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var currentDayReference = Date()
     @State private var showTrash = false
     @State private var showsSessions = false
     @State private var showsRhythmDetails = false
@@ -46,11 +48,6 @@ struct HistoryScreen: View {
     @State private var deletingSession: PomodoroSession?
     @State private var operationError: String?
     @State private var projectFilter = ""
-    private var deletedIDs: Set<UUID> { Set(organization.filter { $0.deletedAt != nil }.map(\.sessionID)) }
-    private var sessions: [PomodoroSession] {
-        let deleted = deletedIDs
-        return storedSessions.filter { $0.sessionID.map { !deleted.contains($0) } ?? true }
-    }
     @State private var searchText = ""
     @State private var editingSession: PomodoroSession?
     @State private var hasLoadedPreferences = false
@@ -68,6 +65,37 @@ struct HistoryScreen: View {
     @Environment(\.aevoraPalette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private struct DayRefreshKey: Equatable {
+        let dayStart: Date
+        let timeZoneIdentifier: String
+    }
+
+    private func buildOrganizationLookup() -> (metadata: [UUID: SessionOrganization], deletedIDs: Set<UUID>) {
+        var metadata: [UUID: SessionOrganization] = [:]
+        metadata.reserveCapacity(organization.count)
+        var deleted: Set<UUID> = []
+        for entry in organization {
+            let sessionID = entry.sessionID
+            if metadata[sessionID] == nil {
+                metadata[sessionID] = entry
+            }
+            if entry.deletedAt != nil {
+                deleted.insert(sessionID)
+            }
+        }
+        return (metadata, deleted)
+    }
+
+    private func activeSessions(excluding deleted: Set<UUID>) -> [PomodoroSession] {
+        guard !deleted.isEmpty else { return storedSessions }
+        return storedSessions.filter { $0.sessionID.map { !deleted.contains($0) } ?? true }
+    }
+
+    private func trashedSessions(including deleted: Set<UUID>) -> [PomodoroSession] {
+        guard !deleted.isEmpty else { return [] }
+        return storedSessions.filter { $0.sessionID.map { deleted.contains($0) } ?? false }
+    }
+
     var body: some View {
         if embedsInNavigationStack {
             NavigationStack {
@@ -79,9 +107,7 @@ struct HistoryScreen: View {
     }
 
     private var historySceneContent: some View {
-        TimelineView(.periodic(from: .now, by: 60)) { context in
-            history(at: context.date)
-        }
+        history(at: currentDayReference)
         .navigationTitle(showTrash ? "Corbeille" : "Historique")
         .toolbar {
             ToolbarItem(placement: .principal) {
@@ -128,9 +154,37 @@ struct HistoryScreen: View {
             }
         }
         .onAppear {
+            currentDayReference = .now
             guard !hasLoadedPreferences else { return }
             period = HistoryPeriod(rawValue: historyDefaultPeriod) ?? .all
             hasLoadedPreferences = true
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                currentDayReference = .now
+            }
+        }
+        .task(id: DayRefreshKey(
+            dayStart: localCalendar.startOfDay(for: currentDayReference),
+            timeZoneIdentifier: localCalendar.timeZone.identifier
+        )) {
+            let calendar = localCalendar
+            let dayStart = calendar.startOfDay(for: currentDayReference)
+            guard let nextMidnight = calendar.date(byAdding: .day, value: 1, to: dayStart) else { return }
+            let delay = max(1.0, nextMidnight.timeIntervalSinceNow + 0.5)
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled else { return }
+            currentDayReference = .now
+        }
+        .task {
+            for await _ in NotificationCenter.default.notifications(named: .NSSystemTimeZoneDidChange) {
+                currentDayReference = .now
+            }
+        }
+        .task {
+            for await _ in NotificationCenter.default.notifications(named: .NSCalendarDayChanged) {
+                currentDayReference = .now
+            }
         }
         .onChange(of: historyDefaultPeriod) { _, value in
             period = HistoryPeriod(rawValue: value) ?? .all
@@ -166,9 +220,9 @@ struct HistoryScreen: View {
     #if os(macOS)
     private func sessionsWorkspace(at now: Date) -> some View {
         let calendar = localCalendar
-        let metadata = Dictionary(organization.map { ($0.sessionID, $0) }, uniquingKeysWith: { first, _ in first })
-        let deleted = deletedIDs
-        let visible = showTrash ? storedSessions.filter { $0.sessionID.map { deleted.contains($0) } ?? false } : sessions
+        let (metadata, deleted) = buildOrganizationLookup()
+        let active = activeSessions(excluding: deleted)
+        let visible = showTrash ? trashedSessions(including: deleted) : active
         let interval = period.dateInterval(now: now, calendar: calendar, customStart: customStart, customEnd: customEnd)
         let monthly = period == .year || (period == .custom && (interval.map { calendar.dateComponents([.day], from: $0.start, to: $0.end).day ?? 0 } ?? 0) > 62)
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -178,16 +232,15 @@ struct HistoryScreen: View {
                 && (selectedDay.map { calendar.isDate(session.startedAt, equalTo: $0, toGranularity: monthly ? .month : .day) } ?? true)
                 && (period == .all || interval.map { session.startedAt >= $0.start && session.startedAt < $0.end } == true)
         }
-        let projectChoices = HistoryProjectSummary.summaries(sessions: visible, organization: organization)
+        let projectChoices = HistoryProjectSummary.summaries(sessions: visible, metadata: metadata)
         let limit = [10, 30, 50, 100].contains(historyDisplayLimit) ? historyDisplayLimit : 30
         return HistorySessionsWorkspace(
             filtered: filtered,
             projectChoices: projectChoices,
             metadata: metadata,
-            organization: organization,
             limit: limit,
             showTrash: showTrash,
-            hasAnySessions: !sessions.isEmpty,
+            hasAnySessions: !active.isEmpty,
             searchText: searchText,
             period: $period,
             projectFilter: $projectFilter,
@@ -202,8 +255,8 @@ struct HistoryScreen: View {
             onRestore: { setDeleted(false, session: $0) },
             onOpenReport: {
                 let averages = HistoryAverageSummary(sessions: filtered, interval: selectedDay == nil ? interval : nil, calendar: calendar)
-                let projects = HistoryProjectSummary.summaries(sessions: filtered, organization: organization)
-                let taskEstimates = HistoryTaskEstimateSummary.summaries(sessions: filtered, organization: organization, tasks: tasks)
+                let projects = HistoryProjectSummary.summaries(sessions: filtered, metadata: metadata)
+                let taskEstimates = HistoryTaskEstimateSummary.summaries(sessions: filtered, metadata: metadata, tasks: tasks)
                 reportPreviewText = HistoryExport.reportText(
                     periodTitle: period.localizedTitle(locale: locale),
                     interval: interval,
@@ -231,11 +284,11 @@ struct HistoryScreen: View {
     private func historyOverview(at now: Date) -> some View {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         let calendar = localCalendar
-        let today = HistorySummary(sessions: sessions, date: now, calendar: calendar)
+        let (metadata, deleted) = buildOrganizationLookup()
+        let active = activeSessions(excluding: deleted)
+        let today = HistorySummary(sessions: active, date: now, calendar: calendar)
         let interval = period.dateInterval(now: now, calendar: calendar, customStart: customStart, customEnd: customEnd)
-        let metadata = Dictionary(organization.map { ($0.sessionID, $0) }, uniquingKeysWith: { first, _ in first })
-        let deleted = deletedIDs
-        let visible = showTrash ? storedSessions.filter { $0.sessionID.map { deleted.contains($0) } ?? false } : sessions
+        let visible = showTrash ? trashedSessions(including: deleted) : active
         let matching = HistorySearch.filter(visible, query: query).filter { session in
             let project = session.sessionID.flatMap { metadata[$0]?.projectID?.uuidString } ?? "none"
             return projectFilter.isEmpty || projectFilter == project
@@ -250,20 +303,33 @@ struct HistoryScreen: View {
                 && (period == .all || (interval.map { interval in session.startedAt >= interval.start && session.startedAt < interval.end } == true))
         }
         let limit = [10, 30, 50, 100].contains(historyDisplayLimit) ? historyDisplayLimit : 30
-        let projectTotals = HistoryProjectSummary.summaries(sessions: filtered, organization: organization)
-        let projectChoices = HistoryProjectSummary.summaries(sessions: visible, organization: organization)
+        let projectTotals = HistoryProjectSummary.summaries(sessions: filtered, metadata: metadata)
+        let projectChoices = HistoryProjectSummary.summaries(sessions: visible, metadata: metadata)
         let averages = HistoryAverageSummary(sessions: filtered, interval: selectedDay == nil ? interval : nil, calendar: calendar)
         let weekdayBreakdown = HistoryWeekdaySummary.breakdown(sessions: filtered, calendar: calendar)
         let hourBreakdown = HistoryHourSummary.breakdown(sessions: filtered, calendar: calendar)
-        let taskEstimates = HistoryTaskEstimateSummary.summaries(sessions: filtered, organization: organization, tasks: tasks)
+        let taskEstimates = HistoryTaskEstimateSummary.summaries(sessions: filtered, metadata: metadata, tasks: tasks)
         let restWeekdays = RestWeekdays.parse(restWeekdaysRaw)
-        let weeklyGoal = HistoryWeeklyGoalSummary(sessions: sessions, weeklyGoalMinutes: weeklyGoalMinutes, restWeekdays: restWeekdays, now: now, calendar: calendar)
+        let weeklyGoal = HistoryWeeklyGoalSummary(sessions: active, weeklyGoalMinutes: weeklyGoalMinutes, restWeekdays: restWeekdays, now: now, calendar: calendar)
         let heatmapReference = calendar.date(byAdding: .year, value: heatmapYearOffset, to: now) ?? now
         let heatmapDays = showTrash ? [] : HistoryHeatmap.year(sessions: matching, referenceDate: heatmapReference, calendar: calendar)
         let activeProjectFilterName = projectChoices.first { $0.id == projectFilter }?.name
         let comparison = (!showTrash && selectedDay == nil)
             ? HistoryComparison(sessions: matching, period: period, now: now, calendar: calendar, customInterval: interval)
             : nil
+        let reportBuilder: @MainActor () -> String = {
+            HistoryExport.reportText(
+                periodTitle: period.localizedTitle(locale: locale),
+                interval: interval,
+                calendar: calendar,
+                locale: locale,
+                projectFilterName: activeProjectFilterName,
+                searchQuery: query,
+                averages: averages,
+                projects: projectTotals,
+                taskEstimates: taskEstimates
+            )
+        }
         #if os(macOS)
         return macHistoryOverview(
             today: today,
@@ -273,6 +339,8 @@ struct HistoryScreen: View {
             calendar: calendar,
             interval: interval,
             filtered: filtered,
+            metadata: metadata,
+            hasAnyActiveSessions: !active.isEmpty,
             projectChoices: projectChoices,
             projectTotals: projectTotals,
             comparison: comparison,
@@ -283,32 +351,9 @@ struct HistoryScreen: View {
             weeklyGoal: weeklyGoal,
             heatmapDays: heatmapDays,
             heatmapReference: heatmapReference,
-            onOpenReport: {
-                reportPreviewText = HistoryExport.reportText(
-                    periodTitle: period.localizedTitle(locale: locale),
-                    interval: interval,
-                    calendar: calendar,
-                    locale: locale,
-                    projectFilterName: activeProjectFilterName,
-                    searchQuery: query,
-                    averages: averages,
-                    projects: projectTotals,
-                    taskEstimates: taskEstimates
-                )
-            }
+            onOpenReport: { reportPreviewText = reportBuilder() }
         )
         #else
-        let reportText = HistoryExport.reportText(
-            periodTitle: period.localizedTitle(locale: locale),
-            interval: interval,
-            calendar: calendar,
-            locale: locale,
-            projectFilterName: activeProjectFilterName,
-            searchQuery: query,
-            averages: averages,
-            projects: projectTotals,
-            taskEstimates: taskEstimates
-        )
         return mobileHistoryOverview(
             today: today,
             week: week,
@@ -317,6 +362,8 @@ struct HistoryScreen: View {
             calendar: calendar,
             interval: interval,
             filtered: filtered,
+            metadata: metadata,
+            hasAnyActiveSessions: !active.isEmpty,
             projectChoices: projectChoices,
             projectTotals: projectTotals,
             comparison: comparison,
@@ -327,7 +374,7 @@ struct HistoryScreen: View {
             weeklyGoal: weeklyGoal,
             heatmapDays: heatmapDays,
             heatmapReference: heatmapReference,
-            reportText: reportText,
+            makeReportText: reportBuilder,
             limit: limit
         )
         #endif
@@ -338,9 +385,9 @@ struct HistoryScreen: View {
     private func mobileSessions(at now: Date) -> some View {
         let calendar = localCalendar
         let localizedBundle = Bundle.aevoraLocalized(for: locale)
-        let metadata = Dictionary(organization.map { ($0.sessionID, $0) }, uniquingKeysWith: { first, _ in first })
-        let deleted = deletedIDs
-        let visible = showTrash ? storedSessions.filter { $0.sessionID.map { deleted.contains($0) } ?? false } : sessions
+        let (metadata, deleted) = buildOrganizationLookup()
+        let active = activeSessions(excluding: deleted)
+        let visible = showTrash ? trashedSessions(including: deleted) : active
         let interval = period.dateInterval(now: now, calendar: calendar, customStart: customStart, customEnd: customEnd)
         let monthly = period == .year || (period == .custom && (interval.map { calendar.dateComponents([.day], from: $0.start, to: $0.end).day ?? 0 } ?? 0) > 62)
         let filtered = HistorySearch.filter(visible, query: searchText).filter { session in
@@ -358,7 +405,7 @@ struct HistoryScreen: View {
                 }
                 Picker("Projet", selection: $projectFilter) {
                     Text("Tous les projets").tag("")
-                    ForEach(HistoryProjectSummary.summaries(sessions: visible, organization: organization)) { project in
+                    ForEach(HistoryProjectSummary.summaries(sessions: visible, metadata: metadata)) { project in
                         Text(project.id == "none" ? String(localized: "Sans projet", bundle: localizedBundle, locale: locale) : project.name)
                             .tag(project.id)
                     }
@@ -387,10 +434,10 @@ struct HistoryScreen: View {
             if filtered.isEmpty {
                 AevoraEmptyState(
                     symbol: showTrash ? "trash" : "clock",
-                    title: showTrash ? "Aucune session supprimée" : (sessions.isEmpty ? "Pas encore de session" : "Aucun résultat"),
+                    title: showTrash ? "Aucune session supprimée" : (active.isEmpty ? "Pas encore de session" : "Aucun résultat"),
                     message: showTrash
                         ? "Les sessions supprimées restent récupérables ici. Vérifie les filtres si tu en attends une."
-                        : (sessions.isEmpty ? "Tes concentrations enregistrées apparaîtront ici." : "Essaie une autre tâche ou période."),
+                        : (active.isEmpty ? "Tes concentrations enregistrées apparaîtront ici." : "Essaie une autre tâche ou période."),
                     role: .focus
                 )
                 .listRowBackground(Color.clear)
@@ -441,7 +488,10 @@ struct HistoryScreen: View {
             }
             if !showTrash && !filtered.isEmpty {
                 Section {
-                    ShareLink(item: HistoryCSV(records: HistoryExport.records(sessions: filtered, organization: organization)), preview: SharePreview("Historique Aevora")) {
+                    ShareLink(
+                        item: HistoryCSV { HistoryExport.records(sessions: filtered, metadata: metadata) },
+                        preview: SharePreview("Historique Aevora")
+                    ) {
                         Label("Exporter en CSV", systemImage: "square.and.arrow.up")
                     }
                 }
@@ -460,6 +510,8 @@ struct HistoryScreen: View {
         calendar: Calendar,
         interval: DateInterval?,
         filtered: [PomodoroSession],
+        metadata: [UUID: SessionOrganization],
+        hasAnyActiveSessions: Bool,
         projectChoices: [HistoryProjectSummary],
         projectTotals: [HistoryProjectSummary],
         comparison: HistoryComparison?,
@@ -470,7 +522,7 @@ struct HistoryScreen: View {
         weeklyGoal: HistoryWeeklyGoalSummary?,
         heatmapDays: [HistoryHeatmapDay],
         heatmapReference: Date,
-        reportText: String,
+        makeReportText: @escaping @MainActor () -> String,
         limit: Int
     ) -> some View {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -509,7 +561,7 @@ struct HistoryScreen: View {
                 )
 
                 if filtered.isEmpty {
-                    let isCompletelyEmpty = sessions.isEmpty && !showTrash
+                    let isCompletelyEmpty = !hasAnyActiveSessions && !showTrash
                     AevoraEmptyState(
                         symbol: showTrash ? "trash" : "clock",
                         title: showTrash ? "Aucune session supprimée" : (isCompletelyEmpty ? "Pas encore de session" : "Aucun résultat"),
@@ -572,7 +624,7 @@ struct HistoryScreen: View {
                         }
                     }
 
-                    mobileExportsCard(filtered: filtered, reportText: reportText, limit: limit)
+                    mobileExportsCard(filtered: filtered, metadata: metadata, makeReportText: makeReportText, limit: limit)
                 }
             }
             .frame(maxWidth: 960)
@@ -1435,21 +1487,22 @@ struct HistoryScreen: View {
     @ViewBuilder
     private func mobileExportsCard(
         filtered: [PomodoroSession],
-        reportText: String,
+        metadata: [UUID: SessionOrganization],
+        makeReportText: @escaping @MainActor () -> String,
         limit: Int
     ) -> some View {
         VStack(alignment: .leading, spacing: AevoraSpacing.xs) {
             VStack(spacing: AevoraSpacing.xs) {
                 if dynamicTypeSize.isAccessibilitySize {
                     Button {
-                        reportPreviewText = reportText
+                        reportPreviewText = makeReportText()
                     } label: {
                         Label("Consulter le bilan", systemImage: "doc.text")
                     }
                     .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true))
 
                     ShareLink(
-                        item: reportText,
+                        item: HistoryReportDocument(makeReport: makeReportText),
                         preview: SharePreview("Bilan Aevora")
                     ) {
                         Label("Partager le bilan", systemImage: "square.and.arrow.up.on.square")
@@ -1458,14 +1511,14 @@ struct HistoryScreen: View {
                 } else {
                     HStack(spacing: AevoraSpacing.xs) {
                         Button {
-                            reportPreviewText = reportText
+                            reportPreviewText = makeReportText()
                         } label: {
                             Label("Consulter le bilan", systemImage: "doc.text")
                         }
                         .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true))
 
                         ShareLink(
-                            item: reportText,
+                            item: HistoryReportDocument(makeReport: makeReportText),
                             preview: SharePreview("Bilan Aevora")
                         ) {
                             Label("Partager le bilan", systemImage: "square.and.arrow.up.on.square")
@@ -1475,7 +1528,7 @@ struct HistoryScreen: View {
                 }
 
                 ShareLink(
-                    item: HistoryCSV(records: HistoryExport.records(sessions: filtered, organization: organization)),
+                    item: HistoryCSV { HistoryExport.records(sessions: filtered, metadata: metadata) },
                     preview: SharePreview("Historique Aevora")
                 ) {
                     Label("Exporter en CSV", systemImage: "square.and.arrow.up")
@@ -1503,6 +1556,8 @@ struct HistoryScreen: View {
         calendar: Calendar,
         interval: DateInterval?,
         filtered: [PomodoroSession],
+        metadata: [UUID: SessionOrganization],
+        hasAnyActiveSessions: Bool,
         projectChoices: [HistoryProjectSummary],
         projectTotals: [HistoryProjectSummary],
         comparison: HistoryComparison?,
@@ -1532,6 +1587,7 @@ struct HistoryScreen: View {
                     filteredCount: filtered.count,
                     totalMinutes: totalFilteredMinutes,
                     filtered: filtered,
+                    metadata: metadata,
                     hasActiveFilters: hasActiveFilters,
                     onOpenReport: onOpenReport
                 )
@@ -1553,7 +1609,7 @@ struct HistoryScreen: View {
                         }
 
                         if filtered.isEmpty {
-                            macHistoryEmptyState
+                            macHistoryEmptyState(hasAnyActiveSessions: hasAnyActiveSessions)
                         } else {
                             if splitChartAndProjects && !projectTotals.isEmpty {
                                 HStack(alignment: .top, spacing: AevoraSpacing.sm) {
@@ -1641,6 +1697,7 @@ struct HistoryScreen: View {
         filteredCount: Int,
         totalMinutes: Int,
         filtered: [PomodoroSession],
+        metadata: [UUID: SessionOrganization],
         hasActiveFilters: Bool,
         onOpenReport: @escaping () -> Void
     ) -> some View {
@@ -1652,6 +1709,7 @@ struct HistoryScreen: View {
                     macFilterControlsRow(
                         projectChoices: projectChoices,
                         filtered: filtered,
+                        metadata: metadata,
                         onOpenReport: onOpenReport
                     )
                 }
@@ -1663,6 +1721,7 @@ struct HistoryScreen: View {
                         macFilterControlsRow(
                             projectChoices: projectChoices,
                             filtered: filtered,
+                            metadata: metadata,
                             onOpenReport: onOpenReport
                         )
                         Spacer(minLength: 0)
@@ -1764,6 +1823,7 @@ struct HistoryScreen: View {
     private func macFilterControlsRow(
         projectChoices: [HistoryProjectSummary],
         filtered: [PomodoroSession],
+        metadata: [UUID: SessionOrganization],
         onOpenReport: @escaping () -> Void
     ) -> some View {
         HStack(spacing: AevoraSpacing.xs) {
@@ -1819,7 +1879,7 @@ struct HistoryScreen: View {
             .disabled(filtered.isEmpty)
 
             ShareLink(
-                item: HistoryCSV(records: HistoryExport.records(sessions: filtered, organization: organization)),
+                item: HistoryCSV { HistoryExport.records(sessions: filtered, metadata: metadata) },
                 preview: SharePreview("Historique Aevora")
             ) {
                 Label("Exporter en CSV", systemImage: "square.and.arrow.up")
@@ -2511,8 +2571,8 @@ struct HistoryScreen: View {
         }
     }
 
-    private var macHistoryEmptyState: some View {
-        let isCompletelyEmpty = sessions.isEmpty && !showTrash
+    private func macHistoryEmptyState(hasAnyActiveSessions: Bool) -> some View {
+        let isCompletelyEmpty = !hasAnyActiveSessions && !showTrash
         return AevoraEmptyState(
             symbol: showTrash ? "trash" : "clock",
             title: showTrash ? "Aucune session supprimée" : (isCompletelyEmpty ? "Pas encore de session" : "Aucun résultat"),
@@ -3032,15 +3092,36 @@ private struct HistoryTitleEditor: View {
 }
 
 private struct HistoryCSV: Transferable {
-    let records: [HistoryExport.Record]
+    let makeRecords: @MainActor () -> [HistoryExport.Record]
+
+    init(records: [HistoryExport.Record]) {
+        self.makeRecords = { records }
+    }
+
+    init(makeRecords: @escaping @MainActor () -> [HistoryExport.Record]) {
+        self.makeRecords = makeRecords
+    }
 
     static var transferRepresentation: some TransferRepresentation {
         DataRepresentation(exportedContentType: .commaSeparatedText) { item in
-            await Task.detached(priority: .userInitiated) {
-                Data(HistoryExport.csv(records: item.records).utf8)
+            let records = await MainActor.run { item.makeRecords() }
+            return await Task.detached(priority: .userInitiated) {
+                Data(HistoryExport.csv(records: records).utf8)
             }.value
         }
         .suggestedFileName("Aevora.csv")
+    }
+}
+
+private struct HistoryReportDocument: Transferable {
+    let makeReport: @MainActor () -> String
+
+    static var transferRepresentation: some TransferRepresentation {
+        DataRepresentation(exportedContentType: .plainText) { item in
+            let report = await MainActor.run { item.makeReport() }
+            return Data(report.utf8)
+        }
+        .suggestedFileName("Aevora-Bilan.txt")
     }
 }
 
@@ -3409,10 +3490,16 @@ private struct HistorySessionsWorkspace: View {
     @Environment(\.locale) private var locale
     @State private var selectedSessionID: PersistentIdentifier?
 
+    private struct SelectionSyncKey: Equatable {
+        let count: Int
+        let firstID: PersistentIdentifier?
+        let lastID: PersistentIdentifier?
+        let keepsSelection: Bool
+    }
+
     let filtered: [PomodoroSession]
     let projectChoices: [HistoryProjectSummary]
     let metadata: [UUID: SessionOrganization]
-    let organization: [SessionOrganization]
     let limit: Int
     let showTrash: Bool
     let hasAnySessions: Bool
@@ -3433,13 +3520,20 @@ private struct HistorySessionsWorkspace: View {
     let onStartFocus: (() -> Void)?
 
     var body: some View {
-        let sorted = filtered.sorted(using: sortOrder)
+        let isDefaultSort = sortOrder == [KeyPathComparator(\PomodoroSession.startedAt, order: .reverse)]
+        let sorted = isDefaultSort ? filtered : filtered.sorted(using: sortOrder)
         let visibleLimit = limit + additionalVisibleSessions
         let visibleRows = Array(sorted.prefix(visibleLimit))
         let totalMinutes = filtered.reduce(0) { $0 + $1.durationMinutes }
         let selectedSession = selectedSessionID.flatMap { id in
-            filtered.first(where: { $0.persistentModelID == id })
+            visibleRows.first(where: { $0.persistentModelID == id }) ?? filtered.first(where: { $0.persistentModelID == id })
         }
+        let selectionSyncKey = SelectionSyncKey(
+            count: filtered.count,
+            firstID: filtered.first?.persistentModelID,
+            lastID: filtered.last?.persistentModelID,
+            keepsSelection: selectedSession != nil
+        )
 
         GeometryReader { proxy in
             let showInspector = proxy.size.width >= 760 && !filtered.isEmpty
@@ -3531,7 +3625,8 @@ private struct HistorySessionsWorkspace: View {
                             .width(86)
                         }
                         .contextMenu(forSelectionType: PersistentIdentifier.self) { ids in
-                            if let id = ids.first, let session = filtered.first(where: { $0.persistentModelID == id }) {
+                            if let id = ids.first,
+                               let session = visibleRows.first(where: { $0.persistentModelID == id }) ?? filtered.first(where: { $0.persistentModelID == id }) {
                                 Button("Modifier") { onEdit(session) }
                                 if showTrash {
                                     Button("Restaurer") { onRestore(session) }
@@ -3540,7 +3635,8 @@ private struct HistorySessionsWorkspace: View {
                                 }
                             }
                         } primaryAction: { ids in
-                            if let id = ids.first, let session = filtered.first(where: { $0.persistentModelID == id }) {
+                            if let id = ids.first,
+                               let session = visibleRows.first(where: { $0.persistentModelID == id }) ?? filtered.first(where: { $0.persistentModelID == id }) {
                                 onEdit(session)
                             }
                         }
@@ -3565,7 +3661,7 @@ private struct HistorySessionsWorkspace: View {
                             }
                             if !showTrash && !showInspector {
                                 ShareLink(
-                                    item: HistoryCSV(records: HistoryExport.records(sessions: filtered, organization: organization)),
+                                    item: HistoryCSV { HistoryExport.records(sessions: filtered, metadata: metadata) },
                                     preview: SharePreview("Historique Aevora")
                                 ) {
                                     Label("Exporter en CSV", systemImage: "square.and.arrow.up")
@@ -3590,12 +3686,12 @@ private struct HistorySessionsWorkspace: View {
                 }
             }
         }
-        .onChange(of: filtered.map(\.persistentModelID), initial: true) { _, ids in
-            guard let firstID = ids.first else {
+        .onChange(of: selectionSyncKey, initial: true) { _, key in
+            guard let firstID = key.firstID else {
                 selectedSessionID = nil
                 return
             }
-            if let currentID = selectedSessionID, ids.contains(currentID) {
+            if key.keepsSelection {
                 return
             }
             selectedSessionID = firstID
@@ -3754,7 +3850,7 @@ private struct HistorySessionsWorkspace: View {
                             .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true, minHeight: 32))
 
                             ShareLink(
-                                item: HistoryCSV(records: HistoryExport.records(sessions: filtered, organization: organization)),
+                                item: HistoryCSV { HistoryExport.records(sessions: filtered, metadata: metadata) },
                                 preview: SharePreview("Historique Aevora")
                             ) {
                                 Label("Exporter en CSV", systemImage: "square.and.arrow.up")

@@ -161,6 +161,9 @@ final class AppSceneCoordinator {
     func dialMinutesValue(presentation: FocusPresentation? = nil) -> Int {
         let current = presentation ?? self.presentation()
         if current.isActiveInterval && !current.isBreak {
+            if let deadline = timerSession.deadline, timerSession.isRunning {
+                return max(1, Int(ceil(deadline.timeIntervalSinceNow / 60)))
+            }
             return max(1, Int(ceil(Double(timerSession.remainingSeconds) / 60)))
         }
         return focusMinutes

@@ -182,6 +182,50 @@ struct FocusPresentationTests {
         #expect(!pendingSave.canRestoreBackup)
         #expect(pendingSave.hasActiveLocalWork)
     }
+
+    @Test func coarseAndLivePresentationMatchSemanticsAndExtendWindowBoundary() throws {
+        let defaults = try #require(UserDefaults(suiteName: "FocusPresentationLiveCoarse.\(UUID().uuidString)"))
+        let now = Date(timeIntervalSince1970: 1_750_000_000)
+        let timer = TimerSessionModel(defaults: defaults, now: now)
+
+        timer.startOrPause(focusMinutes: 180, breakMinutes: 5, taskTitle: "Deep", calendarIdentifier: "", now: now)
+        #expect(!timer.isWithinExtendWindow)
+        let coarse180 = FocusPresentation.coarse(session: timer, focusMinutes: 180, breakMinutes: 5, now: now)
+        #expect(coarse180.phase == .focusing)
+        #expect(!coarse180.canExtendByFiveMinutes)
+        #expect(coarse180.canAbandonOrFinish)
+
+        // Crossing the 175-minute threshold updates `isWithinExtendWindow` cleanly.
+        _ = timer.advance(to: now.addingTimeInterval(5 * 60 + 1), focusMinutes: 180, breakMinutes: 5)
+        #expect(timer.isWithinExtendWindow)
+        let afterFiveMin = now.addingTimeInterval(5 * 60 + 1)
+        let coarseAfter = FocusPresentation.coarse(session: timer, focusMinutes: 180, breakMinutes: 5, now: afterFiveMin)
+        #expect(coarseAfter.canExtendByFiveMinutes)
+
+        let liveAfter = FocusPresentation.live(session: timer, focusMinutes: 180, breakMinutes: 5, now: afterFiveMin.addingTimeInterval(10))
+        #expect(liveAfter.displayedSeconds == timer.liveDisplayedSeconds(focusMinutes: 180, at: afterFiveMin.addingTimeInterval(10)))
+        #expect(liveAfter.displayedSeconds == 175 * 60 - 11)
+        #expect(liveAfter.phase == .focusing)
+
+        #if !SWIFT_PACKAGE
+        let receiptNow = Date(timeIntervalSince1970: 1_750_000_000)
+        let projection = ActiveSessionProjection(
+            version: 1,
+            ownerID: UUID(),
+            device: "iPhone",
+            sessionID: UUID(),
+            revision: 1,
+            phase: .focus,
+            issuedAt: receiptNow,
+            deadline: receiptNow.addingTimeInterval(40),
+            remaining: 40
+        )
+        let receipt = RemoteSessionReceipt(projection: projection, receivedAt: receiptNow)
+        let nextTransition = receipt.nextDisplayTransitionDate(after: receiptNow)
+        #expect(nextTransition == receiptNow.addingTimeInterval(40.05))
+        #expect(receipt.nextDisplayTransitionDate(after: receiptNow.addingTimeInterval(95)) == nil)
+        #endif
+    }
 }
 
 #if !SWIFT_PACKAGE
@@ -402,7 +446,11 @@ struct AppSceneCoordinatorTests {
         // Leaving `.tasks` triggers Spotlight refresh.
         scene.selectedRoute = .tasks
         scene.handleRouteChange(from: .tasks, to: .focus, modelContext: context)
-        try await Task.sleep(for: .milliseconds(30))
+        for _ in 0..<200 {
+            if spotlightSyncCount >= 1 { break }
+            await Task.yield()
+            try await Task.sleep(for: .milliseconds(1))
+        }
         #expect(spotlightSyncCount == 1)
 
         // Invalid/stale handoff payload is ignored without changing route.
@@ -600,7 +648,11 @@ struct AppSceneCoordinatorTests {
         // Completed/missing task reports a clear message and schedules Spotlight refresh.
         #expect(!scene.handleSpotlightTarget(.task(completedTask.id), modelContext: context))
         #expect(coordinator.appMessage != nil)
-        try await Task.sleep(for: .milliseconds(30))
+        for _ in 0..<200 {
+            if spotlightSyncCount >= 1 { break }
+            await Task.yield()
+            try await Task.sleep(for: .milliseconds(1))
+        }
         #expect(spotlightSyncCount >= 1)
 
         // Active interval is never interrupted by Spotlight selection, and explains why.

@@ -140,6 +140,7 @@ final class TimerSessionModel {
     private(set) var currentBreakTotalSeconds: Int?
     private(set) var activeAttributionTarget: FocusAttributionTarget?
     private(set) var transitionGeneration: UInt64 = 0
+    private(set) var isWithinExtendWindow = false
 
     @ObservationIgnored var onTransition: (() -> Void)?
 
@@ -151,6 +152,29 @@ final class TimerSessionModel {
     var hasStarted: Bool { state.hasStarted }
     var protectedAttributionSessionIDs: Set<UUID> {
         Set([sessionID, pendingCompletion?.id].compactMap { $0 })
+    }
+
+    /// Live seconds remaining for leaf display views without subscribing callers to 1 Hz `remainingSeconds` writes while running.
+    func liveDisplayedSeconds(focusMinutes: Int, at now: Date = .now) -> Int {
+        if pendingCompletion != nil { return max(0, remainingSeconds) }
+        if state == .ready { return Self.clampedMinutes(focusMinutes) * 60 }
+        if state.isRunning, let deadline {
+            return max(0, Int(ceil(deadline.timeIntervalSince(now))))
+        }
+        return max(0, remainingSeconds)
+    }
+
+    private func updateExtendWindow(at now: Date = .now) {
+        let eligible: Bool
+        if pendingCompletion == nil, state == .focusing || state == .focusPaused {
+            let liveRemaining = (state.isRunning ? deadline.map { max(0, Int(ceil($0.timeIntervalSince(now)))) } : nil) ?? remainingSeconds
+            eligible = liveRemaining > 0 && liveRemaining <= 175 * 60
+        } else {
+            eligible = false
+        }
+        if isWithinExtendWindow != eligible {
+            isWithinExtendWindow = eligible
+        }
     }
 
     /// Remaining fraction (0...1) for the active focus or break interval, used purely for visual progress indicators.
@@ -232,6 +256,7 @@ final class TimerSessionModel {
             state = state.pausedState
             deadline = nil
             transitionGeneration &+= 1
+            updateExtendWindow(at: now)
             persistSnapshot()
             return nil
         }
@@ -264,6 +289,7 @@ final class TimerSessionModel {
         state = startsFocus ? .focusing : .takingBreak
         activeSegmentStartedAt = startsFocus ? now : nil
         transitionGeneration &+= 1
+        updateExtendWindow(at: now)
         persistSnapshot()
         return isNewFocusSession ? sessionID : nil
     }
@@ -278,6 +304,7 @@ final class TimerSessionModel {
         deadline = now.addingTimeInterval(TimeInterval(remainingSeconds))
         activeSegmentStartedAt = nil
         transitionGeneration &+= 1
+        updateExtendWindow(at: now)
         persistSnapshot()
         return true
     }
@@ -291,6 +318,7 @@ final class TimerSessionModel {
         activeAttributionTarget = nil
         remainingSeconds = Self.clampedMinutes(focusMinutes) * 60
         transitionGeneration &+= 1
+        updateExtendWindow()
         persistSnapshot()
         return true
     }
@@ -310,6 +338,7 @@ final class TimerSessionModel {
         remainingSeconds = remaining + 300
         if let deadline { self.deadline = deadline.addingTimeInterval(300) }
         transitionGeneration &+= 1
+        updateExtendWindow(at: now)
         if updateCalendar, let identifier = calendarEventIdentifier {
             recordCalendarUpdate(identifier: identifier,
                                  endDate: self.deadline ?? now.addingTimeInterval(Double(remainingSeconds)))
@@ -345,6 +374,7 @@ final class TimerSessionModel {
         guard seconds != remainingSeconds else { return }
         remainingSeconds = seconds
         transitionGeneration &+= 1
+        updateExtendWindow()
         persistSnapshot()
     }
 
@@ -361,7 +391,10 @@ final class TimerSessionModel {
     ) -> TimerAdvanceResult? {
         guard state.isRunning, let deadline else { return nil }
         remainingSeconds = max(0, Int(ceil(deadline.timeIntervalSince(now))))
-        guard remainingSeconds == 0 else { return .tick }
+        guard remainingSeconds == 0 else {
+            updateExtendWindow(at: now)
+            return .tick
+        }
 
         self.deadline = nil
         if state == .takingBreak {
@@ -370,6 +403,7 @@ final class TimerSessionModel {
             remainingSeconds = Self.clampedMinutes(focusMinutes) * 60
             activeSegmentStartedAt = nil
             transitionGeneration &+= 1
+            updateExtendWindow(at: now)
             persistSnapshot()
             return .breakCompleted
         }
@@ -436,6 +470,7 @@ final class TimerSessionModel {
         sessionCalendarIdentifier = nil
         calendarEventIdentifier = nil
         transitionGeneration &+= 1
+        updateExtendWindow()
         persistSnapshot()
         return shouldRecommendBreak()
     }
@@ -471,6 +506,7 @@ final class TimerSessionModel {
         sessionCalendarIdentifier = nil
         calendarEventIdentifier = nil
         transitionGeneration &+= 1
+        updateExtendWindow()
         persistSnapshot()
         return eventIdentifier
     }
@@ -604,6 +640,7 @@ final class TimerSessionModel {
             }
             remainingSeconds = max(0, Int(ceil(deadline.timeIntervalSince(now))))
         }
+        updateExtendWindow(at: now)
         persistSnapshot()
     }
 

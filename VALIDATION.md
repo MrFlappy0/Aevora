@@ -1,5 +1,54 @@
 # Carnet de validation
 
+## Phase 09 — Performance, mémoire et énergie (`PERF-001`..`PERF-004`, `ARCH-003`, `B06`, `B15`, 2 décembre 2026)
+
+Périmètre : `PERF-002`, `PERF-003`, `PERF-004` et `ARCH-003` **Validés sur leur périmètre logiciel** ; `PERF-001` **En cours** (profilage Mac & benchmarks synthétiques complets exécutés ; autonomie batterie physique iPhone/iPad/Mac et endurance multi-heures ouvertes). Branche `transform/quiet-sophistication`, version **`2.0 (4)`**, sans changement de schéma ni suppression de fonctionnalité.
+
+### 1. Traces `xcrun xctrace` — MacBook Pro M5 Pro (`Mac17,9`, 24 Go, macOS 27.2.1, app Debug isolée `AEVORA_ISOLATED_*`)
+
+| Scénario | Métrique | Avant (baseline `SYS-004`) | Après Phase 09 | Écart | Limite méthodologique |
+| --- | --- | --- | --- | --- | --- |
+| Repos sans minuteur (`8 s`) | CPU Thread Principal | — | **2,00 ms** (`0,0 %` CPU `ps`) | Réveil 60 s `HistoryScreen` & boucle opt-out supprimés | App Debug isolée macOS |
+| Repos sans minuteur (`8 s`) | Mises à jour SwiftUI | — | **0 ligne** | Aucun recalcul périodique | — |
+| Repos sans minuteur (`8 s`) | RSS mémoire | — | **128,9 → 142,6 Mo** | Stable | — |
+| Focus actif (`aevora://start?minutes=25`, `6 s`) | CPU Total | 777,60 ms | **196,00 ms** | **−74,8 %** | Fenêtre Focus ouverte, macOS |
+| Focus actif (`6 s`) | CPU Thread Principal | 577,10 ms | **119,00 ms** | **−79,4 %** | — |
+| Focus actif (`6 s`) | Lignes `SwiftUI Updates` | 58 230 | **2 142** | **−96,3 %** (`ViewBodyAccessor` `FocusScreen`/`DurationDial` : `16×`/`32×` → `0×`) | — |
+| Focus actif (`6 s`) | RSS / `%CPU ps` | — | **184,7 → 181,7 → 191,9 Mo** (`0,1–0,3 %`) | Mémoire plate | — |
+| `xctrace --template Leaks` (`5 s`) | Fuites mémoire | — | **0 fuite** (`LEAKS table not present`) | Aucune fuite démontrée | Durée courte ; endurance `TEST-006` ouverte |
+
+Note outil : `xcrun xctrace record` sur simulateur iOS échoue systématiquement par assertion interne `XRAugmentationManager` ; aucune mesure de batterie ou d’autonomie physique n’est revendiquée à partir du simulateur ou de mesures Mac courtes.
+
+### 2. Benchmarks synthétiques (`HistoryPerformanceTests`, SwiftPM Debug & Release)
+
+| Charge / Suite | Configuration | Avant | Après Phase 09 | Écart | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `HISTORY_BASELINE` agrégation/recherche (50 000 sessions, médiane 7 itérations) | SwiftPM **Release** | 450,21 ms | **371,62 ms** | **−17,5 %** | Données et statistiques strictement conservées |
+| `HISTORY_BASELINE` export CSV (50 000 sessions, `4 140 044` o) | SwiftPM **Release** | 294,31 ms | **202,31 ms** | **−31,3 %** | RFC-4180 + anti-formules intacts |
+| `PHASE09_HISTORY` agrégats complets (50 000 sessions) | SwiftPM **Release** | 356,58 ms | **334,10 ms** | **−6,3 %** | — |
+| `PHASE09_HISTORY` CSV complet (50 000 sessions, `4 540 044` o) | SwiftPM **Release** | 410,51 ms | **322,53 ms** | **−21,4 %** | Sérialiseur UTF-8 direct `[UInt8]` |
+| `PHASE09_BACKUP` `CloudMerge.merge` (50 000 sessions, `18,44 Mo`) | SwiftPM **Release** | 235,84 ms | **96,00 ms** | **−59,3 % (2,46×)** | Encodage `146,13 ms`, décodage `140,58 ms` (hors `@MainActor`) |
+| `HISTORY_BASELINE` agrégation/recherche (50 000 sessions, médiane 7 itérations) | SwiftPM **Debug** | 464,47 ms (ref. audit) | **375,13 ms** (`373,25–379,58 ms`) | **−19,2 %** | Protocole comparable 7 itérations |
+| `HISTORY_BASELINE` export CSV (50 000 sessions, `4 140 044` o) | SwiftPM **Debug** | 337,91 ms (ref. audit) | **255,28 ms** | **−24,5 %** | — |
+| `PHASE09_HISTORY` montée en charge `0 / 1k / 10k / 50k` | SwiftPM **Debug** | — | `0,17 / 8,29 / 71,77 / 338,89 ms` (agg) · `0,001 / 8,13 / 79,58 / 386,13 ms` (CSV) | Linéaire | CSV `44 / 90 844 / 908 044 / 4 540 044` o |
+| `PHASE09_BACKUP` (50k, `18,44 Mo`) | SwiftPM **Debug** | — | Enc. `160,20 ms` · Déc. `154,75 ms` · Merge `303,17 ms` | Cohérent | Garde `maxArchiveBytes` pré-allocation vérifiée |
+
+### 3. Suites, Builds, Parité & Langues (post-dernière édition de code)
+
+- **Tests SwiftPM (`AevoraCore`) :** **137/137 tests dans 19 suites** en Debug ET en Release (`-c release`, `0,842 s`), `0` échec.
+- **Suites Xcode :**
+  - `My Mac` (macOS 27.2.1) : **268/268 réussis** (`0` échec, `0` ignoré, `Test-Aevora-2026.12.02_10-52-03-+0100.xcresult`).
+  - `iPad Pro 13-inch (M5)` (iOS 27.2) : **268/268 réussis** (`0` échec, `0` ignoré, `Test-Aevora-2026.12.02_10-53-45-+0100.xcresult`).
+  - `iPhone 18 Pro` (iOS 27.2) : **267/268 réussis** (seul `ipadImmersionStageAndSplitSettingsAdaptWithoutRegression` dédié largeur iPad ; tous les tests Phase 09 sont verts).
+- **Builds & Release signées :**
+  - `BuildProject` Debug (`My Mac`) & `XcodeListNavigatorIssues` : `0` erreur, `0` issue.
+  - Release signées `generic/platform=macOS` et `generic/platform=iOS` : **`BUILD SUCCEEDED`**, `codesign --verify --deep --strict` (`CODESIGN_MAC_OK`, `CODESIGN_IOS_OK`), version **`2.0 (4)`**, **`0` symbole `DesignLab` / `AEVORA_ISOLATED_`**, **`0` warning code** (seul `WidgetBackground` préexistant lié aux 16 ressources utilisateur préservées).
+- **Parité, Langues & Protection :**
+  - `./ci_scripts/ci_post_clone.sh` (`SNAPSHOT_PARITY_OK`) + `cmp -s` `AevoraDesignTokens.swift` (`TOKENS_PARITY_OK`).
+  - 7 langues (`de, en, es, fr, nl, vi, zh-Hans`) : `0` clé manquante (`Aevora/Localizable.xcstrings` `764`, `Aevora-InfoPlist` `4`, `AppShortcuts` `7`, `AevoraWidgets/Localizable.xcstrings` `46`, `AevoraWidgets/InfoPlist` `3` préexistants).
+  - Empreinte des **16 modifications widget utilisateur indexées** dans `AevoraWidgets/Assets.xcassets/` inchangée (`8c5c51904b448cd1cf27821e1124a84e28ff841a13a010dc9040fbf4a8c47f3b`).
+- **Validations physiques restant ouvertes :** mesures réelles de batterie/énergie/thermique sur iPhone, iPad et Mac en Release, endurance multi-heures (`TEST-006`), CloudKit 2 appareils (`TEST-003`), EventKit/notifications/ActivityKit/Widgets/Spotlight/Handoff/Focus Filter sur appareils physiques (`SYS-001`..`004`, `TEST-005`).
+
 ## Phase 08 — Intégration `SYS-004` : Spotlight diagnostiquable, Continuité & Focus Filter (2 décembre 2026)
 
 Périmètre : `SYS-004` **Implémenté — validations physiques restantes**, branche `transform/quiet-sophistication`, version **`2.0 (4)`**, avant engagement de la Phase 09.

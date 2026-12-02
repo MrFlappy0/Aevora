@@ -110,6 +110,15 @@ final class ActiveSessionSync {
     private var failures = 0
     private var timer: TimerSessionModel?
     var remoteSessions: [RemoteSessionReceipt] { inbox.visible(excluding: ownerID) }
+    var isPollingActive: Bool { polling != nil }
+
+    private var shouldPoll: Bool {
+        guard timer != nil, transport != nil else { return false }
+        if isEnabled { return true }
+        return latest?.phase == .ended
+            && latest?.revision != acknowledged
+            && defaults.string(forKey: Self.scopeKey) != nil
+    }
 
     init(defaults: UserDefaults = .standard, identifier: String?, transport: (any ActiveSessionTransporting)? = nil, automaticallySynchronizes: Bool = true) {
         self.defaults = defaults
@@ -128,17 +137,36 @@ final class ActiveSessionSync {
         guard self.timer == nil else { return }
         self.timer = timer
         capture(timer)
-        polling = Task { [weak self] in
-            while !Task.isCancelled {
-                await self?.synchronize()
-                do { try await Task.sleep(for: .seconds(30)) } catch { return }
-            }
-        }
+        reconcilePolling()
         accountObservation = Task { [weak self] in
             for await _ in NotificationCenter.default.notifications(named: .CKAccountChanged) {
                 guard !Task.isCancelled else { return }
                 self?.invalidateAccount()
             }
+        }
+    }
+
+    private func reconcilePolling() {
+        guard automaticallySynchronizes else {
+            polling?.cancel()
+            polling = nil
+            return
+        }
+        if shouldPoll {
+            guard polling == nil else { return }
+            polling = Task { [weak self] in
+                while !Task.isCancelled {
+                    guard let self, self.shouldPoll else { break }
+                    await self.synchronize()
+                    guard !Task.isCancelled, self.shouldPoll else { break }
+                    let delay = min(300.0, max(30.0, self.nextAttempt.timeIntervalSinceNow))
+                    do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+                }
+                self?.polling = nil
+            }
+        } else {
+            polling?.cancel()
+            polling = nil
         }
     }
 
@@ -159,7 +187,8 @@ final class ActiveSessionSync {
             store(.init(version: 1, ownerID: ownerID, device: latest.device, sessionID: latest.sessionID,
                         revision: latest.revision + 1, phase: .ended, issuedAt: .now, deadline: nil, remaining: 0))
         }
-        if automaticallySynchronizes { Task { await synchronize() } }
+        reconcilePolling()
+        if automaticallySynchronizes, shouldPoll { Task { await synchronize() } }
     }
 
     func invalidateAccount() {
@@ -173,6 +202,7 @@ final class ActiveSessionSync {
         inbox = RemoteSessionInbox()
         lastCheckedAt = nil
         failure = String(localized: "Compte iCloud modifié. Réactive le partage pour ce compte.")
+        reconcilePolling()
     }
 
     /// Called by the runtime's existing transition publisher, never installs another callback.
@@ -235,7 +265,10 @@ final class ActiveSessionSync {
         // Disabled clients only retry a previously scoped opt-out tombstone.
         if !isEnabled && defaults.string(forKey: Self.scopeKey) == nil { return }
         busy = true
-        defer { busy = false }
+        defer {
+            busy = false
+            reconcilePolling()
+        }
         let token = generation
         do {
             let account = try await transport.account()

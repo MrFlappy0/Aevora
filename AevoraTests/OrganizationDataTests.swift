@@ -208,14 +208,34 @@ struct OrganizationDataTests {
         let context = container.mainContext
         let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
         let session = PomodoroSession(title: "Avant", startedAt: .now, durationMinutes: 25, sessionID: UUID())
+        let unchanged = PomodoroSession(title: "Inchangée", startedAt: .now.addingTimeInterval(-60), durationMinutes: 15, sessionID: UUID())
         context.insert(session)
+        context.insert(unchanged)
         try context.save()
         var imported = try BackupStore.snapshot(in: context, defaults: defaults)
-        imported.sessions[0].title = "Après"
+        if let index = imported.sessions.firstIndex(where: { $0.id == session.sessionID }) {
+            imported.sessions[index].title = "Après"
+        }
         try BackupStore.apply(imported, container: container, defaults: defaults, preferences: false)
-        try await Task.sleep(for: .milliseconds(100))
-        let fetched = try context.fetch(FetchDescriptor<PomodoroSession>())
-        #expect(fetched.first?.title == "Après")
+
+        var refreshedTitle: String?
+        for _ in 0..<200 {
+            let fetched = try context.fetch(FetchDescriptor<PomodoroSession>())
+            if let title = fetched.first(where: { $0.sessionID == session.sessionID })?.title, title == "Après" {
+                refreshedTitle = title
+                break
+            }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        #expect(refreshedTitle == "Après")
+
+        var orgConflict = imported
+        let targetID = try #require(session.sessionID)
+        orgConflict.organization = [.init(sessionID: targetID, taskID: nil, projectID: nil, projectName: "", deletedAt: .now)]
+        let preview = BackupStore.preview(imported: orgConflict, local: imported)
+        #expect(preview.additions == 1)
+        #expect(preview.duplicates == 2)
+        #expect(preview.conflicts.isEmpty)
     }
 
     @Test func refusesInvalidAndPartiallyCompatibleFilesBeforeWriting() throws {

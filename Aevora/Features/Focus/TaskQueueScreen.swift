@@ -38,44 +38,34 @@ struct TaskQueueScreen: View {
         guard let id = selectedProjectFilter, projects.contains(where: { $0.id == id }) else { return nil }
         return id
     }
-    private var displayedPending: [FocusTask] {
-        pending.filter { matchesMobileSearch($0) }
-    }
-    private var displayedFinished: [FocusTask] {
-        finished.filter { matchesMobileSearch($0) }
-    }
 
-    private func matchesMobileSearch(_ task: FocusTask) -> Bool {
+    private func matchesMobileSearch(_ task: FocusTask, projectsByID: [UUID: FocusProject]) -> Bool {
         TaskWorkspaceFilter(query: searchText, projectID: activeProjectFilter,
                             onlyUnassigned: withoutProject, status: 2)
             .matches(title: task.title,
-                     projectName: projects.first(where: { $0.id == task.projectID })?.name,
+                     projectName: task.projectID.flatMap { projectsByID[$0]?.name },
                      taskProjectID: task.projectID, completed: task.completedAt != nil)
     }
 
-    private var completedCounts: [UUID: Int] {
-        let deleted = Set(organization.filter { $0.deletedAt != nil }.map(\.sessionID))
-        let saved = Set(sessions.compactMap(\.sessionID)).subtracting(deleted)
-        return organization.reduce(into: [:]) { counts, entry in
-            if let taskID = entry.taskID, saved.contains(entry.sessionID) {
-                counts[taskID, default: 0] += 1
-            }
-        }
-    }
-
     var body: some View {
-        let counts = completedCounts
+        let metrics = TaskQueueMetrics.compute(
+            projects: projects,
+            sessions: sessions,
+            organization: organization
+        )
+        let filteredPending = pending.filter { matchesMobileSearch($0, projectsByID: metrics.projectsByID) }
+        let filteredFinished = finished.filter { matchesMobileSearch($0, projectsByID: metrics.projectsByID) }
         return NavigationStack {
             Group {
                 #if os(macOS)
-                desktopTasks(counts: counts)
+                desktopTasks(metrics: metrics)
                 #else
                 List {
                     if pending.isEmpty && finished.isEmpty {
                         emptyQueueView
                             .listRowBackground(Color.clear)
                             .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 12, trailing: 0))
-                    } else if displayedPending.isEmpty && displayedFinished.isEmpty {
+                    } else if filteredPending.isEmpty && filteredFinished.isEmpty {
                         AevoraEmptyState(
                             symbol: searchText.isEmpty ? "folder" : "magnifyingglass",
                             title: searchText.isEmpty ? "Aucune tâche dans ce projet" : "Aucun résultat",
@@ -89,7 +79,7 @@ struct TaskQueueScreen: View {
                         }
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 12, trailing: 0))
-                    } else if displayedPending.isEmpty {
+                    } else if filteredPending.isEmpty {
                         AevoraEmptyState(
                             symbol: searchText.isEmpty ? "folder" : "magnifyingglass",
                             title: searchText.isEmpty ? "Aucune tâche dans ce projet" : "Aucun résultat",
@@ -105,8 +95,8 @@ struct TaskQueueScreen: View {
                         .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 12, trailing: 0))
                     } else {
                         Section {
-                            ForEach(displayedPending) { task in
-                                taskRow(task, completed: counts[task.id, default: 0])
+                            ForEach(filteredPending) { task in
+                                taskRow(task, metrics: metrics)
                                     .moveDisabled(activeProjectFilter != nil || withoutProject || !searchText.isEmpty)
                             }
                             .onMove { source, destination in
@@ -119,11 +109,11 @@ struct TaskQueueScreen: View {
                             Text("Choisir prépare la tâche sans démarrer le minuteur.")
                         }
                     }
-                    if !displayedFinished.isEmpty {
+                    if !filteredFinished.isEmpty {
                         Section {
                             DisclosureGroup("Terminées", isExpanded: $showFinished) {
-                                ForEach(displayedFinished) { task in
-                                    taskRow(task, completed: counts[task.id, default: 0])
+                                ForEach(filteredFinished) { task in
+                                    taskRow(task, metrics: metrics)
                                 }
                             }
                         }
@@ -178,7 +168,7 @@ struct TaskQueueScreen: View {
                 set: { if !inspectorFits && $0 == nil { inspectingTask = nil } }
             )) { taskID in
                 if let task = tasks.first(where: { $0.id == taskID }) {
-                    inspectionContent(task, counts: counts, showsCloseButton: false)
+                    inspectionContent(task, metrics: metrics, showsCloseButton: false)
                 }
             }
             .inspector(isPresented: Binding(
@@ -187,7 +177,7 @@ struct TaskQueueScreen: View {
                 set: { _ in }
             )) {
                 if let task = inspectingTask {
-                    NavigationStack { inspectionContent(task, counts: counts, showsCloseButton: true) }
+                    NavigationStack { inspectionContent(task, metrics: metrics, showsCloseButton: true) }
                         .inspectorColumnWidth(min: 300, ideal: 340, max: 420)
                 }
             }
@@ -195,7 +185,7 @@ struct TaskQueueScreen: View {
                 get: { supportsMultipleWindows ? nil : inspectingTask },
                 set: { if !supportsMultipleWindows { inspectingTask = $0 } }
             )) { task in
-                NavigationStack { inspectionContent(task, counts: counts, showsCloseButton: true) }
+                NavigationStack { inspectionContent(task, metrics: metrics, showsCloseButton: true) }
                     .presentationDragIndicator(.visible)
             }
             .onKeyPress(.escape) {
@@ -215,15 +205,15 @@ struct TaskQueueScreen: View {
     }
 
     #if os(iOS)
-    private func inspectionContent(_ task: FocusTask, counts: [UUID: Int], showsCloseButton: Bool) -> some View {
+    private func inspectionContent(_ task: FocusTask, metrics: TaskQueueMetrics, showsCloseButton: Bool) -> some View {
         TaskWorkspaceInspector(
             task: task,
-            projectName: projects.first(where: { $0.id == task.projectID })?.name,
-            completedSessions: counts[task.id, default: 0],
-            recordedMinutes: recordedMinutes(for: task.id),
+            projectName: task.projectID.flatMap { metrics.projectsByID[$0]?.name },
+            completedSessions: metrics.counts[task.id, default: 0],
+            recordedMinutes: metrics.recordedMinutes[task.id, default: 0],
             canPrepare: canPrepare,
             isPrepared: selectedTaskID == task.id.uuidString,
-            lastSessionDate: lastSessionDate(for: task.id),
+            lastSessionDate: metrics.lastSessionDate[task.id],
             onPrepare: { inspectingTask = nil; onSelect(task) },
             onEdit: { editingTask = task },
             onToggleCompleted: { toggleCompleted(task) }
@@ -240,21 +230,6 @@ struct TaskQueueScreen: View {
     }
     #endif
 
-    private func recordedMinutes(for taskID: UUID) -> Int {
-        let sessionIDs = Set(organization.filter { $0.taskID == taskID && $0.deletedAt == nil }.map(\.sessionID))
-        return sessions.reduce(0) { total, session in
-            total + (session.sessionID.map { sessionIDs.contains($0) } == true ? session.durationMinutes : 0)
-        }
-    }
-
-    private func lastSessionDate(for taskID: UUID) -> Date? {
-        let sessionIDs = Set(organization.filter { $0.taskID == taskID && $0.deletedAt == nil }.map(\.sessionID))
-        return sessions.compactMap { session in
-            guard let id = session.sessionID, sessionIDs.contains(id) else { return nil }
-            return session.startedAt
-        }.max()
-    }
-
     private func formattedDurationKey(_ minutes: Int) -> LocalizedStringKey {
         if minutes < 60 { return "\(minutes) min" }
         return minutes % 60 == 0
@@ -263,18 +238,18 @@ struct TaskQueueScreen: View {
     }
 
     #if os(macOS)
-    private var desktopFilteredTasks: [FocusTask] {
+    private func desktopFilteredTasks(projectsByID: [UUID: FocusProject]) -> [FocusTask] {
         let filter = TaskWorkspaceFilter(query: searchText, projectID: activeProjectFilter,
                                          onlyUnassigned: withoutProject, status: statusFilter)
         return tasks.filter { task in
             filter.matches(title: task.title,
-                           projectName: projects.first(where: { $0.id == task.projectID })?.name,
+                           projectName: task.projectID.flatMap { projectsByID[$0]?.name },
                            taskProjectID: task.projectID, completed: task.completedAt != nil)
         }
     }
 
-    private func desktopTasks(counts: [UUID: Int]) -> some View {
-        let filtered = desktopFilteredTasks
+    private func desktopTasks(metrics: TaskQueueMetrics) -> some View {
+        let filtered = desktopFilteredTasks(projectsByID: metrics.projectsByID)
         let selectedTask = tasks.first(where: { $0.id == desktopSelection })
         return VStack(spacing: 0) {
             if tasks.isEmpty {
@@ -284,7 +259,7 @@ struct TaskQueueScreen: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if dynamicTypeSize.isAccessibilitySize {
                 List(filtered) { task in
-                    taskRow(task, completed: counts[task.id, default: 0])
+                    taskRow(task, metrics: metrics)
                 }
             } else {
                 Table(filtered, selection: $desktopSelection) {
@@ -313,7 +288,7 @@ struct TaskQueueScreen: View {
                     }
                     .width(min: 200, ideal: 310)
                     TableColumn("Projet") { task in
-                        let project = projects.first(where: { $0.id == task.projectID })
+                        let project = task.projectID.flatMap { metrics.projectsByID[$0] }
                         HStack(spacing: 6) {
                             Circle()
                                 .fill(project == nil ? palette.textTertiary.opacity(0.4) : palette.identityAccent)
@@ -331,8 +306,8 @@ struct TaskQueueScreen: View {
                     }
                     .width(min: 110, ideal: 150)
                     TableColumn("Progression") { task in
-                        let completed = counts[task.id, default: 0]
-                        let recorded = recordedMinutes(for: task.id)
+                        let completed = metrics.counts[task.id, default: 0]
+                        let recorded = metrics.recordedMinutes[task.id, default: 0]
                         let progress = task.estimatedSessions > 0
                             ? Double(min(completed, task.estimatedSessions)) / Double(task.estimatedSessions)
                             : 0
@@ -436,12 +411,12 @@ struct TaskQueueScreen: View {
                     : nil
                 TaskWorkspaceInspector(
                     task: task,
-                    projectName: projects.first(where: { $0.id == task.projectID })?.name,
-                    completedSessions: counts[task.id, default: 0],
-                    recordedMinutes: recordedMinutes(for: task.id),
+                    projectName: task.projectID.flatMap { metrics.projectsByID[$0]?.name },
+                    completedSessions: metrics.counts[task.id, default: 0],
+                    recordedMinutes: metrics.recordedMinutes[task.id, default: 0],
                     canPrepare: canPrepare,
                     isPrepared: selectedTaskID == task.id.uuidString && task.completedAt == nil,
-                    lastSessionDate: lastSessionDate(for: task.id),
+                    lastSessionDate: metrics.lastSessionDate[task.id],
                     onPrepare: { onSelect(task) },
                     onEdit: { editingTask = task },
                     onToggleCompleted: { toggleCompleted(task) },
@@ -609,7 +584,8 @@ struct TaskQueueScreen: View {
         #endif
     }
 
-    private func taskRow(_ task: FocusTask, completed: Int) -> some View {
+    private func taskRow(_ task: FocusTask, metrics: TaskQueueMetrics) -> some View {
+        let completed = metrics.counts[task.id, default: 0]
         let isCompleted = task.completedAt != nil
         let isPrepared = selectedTaskID == task.id.uuidString && !isCompleted
         #if os(iOS)
@@ -617,8 +593,8 @@ struct TaskQueueScreen: View {
         #else
         let isInspected = false
         #endif
-        let project = projects.first(where: { $0.id == task.projectID })
-        let recorded = recordedMinutes(for: task.id)
+        let project = task.projectID.flatMap { metrics.projectsByID[$0] }
+        let recorded = metrics.recordedMinutes[task.id, default: 0]
         let progress = task.estimatedSessions > 0
             ? Double(min(completed, task.estimatedSessions)) / Double(task.estimatedSessions)
             : 0
@@ -1292,5 +1268,62 @@ private struct ProjectEditorScreen: View {
 
     private func activeTaskCount(_ projectID: UUID) -> Int {
         tasks.filter { $0.projectID == projectID && $0.completedAt == nil }.count
+    }
+}
+private struct TaskQueueMetrics {
+    let projectsByID: [UUID: FocusProject]
+    let counts: [UUID: Int]
+    let recordedMinutes: [UUID: Int]
+    let lastSessionDate: [UUID: Date]
+
+    static func compute(
+        projects: [FocusProject],
+        sessions: [PomodoroSession],
+        organization: [SessionOrganization]
+    ) -> TaskQueueMetrics {
+        var projectsByID: [UUID: FocusProject] = [:]
+        projectsByID.reserveCapacity(projects.count)
+        for project in projects where projectsByID[project.id] == nil {
+            projectsByID[project.id] = project
+        }
+
+        var deletedSessionIDs: Set<UUID> = []
+        var taskBySessionID: [UUID: UUID] = [:]
+        taskBySessionID.reserveCapacity(organization.count)
+        for entry in organization {
+            if entry.deletedAt != nil {
+                deletedSessionIDs.insert(entry.sessionID)
+                taskBySessionID.removeValue(forKey: entry.sessionID)
+            } else if !deletedSessionIDs.contains(entry.sessionID),
+                      let taskID = entry.taskID,
+                      taskBySessionID[entry.sessionID] == nil {
+                taskBySessionID[entry.sessionID] = taskID
+            }
+        }
+
+        var counts: [UUID: Int] = [:]
+        var recordedMinutes: [UUID: Int] = [:]
+        var lastSessionDate: [UUID: Date] = [:]
+        for session in sessions {
+            guard let sessionID = session.sessionID,
+                  let taskID = taskBySessionID[sessionID] else { continue }
+            counts[taskID, default: 0] += 1
+            recordedMinutes[taskID, default: 0] += session.durationMinutes
+            let startedAt = session.startedAt
+            if let existing = lastSessionDate[taskID] {
+                if startedAt > existing {
+                    lastSessionDate[taskID] = startedAt
+                }
+            } else {
+                lastSessionDate[taskID] = startedAt
+            }
+        }
+
+        return TaskQueueMetrics(
+            projectsByID: projectsByID,
+            counts: counts,
+            recordedMinutes: recordedMinutes,
+            lastSessionDate: lastSessionDate
+        )
     }
 }
