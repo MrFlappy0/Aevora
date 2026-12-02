@@ -163,13 +163,13 @@ final class CloudSyncService {
             case .rateLimited:
                 String(localized: "Réessai différé")
             case .conflict(let count):
-                String(localized: "\(count) conflit(s) à résoudre")
+                String(localized: "\(count) conflits à résoudre")
             case .accountChanged:
                 String(localized: "Compte iCloud modifié")
             case .error:
                 String(localized: "Erreur de synchronisation")
             case .synced(let date):
-                String(localized: "À jour · ") + date.formatted(date: .omitted, time: .shortened)
+                String(localized: "À jour · \(date.formatted(date: .omitted, time: .shortened))")
             }
         }
     }
@@ -234,7 +234,7 @@ final class CloudSyncService {
         } else if defaults.bool(forKey: Self.enabledKey) {
             if let synced = initialLastSyncedAt {
                 self.syncState = .synced(synced)
-                self.status = String(localized: "Synchronisé à ") + synced.formatted(date: .omitted, time: .shortened)
+                self.status = String(localized: "Synchronisé à \(synced.formatted(date: .omitted, time: .shortened))")
             } else {
                 self.syncState = .pending
                 self.status = String(localized: "Synchronisation en attente")
@@ -548,7 +548,7 @@ final class CloudSyncService {
                 lastSyncedAt = completedAt
                 defaults.set(completedAt, forKey: Self.lastSyncedAtKey)
                 syncState = .synced(completedAt)
-                status = String(localized: "Synchronisé à ") + completedAt.formatted(date: .omitted, time: .shortened)
+                status = String(localized: "Synchronisé à \(completedAt.formatted(date: .omitted, time: .shortened))")
                 break
             }
         } catch {
@@ -593,7 +593,7 @@ final class CloudSyncService {
             case .invalidArchive(let reason):
                 nextAutoAttemptAt = Date.now.addingTimeInterval(backoff)
                 syncState = .error(reason)
-                status = String(localized: "Synchronisation en attente : ") + reason + String(localized: " Les données restent locales ; réessai automatique.")
+                status = String(localized: "Synchronisation en attente : \(reason) Les données restent locales ; réessai automatique.")
                 return
             }
         }
@@ -634,7 +634,7 @@ final class CloudSyncService {
 
         nextAutoAttemptAt = Date.now.addingTimeInterval(backoff)
         syncState = .error(error.localizedDescription)
-        status = String(localized: "Synchronisation en attente : ") + error.localizedDescription + String(localized: " Les données restent locales ; réessai automatique.")
+        status = String(localized: "Synchronisation en attente : \(error.localizedDescription) Les données restent locales ; réessai automatique.")
     }
 
     private static func isServerRecordChanged(_ error: Error) -> Bool {

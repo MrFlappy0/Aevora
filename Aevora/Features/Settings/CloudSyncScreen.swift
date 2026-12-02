@@ -9,6 +9,8 @@ import AppKit
 struct CloudSyncScreen: View {
     @Environment(\.modelContext) private var context
     @Environment(\.openURL) private var openURL
+    @Environment(\.aevoraPalette) private var palette
+    @Environment(\.locale) private var locale
     @Query private var sessions: [PomodoroSession]
     @Query private var tasks: [FocusTask]
     @Query private var projects: [FocusProject]
@@ -39,10 +41,10 @@ struct CloudSyncScreen: View {
 
     private var stateTint: Color {
         switch sync.syncState {
-        case .synced: .green
-        case .syncing, .pending: .blue
-        case .waitingForAccount, .quotaExceeded, .conflict, .accountChanged, .error: .orange
-        case .disabled, .unavailable, .pausedForTimer, .offline, .rateLimited: .secondary
+        case .synced: palette.statusText(for: .recovery)
+        case .syncing, .pending: palette.statusText(for: .focus)
+        case .waitingForAccount, .quotaExceeded, .conflict, .accountChanged, .error: palette.statusText(for: .attention)
+        case .disabled, .unavailable, .pausedForTimer, .offline, .rateLimited: palette.textSecondary
         }
     }
 
@@ -84,7 +86,7 @@ struct CloudSyncScreen: View {
 
                 if let lastSyncedAt = sync.lastSyncedAt {
                     LabeledContent("Dernière synchronisation",
-                                   value: lastSyncedAt.formatted(date: .abbreviated, time: .shortened))
+                                   value: lastSyncedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(locale)))
                 }
 
                 Button(sync.syncState.hasAttention ? "Réessayer" : "Synchroniser maintenant") {

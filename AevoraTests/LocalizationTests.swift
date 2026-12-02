@@ -265,5 +265,74 @@ struct LocalizationTests {
             }
         }
     }
+
+    @Test(arguments: ["fr", "en", "vi", "es", "nl", "de", "zh-Hans"])
+    func phase10AccessibilityAndPluralizationKeysResolveAcrossAllLanguages(language: String) throws {
+        let locale = Locale(identifier: language)
+        let path = try #require(Bundle.main.path(forResource: language, ofType: "lproj"))
+        let appBundle = try #require(Bundle(path: path))
+
+        for key in [
+            "Moins d’une minute",
+            "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. Enregistre cette session avant d’en démarrer une autre.",
+            "Par mois",
+            "Afficher le calendrier annuel",
+            "Afficher l’activité par mois",
+            "Aucune session enregistrée cette année."
+        ] {
+            let value = appBundle.localizedString(forKey: key, value: "MISSING", table: "Localizable")
+            #expect(value != "MISSING" && !value.isEmpty)
+            if language != "fr" {
+                #expect(value != key)
+            }
+        }
+
+        let singleConflict = String(localized: "\(1) conflits à résoudre", bundle: appBundle, locale: locale)
+        let pluralConflicts = String(localized: "\(3) conflits à résoudre", bundle: appBundle, locale: locale)
+        #expect(singleConflict.contains("1") && !singleConflict.contains("(s)"))
+        #expect(pluralConflicts.contains("3") && !pluralConflicts.contains("(s)"))
+
+        let singleEstimate = String(localized: "Estimation : \(1) sessions", bundle: appBundle, locale: locale)
+        let pluralEstimate = String(localized: "Estimation : \(4) sessions", bundle: appBundle, locale: locale)
+        #expect(singleEstimate.contains("1") && !singleEstimate.contains("(s)"))
+        #expect(pluralEstimate.contains("4") && !pluralEstimate.contains("(s)"))
+
+        let twoCounts = String(localized: "\(1) réalisées · \(3) prévues", bundle: appBundle, locale: locale)
+        #expect(twoCounts.contains("1") && twoCounts.contains("3") && !twoCounts.contains("(s)"))
+
+        let heatmapValue = String(localized: "\(2) sessions · \("45 min") · niveau \(3)/4", bundle: appBundle, locale: locale)
+        #expect(heatmapValue.contains("2") && heatmapValue.contains("45 min") && heatmapValue.contains("3/4"))
+
+        let mergeError = String(localized: "Fusion impossible : \("Timeout")", bundle: appBundle, locale: locale)
+        #expect(mergeError.contains("Timeout"))
+
+        let runningMinute = FocusPresentation.accessibleRemainingDescription(seconds: 1499, isRunning: true, locale: locale, bundle: appBundle)
+        let runningSameMinute = FocusPresentation.accessibleRemainingDescription(seconds: 1441, isRunning: true, locale: locale, bundle: appBundle)
+        #expect(runningMinute == runningSameMinute)
+        #expect(runningMinute.contains("25"))
+
+        let runningSubMinuteA = FocusPresentation.accessibleRemainingDescription(seconds: 45, isRunning: true, locale: locale, bundle: appBundle)
+        let runningSubMinuteB = FocusPresentation.accessibleRemainingDescription(seconds: 1, isRunning: true, locale: locale, bundle: appBundle)
+        #expect(runningSubMinuteA == runningSubMinuteB)
+        #expect(!runningSubMinuteA.isEmpty)
+        if language != "fr" {
+            #expect(runningSubMinuteA != "Moins d’une minute")
+        }
+
+        let pausedExact = FocusPresentation.accessibleRemainingDescription(seconds: 83, isRunning: false, locale: locale, bundle: appBundle)
+        #expect(pausedExact.contains("1") && pausedExact.contains("23"))
+    }
+
+    @Test
+    func customTitlesPreserveMultilingualInputsWithoutTranslation() {
+        let germanLong = "Quartalsplanung und Barrierefreiheitsprüfung für die Produktfreigabe"
+        let vietnamese = "Ôn tập kiến trúc hệ thống — buổi chiều"
+        let chinese = "深度工作与界面无障碍检查"
+        for sample in [germanLong, vietnamese, chinese] {
+            if case .failure = TitleValidation.validateRequired(sample) {
+                Issue.record("Unexpected validation failure for valid custom title: \(sample)")
+            }
+        }
+    }
 }
 #endif

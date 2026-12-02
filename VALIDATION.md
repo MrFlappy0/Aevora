@@ -1,5 +1,44 @@
 # Carnet de validation
 
+## Phase 10 — Accessibilité, VoiceOver, clavier et internationalisation (`A11Y-001`, `A11Y-002`, `L10N-001`, `B02`, `B03`, `B16`, `B18`, 2 décembre 2026)
+
+Périmètre : `A11Y-001`, `A11Y-002` et `L10N-001` **Implémentés — validations humaines et physiques restantes**. Branche `transform/quiet-sophistication`, version **`2.0 (4)`**, optimisations Phase 09 (0 invalidation `@Observable` à 1 Hz) intégralement préservées.
+
+### 1. Contrôles automatisés d’accessibilité, de contrastes et d’internationalisation
+
+- **VoiceOver & anti-saturation 1 Hz (`DesignSystemTests`, `LocalizationTests`) :**
+  - `FocusPresentation.accessibleRemainingDescription` vérifié sur les 7 langues : arrondi à la minute supérieure (`>= 60 s`) et `"Moins d’une minute"` (`1...59 s`) en cours d’intervalle, format exact en unités localisées au repos/pause.
+  - Sémantiques et actions vérifiées dans `DurationDial`, `FocusScreen`, `MacFocusControls`, `MenuTimerView`, `MiniTimerView`, `ActiveSessionBar`, `TaskQueueScreen`, `HistoryScreen`, `AevoraLiveActivity` et `AevoraWidgets`.
+- **Accessibilité visuelle, contraste & préférences système :**
+  - Contrastes WCAG AA (`>= 4,5:1` texte courant / `>= 3:1` grand texte et CTA) validés par `DesignSystemTests` en clair, sombre et contraste augmenté + suppression des dernières couleurs brutes SwiftUI dans les écrans métier.
+  - Reflow `AnyLayout` AX3–AX5 sans troncature et compositions représentatives iPhone/iPad/Mac vérifiées par `iPhoneProductionRenderingTests` et `MacProductionRenderingTests` ; cibles iOS ≥ `44 pt` et bascule liste/calendrier `HistoryHeatmapListView` (`B16`) intégrée.
+  - Replis opaques `accessibilityReduceTransparency || colorSchemeContrast == .increased` et garde `accessibilityReduceMotion` sur les transitions numériques vérifiés dans le code de production.
+  - Garde clavier `!isTaskFocused` sur `.onKeyPress(.escape)` (`FocusScreen`) et `.cancelAction` sur l’éditeur de durée (`DurationDial`).
+- **Internationalisation (`L10N-001`) :**
+  - `5` catalogues `.xcstrings` audités sur les `7` langues (`fr`, `en`, `vi`, `es`, `nl`, `de`, `zh-Hans`) : `Aevora/Localizable.xcstrings` (`785` clés, `0` manquante / `0` `new`), `Aevora-InfoPlist` (`4`), `AppShortcuts` (`7`), `AevoraWidgets/Localizable.xcstrings` (`46`), `AevoraWidgets/InfoPlist` (`3`).
+  - `LocalizationTests/phase10AccessibilityAndPluralizationKeysResolveAcrossAllLanguages` et `customTitlesPreserveMultilingualInputsWithoutTranslation` verts (pluriels, substitutions, textes longs allemands, diacritiques vietnamiens et sinogrammes non traduits).
+
+### 2. Suites Xcode, SwiftPM, Builds Release & Protection (post-dernière édition de code)
+
+- **Tests SwiftPM (`AevoraCore`) :** **138/138 tests dans 19 suites** en Debug ET en Release (`-c release`), `0` échec.
+- **Suites Xcode :**
+  - `My Mac` (macOS 27.2.1) : **277/277 réussis** (`0` échec, `0` ignoré).
+  - `iPad Pro 13-inch (M5)` (iOS 27.2) : **277/277 réussis** (`0` échec, `0` ignoré — inclut `ipadImmersionStageAndSplitSettingsAdaptWithoutRegression`).
+  - `iPhone 18 Pro` (iOS 27.2) : **276/277 réussis, 1 ignoré** (`0` échec — `ipadImmersionStageAndSplitSettingsAdaptWithoutRegression` scopé `UIDevice.current.userInterfaceIdiom == .pad`, `Test-Aevora-2026.12.02_15-40-07-+0100.xcresult`).
+- **Builds & Release signées :**
+  - `GetBuildLog(severity: "warning")` : **0 warning code** (`1` warning préexistant `WidgetBackground` sur les assets widget utilisateur).
+  - Release signées `generic/platform=macOS` et `generic/platform=iOS` : **`BUILD SUCCEEDED`**, `codesign --verify --deep --strict` (`CODESIGN_MAC_OK`, `CODESIGN_IOS_OK`), version **`2.0 (4)`**, **`0` symbole `DesignLab` / `AEVORA_ISOLATED_`** dans app et widget, **`0` warning code**.
+- **Parité & protection :** `./ci_scripts/ci_post_clone.sh` (`SNAPSHOT_PARITY_OK`) + `cmp -s` `AevoraDesignTokens.swift` (`TOKENS_PARITY_OK`) ; empreinte des **16 modifications widget utilisateur indexées** dans `AevoraWidgets/Assets.xcassets/` inchangée (`8c5c51904b448cd1cf27821e1124a84e28ff841a13a010dc9040fbf4a8c47f3b`).
+
+### 3. Distinction explicite : vérifications automatisées vs validations humaines/physiques restantes
+
+- **Non revendiqué par les tests automatisés (à exécuter sur matériel et avec locuteurs) :**
+  1. Parcours **VoiceOver vocal complet** (iPhone, iPad, Mac : focus rotor, cadran ajustable, heatmap liste/calendrier, inspecteurs, Dynamic Island, Menu Bar, Mini Player).
+  2. Recette **clavier matériel** complète (Tab / Full Keyboard Access / raccourcis / Échap / fenêtres étroites iPad/Mac).
+  3. Bascule physique réelle des préférences OS (`Increase Contrast`, `Reduce Transparency`, `Reduce Motion`, `Bold Text`, `AX5`) sur iPhone, iPad et Mac.
+  4. **Relecture linguistique humaine** des 7 langues (idiomaticité, ton *Quiet Sophistication*, cohérence Siri/App Intents/Widgets en usage réel).
+  5. Validations physiques toujours ouvertes des phases précédentes : `PERF-001` batterie/endurance, `TEST-003` CloudKit 2 appareils, `TEST-005`/`TEST-006`, `SYS-001`..`004` physiques.
+
 ## Phase 09 — Performance, mémoire et énergie (`PERF-001`..`PERF-004`, `ARCH-003`, `B06`, `B15`, 2 décembre 2026)
 
 Périmètre : `PERF-002`, `PERF-003`, `PERF-004` et `ARCH-003` **Validés sur leur périmètre logiciel** ; `PERF-001` **En cours** (profilage Mac & benchmarks synthétiques complets exécutés ; autonomie batterie physique iPhone/iPad/Mac et endurance multi-heures ouvertes). Branche `transform/quiet-sophistication`, version **`2.0 (4)`**, sans changement de schéma ni suppression de fonctionnalité.

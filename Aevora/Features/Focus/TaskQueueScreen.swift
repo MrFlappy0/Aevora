@@ -545,7 +545,7 @@ struct TaskQueueScreen: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
         }
-        .background(palette.surfacePrimary.opacity(0.92))
+        .background((palette.reduceTransparency || palette.increasedContrast) ? palette.surfacePrimary : palette.surfacePrimary.opacity(0.92))
         .overlay(alignment: .bottom) {
             Rectangle()
                 .fill(palette.borderSubtle)
@@ -788,7 +788,7 @@ struct TaskQueueScreen: View {
                 Image(systemName: symbol)
                     .font(.title3)
                     .foregroundStyle(color)
-                    .frame(minWidth: 36, minHeight: 44)
+                    .frame(minWidth: AevoraPlatformMetrics.minimumHitTarget, minHeight: AevoraPlatformMetrics.minimumHitTarget)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -969,7 +969,7 @@ struct TaskWorkspaceInspector: View {
                         inspectorRow("Sessions") {
                             VStack(alignment: .leading, spacing: 5) {
                                 if task.estimatedSessions > 0 {
-                                    Text("\(completedSessions) réalisée(s) / \(task.estimatedSessions) prévue(s)")
+                                    Text("\(completedSessions) réalisées · \(task.estimatedSessions) prévues")
                                         .font(.subheadline.weight(.medium).monospacedDigit())
                                         .foregroundStyle(palette.textPrimary)
                                     AevoraProgressTrack(progress: progress, role: isCompleted ? .recovery : .focus, height: 5)
@@ -1043,7 +1043,10 @@ struct TaskWorkspaceInspector: View {
                     }
 
                     if onMoveUp != nil || onMoveDown != nil {
-                        HStack(spacing: 8) {
+                        let moveLayout = dynamicTypeSize.isAccessibilitySize
+                            ? AnyLayout(VStackLayout(spacing: 8))
+                            : AnyLayout(HStackLayout(spacing: 8))
+                        moveLayout {
                             if let onMoveUp {
                                 Button(action: onMoveUp) {
                                     Label("Monter", systemImage: "arrow.up")
@@ -1076,6 +1079,7 @@ struct TaskWorkspaceInspector: View {
     }
 }
 private struct TaskEditor: View {
+    @Environment(\.aevoraPalette) private var palette
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @AppStorage("spotlightIndexingEnabled") private var spotlightIndexingEnabled = false
@@ -1112,17 +1116,17 @@ private struct TaskEditor: View {
                    let message = validationIssue?.localizedDescription {
                     Text(message)
                         .font(.caption)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(palette.statusText(for: .destructive))
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Picker("Projet", selection: $projectID) {
                     Text("Sans projet").tag(nil as UUID?)
                     ForEach(projects) { Text($0.name).tag(Optional($0.id)) }
                 }
-                Stepper("Estimation : \(estimate) session(s)", value: $estimate, in: 1...999)
+                Stepper("Estimation : \(estimate) sessions", value: $estimate, in: 1...999)
                 Text("Une estimation aide à préparer la journée. Le temps réellement concentré reste mesuré par le minuteur.")
                     .font(.footnote).foregroundStyle(.secondary)
-                if let errorMessage { Text(errorMessage).foregroundStyle(.red) }
+                if let errorMessage { Text(errorMessage).foregroundStyle(palette.statusText(for: .destructive)) }
             }
             .formStyle(.grouped)
             .navigationTitle(task == nil ? "Nouvelle tâche" : "Modifier la tâche")
@@ -1167,6 +1171,7 @@ private struct TaskEditor: View {
 }
 
 private struct ProjectEditorScreen: View {
+    @Environment(\.aevoraPalette) private var palette
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @AppStorage("spotlightIndexingEnabled") private var spotlightIndexingEnabled = false
@@ -1197,7 +1202,7 @@ private struct ProjectEditorScreen: View {
                        let message = validationIssue?.localizedDescription {
                         Text(message)
                             .font(.caption)
-                            .foregroundStyle(.red)
+                            .foregroundStyle(palette.statusText(for: .destructive))
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Button("Enregistrer") { save() }.disabled(validationIssue != nil)
@@ -1212,7 +1217,7 @@ private struct ProjectEditorScreen: View {
                         projectRow(project)
                     }
                 }
-                if let errorMessage { Text(errorMessage).foregroundStyle(.red) }
+                if let errorMessage { Text(errorMessage).foregroundStyle(palette.statusText(for: .destructive)) }
             }
             .formStyle(.grouped)
             .searchable(text: $searchText, prompt: "Rechercher une tâche ou un projet")

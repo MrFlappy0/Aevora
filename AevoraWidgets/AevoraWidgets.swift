@@ -123,6 +123,7 @@ struct AevoraWidgetView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.locale) private var locale
     let entry: TimerEntry
 
     private var palette: AevoraPalette {
@@ -218,7 +219,7 @@ struct AevoraWidgetView: View {
                    entry.snapshot.isRunning,
                    !entry.snapshot.isExpired,
                    let deadline = entry.snapshot.deadline {
-                    Text("Fin à \(deadline.formatted(date: .omitted, time: .shortened))")
+                    Text("Fin à \(deadline.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale)))")
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(palette.textSecondary)
                         .lineLimit(1)

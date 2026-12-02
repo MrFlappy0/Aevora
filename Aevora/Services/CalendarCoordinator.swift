@@ -84,7 +84,7 @@ final class CalendarCoordinator {
                     }
                     appMessage = error.localizedDescription
                 } catch {
-                    appMessage = String(localized: "L’attribution de la concentration n’a pas pu être enregistrée : ") + error.localizedDescription
+                    appMessage = String(localized: "L’attribution de la concentration n’a pas pu être enregistrée : \(error.localizedDescription)")
                 }
                 return
             }
@@ -527,7 +527,7 @@ final class CalendarCoordinator {
                     )
                 )
             } catch {
-                appMessage = String(localized: "L’attribution de la concentration n’a pas pu être enregistrée : ") + error.localizedDescription
+                appMessage = String(localized: "L’attribution de la concentration n’a pas pu être enregistrée : \(error.localizedDescription)")
                 return .failed(appMessage)
             }
         }

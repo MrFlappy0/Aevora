@@ -119,7 +119,13 @@ private struct MenuDayQuery: View {
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel("Objectif quotidien")
-                    .accessibilityValue("\(summary.minutes) / \(goal) min")
+                    .accessibilityValue(
+                        String(
+                            localized: "\(summary.minutes) minutes sur \(goal)",
+                            bundle: Bundle.aevoraLocalized(for: locale),
+                            locale: locale
+                        )
+                    )
                 }
             }
 

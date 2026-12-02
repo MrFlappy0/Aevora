@@ -46,6 +46,7 @@ struct MacSecondaryControlButtonStyle: ButtonStyle {
 struct MacFocusControls: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.aevoraPalette) private var palette
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let coordinator: CalendarCoordinator
     let presentation: FocusPresentation
     let draft: FocusPreparationDraft
@@ -103,7 +104,10 @@ struct MacFocusControls: View {
                         }
                         .buttonStyle(AevoraPrimaryButtonStyle(role: .focus, fullWidth: true, minHeight: 32))
                     }
-                    HStack(spacing: 8) {
+                    let actionsLayout = dynamicTypeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(spacing: 8))
+                        : AnyLayout(HStackLayout(spacing: 8))
+                    actionsLayout {
                         Button("Abandonner", role: .destructive) {
                             execute(.abandonAndReset(), expected: confirmation)
                             self.confirmation = nil
@@ -141,10 +145,13 @@ struct MacFocusControls: View {
                     .keyboardShortcut(.return, modifiers: [.command])
                 }
                 if !compact && (presentation.canExtendByFiveMinutes || (presentation.canAbandonOrFinish && !presentation.isAwaitingFinalization)) {
-                    HStack(spacing: 8) {
+                    let secondaryLayout = dynamicTypeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(spacing: 8))
+                        : AnyLayout(HStackLayout(spacing: 8))
+                    secondaryLayout {
                         if presentation.canExtendByFiveMinutes {
                             Button("+5 min") { execute(.extendByFiveMinutes(), expected: expected) }
-                                .buttonStyle(MacSecondaryControlButtonStyle(fullWidth: !presentation.canAbandonOrFinish))
+                                .buttonStyle(MacSecondaryControlButtonStyle(fullWidth: !presentation.canAbandonOrFinish || dynamicTypeSize.isAccessibilitySize))
                         }
                         if presentation.canAbandonOrFinish && !presentation.isAwaitingFinalization {
                             Button("Terminer", systemImage: "stop") { confirmation = expected }
@@ -159,16 +166,21 @@ struct MacFocusControls: View {
                     .buttonStyle(MacSecondaryControlButtonStyle(fullWidth: true))
                 }
                 if !compact, timer.shouldRecommendBreak(at: recommendationDate), !presentation.isPendingCompletionSave {
+                    let breakChoicesLayout = dynamicTypeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                        : AnyLayout(HStackLayout(spacing: 6))
                     VStack(alignment: .leading, spacing: 8) {
                         Label("Une pause te ferait du bien", systemImage: "leaf")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(palette.statusText(for: .recovery))
-                        HStack(spacing: 6) {
+                        breakChoicesLayout {
                             Button("10 min") { execute(.startRecommendedBreak(minutes: 10), expected: expected) }
-                                .buttonStyle(MacSecondaryControlButtonStyle(role: .recovery))
+                                .buttonStyle(MacSecondaryControlButtonStyle(role: .recovery, fullWidth: dynamicTypeSize.isAccessibilitySize))
                             Button("15 min") { execute(.startRecommendedBreak(minutes: 15), expected: expected) }
-                                .buttonStyle(MacSecondaryControlButtonStyle(role: .recovery))
-                            Spacer()
+                                .buttonStyle(MacSecondaryControlButtonStyle(role: .recovery, fullWidth: dynamicTypeSize.isAccessibilitySize))
+                            if !dynamicTypeSize.isAccessibilitySize {
+                                Spacer()
+                            }
                             Button("Plus tard") { timer.deferBreakRecommendation() }
                                 .font(.caption)
                                 .foregroundStyle(palette.textSecondary)
@@ -217,6 +229,7 @@ struct MacFocusControls: View {
 /// Small rendering boundary: only a visible, running clock needs a timeline.
 struct MacFocusReadout: View {
     @Environment(\.aevoraPalette) private var palette
+    @Environment(\.locale) private var locale
     let timer: TimerSessionModel
     let focusMinutes: Int
     let breakMinutes: Int
@@ -245,7 +258,13 @@ struct MacFocusReadout: View {
                     .font(.system(size: compact ? 30 : 40, weight: .light).monospacedDigit())
                     .foregroundStyle(palette.textPrimary)
                     .accessibilityLabel("Temps restant")
-                    .accessibilityValue("\(seconds / 60) minutes et \(seconds % 60) secondes")
+                    .accessibilityValue(
+                        FocusPresentation.accessibleRemainingDescription(
+                            seconds: seconds,
+                            isRunning: presentation.isRunning,
+                            locale: locale
+                        )
+                    )
                 Spacer(minLength: 4)
                 VStack(alignment: .trailing, spacing: 2) {
                     if presentation.isPendingCompletionSave {
@@ -257,7 +276,7 @@ struct MacFocusReadout: View {
                             .font(.caption.weight(.medium))
                             .foregroundStyle(palette.statusText(for: .attention))
                     } else if let deadline = timer.deadline, presentation.isRunning {
-                        Text("Fin à \(deadline.formatted(date: .omitted, time: .shortened))")
+                        Text("Fin à \(deadline.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale)))")
                             .font(.caption.weight(.medium).monospacedDigit())
                             .foregroundStyle(palette.textSecondary)
                     } else if presentation.phase == .breakReady {

@@ -129,6 +129,7 @@ struct DesignSystemTests {
     }
 
     #if !SWIFT_PACKAGE
+    @MainActor
     @Test func swiftUIPaletteAndAppearanceMappingResolveDeterministically() {
         #expect(AevoraAppearanceMode.colorScheme(for: 0) == nil)
         #expect(AevoraAppearanceMode.colorScheme(for: 1) == .light)
@@ -146,6 +147,18 @@ struct DesignSystemTests {
         #expect(FocusSemanticTone.attention.role == .attention)
     }
     #endif
+
+    @Test func accessibleRemainingDescriptionAvoidsOneHzChurnWhileRunning() {
+        let fr = Locale(identifier: "fr")
+        let minuteTop = FocusPresentation.accessibleRemainingDescription(seconds: 1499, isRunning: true, locale: fr)
+        let minuteBottom = FocusPresentation.accessibleRemainingDescription(seconds: 1441, isRunning: true, locale: fr)
+        #expect(minuteTop == minuteBottom)
+        #expect(minuteTop != FocusPresentation.accessibleRemainingDescription(seconds: 1440, isRunning: true, locale: fr))
+
+        let pausedA = FocusPresentation.accessibleRemainingDescription(seconds: 1499, isRunning: false, locale: fr)
+        let pausedB = FocusPresentation.accessibleRemainingDescription(seconds: 1441, isRunning: false, locale: fr)
+        #expect(pausedA != pausedB)
+    }
 }
 
 struct MacWorkspaceLayoutTests {

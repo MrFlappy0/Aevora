@@ -20,7 +20,7 @@ enum MacTimerActions {
                     in: container.mainContext
                 )
             } catch {
-                coordinator.appMessage = String(localized: "L’attribution de la concentration n’a pas pu être enregistrée : ") + error.localizedDescription
+                coordinator.appMessage = String(localized: "L’attribution de la concentration n’a pas pu être enregistrée : \(error.localizedDescription)")
             }
         }
     }
@@ -310,6 +310,7 @@ struct MenuTimerAccess: View {
 struct MiniTimerView: View {
     @Environment(\.aevoraPalette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.locale) private var locale
     @Environment(\.modelContext) private var modelContext
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismiss) private var dismiss
@@ -381,7 +382,13 @@ struct MiniTimerView: View {
                         .font(.title3.weight(.medium).monospacedDigit())
                         .foregroundStyle(palette.textPrimary)
                         .accessibilityLabel("Temps restant")
-                        .accessibilityValue("\(presentation.displayedSeconds / 60) minutes et \(presentation.displayedSeconds % 60) secondes")
+                        .accessibilityValue(
+                            FocusPresentation.accessibleRemainingDescription(
+                                seconds: presentation.displayedSeconds,
+                                isRunning: presentation.isRunning,
+                                locale: locale
+                            )
+                        )
                     compactSubtitle(presentation: presentation)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

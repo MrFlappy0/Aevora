@@ -7,6 +7,7 @@ struct DurationDial: View {
     @Environment(\.aevoraPalette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.locale) private var locale
     @ScaledMetric(relativeTo: .largeTitle) private var scaledTimeFont = 56.0
     @AppStorage("interactionHapticsEnabled.v1") private var interactionHapticsEnabled = true
 
@@ -65,10 +66,12 @@ struct DurationDial: View {
         (hasPendingCompletion || isPaused) ? palette.statusText(for: .attention) : palette.textSecondary
     }
 
-    private func accessibilityTime(for secondsValue: Int) -> LocalizedStringKey {
-        let totalMinutes = secondsValue / 60
-        let seconds = secondsValue % 60
-        return seconds == 0 ? "\(totalMinutes) minutes" : "\(totalMinutes) minutes et \(seconds) secondes"
+    private func accessibilityTime(for secondsValue: Int) -> String {
+        FocusPresentation.accessibleRemainingDescription(
+            seconds: secondsValue,
+            isRunning: showsLiveProgress && !isPaused && !hasPendingCompletion,
+            locale: locale
+        )
     }
 
     private func formattedTime(for secondsValue: Int) -> String {
@@ -117,15 +120,16 @@ struct DurationDial: View {
                 Text(formattedTime(for: liveSeconds))
                     .font(.largeTitle.weight(.light).monospacedDigit())
                     .foregroundStyle(palette.textPrimary)
-                    .accessibilityLabel("Temps restant")
-                    .accessibilityValue("\(liveSeconds / 60) minutes et \(liveSeconds % 60) secondes")
+                    .contentTransition(reduceMotion ? .identity : .numericText())
+                    .accessibilityLabel(isAdjustable ? "Durée de concentration" : (isBreak ? "Temps restant de pause" : "Temps restant"))
+                    .accessibilityValue(accessibilityTime(for: liveSeconds))
             }
             Text(statusSubtitleKey)
                 .font(.subheadline)
                 .foregroundStyle(palette.statusText(for: role))
             if isAdjustable {
                 Button("Modifier", systemImage: "keyboard") { openDurationEditor() }
-                    .frame(minHeight: 44)
+                    .frame(minHeight: AevoraPlatformMetrics.minControlHeight)
             }
         }
         .frame(maxWidth: .infinity)
@@ -557,6 +561,8 @@ struct DurationDial: View {
 
                         Stepper("Durée de concentration", value: $minutes, in: AevoraDialScale.minMinutes...AevoraDialScale.maxMinutes)
                             .labelsHidden()
+                            .accessibilityLabel("Durée de concentration")
+                            .accessibilityValue(accessibilityTime(for: minutes * 60))
 
                         Button(action: openDurationEditor) {
                             if dynamicTypeSize >= .accessibility4 {
@@ -626,6 +632,7 @@ struct DurationDial: View {
                 showDurationEditor = false
             }
             .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true))
+            .keyboardShortcut(.cancelAction)
 
             Button("Enregistrer") {
                 applyDurationInput()

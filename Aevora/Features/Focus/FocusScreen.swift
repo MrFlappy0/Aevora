@@ -282,7 +282,7 @@ struct FocusScreen: View {
                 keepsInlinePreparation = focused && !showsMobilePreparation
             }
             .onKeyPress(.escape) {
-                guard isImmersed else { return .ignored }
+                guard isImmersed && !isTaskFocused else { return .ignored }
                 immersionOverride = false
                 return .handled
             }
@@ -379,10 +379,8 @@ struct FocusScreen: View {
                                 )
                                 if !usesCompactTimer { header }
                                 if hasPendingCompletion {
-                                    let bundle = Bundle.aevoraLocalized(for: locale)
                                     AevoraErrorBanner(
-                                        message: String(localized: "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. ", bundle: bundle, locale: locale)
-                                            + String(localized: "Enregistre cette session avant d’en démarrer une autre.", bundle: bundle, locale: locale),
+                                        message: String(localized: "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. Enregistre cette session avant d’en démarrer une autre.", bundle: Bundle.aevoraLocalized(for: locale), locale: locale),
                                         role: .attention
                                     )
                                 }
@@ -461,7 +459,21 @@ struct FocusScreen: View {
                                             mobileSingleControlHeight = newHeight
                                         }
                                     }
-                                    .background(.bar)
+                                    .background {
+                                        if palette.reduceTransparency || palette.increasedContrast {
+                                            palette.surfacePrimary
+                                        } else {
+                                            Rectangle().fill(.bar)
+                                        }
+                                    }
+                                    .overlay(alignment: .top) {
+                                        if palette.reduceTransparency || palette.increasedContrast {
+                                            Rectangle()
+                                                .fill(palette.borderSubtle)
+                                                .frame(height: 0.75)
+                                                .allowsHitTesting(false)
+                                        }
+                                    }
                                     .buttonBorderShape(.capsule)
                                     .animation(stateAnimation, value: transitionToken)
                             }
@@ -569,10 +581,8 @@ struct FocusScreen: View {
                                 lastCheckedAt: sync.lastCheckedAt
                             )
                             if hasPendingCompletion {
-                                let bundle = Bundle.aevoraLocalized(for: locale)
                                 AevoraErrorBanner(
-                                    message: String(localized: "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. ", bundle: bundle, locale: locale)
-                                        + String(localized: "Enregistre cette session avant d’en démarrer une autre.", bundle: bundle, locale: locale),
+                                    message: String(localized: "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. Enregistre cette session avant d’en démarrer une autre.", bundle: Bundle.aevoraLocalized(for: locale), locale: locale),
                                     role: .attention
                                 )
                             } else if !isIntervalStarted {
@@ -689,10 +699,8 @@ struct FocusScreen: View {
                                 lastCheckedAt: ActiveSessionSync.shared.lastCheckedAt
                             )
                             if hasPendingCompletion {
-                                let bundle = Bundle.aevoraLocalized(for: locale)
                                 AevoraErrorBanner(
-                                    message: String(localized: "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. ", bundle: bundle, locale: locale)
-                                        + String(localized: "Enregistre cette session avant d’en démarrer une autre.", bundle: bundle, locale: locale),
+                                    message: String(localized: "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. Enregistre cette session avant d’en démarrer une autre.", bundle: Bundle.aevoraLocalized(for: locale), locale: locale),
                                     role: .attention
                                 )
                             }
@@ -745,10 +753,10 @@ struct FocusScreen: View {
                 controls(fullWidth: true, includeExtendButton: isIntervalStarted && !hasPendingCompletion && !isBreak)
                     .padding(.horizontal, AevoraSpacing.md)
                     .padding(.vertical, AevoraSpacing.sm)
-                    .background(palette.surfacePrimary.opacity(0.65))
+                    .background((palette.reduceTransparency || palette.increasedContrast) ? palette.surfacePrimary : palette.surfacePrimary.opacity(0.65))
             }
             .frame(width: trailingWidth)
-            .background(palette.surfaceSecondary.opacity(0.35))
+            .background((palette.reduceTransparency || palette.increasedContrast) ? palette.surfaceSecondary : palette.surfaceSecondary.opacity(0.35))
         }
         .animation(stateAnimation, value: transitionToken)
     }
@@ -1144,7 +1152,21 @@ struct FocusScreen: View {
                         .padding(.horizontal, AevoraSpacing.xl)
                         .padding(.vertical, AevoraSpacing.sm)
                         .frame(maxWidth: .infinity)
-                        .background(.bar)
+                        .background {
+                            if palette.reduceTransparency || palette.increasedContrast {
+                                palette.surfacePrimary
+                            } else {
+                                Rectangle().fill(.bar)
+                            }
+                        }
+                        .overlay(alignment: .top) {
+                            if palette.reduceTransparency || palette.increasedContrast {
+                                Rectangle()
+                                    .fill(palette.borderSubtle)
+                                    .frame(height: 0.75)
+                                    .allowsHitTesting(false)
+                            }
+                        }
                 } else {
                     Color.clear.frame(height: 0)
                 }
@@ -1159,7 +1181,13 @@ struct FocusScreen: View {
                 .font(.system(.largeTitle, weight: .light).monospacedDigit())
                 .foregroundStyle(palette.textPrimary)
                 .accessibilityLabel("Temps restant")
-                .accessibilityValue("\(displayedSeconds / 60) minutes et \(displayedSeconds % 60) secondes")
+                .accessibilityValue(
+                    FocusPresentation.accessibleRemainingDescription(
+                        seconds: displayedSeconds,
+                        isRunning: isRunning,
+                        locale: locale
+                    )
+                )
             if presentation.isFocusDurationAdjustable {
                 Stepper("Durée : \(focusMinutes) min", value: $focusMinutes, in: AevoraDialScale.minMinutes...AevoraDialScale.maxMinutes)
             }
@@ -1563,6 +1591,11 @@ struct FocusScreen: View {
                                 .foregroundStyle(palette.textTertiary)
                         }
                         .buttonStyle(.plain)
+                        .frame(
+                            minWidth: isDesktopPanel ? nil : AevoraPlatformMetrics.minimumHitTarget,
+                            minHeight: isDesktopPanel ? nil : AevoraPlatformMetrics.minimumHitTarget
+                        )
+                        .contentShape(Rectangle())
                         .accessibilityLabel("Effacer le brouillon")
                     }
                 }

@@ -63,7 +63,7 @@ final class TimerRuntime {
         }
         attemptedPendingCompletionID = completed.id
         do { try save(completed) } catch {
-            reportError(String(localized: "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. ") + error.localizedDescription)
+            reportError(String(localized: "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. \(error.localizedDescription)"))
             return
         }
         attemptedPendingCompletionID = nil

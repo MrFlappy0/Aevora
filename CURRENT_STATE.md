@@ -1,5 +1,27 @@
 # Aevora — état actuel
 
+## Phase 10 — Accessibilité et internationalisation (`A11Y-001`, `A11Y-002`, `L10N-001`), 2 décembre 2026
+
+`A11Y-001`, `A11Y-002` et `L10N-001` **Implémentés — validations humaines (VoiceOver vocal, clavier matériel, relecture native des 7 langues) et physiques restantes** (`transform/quiet-sophistication`, suite de `60dbf22` Phase 09, version **`2.0 (4)`** inchangée, Phase 11 non engagée). Les optimisations de Phase 09 (zéro invalidation `@Observable` à 1 Hz) sont strictement préservées.
+
+- **VoiceOver & prévention de la saturation à 1 Hz (`A11Y-001`) :**
+  - `FocusPresentation.swift` : `accessibleRemainingDescription(seconds:isRunning:locale:bundle:)` arrondit à la minute supérieure (`>= 60 s`) et stabilise à `"Moins d’une minute"` (`1...59 s`) lorsque le minuteur tourne afin de ne pas ré-annoncer chaque seconde dans VoiceOver, tout en conservant l’unité exacte au repos ou en pause (`FocusScreen`, `DurationDial`, `MacFocusControls`, `MenuTimerView`, `ContentView`).
+  - Ajout / normalisation des libellés et valeurs localisés sur le cadran + `Stepper` AX linéaire, `MacFocusReadout`, `ActiveSessionBar`, `MenuTimerView`, `MiniTimerView`, `AevoraLiveActivity` (minimal/compact) et `AevoraWidgets` (`"%@, %@"`).
+- **Accessibilité visuelle, contraste, Reduce Motion & Reduce Transparency (`A11Y-001`, `A11Y-002`, `B02`, `B03`, `B16`, `B18`) :**
+  - **Reflow AX3–AX5 & cibles tactiles iOS :** `AnyLayout` vertical/adaptatif dans `FocusScreen`, `TaskQueueScreen` (boutons de déplacement), `HistoryScreen` (`mobileTodayAndGoalsCard`, `mobileProjectBreakdownCard`, en-têtes heatmap/rythmes) et `SessionPreparationViews` ; cibles tactiles `>= 44 pt` (`AevoraPlatformMetrics.minimumHitTarget`/`minControlHeight`) sur suppression de brouillon Focus, filtres/menus/T1–T4/tableaux Historique et indicateurs de tâches.
+  - **Alternative accessible B16 :** `HistoryHeatmapListView` partagée + bascule `Par mois` / `Calendrier` sur iOS et macOS avec décomptes localisés, bordure visible sur la journée sélectionnée et valeur `"niveau \(day.level)/4"`.
+  - **Préférences système & sémantique :** replis opaques sous `accessibilityReduceTransparency || colorSchemeContrast == .increased` (`FocusScreen`, `TaskQueueScreen`, `HistoryScreen`), désactivation des transitions numériques `.contentTransition(.numericText())` sous `accessibilityReduceMotion` (`DurationDial`, `MacFocusControls`, `MenuTimerView`, `AevoraLiveActivity`), remplacement des dernières teintes brutes (`.green`/`.red`/`.orange`/`.blue`/`.indigo`/`.accentColor`) par `AevoraPalette`.
+  - **Clavier :** garde `!isTaskFocused` sur `.onKeyPress(.escape)` dans `FocusScreen` pour ne jamais déclencher l’immersion pendant la saisie, et raccourci `.keyboardShortcut(.cancelAction)` dans l’éditeur de durée (`DurationDial`).
+- **Internationalisation 7 langues (`L10N-001`) :**
+  - Ajout de 21 nouvelles clés dans `Aevora/Localizable.xcstrings` (`785` clés au total, `0` manquante/`new` sur les 5 catalogues `.xcstrings` × 7 langues `fr/en/vi/es/nl/de/zh-Hans`).
+  - Vrais pluriels `variations.plural` & `substitutions` (`"%lld conflits à résoudre"`, `"Estimation : %lld sessions"`, `"%lld réalisées · %lld prévues"`, `"%lld sessions · %@ · niveau %lld/4"`), suppression des concaténations `+` (`FocusScreen`, `CloudSyncService`, `CalendarCoordinator`, `AppSceneCoordinator`, `TimerRuntime`), propagation `.locale(locale)` + `Bundle.aevoraLocalized(for: locale)` dans vues et widgets.
+  - Couverture `LocalizationTests` (pluriels, stabilité VoiceOver 1 Hz, titres personnalisés longs allemands, diacritiques vietnamiens et sinogrammes non traduits).
+- **Périmètre du test iPad (`267/268` → `0` échec sur iPhone) :**
+  - `iPhoneProductionRenderingTests.ipadImmersionStageAndSplitSettingsAdaptWithoutRegression` est désormais conditionné à `UIDevice.current.userInterfaceIdiom == .pad` via `@Test(.enabled { ... })`, conservant 100 % de sa couverture sur iPad sans faux échec sur iPhone.
+- **Preuves automatisées post-dernière édition :**
+  - Xcode `My Mac` **277/277**, `iPad Pro 13-inch (M5)` **277/277**, `iPhone 18 Pro` **276/277 réussis + 1 ignoré (test iPad)** (`0` échec), SwiftPM Debug & Release **138/138 (19 suites)**, Release macOS & iOS signées `BUILD SUCCEEDED` (`codesign --verify --deep --strict`, `0` warning code / `1` préexistant `WidgetBackground`, `0` `DesignLab`/`AEVORA_ISOLATED_`), parité tokens/snapshots OK, 7 langues OK, 16 modifications `AevoraWidgets/Assets.xcassets/` préservées (`8c5c51904b448cd1cf27821e1124a84e28ff841a13a010dc9040fbf4a8c47f3b`).
+- **Validations humaines & physiques restant ouvertes :** parcours VoiceOver vocal réel sur iPhone/iPad/Mac, clavier matériel complet, relecture linguistique par locuteurs des 7 langues, matrice réglages d’accessibilité sur appareils physiques, plus `PERF-001` autonomie/endurance, `TEST-003`/`005`/`006` et `SYS-001..004` physiques.
+
 ## Phase 09 — Performance, mémoire et énergie (`PERF-001` à `PERF-004`, `ARCH-003`), 2 décembre 2026
 
 `PERF-002`, `PERF-003`, `PERF-004` et `ARCH-003` **Validés sur leur périmètre logiciel** (`transform/quiet-sophistication`, suite de `f64dbb4` / `SYS-004`, version **`2.0 (4)`** inchangée, Phase 10 non engagée). `PERF-001` reste **En cours** uniquement pour les mesures d’autonomie batterie / endurance physique sur appareils réels (iPhone, iPad, Mac) et la recette multi-heures (`TEST-006`). Défauts **`B06`** et **`B15`** résolus.

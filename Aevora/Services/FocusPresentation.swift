@@ -322,8 +322,41 @@ nonisolated struct FocusPresentation: Equatable, Sendable {
             return "arrow.clockwise"
         case .pause:
             return "pause.fill"
-        case .startFocus, .resume, .startBreak, .none:
+        case .startFocus, .resume, .startBreak:
             return "play.fill"
+        case .none:
+            return "timer"
         }
+    }
+
+    /// Accessibility duration string without 1 Hz VoiceOver churn while actively counting down.
+    /// While running, rounds up to whole minutes (and holds steady under 1 minute) so VoiceOver updates
+    /// at most once per minute; when paused, ready, or adjustable, reports exact units in `locale`.
+    static func accessibleRemainingDescription(
+        seconds: Int,
+        isRunning: Bool,
+        locale: Locale = .current,
+        bundle: Bundle? = nil
+    ) -> String {
+        let clamped = max(0, seconds)
+        if isRunning {
+            if clamped >= 60 {
+                let roundedMinutes = (clamped + 59) / 60
+                return Duration.seconds(roundedMinutes * 60)
+                    .formatted(.units(allowed: [.hours, .minutes], width: .wide).locale(locale))
+            } else if clamped > 0 {
+                let resolvedBundle = bundle ?? .aevoraLocalized(for: locale)
+                return String(localized: "Moins d’une minute", bundle: resolvedBundle, locale: locale)
+            } else {
+                return Duration.seconds(0)
+                    .formatted(.units(allowed: [.seconds], width: .wide).locale(locale))
+            }
+        }
+        if clamped == 0 {
+            return Duration.seconds(0)
+                .formatted(.units(allowed: [.seconds], width: .wide).locale(locale))
+        }
+        return Duration.seconds(clamped)
+            .formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide).locale(locale))
     }
 }

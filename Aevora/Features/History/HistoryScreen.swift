@@ -33,6 +33,7 @@ struct HistoryScreen: View {
     @State private var showTrash = false
     @State private var showsSessions = false
     @State private var showsRhythmDetails = false
+    @State private var showsHeatmapList = false
     #if os(macOS)
     @State private var sessionSortOrder = [KeyPathComparator(\PomodoroSession.startedAt, order: .reverse)]
     @State private var additionalVisibleSessions = 0
@@ -475,7 +476,7 @@ struct HistoryScreen: View {
                         }
                         .swipeActions(allowsFullSwipe: false) {
                             if showTrash {
-                                Button("Restaurer") { setDeleted(false, session: session) }.tint(.green)
+                                Button("Restaurer") { setDeleted(false, session: session) }.tint(palette.progressColor(for: .recovery))
                             } else {
                                 Button("Supprimer", role: .destructive) { deletingSession = session }
                             }
@@ -653,12 +654,19 @@ struct HistoryScreen: View {
             ? Int(((Double(today.minutes) / Double(dailyGoalMinutes)) * 100).rounded())
             : 0
 
+        let cardHeaderLayout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: AevoraSpacing.sm))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: AevoraSpacing.sm))
+        let countLineLayout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: AevoraSpacing.xxs))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: AevoraSpacing.xs))
+
         AevoraCardSurface(cornerRadius: AevoraRadius.card, padding: AevoraSpacing.md) {
             VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
-                HStack(alignment: .center, spacing: AevoraSpacing.sm) {
+                cardHeaderLayout {
                     VStack(alignment: .leading, spacing: AevoraSpacing.xxs) {
                         AevoraSectionHeader(title: "Aujourd’hui")
-                        HStack(alignment: .firstTextBaseline, spacing: AevoraSpacing.xs) {
+                        countLineLayout {
                             Text(today.minutes.formattedDurationKey)
                                 .font(.title.weight(.bold).monospacedDigit())
                                 .foregroundStyle(palette.textPrimary)
@@ -673,7 +681,9 @@ struct HistoryScreen: View {
                         }
                     }
 
-                    Spacer(minLength: AevoraSpacing.xs)
+                    if !dynamicTypeSize.isAccessibilitySize {
+                        Spacer(minLength: AevoraSpacing.xs)
+                    }
 
                     if dailyGoalMinutes > 0 {
                         ZStack {
@@ -784,7 +794,7 @@ struct HistoryScreen: View {
                                     .font(.caption.weight(isSelected ? .semibold : .medium))
                                     .foregroundStyle(isSelected ? palette.interactivePrimaryLabel : palette.textSecondary)
                                     .padding(.horizontal, 12)
-                                    .frame(minHeight: 36)
+                                    .frame(minHeight: AevoraPlatformMetrics.minControlHeight)
                                     .background(
                                         isSelected ? palette.interactivePrimaryFill(for: .focus) : palette.surfacePrimary,
                                         in: Capsule()
@@ -833,7 +843,7 @@ struct HistoryScreen: View {
                 .font(.caption.weight(.medium))
                 .foregroundStyle(palette.textPrimary)
                 .padding(.horizontal, 11)
-                .frame(minHeight: 36)
+                .frame(minHeight: AevoraPlatformMetrics.minControlHeight)
                 .background(palette.surfacePrimary, in: Capsule())
                 .overlay {
                     Capsule().strokeBorder(palette.borderSubtle, lineWidth: 0.75)
@@ -862,6 +872,8 @@ struct HistoryScreen: View {
                         }
                         .font(.caption.weight(.medium))
                         .foregroundStyle(palette.interactiveLinkText)
+                        .frame(minHeight: AevoraPlatformMetrics.minControlHeight)
+                        .contentShape(Rectangle())
                     }
                 }
             } else {
@@ -879,6 +891,8 @@ struct HistoryScreen: View {
                         .font(.caption.weight(.medium))
                         .buttonStyle(.plain)
                         .foregroundStyle(palette.interactiveLinkText)
+                        .frame(minHeight: AevoraPlatformMetrics.minControlHeight)
+                        .contentShape(Rectangle())
                     }
                     totalBadge
                 }
@@ -970,7 +984,7 @@ struct HistoryScreen: View {
                     .font(.caption.weight(.medium))
                     .foregroundStyle(selectedDay != nil ? palette.statusText(for: .focus) : palette.textSecondary)
                     .padding(.horizontal, 11)
-                    .frame(minHeight: 36)
+                    .frame(minHeight: AevoraPlatformMetrics.minControlHeight)
                     .background(
                         selectedDay != nil ? palette.badgeFill(for: .focus) : palette.surfaceSecondary,
                         in: Capsule()
@@ -1313,7 +1327,10 @@ struct HistoryScreen: View {
         .padding(.horizontal, AevoraSpacing.md)
         .padding(.vertical, 12)
         .frame(minHeight: 58, alignment: .leading)
-        .background(palette.surfaceSecondary.opacity(0.72), in: RoundedRectangle(cornerRadius: AevoraRadius.card, style: .continuous))
+        .background(
+            (palette.reduceTransparency || palette.increasedContrast) ? palette.surfaceSecondary : palette.surfaceSecondary.opacity(0.72),
+            in: RoundedRectangle(cornerRadius: AevoraRadius.card, style: .continuous)
+        )
         .overlay {
             RoundedRectangle(cornerRadius: AevoraRadius.card, style: .continuous)
                 .strokeBorder(palette.borderSubtle, lineWidth: 0.75)
@@ -1326,13 +1343,18 @@ struct HistoryScreen: View {
         totalSessions: Int
     ) -> some View {
         let maxMinutes = max(1, projectTotals.map(\.minutes).max() ?? 1)
+        let headerLayout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: AevoraSpacing.xxs))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
         AevoraCardSurface(cornerRadius: AevoraRadius.card, padding: AevoraSpacing.md) {
             VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
-                HStack(alignment: .firstTextBaseline) {
+                headerLayout {
                     Text("Répartition par projet")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(palette.textPrimary)
-                    Spacer(minLength: AevoraSpacing.xs)
+                    if !dynamicTypeSize.isAccessibilitySize {
+                        Spacer(minLength: AevoraSpacing.xs)
+                    }
                     Text("\(totalSessions) sessions")
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(palette.textTertiary)
@@ -1974,7 +1996,7 @@ struct HistoryScreen: View {
                         )
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("Objectif hebdomadaire")
-                        .accessibilityValue(String(localized: "\(weeklyGoal.recordedMinutes) minutes sur \(weeklyGoal.weeklyGoalMinutes)", locale: locale))
+                        .accessibilityValue(String(localized: "\(weeklyGoal.recordedMinutes) minutes sur \(weeklyGoal.weeklyGoalMinutes)", bundle: Bundle.aevoraLocalized(for: locale), locale: locale))
 
                         HStack(spacing: AevoraSpacing.xs) {
                             Text("Jours actifs cette semaine : \(weeklyGoal.activeDays)")
@@ -2228,7 +2250,7 @@ struct HistoryScreen: View {
                             }
                         }
                         .accessibilityLabel(monthly ? day.date.formatted(.dateTime.month(.wide).year().locale(locale)) : day.date.formatted(Date.FormatStyle(date: .complete, time: .omitted).locale(locale)))
-                        .accessibilityValue("\(day.minutes) minutes")
+                        .accessibilityValue(String(localized: "\(day.minutes) minutes", bundle: Bundle.aevoraLocalized(for: locale), locale: locale))
                     }
 
                     if showGoalRule {
@@ -2404,7 +2426,7 @@ struct HistoryScreen: View {
                         .foregroundStyle(accentColor)
                         .cornerRadius(3)
                         .accessibilityLabel(item.fullName)
-                        .accessibilityValue(String(localized: "\(item.count) sessions · \(item.minutes.formattedDuration(locale: locale))", locale: locale))
+                        .accessibilityValue(String(localized: "\(item.count) sessions · \(item.minutes.formattedDuration(locale: locale))", bundle: Bundle.aevoraLocalized(for: locale), locale: locale))
                     }
                     .frame(height: 100)
                     .chartYScale(domain: 0...weekdayPeak)
@@ -2442,8 +2464,8 @@ struct HistoryScreen: View {
                         )
                         .foregroundStyle(accentColor)
                         .cornerRadius(2)
-                        .accessibilityLabel(String(localized: "\(item.hour) h", locale: locale))
-                        .accessibilityValue(String(localized: "\(item.count) sessions · \(item.minutes.formattedDuration(locale: locale))", locale: locale))
+                        .accessibilityLabel(String(localized: "\(item.hour) h", bundle: Bundle.aevoraLocalized(for: locale), locale: locale))
+                        .accessibilityValue(String(localized: "\(item.count) sessions · \(item.minutes.formattedDuration(locale: locale))", bundle: Bundle.aevoraLocalized(for: locale), locale: locale))
                     }
                     .frame(height: 100)
                     .chartXScale(domain: -0.6...23.6)
@@ -2632,10 +2654,14 @@ struct HistoryScreen: View {
             return (key, index)
         }
 
+        let headerLayout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: AevoraSpacing.xs))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: AevoraSpacing.xs))
+
         AevoraCardSurface(cornerRadius: AevoraRadius.card, padding: AevoraSpacing.md) {
             ScrollViewReader { scrollProxy in
                 VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
-                    HStack(alignment: .center, spacing: AevoraSpacing.xs) {
+                    headerLayout {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Activité annuelle · \(yearLabel)")
                                 .font(.headline)
@@ -2645,9 +2671,27 @@ struct HistoryScreen: View {
                                 .foregroundStyle(palette.textSecondary)
                         }
 
-                        Spacer(minLength: AevoraSpacing.xs)
+                        if !dynamicTypeSize.isAccessibilitySize {
+                            Spacer(minLength: AevoraSpacing.xs)
+                        }
 
                         HStack(spacing: 6) {
+                            Button {
+                                showsHeatmapList.toggle()
+                            } label: {
+                                Label(
+                                    showsHeatmapList ? "Calendrier" : "Par mois",
+                                    systemImage: showsHeatmapList ? "square.grid.3x3" : "list.bullet"
+                                )
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(palette.textPrimary)
+                                .padding(.horizontal, 12)
+                                .frame(minHeight: AevoraPlatformMetrics.minControlHeight)
+                                .background(palette.surfaceSecondary, in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(showsHeatmapList ? "Afficher le calendrier annuel" : "Afficher l’activité par mois")
+
                             Button {
                                 heatmapYearOffset -= 1
                                 selectedHeatmapDay = nil
@@ -2678,7 +2722,7 @@ struct HistoryScreen: View {
                         }
                     }
 
-                    if !quarterTargets.isEmpty {
+                    if !showsHeatmapList && !quarterTargets.isEmpty {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 6) {
                                 ForEach(0..<quarterTargets.count, id: \.self) { idx in
@@ -2692,7 +2736,7 @@ struct HistoryScreen: View {
                                             .font(.caption.weight(.semibold).monospacedDigit())
                                             .foregroundStyle(palette.textSecondary)
                                             .padding(.horizontal, 12)
-                                            .frame(minHeight: 34)
+                                            .frame(minHeight: AevoraPlatformMetrics.minControlHeight)
                                             .background(palette.surfaceSecondary, in: Capsule())
                                     }
                                     .buttonStyle(.plain)
@@ -2701,66 +2745,75 @@ struct HistoryScreen: View {
                         }
                     }
 
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(alignment: .top, spacing: 0) {
-                            VStack(spacing: 0) {
-                                Color.clear.frame(width: 30, height: 22)
-                                ForEach(0..<7, id: \.self) { offset in
-                                    let weekday = (calendar.firstWeekday - 1 + offset) % 7
-                                    Text(calendar.veryShortStandaloneWeekdaySymbols[weekday])
-                                        .font(.caption2.weight(.medium))
-                                        .foregroundStyle(palette.textTertiary)
-                                        .frame(width: 30, height: 44)
-                                }
-                            }
-                            .accessibilityHidden(true)
-
-                            ForEach(columns.indices, id: \.self) { columnIndex in
+                    if showsHeatmapList {
+                        HistoryHeatmapListView(
+                            days: days,
+                            calendar: calendar,
+                            selectedDay: $selectedHeatmapDay,
+                            minimumRowHeight: AevoraPlatformMetrics.minControlHeight
+                        )
+                    } else {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(alignment: .top, spacing: 0) {
                                 VStack(spacing: 0) {
-                                    let monthStart = columns[columnIndex].compactMap { $0 }.first {
-                                        calendar.component(.day, from: $0.date) == 1
+                                    Color.clear.frame(width: 30, height: 22)
+                                    ForEach(0..<7, id: \.self) { offset in
+                                        let weekday = (calendar.firstWeekday - 1 + offset) % 7
+                                        Text(calendar.veryShortStandaloneWeekdaySymbols[weekday])
+                                            .font(.caption2.weight(.medium))
+                                            .foregroundStyle(palette.textTertiary)
+                                            .frame(width: 30, height: 44)
                                     }
-                                    Text(monthStart?.date.formatted(.dateTime.month(.abbreviated).locale(locale)) ?? "")
-                                        .font(.caption2.weight(.medium))
-                                        .foregroundStyle(palette.textTertiary)
-                                        .fixedSize()
-                                        .frame(width: 44, height: 22, alignment: .leading)
-                                        .accessibilityHidden(true)
+                                }
+                                .accessibilityHidden(true)
 
-                                    ForEach(0..<columns[columnIndex].count, id: \.self) { rowIndex in
-                                        if let day = columns[columnIndex][rowIndex] {
-                                            let isSelected = selectedHeatmapDay?.date == day.date
-                                            Button {
-                                                selectedHeatmapDay = isSelected ? nil : day
-                                            } label: {
-                                                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                                    .fill(heatmapColor(for: day.level))
-                                                    .overlay {
-                                                        if isSelected {
-                                                            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                                                .strokeBorder(palette.textPrimary, lineWidth: 2)
-                                                        } else if palette.increasedContrast && day.level == 0 {
-                                                            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                                                .strokeBorder(palette.borderSubtle, lineWidth: 0.7)
+                                ForEach(columns.indices, id: \.self) { columnIndex in
+                                    VStack(spacing: 0) {
+                                        let monthStart = columns[columnIndex].compactMap { $0 }.first {
+                                            calendar.component(.day, from: $0.date) == 1
+                                        }
+                                        Text(monthStart?.date.formatted(.dateTime.month(.abbreviated).locale(locale)) ?? "")
+                                            .font(.caption2.weight(.medium))
+                                            .foregroundStyle(palette.textTertiary)
+                                            .fixedSize()
+                                            .frame(width: 44, height: 22, alignment: .leading)
+                                            .accessibilityHidden(true)
+
+                                        ForEach(0..<columns[columnIndex].count, id: \.self) { rowIndex in
+                                            if let day = columns[columnIndex][rowIndex] {
+                                                let isSelected = selectedHeatmapDay?.date == day.date
+                                                Button {
+                                                    selectedHeatmapDay = isSelected ? nil : day
+                                                } label: {
+                                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                                        .fill(heatmapColor(for: day.level))
+                                                        .overlay {
+                                                            if isSelected {
+                                                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                                                    .strokeBorder(palette.textPrimary, lineWidth: 2)
+                                                            } else if palette.increasedContrast && day.level == 0 {
+                                                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                                                    .strokeBorder(palette.borderSubtle, lineWidth: 0.7)
+                                                            }
                                                         }
-                                                    }
-                                                    .frame(width: 34, height: 34)
-                                                    .frame(width: 44, height: 44)
-                                                    .contentShape(Rectangle())
+                                                        .frame(width: 34, height: 34)
+                                                        .frame(width: 44, height: 44)
+                                                        .contentShape(Rectangle())
+                                                }
+                                                .buttonStyle(.plain)
+                                                .accessibilityLabel(day.date.formatted(Date.FormatStyle(date: .complete, time: .omitted).locale(locale)))
+                                                .accessibilityValue(String(localized: "\(day.count) sessions · \(day.minutes.formattedDuration(locale: locale)) · niveau \(day.level)/4", bundle: localizedBundle, locale: locale))
+                                            } else {
+                                                Color.clear.frame(width: 44, height: 44)
+                                                    .accessibilityHidden(true)
                                             }
-                                            .buttonStyle(.plain)
-                                            .accessibilityLabel(day.date.formatted(Date.FormatStyle(date: .complete, time: .omitted).locale(locale)))
-                                            .accessibilityValue(String(localized: "\(day.count) sessions · \(day.minutes.formattedDuration(locale: locale))", bundle: localizedBundle, locale: locale))
-                                        } else {
-                                            Color.clear.frame(width: 44, height: 44)
-                                                .accessibilityHidden(true)
                                         }
                                     }
+                                    .id(columnIndex)
                                 }
-                                .id(columnIndex)
                             }
+                            .padding(.vertical, 4)
                         }
-                        .padding(.vertical, 4)
                     }
 
                     if let picked = selectedHeatmapDay {
@@ -2869,11 +2922,16 @@ struct HistoryScreen: View {
 
             AevoraCardSurface(cornerRadius: AevoraRadius.card, padding: AevoraSpacing.md) {
                 VStack(alignment: .leading, spacing: AevoraSpacing.md) {
-                    HStack(alignment: .center) {
+                    let rhythmsHeaderLayout = dynamicTypeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: AevoraSpacing.xs))
+                        : AnyLayout(HStackLayout(alignment: .center))
+                    rhythmsHeaderLayout {
                         Text("Rythmes de concentration")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(palette.textPrimary)
-                        Spacer(minLength: AevoraSpacing.xs)
+                        if !dynamicTypeSize.isAccessibilitySize {
+                            Spacer(minLength: AevoraSpacing.xs)
+                        }
                         Button {
                             showsRhythmDetails.toggle()
                         } label: {
@@ -2884,8 +2942,8 @@ struct HistoryScreen: View {
                             }
                             .font(.caption.weight(.medium))
                             .foregroundStyle(palette.textSecondary)
-                            .padding(.horizontal, 10)
-                            .frame(minHeight: 32)
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: AevoraPlatformMetrics.minControlHeight)
                             .background(palette.surfaceSecondary, in: Capsule())
                         }
                         .buttonStyle(.plain)
@@ -3010,6 +3068,7 @@ struct HistoryScreen: View {
 
 private struct HistoryTitleEditor: View {
     let session: PomodoroSession
+    @Environment(\.aevoraPalette) private var palette
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @State private var title: String
@@ -3044,7 +3103,7 @@ private struct HistoryTitleEditor: View {
                        let message = validationIssue?.localizedDescription {
                         Text(message)
                             .font(.caption)
-                            .foregroundStyle(.red)
+                            .foregroundStyle(palette.statusText(for: .destructive))
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Text("Cette correction concerne uniquement l’historique. La durée mesurée et l’événement Calendrier sont conservés.")
@@ -3272,12 +3331,107 @@ private extension Int {
     }
 }
 
+private struct HistoryHeatmapListView: View {
+    @Environment(\.aevoraPalette) private var palette
+    @Environment(\.locale) private var locale
+
+    let days: [HistoryHeatmapDay]
+    let calendar: Calendar
+    @Binding var selectedDay: HistoryHeatmapDay?
+    let minimumRowHeight: CGFloat
+
+    private var monthGroups: [(monthStart: Date, days: [HistoryHeatmapDay])] {
+        let activeDays = days.filter { $0.minutes > 0 }
+        let grouped = Dictionary(grouping: activeDays) { day -> Date in
+            let components = calendar.dateComponents([.year, .month], from: day.date)
+            return calendar.date(from: components) ?? day.date
+        }
+        return grouped
+            .map { (monthStart: $0.key, days: $0.value.sorted { $0.date > $1.date }) }
+            .sorted { $0.monthStart > $1.monthStart }
+    }
+
+    var body: some View {
+        let localizedBundle = Bundle.aevoraLocalized(for: locale)
+        let groups = monthGroups
+        if groups.isEmpty {
+            Text("Aucune session enregistrée cette année.")
+                .font(.subheadline)
+                .foregroundStyle(palette.textSecondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, AevoraSpacing.sm)
+        } else {
+            VStack(alignment: .leading, spacing: AevoraSpacing.md) {
+                ForEach(groups, id: \.monthStart) { group in
+                    let monthMinutes = group.days.reduce(0) { $0 + $1.minutes }
+                    VStack(alignment: .leading, spacing: AevoraSpacing.xs) {
+                        HStack(alignment: .firstTextBaseline, spacing: AevoraSpacing.xs) {
+                            Text(group.monthStart.formatted(.dateTime.month(.wide).year().locale(locale)))
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(palette.textSecondary)
+                            Spacer(minLength: AevoraSpacing.xs)
+                            Text(verbatim: monthMinutes.formattedDuration(locale: locale))
+                                .font(.caption.weight(.medium).monospacedDigit())
+                                .foregroundStyle(palette.textTertiary)
+                        }
+                        ForEach(group.days, id: \.date) { day in
+                            let isSelected = selectedDay?.date == day.date
+                            Button {
+                                selectedDay = isSelected ? nil : day
+                            } label: {
+                                HStack(spacing: AevoraSpacing.sm) {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(day.date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(locale)))
+                                            .font(.subheadline.weight(isSelected ? .semibold : .medium))
+                                            .foregroundStyle(palette.textPrimary)
+                                        Text("\(day.count) sessions · \(day.minutes.formattedDuration(locale: locale))")
+                                            .font(.caption.monospacedDigit())
+                                            .foregroundStyle(palette.textSecondary)
+                                    }
+                                    Spacer(minLength: AevoraSpacing.xs)
+                                    Text("Niveau \(day.level)/4")
+                                        .font(.caption2.weight(.medium).monospacedDigit())
+                                        .foregroundStyle(isSelected ? palette.statusText(for: .focus) : palette.textTertiary)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 3)
+                                        .background(
+                                            isSelected ? palette.badgeFill(for: .focus) : palette.surfaceSecondary,
+                                            in: Capsule()
+                                        )
+                                }
+                                .padding(.horizontal, AevoraSpacing.sm)
+                                .padding(.vertical, 6)
+                                .frame(minHeight: minimumRowHeight, alignment: .leading)
+                                .background(
+                                    isSelected ? palette.selectionFill : palette.surfaceSecondary.opacity(palette.reduceTransparency ? 1.0 : 0.45),
+                                    in: RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous)
+                                )
+                                .overlay {
+                                    if isSelected {
+                                        RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous)
+                                            .strokeBorder(palette.focusRing, lineWidth: 1.2)
+                                    }
+                                }
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(day.date.formatted(Date.FormatStyle(date: .complete, time: .omitted).locale(locale)))
+                            .accessibilityValue(String(localized: "\(day.count) sessions · \(day.minutes.formattedDuration(locale: locale)) · niveau \(day.level)/4", bundle: localizedBundle, locale: locale))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 #if os(macOS)
 private struct HistoryHeatmapCard: View {
     @Environment(\.aevoraPalette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.locale) private var locale
     @State private var selectedDay: HistoryHeatmapDay?
+    @State private var showsList = false
 
     let days: [HistoryHeatmapDay]
     let calendar: Calendar
@@ -3328,24 +3482,42 @@ private struct HistoryHeatmapCard: View {
 
                         Spacer(minLength: AevoraSpacing.xs)
 
-                        HStack(spacing: 4) {
-                            ForEach(quarterTargets.indices, id: \.self) { idx in
-                                let target = quarterTargets[idx]
-                                Button {
-                                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
-                                        scrollProxy.scrollTo(target.column, anchor: .leading)
+                        if !showsList {
+                            HStack(spacing: 4) {
+                                ForEach(quarterTargets.indices, id: \.self) { idx in
+                                    let target = quarterTargets[idx]
+                                    Button {
+                                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
+                                            scrollProxy.scrollTo(target.column, anchor: .leading)
+                                        }
+                                    } label: {
+                                        Text(target.label)
+                                            .font(.caption2.weight(.semibold).monospacedDigit())
+                                            .foregroundStyle(palette.textSecondary)
+                                            .padding(.horizontal, 7)
+                                            .padding(.vertical, 3)
+                                            .background(palette.surfaceSecondary, in: Capsule())
                                     }
-                                } label: {
-                                    Text(target.label)
-                                        .font(.caption2.weight(.semibold).monospacedDigit())
-                                        .foregroundStyle(palette.textSecondary)
-                                        .padding(.horizontal, 7)
-                                        .padding(.vertical, 3)
-                                        .background(palette.surfaceSecondary, in: Capsule())
+                                    .buttonStyle(.plain)
                                 }
-                                .buttonStyle(.plain)
                             }
                         }
+
+                        Button {
+                            showsList.toggle()
+                        } label: {
+                            Label(
+                                showsList ? "Calendrier" : "Par mois",
+                                systemImage: showsList ? "square.grid.3x3" : "list.bullet"
+                            )
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(palette.textPrimary)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(palette.surfaceSecondary, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(showsList ? "Afficher le calendrier annuel" : "Afficher l’activité par mois")
 
                         HStack(spacing: 4) {
                             Button {
@@ -3376,64 +3548,73 @@ private struct HistoryHeatmapCard: View {
                         }
                     }
 
-                    ScrollView(.horizontal, showsIndicators: true) {
-                        HStack(alignment: .top, spacing: 4) {
-                            VStack(spacing: 4) {
-                                Color.clear.frame(width: 20, height: 16)
-                                ForEach(0..<7, id: \.self) { offset in
-                                    let weekday = (calendar.firstWeekday - 1 + offset) % 7
-                                    Text(calendar.veryShortStandaloneWeekdaySymbols[weekday])
-                                        .font(.caption2)
-                                        .foregroundStyle(palette.textTertiary)
-                                        .frame(width: 20, height: 20)
-                                }
-                            }
-                            .accessibilityHidden(true)
-
-                            ForEach(columns.indices, id: \.self) { columnIndex in
+                    if showsList {
+                        HistoryHeatmapListView(
+                            days: days,
+                            calendar: calendar,
+                            selectedDay: $selectedDay,
+                            minimumRowHeight: 36
+                        )
+                    } else {
+                        ScrollView(.horizontal, showsIndicators: true) {
+                            HStack(alignment: .top, spacing: 4) {
                                 VStack(spacing: 4) {
-                                    let monthStart = columns[columnIndex].compactMap { $0 }.first {
-                                        calendar.component(.day, from: $0.date) == 1
+                                    Color.clear.frame(width: 20, height: 16)
+                                    ForEach(0..<7, id: \.self) { offset in
+                                        let weekday = (calendar.firstWeekday - 1 + offset) % 7
+                                        Text(calendar.veryShortStandaloneWeekdaySymbols[weekday])
+                                            .font(.caption2)
+                                            .foregroundStyle(palette.textTertiary)
+                                            .frame(width: 20, height: 20)
                                     }
-                                    Text(monthStart?.date.formatted(.dateTime.month(.abbreviated).locale(locale)) ?? "")
-                                        .font(.caption2)
-                                        .foregroundStyle(palette.textTertiary)
-                                        .fixedSize()
-                                        .frame(width: 20, height: 16, alignment: .leading)
-                                        .accessibilityHidden(true)
+                                }
+                                .accessibilityHidden(true)
 
-                                    ForEach(0..<columns[columnIndex].count, id: \.self) { rowIndex in
-                                        if let day = columns[columnIndex][rowIndex] {
-                                            let isSelected = selectedDay?.date == day.date
-                                            Button {
-                                                selectedDay = isSelected ? nil : day
-                                            } label: {
-                                                RoundedRectangle(cornerRadius: 3, style: .continuous)
-                                                    .fill(cellColor(for: day.level))
-                                                    .overlay {
-                                                        if isSelected {
-                                                            RoundedRectangle(cornerRadius: 3, style: .continuous)
-                                                                .strokeBorder(palette.textPrimary, lineWidth: 1.5)
-                                                        } else if palette.increasedContrast && day.level == 0 {
-                                                            RoundedRectangle(cornerRadius: 3, style: .continuous)
-                                                                .strokeBorder(palette.borderSubtle, lineWidth: 0.6)
+                                ForEach(columns.indices, id: \.self) { columnIndex in
+                                    VStack(spacing: 4) {
+                                        let monthStart = columns[columnIndex].compactMap { $0 }.first {
+                                            calendar.component(.day, from: $0.date) == 1
+                                        }
+                                        Text(monthStart?.date.formatted(.dateTime.month(.abbreviated).locale(locale)) ?? "")
+                                            .font(.caption2)
+                                            .foregroundStyle(palette.textTertiary)
+                                            .fixedSize()
+                                            .frame(width: 20, height: 16, alignment: .leading)
+                                            .accessibilityHidden(true)
+
+                                        ForEach(0..<columns[columnIndex].count, id: \.self) { rowIndex in
+                                            if let day = columns[columnIndex][rowIndex] {
+                                                let isSelected = selectedDay?.date == day.date
+                                                Button {
+                                                    selectedDay = isSelected ? nil : day
+                                                } label: {
+                                                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                                        .fill(cellColor(for: day.level))
+                                                        .overlay {
+                                                            if isSelected {
+                                                                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                                                    .strokeBorder(palette.textPrimary, lineWidth: 1.5)
+                                                            } else if palette.increasedContrast && day.level == 0 {
+                                                                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                                                    .strokeBorder(palette.borderSubtle, lineWidth: 0.6)
+                                                            }
                                                         }
-                                                    }
-                                                    .frame(width: 20, height: 20)
+                                                        .frame(width: 20, height: 20)
+                                                }
+                                                .buttonStyle(.plain)
+                                                .accessibilityLabel(day.date.formatted(Date.FormatStyle(date: .complete, time: .omitted).locale(locale)))
+                                                .accessibilityValue(String(localized: "\(day.count) sessions · \(day.minutes.formattedDuration(locale: locale)) · niveau \(day.level)/4", bundle: Bundle.aevoraLocalized(for: locale), locale: locale))
+                                            } else {
+                                                Color.clear.frame(width: 20, height: 20)
+                                                    .accessibilityHidden(true)
                                             }
-                                            .buttonStyle(.plain)
-                                            .accessibilityLabel(day.date.formatted(Date.FormatStyle(date: .complete, time: .omitted).locale(locale)))
-                                            .accessibilityValue(String(localized: "\(day.count) sessions · \(day.minutes.formattedDuration(locale: locale))", locale: locale))
-                                        } else {
-                                            Color.clear.frame(width: 20, height: 20)
-                                                .accessibilityHidden(true)
                                         }
                                     }
+                                    .id(columnIndex)
                                 }
-                                .id(columnIndex)
                             }
+                            .padding(.vertical, 4)
                         }
-                        .padding(.vertical, 4)
                     }
 
                     if let picked = selectedDay {
@@ -3889,7 +4070,7 @@ private struct HistorySessionsWorkspace: View {
         #if os(macOS)
         .frame(width: 580, height: 850)
         #endif
-        .tint(.blue)
+        .aevoraThemed()
 }
 
 #if DEBUG && os(macOS)

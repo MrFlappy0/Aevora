@@ -42,15 +42,17 @@ struct FocusProfilesSettings: View {
                         .buttonStyle(.plain)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityLabel(profile.localizedName(locale: locale, storedData: storedProfiles))
-                        .accessibilityValue(isPreferred
-                                            ? String(localized: "Profil préféré") + ", " + String(localized: "\(profile.focusMinutes) min · pause \(profile.breakMinutes) min")
-                                            : String(localized: "\(profile.focusMinutes) min · pause \(profile.breakMinutes) min"))
+                        .accessibilityValue(
+                            isPreferred
+                                ? String(localized: "Profil préféré, \(profile.focusMinutes) min · pause \(profile.breakMinutes) min", bundle: Bundle.aevoraLocalized(for: locale), locale: locale)
+                                : String(localized: "\(profile.focusMinutes) min · pause \(profile.breakMinutes) min", bundle: Bundle.aevoraLocalized(for: locale), locale: locale)
+                        )
                         Menu {
                             profileActions(profile)
                         } label: {
                             Label("Actions pour \(profile.name)", systemImage: "ellipsis")
                                 .labelStyle(.iconOnly)
-                                .frame(minWidth: 36, minHeight: 36)
+                                .frame(minWidth: max(36, AevoraPlatformMetrics.minimumHitTarget), minHeight: max(36, AevoraPlatformMetrics.minimumHitTarget))
                         }
                     }
                     .contextMenu { profileActions(profile) }

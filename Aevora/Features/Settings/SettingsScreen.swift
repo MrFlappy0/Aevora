@@ -44,7 +44,9 @@ struct SettingsScreen: View {
     @State private var presetDraft = ""
     #if os(iOS)
     @State private var usesPadSplit = false
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
+    @Environment(\.aevoraPalette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.locale) private var locale
     @Environment(\.openURL) private var openURL
@@ -107,7 +109,7 @@ struct SettingsScreen: View {
             .frame(minWidth: 680, minHeight: 480)
             #else
             Group {
-                if usesPadSplit && !dynamicTypeSize.isAccessibilitySize {
+                if usesPadSplit && horizontalSizeClass == .regular && !dynamicTypeSize.isAccessibilitySize {
                     padSettings
                 } else {
                     mobileSettings
@@ -137,11 +139,11 @@ struct SettingsScreen: View {
     private var spotlightStatusColor: Color {
         switch spotlightDiagnostics.status {
         case .indexed(let count, _):
-            return count > 0 ? .green : .secondary
+            return count > 0 ? palette.statusText(for: .recovery) : palette.textSecondary
         case .failed:
-            return .orange
+            return palette.statusText(for: .attention)
         case .idle, .disabled, .unavailable, .syncing:
-            return .secondary
+            return palette.textSecondary
         }
     }
 
@@ -209,10 +211,10 @@ struct SettingsScreen: View {
                         heroLayout {
                             Image(systemName: "slider.horizontal.3")
                                 .font(.title2.weight(.medium))
-                                .foregroundStyle(Color.accentColor)
+                                .foregroundStyle(palette.identityAccent)
                                 .frame(width: dynamicTypeSize.isAccessibilitySize ? 44 : 56,
                                        height: dynamicTypeSize.isAccessibilitySize ? 44 : 56)
-                                .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: dynamicTypeSize.isAccessibilitySize ? 14 : 18))
+                                .background(palette.badgeFill(for: .focus), in: RoundedRectangle(cornerRadius: dynamicTypeSize.isAccessibilitySize ? 14 : 18))
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 5) {
                                 Text("À ton rythme.")
@@ -286,10 +288,10 @@ struct SettingsScreen: View {
 
     private func tint(for category: SettingsCategory) -> Color {
         if category == .icloud {
-            if cloudSync.syncState.hasAttention { return .orange }
-            return cloudSync.isEnabled ? .blue : .secondary
+            if cloudSync.syncState.hasAttention { return palette.statusText(for: .attention) }
+            return cloudSync.isEnabled ? palette.identityAccent : palette.textSecondary
         }
-        return category.tint
+        return category.semanticTint(palette: palette)
     }
 
     private func subtitle(for category: SettingsCategory) -> String {
@@ -346,7 +348,7 @@ struct SettingsScreen: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Text(subtitle)
                     .font(.caption)
-                    .foregroundStyle(highlightSubtitle ? .orange : .secondary)
+                    .foregroundStyle(highlightSubtitle ? palette.statusText(for: .attention) : palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? 2 : 8)
@@ -404,7 +406,7 @@ struct SettingsScreen: View {
                     && DurationPresets.parse(presetDraft) == nil {
                     Text("Format invalide : saisis de 1 à 8 durées uniques entre 1 et 180 min, séparées par des virgules.")
                         .font(.caption)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(palette.statusText(for: .destructive))
                 }
 
                 if durationPresets != DurationPresets.defaultValue || presetDraft != durationPresets {
@@ -489,7 +491,7 @@ struct SettingsScreen: View {
                 Text("Les alertes apparaissent aussi au premier plan. Le son suit les réglages du système et le mode silencieux.")
                     .font(.caption).foregroundStyle(.secondary)
                 if let errorMessage = notificationManager.errorMessage {
-                    Text(errorMessage).font(.caption).foregroundStyle(.red)
+                    Text(errorMessage).font(.caption).foregroundStyle(palette.statusText(for: .destructive))
                 }
             }
             #if os(iOS)
@@ -554,7 +556,7 @@ struct SettingsScreen: View {
                 }
 
                 if let errorMessage = calendarManager.errorMessage {
-                    Text(errorMessage).font(.caption).foregroundStyle(.red)
+                    Text(errorMessage).font(.caption).foregroundStyle(palette.statusText(for: .destructive))
                 }
             }
         }
@@ -671,7 +673,7 @@ struct SettingsScreen: View {
                 if case .failed(_, let detail, _) = spotlightDiagnostics.status {
                     Text(detail)
                         .font(.caption)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(palette.statusText(for: .destructive))
                         .fixedSize(horizontal: false, vertical: true)
                     Button("Réessayer") {
                         syncSpotlight()
@@ -721,9 +723,9 @@ struct SettingsScreen: View {
     }
 
     private var diagnosticSyncColor: Color {
-        if cloudSync.syncState.hasAttention { return .orange }
-        if case .synced = cloudSync.syncState { return .green }
-        return .secondary
+        if cloudSync.syncState.hasAttention { return palette.statusText(for: .attention) }
+        if case .synced = cloudSync.syncState { return palette.statusText(for: .recovery) }
+        return palette.textSecondary
     }
 
     private var helpSettings: some View {
@@ -731,7 +733,7 @@ struct SettingsScreen: View {
             Section("Diagnostic local et capacités") {
                 LabeledContent("Stockage local") {
                     Text(AppPersistence.shared.container != nil ? "Disponible hors ligne" : "Erreur de stockage")
-                        .foregroundStyle(AppPersistence.shared.container != nil ? .green : .orange)
+                        .foregroundStyle(AppPersistence.shared.container != nil ? palette.statusText(for: .recovery) : palette.statusText(for: .attention))
                 }
                 LabeledContent("iCloud") {
                     Text(cloudSync.syncState.shortStatus)
@@ -741,7 +743,7 @@ struct SettingsScreen: View {
                 LabeledContent("Calendrier", value: calendarManager.accessDescription)
                 LabeledContent("Partage widgets") {
                     Text(TimerSurfaceSnapshot.sharedStorageAvailable ? "Disponible" : "App Group requis")
-                        .foregroundStyle(TimerSurfaceSnapshot.sharedStorageAvailable ? .green : .secondary)
+                        .foregroundStyle(TimerSurfaceSnapshot.sharedStorageAvailable ? palette.statusText(for: .recovery) : palette.textSecondary)
                 }
                 LabeledContent("Spotlight") {
                     Text(spotlightDiagnostics.status.localizedShortStatus(bundle: localizedBundle, locale: locale))
@@ -804,11 +806,12 @@ struct SettingsScreen: View {
         #else
         .frame(width: 600, height: 760)
         #endif
-        .tint(.blue)
+        .aevoraThemed()
 }
 
 private struct NotificationPermissionStatus: View {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.aevoraPalette) private var palette
     @State private var status: LocalizedStringKey = "Vérification…"
     @State private var authorizationStatus: UNAuthorizationStatus = .notDetermined
     var title: LocalizedStringKey = "Autorisation système"
@@ -816,10 +819,10 @@ private struct NotificationPermissionStatus: View {
 
     private var statusColor: Color {
         switch authorizationStatus {
-        case .authorized, .provisional, .ephemeral: .green
-        case .denied: .orange
-        case .notDetermined: .secondary
-        @unknown default: .secondary
+        case .authorized, .provisional, .ephemeral: palette.statusText(for: .recovery)
+        case .denied: palette.statusText(for: .attention)
+        case .notDetermined: palette.textSecondary
+        @unknown default: palette.textSecondary
         }
     }
 
@@ -852,13 +855,14 @@ private struct NotificationPermissionStatus: View {
 #if os(iOS)
 private struct LiveActivityPermissionStatus: View {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.aevoraPalette) private var palette
     @State private var allowed = ActivityAuthorizationInfo().areActivitiesEnabled
     var title: LocalizedStringKey = "Autorisation système"
 
     var body: some View {
         LabeledContent(title) {
             Text(allowed ? "Autorisée" : "Désactivée dans les réglages système")
-                .foregroundStyle(allowed ? .green : .orange)
+                .foregroundStyle(allowed ? palette.statusText(for: .recovery) : palette.statusText(for: .attention))
         }
         .onAppear { allowed = ActivityAuthorizationInfo().areActivitiesEnabled }
         .onChange(of: scenePhase) { _, phase in
@@ -951,12 +955,12 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
         case .help: String(localized: "Bien démarrer", bundle: bundle, locale: locale)
         }
     }
-    var tint: Color {
+    func semanticTint(palette: AevoraPalette) -> Color {
         switch self {
-        case .timer, .profiles, .surfaces, .icloud: .blue
-        case .appearance, .history: .indigo
-        case .notifications, .calendar: .secondary
-        case .information, .data, .help: .secondary
+        case .timer, .profiles, .surfaces, .icloud, .appearance, .history:
+            return palette.identityAccent
+        case .notifications, .calendar, .information, .data, .help:
+            return palette.textSecondary
         }
     }
 

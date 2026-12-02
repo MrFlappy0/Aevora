@@ -404,6 +404,8 @@ private struct ActiveSessionBarContainer: View {
 private struct ActiveSessionBar: View {
     @Environment(\.aevoraPalette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.locale) private var locale
     @AppStorage("interactionHapticsEnabled.v1") private var interactionHapticsEnabled = true
     #if os(iOS)
     @Environment(\.tabViewBottomAccessoryPlacement) private var accessoryPlacement
@@ -466,7 +468,7 @@ private struct ActiveSessionBar: View {
                     liveCountdownText(
                         font: (isTabAccessory ? Font.subheadline : Font.title3).weight(.medium).monospacedDigit()
                     )
-                    .contentTransition(.numericText())
+                    .contentTransition(reduceMotion ? .identity : .numericText())
                     .accessibilityLabel("Temps restant")
                 }
                 Button {
@@ -519,19 +521,34 @@ private struct ActiveSessionBar: View {
 
     @ViewBuilder
     private func liveCountdownText(font: Font) -> some View {
+        let bundle = Bundle.aevoraLocalized(for: locale)
         if let liveTimer, presentation.isRunning, isVisible {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let seconds = liveTimer.liveDisplayedSeconds(focusMinutes: focusMinutes, at: context.date)
                 Text(Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond)))
                     .font(font)
                     .foregroundStyle(palette.textPrimary)
-                    .accessibilityValue("\(seconds / 60) minutes et \(seconds % 60) secondes")
+                    .accessibilityValue(
+                        FocusPresentation.accessibleRemainingDescription(
+                            seconds: seconds,
+                            isRunning: true,
+                            locale: locale,
+                            bundle: bundle
+                        )
+                    )
             }
         } else {
             Text(Duration.seconds(remainingSeconds).formatted(.time(pattern: .minuteSecond)))
                 .font(font)
                 .foregroundStyle(palette.textPrimary)
-                .accessibilityValue("\(remainingSeconds / 60) minutes et \(remainingSeconds % 60) secondes")
+                .accessibilityValue(
+                    FocusPresentation.accessibleRemainingDescription(
+                        seconds: remainingSeconds,
+                        isRunning: presentation.isRunning,
+                        locale: locale,
+                        bundle: bundle
+                    )
+                )
         }
     }
 
@@ -572,7 +589,13 @@ private struct ActiveSessionBar: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text(verbatim: title + ", " + presentation.compactStatusDescription))
+            .accessibilityLabel(
+                String(
+                    localized: "\(title), \(presentation.compactStatusDescription)",
+                    bundle: Bundle.aevoraLocalized(for: locale),
+                    locale: locale
+                )
+            )
             .accessibilityHint("Revenir au minuteur")
 
             Button {

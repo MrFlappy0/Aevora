@@ -239,7 +239,7 @@ struct BackupScreen: View {
             } catch is CancellationError {
                 return
             } catch {
-                message = String(localized: "Fusion impossible : ") + error.localizedDescription
+                message = String(localized: "Fusion impossible : \(error.localizedDescription)")
             }
         }
     }
@@ -264,7 +264,7 @@ struct BackupScreen: View {
                 CloudSyncService.shared.scheduleSync()
                 message = String(localized: "La fusion a été annulée.")
             } catch {
-                message = String(localized: "Annulation impossible : ") + error.localizedDescription
+                message = String(localized: "Annulation impossible : \(error.localizedDescription)")
             }
         }
     }

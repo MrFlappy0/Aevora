@@ -77,6 +77,7 @@ struct RemoteSessionView: View {
 private struct RemoteSessionReceiptRow: View {
     @Environment(\.aevoraPalette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let receipt: RemoteSessionReceipt
     let lastCheckedAt: Date?
     @State private var isVisible = true
@@ -167,7 +168,7 @@ private struct RemoteSessionReceiptRow: View {
                     Text(verbatim: countdownText)
                         .font(.title2.weight(.semibold).monospacedDigit())
                         .foregroundStyle(uncertain ? palette.statusText(for: .attention) : palette.statusText(for: phaseInfo.role))
-                        .contentTransition(.numericText(countsDown: value.phase.running))
+                        .contentTransition(reduceMotion ? .identity : .numericText(countsDown: value.phase.running))
                 }
             }
 
@@ -224,6 +225,7 @@ private struct RemoteSessionReceiptRow: View {
 
 private struct RemoteSessionDetailsDisclosure: View {
     @Environment(\.aevoraPalette) private var palette
+    @Environment(\.locale) private var locale
     let value: ActiveSessionProjection
     let receivedAt: Date
     let lastCheckedAt: Date?
@@ -235,10 +237,10 @@ private struct RemoteSessionDetailsDisclosure: View {
                 VStack(alignment: .leading, spacing: 4) {
                     LabeledContent("Appareil propriétaire", value: "\(value.device) · \(String(value.ownerID.uuidString.prefix(6)))")
                     LabeledContent("Session · révision", value: "\(String(value.sessionID.uuidString.prefix(6))) · #\(value.revision)")
-                    LabeledContent("Publié par le propriétaire", value: value.issuedAt.formatted(date: .abbreviated, time: .standard))
-                    LabeledContent("Reçu sur cet appareil", value: receivedAt.formatted(date: .abbreviated, time: .standard))
+                    LabeledContent("Publié par le propriétaire", value: value.issuedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .standard).locale(locale)))
+                    LabeledContent("Reçu sur cet appareil", value: receivedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .standard).locale(locale)))
                     if let lastCheckedAt {
-                        LabeledContent("Dernière lecture iCloud", value: lastCheckedAt.formatted(date: .abbreviated, time: .standard))
+                        LabeledContent("Dernière lecture iCloud", value: lastCheckedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .standard).locale(locale)))
                     }
                 }
                 .font(.caption)

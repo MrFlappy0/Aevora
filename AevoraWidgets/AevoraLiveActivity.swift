@@ -45,6 +45,8 @@ private struct LockScreenLiveActivityView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.locale) private var locale
 
     let snapshot: TimerSurfaceSnapshot
     let isStale: Bool
@@ -72,7 +74,7 @@ private struct LockScreenLiveActivityView: View {
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
-                    if let subtitle = headerSubtitle(for: snapshot, stale: isStale) {
+                    if let subtitle = headerSubtitle(for: snapshot, stale: isStale, locale: locale) {
                         Text(subtitle)
                             .font(.caption)
                             .foregroundStyle(isStale || snapshot.isExpired ? tint : .secondary)
@@ -93,7 +95,7 @@ private struct LockScreenLiveActivityView: View {
                     .minimumScaleFactor(0.7)
                     .multilineTextAlignment(.trailing)
                     .frame(width: lockScreenCountdownWidth(for: snapshot), alignment: .trailing)
-                    .contentTransition(.numericText(countsDown: true))
+                    .contentTransition(reduceMotion ? .identity : .numericText(countsDown: true))
             }
             if (isPaused(snapshot, stale: isStale) || (snapshot.isRunning && snapshot.deadline != nil)) && !snapshot.title.isEmpty {
                 Text(snapshot.title)
@@ -148,6 +150,7 @@ private struct IslandExpandedLeadingView: View {
 private struct IslandExpandedTrailingView: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let snapshot: TimerSurfaceSnapshot
     let isStale: Bool
 
@@ -161,13 +164,14 @@ private struct IslandExpandedTrailingView: View {
             .minimumScaleFactor(0.72)
             .multilineTextAlignment(.trailing)
             .frame(width: expandedCountdownWidth(for: snapshot), height: 34, alignment: .trailing)
-            .contentTransition(.numericText(countsDown: true))
+            .contentTransition(reduceMotion ? .identity : .numericText(countsDown: true))
     }
 }
 
 private struct IslandExpandedBottomView: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.locale) private var locale
     let snapshot: TimerSurfaceSnapshot
     let isStale: Bool
 
@@ -186,7 +190,7 @@ private struct IslandExpandedBottomView: View {
                     }
                     Spacer(minLength: 4)
                     if !isStale, !snapshot.isExpired, snapshot.isRunning, let deadline = snapshot.deadline {
-                        Text("Fin à \(deadline.formatted(date: .omitted, time: .shortened))")
+                        Text("Fin à \(deadline.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale)))")
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.white.opacity(0.68))
                             .lineLimit(1)
@@ -214,6 +218,7 @@ private struct MinimalActivityView: View {
             .foregroundStyle(tint)
             .symbolRenderingMode(.hierarchical)
             .frame(width: 22, height: 22)
+            .accessibilityLabel(headerTitle(for: snapshot, stale: isStale))
     }
 }
 
@@ -231,6 +236,7 @@ private struct CompactLeadingView: View {
             .foregroundStyle(tint)
             .symbolRenderingMode(.hierarchical)
             .frame(width: 22, height: 22)
+            .accessibilityLabel(headerTitle(for: snapshot, stale: isStale))
     }
 }
 
@@ -238,6 +244,7 @@ private struct CompactTrailingView: View {
     @Environment(\.isDynamicIslandLimitedInWidth) private var isLimitedInWidth
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let snapshot: TimerSurfaceSnapshot
     let isStale: Bool
 
@@ -258,7 +265,7 @@ private struct CompactTrailingView: View {
             .minimumScaleFactor(0.68)
             .multilineTextAlignment(.trailing)
             .frame(width: targetWidth, alignment: .trailing)
-            .contentTransition(.numericText(countsDown: true))
+            .contentTransition(reduceMotion ? .identity : .numericText(countsDown: true))
     }
 }
 
@@ -273,7 +280,7 @@ private func headerTitle(for snapshot: TimerSurfaceSnapshot, stale: Bool) -> Str
     return snapshot.label
 }
 
-private func headerSubtitle(for snapshot: TimerSurfaceSnapshot, stale: Bool) -> String? {
+private func headerSubtitle(for snapshot: TimerSurfaceSnapshot, stale: Bool, locale: Locale = .current) -> String? {
     if stale || snapshot.isExpired {
         return String(localized: "Ouvrir pour actualiser")
     }
@@ -281,7 +288,7 @@ private func headerSubtitle(for snapshot: TimerSurfaceSnapshot, stale: Bool) -> 
         return String(localized: "En pause")
     }
     if snapshot.isRunning, let deadline = snapshot.deadline {
-        return String(localized: "Fin à \(deadline.formatted(date: .omitted, time: .shortened))")
+        return String(localized: "Fin à \(deadline.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale)))")
     }
     return nil
 }

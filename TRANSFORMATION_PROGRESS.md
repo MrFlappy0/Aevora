@@ -1,5 +1,19 @@
 # Transformation Aevora — point de reprise
 
+## Phase 10 — Accessibilité et internationalisation (`A11Y-001`, `A11Y-002`, `L10N-001`), 2 décembre 2026
+
+- **Lot consolidé sur `transform/quiet-sophistication`** (suite de `60dbf22` Phase 09, version **`2.0 (4)`** inchangée, Phase 11 non engagée). Stratégie d’économie respectée : aucune galerie exhaustive ni revue artistique intermédiaire (reportées à la Phase 12 `POLISH-001`).
+- **Fichiers modifiés en Phase 10 (24 fichiers code/ressources/tests + 4 documents de suivi) :**
+  - Présentation & services : `Aevora/Services/FocusPresentation.swift`, `Aevora/Services/CloudSyncService.swift`, `Aevora/Services/CalendarCoordinator.swift`, `Aevora/Services/AppSceneCoordinator.swift`, `Aevora/Services/TimerRuntime.swift`.
+  - Focus, navigation, tâches, historique & réglages : `Aevora/ContentView.swift`, `Aevora/Features/Focus/DurationDial.swift`, `Aevora/Features/Focus/FocusScreen.swift`, `Aevora/Features/Focus/MacFocusControls.swift`, `Aevora/Features/Focus/MenuDailySummary.swift`, `Aevora/Features/Focus/MenuTimerView.swift`, `Aevora/Features/Focus/RemoteSessionView.swift`, `Aevora/Features/Focus/SessionPreparationViews.swift`, `Aevora/Features/Focus/TaskQueueScreen.swift`, `Aevora/Features/History/HistoryScreen.swift`, `Aevora/Features/Settings/BackupScreen.swift`, `Aevora/Features/Settings/CloudSyncScreen.swift`, `Aevora/Features/Settings/SettingsScreen.swift`.
+  - Widgets, catalogue & tests : `AevoraWidgets/AevoraLiveActivity.swift`, `AevoraWidgets/AevoraWidgets.swift`, `Aevora/Localizable.xcstrings` (`785` clés), `AevoraTests/DesignSystemTests.swift`, `AevoraTests/LocalizationTests.swift`, `AevoraTests/iPhoneProductionRenderingTests.swift`.
+  - Suivi : `ROADMAP.md`, `CURRENT_STATE.md`, `TRANSFORMATION_PROGRESS.md`, `VALIDATION.md`.
+- **Preuves post-dernière édition :**
+  - Xcode `My Mac` **277/277**, `iPad Pro 13-inch (M5)` **277/277**, `iPhone 18 Pro` **276/277 réussis + 1 ignoré** (`ipadImmersionStageAndSplitSettingsAdaptWithoutRegression` scopé `.enabled` iPad), SwiftPM Debug & Release **138/138 (19 suites)**, `GetBuildLog` = `0` warning code (`1` préexistant `WidgetBackground`).
+  - Release signées macOS & iOS `BUILD SUCCEEDED` (`codesign --verify --deep --strict`, `0` warning code, `0` `DesignLab`/`AEVORA_ISOLATED_`, version `2.0 (4)`), parité `./ci_scripts/ci_post_clone.sh` + `cmp -s` tokens OK, 5 catalogues `.xcstrings` × 7 langues à `0` clé manquante/`new`.
+- **Préservation stricte :** les **16 modifications déjà indexées** dans `AevoraWidgets/Assets.xcassets/` restent intactes (`8c5c51904b448cd1cf27821e1124a84e28ff841a13a010dc9040fbf4a8c47f3b`), sans embarquer ces fichiers dans le commit Phase 10.
+- **Prochain point de reprise exact :** exécuter les validations humaines/physiques ouvertes (`VoiceOver` vocal, clavier matériel, relecture native des 7 langues, réglages d’accessibilité sur appareils physiques, `PERF-001` batterie/endurance, `TEST-003`/`005`, `SYS-001..004`), ou engager la **Phase 11 (`TEST-004`..`TEST-006`)** uniquement sur autorisation explicite du propriétaire.
+
 ## Phase 09 — Performance, mémoire et énergie (`PERF-001`..`PERF-004`, `ARCH-003`), 2 décembre 2026
 
 - **Lot consolidé et poussé sur `transform/quiet-sophistication`** (suite de `f64dbb4` `SYS-004`, version **`2.0 (4)`** inchangée, Phase 10 non engagée). Stratégie d’économie respectée : aucune galerie ni revue artistique intermédiaire (reportées à la Phase 12 `POLISH-001`).

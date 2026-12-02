@@ -360,7 +360,8 @@ struct iPhoneProductionRenderingTests {
         input.resignFirstResponder()
     }
 
-    @Test func ipadImmersionStageAndSplitSettingsAdaptWithoutRegression() async throws {
+    @Test(.enabled { await MainActor.run { UIDevice.current.userInterfaceIdiom == .pad } })
+    func ipadImmersionStageAndSplitSettingsAdaptWithoutRegression() async throws {
         let suite = "Phase07PadRegression.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
