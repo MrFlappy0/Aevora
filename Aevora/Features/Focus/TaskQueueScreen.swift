@@ -10,6 +10,8 @@ struct TaskQueueScreen: View {
     @Query private var sessions: [PomodoroSession]
     @Query private var organization: [SessionOrganization]
     @AppStorage("selectedFocusTaskID") private var selectedTaskID = ""
+    @AppStorage("spotlightIndexingEnabled") private var spotlightIndexingEnabled = false
+    @AppStorage("focusProfiles.v1") private var storedProfiles = Data()
     @State private var editingTask: FocusTask?
     @State private var inspectingTask: FocusTask?
     #if os(iOS)
@@ -833,10 +835,25 @@ struct TaskQueueScreen: View {
             try context.save()
             if task.completedAt != nil && selectedTaskID == task.id.uuidString { selectedTaskID = "" }
             CloudSyncService.shared.scheduleSync()
+            syncSpotlightIfNeeded()
         } catch {
             task.completedAt = previous
             task.position = previousPosition
             errorMessage = error.localizedDescription
+        }
+    }
+
+    private func syncSpotlightIfNeeded() {
+        let enabled = spotlightIndexingEnabled
+        let profiles = storedProfiles
+        let modelContext = context
+        Task {
+            await SpotlightIndexer.sync(
+                enabled: enabled,
+                profilesData: profiles,
+                modelContext: modelContext,
+                skipIfAlreadyDisabled: true
+            )
         }
     }
 
@@ -1085,6 +1102,8 @@ struct TaskWorkspaceInspector: View {
 private struct TaskEditor: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("spotlightIndexingEnabled") private var spotlightIndexingEnabled = false
+    @AppStorage("focusProfiles.v1") private var storedProfiles = Data()
     @Query(sort: \FocusProject.name) private var projects: [FocusProject]
     let task: FocusTask?
     let position: Int
@@ -1153,6 +1172,17 @@ private struct TaskEditor: View {
             )
             errorMessage = nil
             CloudSyncService.shared.scheduleSync()
+            let enabled = spotlightIndexingEnabled
+            let profiles = storedProfiles
+            let modelContext = context
+            Task {
+                await SpotlightIndexer.sync(
+                    enabled: enabled,
+                    profilesData: profiles,
+                    modelContext: modelContext,
+                    skipIfAlreadyDisabled: true
+                )
+            }
             dismiss()
         } catch {
             errorMessage = error.localizedDescription
@@ -1163,6 +1193,8 @@ private struct TaskEditor: View {
 private struct ProjectEditorScreen: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("spotlightIndexingEnabled") private var spotlightIndexingEnabled = false
+    @AppStorage("focusProfiles.v1") private var storedProfiles = Data()
     @Query(sort: \FocusProject.name) private var projects: [FocusProject]
     @Query private var tasks: [FocusTask]
     @Query private var sessions: [PomodoroSession]

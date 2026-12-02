@@ -342,6 +342,11 @@ struct ContentView: View {
             .onChange(of: focusMinutes) { _, newValue in
                 sceneCoordinator.applyFocusDurationChange(newValue, in: modelContext)
             }
+            .onChange(of: timerSession.state) { _, newState in
+                if newState == .ready {
+                    sceneCoordinator.applyFocusFilterProfileIfReady(in: modelContext)
+                }
+            }
             .onChange(of: timerSession.lastCompletion?.id) { _, _ in
                 if timerSession.shouldRecommendBreak() { sceneCoordinator.showBreakRecommendation = true }
             }

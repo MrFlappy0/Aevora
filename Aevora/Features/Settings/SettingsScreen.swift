@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 #if os(iOS)
 import ActivityKit
 import UIKit
@@ -47,11 +48,13 @@ struct SettingsScreen: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.locale) private var locale
     @Environment(\.openURL) private var openURL
+    @Environment(\.modelContext) private var modelContext
     @AppStorage("notificationSoundEnabled") private var notificationSoundEnabled = true
     @AppStorage("dailyFocusGoalMinutes") private var dailyGoalMinutes = 0
     @AppStorage("weeklyFocusGoalMinutes") private var weeklyGoalMinutes = 0
     @AppStorage("restWeekdays.v1") private var restWeekdaysRaw = ""
     @AppStorage("spotlightIndexingEnabled") private var spotlightIndexingEnabled = false
+    @AppStorage("focusProfiles.v1") private var storedProfiles = Data()
 
     @AppStorage("showFocusTips") private var showFocusTips = true
     @AppStorage("showDurationPresets") private var showDurationPresets = true
@@ -59,6 +62,7 @@ struct SettingsScreen: View {
     @AppStorage("historyDefaultPeriod") private var historyDefaultPeriod = "Tout"
 
     private var cloudSync: CloudSyncService { .shared }
+    private var spotlightDiagnostics: SpotlightIndexDiagnostics { SpotlightIndexer.diagnostics }
     private var localizedBundle: Bundle { .aevoraLocalized(for: locale) }
 
     private func localized(_ key: String.LocalizationValue) -> String {
@@ -81,35 +85,64 @@ struct SettingsScreen: View {
     }
 
     var body: some View {
-        #if os(macOS)
-        NavigationSplitView {
-            List(selection: $selectedCategory) {
-                ForEach(filteredCategories) { category in
-                    Label(category.titleKey, systemImage: category.symbol)
-                        .tag(category)
+        Group {
+            #if os(macOS)
+            NavigationSplitView {
+                List(selection: $selectedCategory) {
+                    ForEach(filteredCategories) { category in
+                        Label(category.titleKey, systemImage: category.symbol)
+                            .tag(category)
+                    }
+                }
+                .navigationTitle("Réglages")
+                .searchable(text: $searchText, prompt: "Rechercher un réglage")
+                .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 280)
+            } detail: {
+                if let selectedCategory {
+                    destination(for: selectedCategory)
+                        .navigationTitle(selectedCategory.titleKey)
+                        .formStyle(.grouped)
                 }
             }
-            .navigationTitle("Réglages")
-            .searchable(text: $searchText, prompt: "Rechercher un réglage")
-            .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 280)
-        } detail: {
-            if let selectedCategory {
-                destination(for: selectedCategory)
-                    .navigationTitle(selectedCategory.titleKey)
-                    .formStyle(.grouped)
+            .frame(minWidth: 680, minHeight: 480)
+            #else
+            Group {
+                if usesPadSplit && !dynamicTypeSize.isAccessibilitySize {
+                    padSettings
+                } else {
+                    mobileSettings
+                }
             }
+            .onGeometryChange(for: Bool.self) { $0.size.width >= 760 } action: { usesPadSplit = $0 }
+            #endif
         }
-        .frame(minWidth: 680, minHeight: 480)
-        #else
-        Group {
-            if usesPadSplit && !dynamicTypeSize.isAccessibilitySize {
-                padSettings
-            } else {
-                mobileSettings
-            }
+        .onChange(of: spotlightIndexingEnabled) { _, enabled in
+            syncSpotlight(enabled: enabled)
         }
-        .onGeometryChange(for: Bool.self) { $0.size.width >= 760 } action: { usesPadSplit = $0 }
-        #endif
+    }
+
+    private func syncSpotlight(enabled: Bool? = nil) {
+        let targetEnabled = enabled ?? spotlightIndexingEnabled
+        let context = modelContext
+        let profiles = storedProfiles
+        Task {
+            await SpotlightIndexer.sync(
+                enabled: targetEnabled,
+                profilesData: profiles,
+                modelContext: context
+            )
+        }
+    }
+
+    private var spotlightStatusColor: Color {
+        switch spotlightDiagnostics.status {
+        case .indexed(let count, _):
+            return count > 0 ? .green : .secondary
+        case .failed:
+            return .orange
+        case .idle, .disabled, .unavailable, .syncing:
+            return .secondary
+        }
     }
 
     #if os(iOS)
@@ -631,6 +664,24 @@ struct SettingsScreen: View {
             }
             Section("Spotlight") {
                 Toggle("Indexer les profils et tâches dans Spotlight", isOn: $spotlightIndexingEnabled)
+                LabeledContent("État") {
+                    Text(spotlightDiagnostics.status.localizedShortStatus(bundle: localizedBundle, locale: locale))
+                        .foregroundStyle(spotlightStatusColor)
+                }
+                if case .failed(_, let detail, _) = spotlightDiagnostics.status {
+                    Text(detail)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button("Réessayer") {
+                        syncSpotlight()
+                    }
+                } else if spotlightIndexingEnabled && spotlightDiagnostics.status != .unavailable {
+                    Button("Actualiser l’index") {
+                        syncSpotlight()
+                    }
+                    .disabled(spotlightDiagnostics.status == .syncing)
+                }
                 Text("Facultatif. Seuls les profils et les tâches ouvertes sont indexés ; l’historique ne l’est jamais. Ouvrir un résultat prépare la session sans démarrer le minuteur.")
                     .font(.caption).foregroundStyle(.secondary)
             }
@@ -691,6 +742,10 @@ struct SettingsScreen: View {
                 LabeledContent("Partage widgets") {
                     Text(TimerSurfaceSnapshot.sharedStorageAvailable ? "Disponible" : "App Group requis")
                         .foregroundStyle(TimerSurfaceSnapshot.sharedStorageAvailable ? .green : .secondary)
+                }
+                LabeledContent("Spotlight") {
+                    Text(spotlightDiagnostics.status.localizedShortStatus(bundle: localizedBundle, locale: locale))
+                        .foregroundStyle(spotlightStatusColor)
                 }
                 #if os(iOS)
                 LiveActivityPermissionStatus(title: "Activités en direct")

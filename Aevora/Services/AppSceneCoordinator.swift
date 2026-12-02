@@ -273,6 +273,8 @@ final class AppSceneCoordinator {
 
     func configureHandoffActivity(_ activity: NSUserActivity, now: Date = .now) {
         activity.isEligibleForHandoff = true
+        activity.isEligibleForSearch = false
+        activity.isEligibleForPublicIndexing = false
         let trimmedTask = taskName.trimmingCharacters(in: .whitespacesAndNewlines)
         let displayTask = surfaceTaskTitleEnabled && !trimmedTask.isEmpty ? trimmedTask : nil
         activity.title = displayTask ?? (selectedRoute == .tasks ? String(localized: "Tâches") : String(localized: "Concentration"))
@@ -324,10 +326,16 @@ final class AppSceneCoordinator {
             )
         }
         if let taskID = payload.taskID {
-            let tasks = (try? modelContext.fetch(FetchDescriptor<FocusTask>())) ?? []
-            if let task = tasks.first(where: { $0.id == taskID && $0.completedAt == nil }) {
-                selectedTaskID = task.id.uuidString
-                taskName = task.title
+            do {
+                var descriptor = FetchDescriptor<FocusTask>(predicate: #Predicate { $0.id == taskID })
+                descriptor.fetchLimit = 1
+                if let task = try modelContext.fetch(descriptor).first, task.completedAt == nil {
+                    selectedTaskID = task.id.uuidString
+                    taskName = task.title
+                }
+            } catch {
+                calendarCoordinator.appMessage = error.localizedDescription
+                return false
             }
         }
         return true
@@ -344,7 +352,12 @@ final class AppSceneCoordinator {
     @discardableResult
     func handleSpotlightTarget(_ target: SpotlightTarget, modelContext: ModelContext) -> Bool {
         selectedRoute = .focus
-        guard presentation().canPrepareTaskOrProfile else { return false }
+        guard presentation().canPrepareTaskOrProfile else {
+            calendarCoordinator.appMessage = timerSession.pendingCompletion != nil
+                ? String(localized: "Enregistre la session terminée avant de préparer un autre élément.")
+                : String(localized: "Un intervalle est déjà en cours. Le minuteur actif est conservé.")
+            return false
+        }
         if timerSession.state == .breakReady {
             let prepared = (try? calendarCoordinator.execute(
                 .prepareFocusAfterBreak(focusMinutes: focusMinutes),
@@ -356,6 +369,7 @@ final class AppSceneCoordinator {
         case .profile(let id):
             guard let profile = FocusProfile.read(storedProfiles).first(where: { $0.id == id }) else {
                 calendarCoordinator.appMessage = String(localized: "Ce profil n’existe plus. Choisis un autre profil dans Aevora.")
+                Task { await syncSpotlight(modelContext: modelContext) }
                 return false
             }
             focusMinutes = profile.focusMinutes
@@ -366,14 +380,21 @@ final class AppSceneCoordinator {
             )
             return true
         case .task(let taskID):
-            let tasks = (try? modelContext.fetch(FetchDescriptor<FocusTask>())) ?? []
-            guard let task = tasks.first(where: { $0.id == taskID && $0.completedAt == nil }) else {
-                calendarCoordinator.appMessage = String(localized: "Cette tâche n’est plus ouverte. Choisis-en une autre dans ta file.")
+            do {
+                var descriptor = FetchDescriptor<FocusTask>(predicate: #Predicate { $0.id == taskID })
+                descriptor.fetchLimit = 1
+                guard let task = try modelContext.fetch(descriptor).first, task.completedAt == nil else {
+                    calendarCoordinator.appMessage = String(localized: "Cette tâche n’est plus ouverte. Choisis-en une autre dans ta file.")
+                    Task { await syncSpotlight(modelContext: modelContext) }
+                    return false
+                }
+                selectedTaskID = task.id.uuidString
+                taskName = task.title
+                return true
+            } catch {
+                calendarCoordinator.appMessage = error.localizedDescription
                 return false
             }
-            selectedTaskID = task.id.uuidString
-            taskName = task.title
-            return true
         }
     }
 
@@ -477,7 +498,11 @@ final class AppSceneCoordinator {
             FocusFilterState.store(resolved, in: defaults)
         }
         activeFocusFilter = resolved
-        guard let profileID = resolved.profileID else {
+        applyFocusFilterProfileIfReady(in: modelContext)
+    }
+
+    func applyFocusFilterProfileIfReady(in modelContext: ModelContext) {
+        guard let profileID = activeFocusFilter.profileID else {
             lastAppliedFocusFilterProfileID = nil
             return
         }

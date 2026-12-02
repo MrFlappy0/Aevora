@@ -239,5 +239,31 @@ struct LocalizationTests {
             }
         }
     }
+
+    @Test(arguments: ["fr", "en", "vi", "es", "nl", "de", "zh-Hans"])
+    func sys004SpotlightAndContinuityKeysAreLocalized(language: String) throws {
+        let appPath = try #require(Bundle.main.path(forResource: language, ofType: "lproj"))
+        let appBundle = try #require(Bundle(path: appPath))
+        for key in [
+            "%lld éléments indexés",
+            "1 élément indexé",
+            "Actualiser l’index",
+            "Aucun élément à indexer",
+            "Échec de l’indexation",
+            "Échec du nettoyage",
+            "Enregistre la session terminée avant de préparer un autre élément.",
+            "Impossible de lire les tâches locales.",
+            "Impossible de mettre à jour l’index Spotlight.",
+            "Impossible de supprimer l’index Spotlight.",
+            "Indisponible sur cet appareil",
+            "Mise à jour…"
+        ] {
+            let value = appBundle.localizedString(forKey: key, value: "MISSING", table: "Localizable")
+            #expect(value != "MISSING" && !value.isEmpty)
+            if language != "fr" {
+                #expect(value != key)
+            }
+        }
+    }
 }
 #endif

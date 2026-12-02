@@ -2,10 +2,12 @@ import SwiftUI
 import SwiftData
 
 struct FocusProfilesSettings: View {
+    @Environment(\.modelContext) private var context
     @Environment(\.aevoraPalette) private var palette
     @Environment(\.locale) private var locale
     @AppStorage("focusProfiles.v1") private var storedProfiles = Data()
     @AppStorage("preferredFocusProfileID.v1") private var preferredProfileID = ""
+    @AppStorage("spotlightIndexingEnabled") private var spotlightIndexingEnabled = false
     @State private var editingProfile: FocusProfile?
     @State private var saveError: String?
     private var profiles: [FocusProfile] { FocusProfile.read(storedProfiles) }
@@ -111,6 +113,17 @@ struct FocusProfilesSettings: View {
             storedProfiles = try JSONEncoder().encode(profiles)
             if !profiles.contains(where: { $0.id == preferredProfileID }) { preferredProfileID = "" }
             TimerSurfaces.shared.publishProfiles()
+            let enabled = spotlightIndexingEnabled
+            let encodedProfiles = storedProfiles
+            let modelContext = context
+            Task {
+                await SpotlightIndexer.sync(
+                    enabled: enabled,
+                    profilesData: encodedProfiles,
+                    modelContext: modelContext,
+                    skipIfAlreadyDisabled: true
+                )
+            }
             saveError = nil
         } catch {
             saveError = String(localized: "Le profil n’a pas pu être enregistré.")

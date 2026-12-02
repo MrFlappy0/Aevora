@@ -1,6 +1,17 @@
 # Transformation Aevora — point de reprise
 
-## Phase 08 — Intégrations natives Apple (`SYS-001` à `SYS-003`, 2 décembre 2026)
+## Phase 08 — Intégrations natives Apple (`SYS-001` à `SYS-004`), 2 décembre 2026
+
+- **Achèvement `SYS-004` sur `transform/quiet-sophistication`** (suite de `f0db4f8c`, version **`2.0 (4)`** inchangée, avant engagement Phase 09) :
+  - **Fichiers modifiés pour `SYS-004` (12 fichiers code/ressources/tests + 4 documents de suivi) :**
+    - Production : `Aevora/Services/SpotlightIndexer.swift`, `Aevora/Services/AppSceneCoordinator.swift`, `Aevora/Services/CloudSyncService.swift`, `Aevora/ContentView.swift`, `Aevora/Features/Settings/SettingsScreen.swift`, `Aevora/Features/Settings/BackupScreen.swift`, `Aevora/Features/Focus/TaskQueueScreen.swift`, `Aevora/Features/Focus/SessionPreparationViews.swift`.
+    - Localisations & tests : `Aevora/Localizable.xcstrings` (`764` clés, 7 langues à `0` manquante), `AevoraTests/SpotlightIndexerTests.swift`, `AevoraTests/FocusPresentationTests.swift`, `AevoraTests/LocalizationTests.swift`.
+    - Suivi : `ROADMAP.md`, `CURRENT_STATE.md`, `TRANSFORMATION_PROGRESS.md`, `VALIDATION.md`.
+  - **Preuves `SYS-004` post-dernière édition :** Xcode `iPad Pro 13-inch (M5)` **261/261**, Xcode `My Mac` **261/261**, Xcode `iPhone 18 Pro` **260/261** (`ipadImmersionStageAndSplitSettingsAdaptWithoutRegression` dédié largeur iPad ; tous tests `SYS-004` verts), SwiftPM **132/132 (19 suites)**, Release iOS & macOS signés (`BUILD SUCCEEDED`, `codesign --verify --deep --strict`, `0` `DesignLab`/`AEVORA_ISOLATED_`, `0` warning code / `1` préexistant `WidgetBackground`), parité `ci_post_clone.sh` + `cmp -s` OK, 7 langues à `0` clé manquante, `XcodeListNavigatorIssues` = `0`.
+  - **Préservation stricte :** les **16 modifications déjà indexées** dans `AevoraWidgets/Assets.xcassets/` restent intactes (`8c5c51904b448cd1cf27821e1124a84e28ff841a13a010dc9040fbf4a8c47f3b`).
+  - **Jalon suivant immédiat :** engager la **Phase 09 (`PERF-001`..`PERF-004`, `ARCH-003`)** après commit distinct de `SYS-004`.
+
+### Rappel lot `SYS-001` à `SYS-003` (`f0db4f8c`)
 
 - **Lot consolidé sur `transform/quiet-sophistication`** (suite de `f85b238`, version **`2.0 (4)`** inchangée, Phase 09 non engagée, `SYS-004` maintenu `À faire`). Stratégie d’économie appliquée (§10) : pas de galerie exhaustive ni de revue artistique indépendante intermédiaire — la grande revue globale technique, fonctionnelle et artistique des trois plateformes et intégrations est reportée à la **Phase 12 (`POLISH-001`)**.
 - **Fichiers modifiés dans le lot Phase 08 (19 fichiers code/ressources/tests + 4 documents de suivi) :**

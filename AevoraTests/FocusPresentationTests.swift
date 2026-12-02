@@ -535,5 +535,147 @@ struct AppSceneCoordinatorTests {
         #expect(cloudSyncCount == 1)
         #expect(remoteSyncCount == 1)
     }
+
+    @Test func spotlightTargetNavigationPreparesDraftAndProtectsActiveOrPendingSessions() async throws {
+        let (defaults, suiteName) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let container = try makeContainer()
+        let context = container.mainContext
+        let openTask = FocusTask(title: "Synthèse SYS-004")
+        let completedTask = FocusTask(title: "Tâche terminée", completedAt: .now)
+        context.insert(openTask)
+        context.insert(completedTask)
+        try context.save()
+
+        let profilesData = try JSONEncoder().encode([
+            FocusProfile(id: "lecture", name: "Lecture", focusMinutes: 40, breakMinutes: 10)
+        ])
+        defaults.set(profilesData, forKey: "focusProfiles.v1")
+
+        let timer = TimerSessionModel(defaults: defaults)
+        let coordinator = CalendarCoordinator(timerSession: timer, defaults: defaults, publishesSurfaces: false)
+        coordinator.configureRuntime(container: container)
+
+        var spotlightSyncCount = 0
+        let scene = AppSceneCoordinator(
+            notificationManager: NotificationManager(),
+            calendarCoordinator: coordinator,
+            defaults: defaults,
+            effects: AppSceneEffects(
+                configureRuntime: { $0.configureRuntime(container: $1) },
+                processRuntime: { $0.runtime?.process() },
+                reconcileSurfaces: { _, _ in },
+                publishProfiles: {},
+                syncSpotlight: { _, _, _ in spotlightSyncCount += 1 },
+                currentFocusFilter: { nil },
+                synchronizeCloud: {},
+                synchronizeRemoteSession: {},
+                loadCalendarIfAuthorized: { _ in },
+                processPendingCalendarWork: { _ in }
+            )
+        )
+
+        // Handoff activity explicitly opts out of Spotlight search/public indexing.
+        let outgoingActivity = NSUserActivity(activityType: FocusHandoffPayload.activityType)
+        scene.configureHandoffActivity(outgoingActivity)
+        #expect(outgoingActivity.isEligibleForHandoff)
+        #expect(!outgoingActivity.isEligibleForSearch)
+        #expect(!outgoingActivity.isEligibleForPublicIndexing)
+
+        // Selecting profile from Spotlight prepares durations without starting timer.
+        scene.selectedRoute = .history
+        #expect(scene.handleSpotlightTarget(.profile("lecture"), modelContext: context))
+        #expect(scene.selectedRoute == .focus)
+        #expect(scene.focusMinutes == 40)
+        #expect(scene.breakMinutes == 10)
+        #expect(timer.state == .ready)
+
+        // Selecting open task from Spotlight prepares draft without starting timer.
+        #expect(scene.handleSpotlightTarget(.task(openTask.id), modelContext: context))
+        #expect(scene.selectedTaskID == openTask.id.uuidString)
+        #expect(scene.taskName == openTask.title)
+        #expect(timer.state == .ready)
+
+        // Completed/missing task reports a clear message and schedules Spotlight refresh.
+        #expect(!scene.handleSpotlightTarget(.task(completedTask.id), modelContext: context))
+        #expect(coordinator.appMessage != nil)
+        try await Task.sleep(for: .milliseconds(30))
+        #expect(spotlightSyncCount >= 1)
+
+        // Active interval is never interrupted by Spotlight selection, and explains why.
+        coordinator.appMessage = nil
+        scene.toggleTimer(in: context)
+        let activeID = try #require(timer.sessionID)
+        let activeDeadline = try #require(timer.deadline)
+        scene.selectedRoute = .tasks
+        #expect(!scene.handleSpotlightTarget(.profile("lecture"), modelContext: context))
+        #expect(scene.selectedRoute == .focus)
+        #expect(timer.sessionID == activeID)
+        #expect(timer.deadline == activeDeadline)
+        #expect(coordinator.appMessage != nil)
+    }
+
+    @Test func focusFilterAppliesProfileWhenIdleAndWaitsCleanlyUntilActiveIntervalCompletes() async throws {
+        let (defaults, suiteName) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let container = try makeContainer()
+        let context = container.mainContext
+        let projectID = UUID()
+        let profilesData = try JSONEncoder().encode([
+            FocusProfile(id: "deep-work", name: "Travail profond", focusMinutes: 50, breakMinutes: 10)
+        ])
+        defaults.set(profilesData, forKey: "focusProfiles.v1")
+
+        let timer = TimerSessionModel(defaults: defaults)
+        let coordinator = CalendarCoordinator(timerSession: timer, defaults: defaults, publishesSurfaces: false)
+        coordinator.configureRuntime(container: container)
+
+        var filterState: FocusFilterState? = nil
+        let scene = AppSceneCoordinator(
+            notificationManager: NotificationManager(),
+            calendarCoordinator: coordinator,
+            defaults: defaults,
+            effects: AppSceneEffects(
+                configureRuntime: { $0.configureRuntime(container: $1) },
+                processRuntime: { $0.runtime?.process() },
+                reconcileSurfaces: { _, _ in },
+                publishProfiles: {},
+                syncSpotlight: { _, _, _ in },
+                currentFocusFilter: { filterState },
+                synchronizeCloud: {},
+                synchronizeRemoteSession: {},
+                loadCalendarIfAuthorized: { _ in },
+                processPendingCalendarWork: { _ in }
+            )
+        )
+
+        // Start a 25-min session before Focus Filter turns on.
+        scene.focusMinutes = 25
+        scene.toggleTimer(in: context)
+        #expect(timer.state == .focusing)
+
+        // Activate Focus Filter while timer is running: must NOT alter active interval.
+        filterState = FocusFilterState(profileID: "deep-work", projectID: projectID)
+        await scene.refreshFocusFilter(modelContext: context)
+        #expect(scene.activeFocusFilter == filterState)
+        #expect(scene.focusMinutes == 25)
+        #expect(scene.lastAppliedFocusFilterProfileID == nil)
+
+        // Returning to `.ready` cleanly applies the pending Focus Filter profile.
+        scene.confirmAbandonAndReset(in: context)
+        #expect(timer.state == .ready)
+        scene.applyFocusFilterProfileIfReady(in: context)
+        #expect(scene.focusMinutes == 50)
+        #expect(scene.breakMinutes == 10)
+        #expect(scene.lastAppliedFocusFilterProfileID == "deep-work")
+
+        // Turning Focus Filter off clears active filter state without breaking local settings.
+        filterState = FocusFilterState()
+        await scene.refreshFocusFilter(modelContext: context)
+        #expect(!scene.activeFocusFilter.isActive)
+        #expect(scene.lastAppliedFocusFilterProfileID == nil)
+    }
 }
 #endif

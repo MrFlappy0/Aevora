@@ -1,5 +1,30 @@
 # Carnet de validation
 
+## Phase 08 — Intégration `SYS-004` : Spotlight diagnostiquable, Continuité & Focus Filter (2 décembre 2026)
+
+Périmètre : `SYS-004` **Implémenté — validations physiques restantes**, branche `transform/quiet-sophistication`, version **`2.0 (4)`**, avant engagement de la Phase 09.
+
+- **Tests contrôlés exécutés après la dernière modification de code (`SessionPreparationViews.swift` / `SettingsScreen.swift`) :**
+  - `RunAllTests` `iPad Pro 13-inch (M5)` (iOS 27.2) : **261/261 résultats Xcode réussis** (`0` échec, `0` ignoré).
+  - `RunAllTests` `My Mac` (macOS 27.2.1) : **261/261 résultats Xcode réussis** (`0` échec, `0` ignoré).
+  - `RunAllTests` `iPhone 18 Pro` (iOS 27.2) : **260/261 réussis** (seul `ipadImmersionStageAndSplitSettingsAdaptWithoutRegression` dédié largeur iPad ; l’ensemble des tests `SYS-004` / Phase 08 est vert).
+  - `swift test --package-path Aevora --disable-sandbox` (`AevoraCore`) : **132/132 tests réussis dans 19 suites** (`0` échec).
+  - Nouveaux tests ciblés `SYS-004` verts sur les deux plateformes :
+    - `SpotlightIndexerTests` : statut `.indexed` avec compte exact, échec d’indexation/nettoyage avec code/domaine sans fuite de titres/noms de profils (`safeFailureDetail`), protection de `.disabled` contre échec tardif après opt-out, saut du ré-effacement si déjà `.disabled`, `.unavailable`, exclusion stricte de l’historique et tâches terminées dans `searchableItems`.
+    - `AppSceneCoordinatorTests` : `spotlightTargetNavigationPreparesDraftAndProtectsActiveOrPendingSessions` (préparation profil/tâche à l’état `.ready` ou `.breakReady`, refus non destructif + message explicite si session active ou `pendingCompletion`, message si tâche terminée/profil absent) et `focusFilterAppliesProfileWhenIdleAndWaitsCleanlyUntilActiveIntervalCompletes` (application immédiate au repos et application automatique différée dès retour à `.ready`), `handoffAndRouteChangesPreserveActiveWorkAndPrepareIdleDrafts` (`isEligibleForSearch = false`, `isEligibleForPublicIndexing = false`).
+    - `LocalizationTests/sys004SpotlightAndContinuityKeysAreLocalized` : présence et traduction distincte des 12 nouvelles clés `SYS-004` dans les 7 langues (`fr, en, de, es, nl, vi, zh-Hans`).
+- **Builds, Release signées, Parité & Langues :**
+  - `BuildProject` Debug + `XcodeListNavigatorIssues` : **0 erreur, 0 diagnostic**.
+  - Release signées `generic/platform=macOS` et `generic/platform=iOS` : **`BUILD SUCCEEDED`**, `codesign --verify --deep --strict` OK, **`0` symbole `DesignLab` / `AEVORA_ISOLATED_`**, **`0` warning code** (seul `WidgetBackground` préexistant sur les 16 assets widget utilisateur préservés).
+  - Parité `ci_post_clone.sh` (`SNAPSHOT_PARITY_OK`) + `cmp -s` `AevoraDesignTokens.swift` (`TOKENS_PARITY_OK`).
+  - Catalogues `.xcstrings` (7 langues) : `Aevora/Localizable.xcstrings` (`764` clés, `0` manquante), `Aevora-InfoPlist` (`4`), `AppShortcuts` (`7`), `AevoraWidgets/Localizable.xcstrings` (`46`), `AevoraWidgets/InfoPlist` (`3`).
+- **Protection :** Empreinte des 16 modifications widget utilisateur indexées strictement préservée (`8c5c51904b448cd1cf27821e1124a84e28ff841a13a010dc9040fbf4a8c47f3b`).
+- **Recettes physiques requises sur appareils signés (Mac + iPhone/iPad) :**
+  1. **Spotlight réel & suppression (iPhone + Mac) :** Activer `Indexation Spotlight` dans *Réglages → Surfaces et intégrations* ; vérifier le statut `X éléments indexés · HH:MM` ; créer une tâche ouverte avec titre unique et un profil, puis rechercher dans Spotlight système — vérifier absence totale des anciennes sessions d’historique ; toucher le résultat Spotlight et confirmer l’ouverture sur *Concentration* préparée sans démarrage automatique ; cocher la tâche terminée et vérifier sa disparition de Spotlight ; désactiver l’option (y compris juste après une modification pour éprouver l’annulation en vol) et vérifier la purge complète dans Spotlight.
+  2. **Handoff physique Mac ↔ iPhone/iPad :** Même compte iCloud, Bluetooth + Wi-Fi actifs. Ouvrir une tâche préparée (sans démarrer) sur Mac, toucher l’icône Handoff sur iPhone/iPad et confirmer l’ouverture sur la même préparation ; lancer ensuite une session active sur iPhone et déclencher Handoff depuis le Mac pour vérifier que la session active sur iPhone n’est jamais écrasée ni transférée.
+  3. **Focus Filter système (Réglages Apple → Concentration) :** Associer le filtre Aevora (profil + projet) à un mode Concentration ; activer le mode au repos (profil appliqué sur Concentration, filtre projet actif dans Tâches) ; activer un autre mode pendant un intervalle en cours et vérifier que le minuteur actif reste intact jusqu’à la fin/enregistrement, puis que le profil du filtre s’applique au retour à l’état prêt ; désactiver le mode Concentration et vérifier la levée du filtre.
+  4. **Liens entrants signés :** Ouvrir `aevora://start?minutes=15` puis `aevora://start?minutes=40` pendant qu’un intervalle tourne ou attend sa sauvegarde ; vérifier l’alerte explicite et la conservation stricte de la session active.
+
 ## Phase 08 — Intégrations natives Apple (`SYS-001` à `SYS-003`, 2 décembre 2026)
 
 Périmètre : `SYS-001`, `SYS-002` et `SYS-003` **Implémentés — validations physiques restantes** (`SYS-004` hors périmètre, maintenu `À faire`), branche `transform/quiet-sophistication`, version **`2.0 (4)`**. Stratégie d’économie (§10) : aucune galerie exhaustive ni revue artistique indépendante intermédiaire (reportées à la Phase 12 `POLISH-001`).

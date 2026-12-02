@@ -18,6 +18,8 @@ private struct BackupDocument: FileDocument {
 struct BackupScreen: View {
     var canRestoreData: () -> Bool = { true }
     @Environment(\.modelContext) private var context
+    @AppStorage("spotlightIndexingEnabled") private var spotlightIndexingEnabled = false
+    @AppStorage("focusProfiles.v1") private var storedProfiles = Data()
     @State private var exportDocument: BackupDocument?
     @State private var exporting = false
     @State private var importing = false

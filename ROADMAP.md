@@ -351,7 +351,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### SYS-004 — Rendre Spotlight diagnostiquable et recetter la continuité
 
-- Statut : À faire.
+- Statut : **Implémenté — validations physiques Spotlight, Handoff et Focus Filter restantes** (02/12/2026) — `SpotlightIndexDiagnostics` + `SpotlightIndexStatus` (`SpotlightIndexer.swift`), diagnostic générique sans fuite de titres (`safeFailureDetail`, code/domaine uniquement), remplacement atomique sérialisé empêchant une erreur obsolète d’écraser l’opt-out (`.disabled`), déclencheurs de mise à jour/suppression depuis réglages, file de tâches, profils, import/undo et synchronisation iCloud, UI diagnostique + bouton `Réessayer` / `Actualiser l’index` dans `SettingsScreen`, confidentialité Handoff renforcée (`isEligibleForSearch = false`, `isEligibleForPublicIndexing = false`), navigation Spotlight vers préparation protégeant toute session active ou `pendingCompletion` avec rafraîchissement si l’élément n’existe plus, et application différée du Focus Filter dès retour à `.ready`. Indexation Spotlight OS réelle, Handoff physique Mac↔iPhone/iPad et activation système Réglages Concentration restent ouverts avant `Validé`.
 - Priorité : P2. Plateforme : Mac/iOS.
 - Objectif / contexte : B13/W10 : erreurs silencieuses ; Handoff/filtre présents mais non recettés physiquement.
 - Dépendances : ARCH-002. Fichiers concernés : SpotlightIndexer ; FocusContinuity ; FocusSelectionIntents ; ContentView (symboles exacts à relire au début du lot).

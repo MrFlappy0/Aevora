@@ -457,7 +457,17 @@ final class CloudSyncService {
                 var applied = merged
                 applied.organization += active.map { .init(sessionID: $0.sessionID, taskID: $0.taskID,
                                                            projectID: $0.projectID, projectName: $0.projectName, deletedAt: $0.deletedAt) }
-                if merged != local { try BackupStore.apply(applied, container: container, preferences: false) }
+                if merged != local {
+                    try BackupStore.apply(applied, container: container, preferences: false)
+                    let spotlightEnabled = defaults.bool(forKey: "spotlightIndexingEnabled")
+                    let profilesData = defaults.data(forKey: "focusProfiles.v1") ?? Data()
+                    await SpotlightIndexer.sync(
+                        enabled: spotlightEnabled,
+                        profilesData: profilesData,
+                        modelContext: ModelContext(container),
+                        skipIfAlreadyDisabled: true
+                    )
+                }
                 if merged != baseline { try writeBaseline(merged) }
                 reviewedLocal = nil; reviewedRemote = nil
                 conflicts = []
