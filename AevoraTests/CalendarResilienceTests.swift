@@ -1,0 +1,625 @@
+#if !SWIFT_PACKAGE
+import Foundation
+import SwiftData
+import Testing
+@testable import Aevora
+
+@MainActor
+private final class FakeCalendarStoreProvider: CalendarStoreProviding {
+    struct StoredError: Error, LocalizedError {
+        let message: String
+        var errorDescription: String? { message }
+    }
+
+    var authorizationStatus: CalendarAuthorizationState = .notDetermined
+    var nextGrantResult = true
+    var grantError: Error?
+    var requestAccessHandler: (() async -> Void)?
+
+    var calendarsByID: [String: CalendarDescriptor] = [:]
+    var defaultCalendarID: String?
+    var eventsByID: [String: CalendarEventRecord] = [:]
+    var createdCounter = 0
+
+    var createError: Error?
+    var createShouldReturnNilIdentifier = false
+    var updateError: Error?
+    var removeError: Error?
+
+    private(set) var requestCount = 0
+    private(set) var createdPayloads: [(title: String, notes: String?, startDate: Date, endDate: Date, calendarID: String)] = []
+    private(set) var updatedPayloads: [(identifier: String, title: String?, startDate: Date?, endDate: Date)] = []
+    private(set) var removedIdentifiers: [String] = []
+
+    func requestFullAccessToEvents() async throws -> Bool {
+        requestCount += 1
+        if let requestAccessHandler {
+            await requestAccessHandler()
+        }
+        if let grantError {
+            throw grantError
+        }
+        if nextGrantResult {
+            authorizationStatus = .fullAccess
+        } else {
+            authorizationStatus = .denied
+        }
+        return nextGrantResult
+    }
+
+    func writableCalendars() -> [CalendarDescriptor] {
+        calendarsByID.values.filter(\.allowsContentModifications)
+    }
+
+    func defaultCalendarForNewEvents() -> CalendarDescriptor? {
+        defaultCalendarID.flatMap { calendarsByID[$0] }
+    }
+
+    func calendar(withIdentifier identifier: String) -> CalendarDescriptor? {
+        calendarsByID[identifier]
+    }
+
+    func event(withIdentifier identifier: String) -> CalendarEventRecord? {
+        eventsByID[identifier]
+    }
+
+    func events(matchingStart startDate: Date, end endDate: Date) -> [CalendarEventRecord] {
+        eventsByID.values.filter { event in
+            event.endDate >= startDate && event.startDate <= endDate
+        }
+    }
+
+    func createEvent(
+        title: String,
+        notes: String?,
+        startDate: Date,
+        endDate: Date,
+        calendarIdentifier: String
+    ) throws -> String? {
+        if let createError {
+            throw createError
+        }
+        guard let cal = calendarsByID[calendarIdentifier], cal.allowsContentModifications else {
+            throw StoredError(message: "Calendrier indisponible")
+        }
+        createdPayloads.append((title, notes, startDate, endDate, calendarIdentifier))
+        if createShouldReturnNilIdentifier {
+            return nil
+        }
+        createdCounter += 1
+        let identifier = "fake-event-\(createdCounter)"
+        eventsByID[identifier] = CalendarEventRecord(
+            identifier: identifier,
+            title: title,
+            notes: notes,
+            startDate: startDate,
+            endDate: endDate,
+            calendarIdentifier: calendarIdentifier
+        )
+        return identifier
+    }
+
+    func updateEvent(
+        identifier: String,
+        title: String?,
+        startDate: Date?,
+        endDate: Date
+    ) throws {
+        if let updateError {
+            throw updateError
+        }
+        guard var existing = eventsByID[identifier] else { return }
+        if let startDate {
+            existing.startDate = startDate
+        }
+        existing.endDate = max(endDate, existing.startDate.addingTimeInterval(60))
+        if let title {
+            existing.title = title
+        }
+        eventsByID[identifier] = existing
+        updatedPayloads.append((identifier, title, existing.startDate, existing.endDate))
+    }
+
+    func removeEvent(identifier: String) throws {
+        if let removeError {
+            throw removeError
+        }
+        eventsByID.removeValue(forKey: identifier)
+        removedIdentifiers.append(identifier)
+    }
+}
+
+@Suite
+@MainActor
+struct CalendarResilienceTests {
+    private func makeDefaults() throws -> (defaults: UserDefaults, name: String) {
+        let name = "CalendarResilienceTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        return (defaults, name)
+    }
+
+    private func makeInMemoryContainer() throws -> ModelContainer {
+        try ModelContainer(
+            for: PomodoroSession.self, FocusTask.self, FocusProject.self, SessionOrganization.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        )
+    }
+
+    private func seedWritableCalendar(
+        in provider: FakeCalendarStoreProvider,
+        id: String = "cal-work",
+        title: String = "Travail",
+        makeDefault: Bool = true
+    ) {
+        provider.calendarsByID[id] = CalendarDescriptor(
+            id: id,
+            title: title,
+            source: "iCloud",
+            allowsContentModifications: true
+        )
+        if makeDefault {
+            provider.defaultCalendarID = id
+        }
+    }
+
+    private func waitForPendingCreations(on coordinator: CalendarCoordinator) async {
+        for _ in 0..<200 where coordinator.hasPendingCalendarCreations {
+            await Task.yield()
+        }
+    }
+
+    @Test func loadIfAuthorizedClearsStaleErrorAfterSettingsGrant() async {
+        let provider = FakeCalendarStoreProvider()
+        provider.authorizationStatus = .notDetermined
+        provider.nextGrantResult = false
+        let manager = CalendarManager(storeProvider: provider)
+
+        await manager.requestAccessAndLoadCalendars()
+        #expect(!manager.hasFullAccess)
+        #expect(manager.errorMessage != nil)
+
+        seedWritableCalendar(in: provider)
+        provider.authorizationStatus = .fullAccess
+        manager.loadIfAuthorized()
+
+        #expect(manager.hasFullAccess)
+        #expect(manager.errorMessage == nil)
+        #expect(manager.calendars.count == 1)
+    }
+
+    @Test func denialRestrictionAndWriteOnlyNeverBlockTimerOrSaving() async throws {
+        let (defaults, suiteName) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let container = try makeInMemoryContainer()
+        let start = Date(timeIntervalSince1970: 1_760_000_000)
+
+        for blockedStatus in [CalendarAuthorizationState.denied, .restricted, .writeOnly] {
+            let provider = FakeCalendarStoreProvider()
+            provider.authorizationStatus = blockedStatus
+            provider.nextGrantResult = false
+            let manager = CalendarManager(storeProvider: provider)
+            defaults.set(true, forKey: "calendarEnabled")
+            let coordinator = CalendarCoordinator(
+                timerSession: TimerSessionModel(defaults: defaults, now: start),
+                calendarManager: manager,
+                defaults: defaults,
+                publishesSurfaces: false
+            )
+            coordinator.configureRuntime(container: container)
+            defer { coordinator.runtime?.stop() }
+
+            coordinator.toggleTimer(taskName: "Session malgré refus", focusDuration: 5, breakDuration: 5, now: start)
+            await waitForPendingCreations(on: coordinator)
+
+            #expect(coordinator.timerSession.state == .focusing)
+            #expect(!manager.hasFullAccess)
+            #expect(provider.createdPayloads.isEmpty)
+
+            _ = try coordinator.execute(
+                .finishEarlyAndKeep(breakDuration: 5),
+                context: FocusCommandContext(now: start.addingTimeInterval(120)),
+                in: container.mainContext
+            )
+            #expect(coordinator.timerSession.pendingCompletion == nil)
+            _ = try coordinator.execute(.abandonAndReset(), in: container.mainContext)
+        }
+
+        let savedCount = try container.mainContext.fetchCount(FetchDescriptor<PomodoroSession>())
+        #expect(savedCount == 3)
+    }
+
+    @Test func creationDeduplicatesSessionAndNeverDeletesThirdPartyEventsInSameWindow() async throws {
+        let (defaults, suiteName) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let provider = FakeCalendarStoreProvider()
+        provider.authorizationStatus = .fullAccess
+        seedWritableCalendar(in: provider)
+
+        let sessionID = UUID()
+        let start = Date(timeIntervalSince1970: 1_760_010_000)
+        let marker = "Pomodoro session \(sessionID.uuidString)"
+
+        provider.eventsByID["existing-primary"] = CalendarEventRecord(
+            identifier: "existing-primary",
+            title: "Concentration · Ancien",
+            notes: marker,
+            startDate: start,
+            endDate: start.addingTimeInterval(600),
+            calendarIdentifier: "cal-work"
+        )
+        provider.eventsByID["existing-dup"] = CalendarEventRecord(
+            identifier: "existing-dup",
+            title: "Concentration · Doublon",
+            notes: marker,
+            startDate: start.addingTimeInterval(30),
+            endDate: start.addingTimeInterval(630),
+            calendarIdentifier: "cal-work"
+        )
+        provider.eventsByID["third-party"] = CalendarEventRecord(
+            identifier: "third-party",
+            title: "Réunion produit",
+            notes: "Ordre du jour équipe",
+            startDate: start.addingTimeInterval(120),
+            endDate: start.addingTimeInterval(1800),
+            calendarIdentifier: "cal-work"
+        )
+
+        let manager = CalendarManager(storeProvider: provider)
+        let coordinator = CalendarCoordinator(
+            timerSession: TimerSessionModel(defaults: defaults, now: start),
+            calendarManager: manager,
+            defaults: defaults,
+            publishesSurfaces: false
+        )
+        defaults.set(true, forKey: "calendarEnabled")
+        defaults.set("cal-work", forKey: "selectedCalendarIdentifier")
+
+        _ = try coordinator.startFocus(
+            attribution: .none,
+            fallbackTitle: "Revue architecture",
+            focusDuration: 25,
+            breakDuration: 5,
+            now: start
+        )
+        let startedSessionID = try #require(coordinator.timerSession.sessionID)
+
+        // Swap stored markers to match the newly generated sessionID, simulating pre-existing interrupted writes.
+        let activeMarker = "Pomodoro session \(startedSessionID.uuidString)"
+        provider.eventsByID["existing-primary"]?.notes = activeMarker
+        provider.eventsByID["existing-dup"]?.notes = activeMarker
+
+        await waitForPendingCreations(on: coordinator)
+
+        #expect(provider.createdPayloads.isEmpty)
+        #expect(coordinator.timerSession.calendarEventIdentifier == "existing-primary")
+        #expect(provider.removedIdentifiers == ["existing-dup"])
+        #expect(provider.eventsByID["third-party"] != nil)
+        #expect(provider.eventsByID["existing-primary"]?.title.contains("Revue architecture") == true)
+    }
+
+    @Test func missingOrReadOnlySelectedCalendarReportsClearlyWithoutBlockingTimer() async throws {
+        let (defaults, suiteName) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let provider = FakeCalendarStoreProvider()
+        provider.authorizationStatus = .fullAccess
+        provider.calendarsByID["cal-readonly"] = CalendarDescriptor(
+            id: "cal-readonly",
+            title: "Jours fériés",
+            source: "Abonnement",
+            allowsContentModifications: false
+        )
+        let manager = CalendarManager(storeProvider: provider)
+        let start = Date(timeIntervalSince1970: 1_760_020_000)
+        defaults.set(true, forKey: "calendarEnabled")
+        defaults.set("cal-readonly", forKey: "selectedCalendarIdentifier")
+
+        let coordinator = CalendarCoordinator(
+            timerSession: TimerSessionModel(defaults: defaults, now: start),
+            calendarManager: manager,
+            defaults: defaults,
+            publishesSurfaces: false
+        )
+        coordinator.toggleTimer(taskName: "Test lecture seule", focusDuration: 15, breakDuration: 5, now: start)
+        await waitForPendingCreations(on: coordinator)
+
+        #expect(coordinator.timerSession.state == .focusing)
+        #expect(coordinator.timerSession.calendarEventIdentifier == nil)
+        #expect(coordinator.appMessage == String(localized: "Le calendrier sélectionné n’est plus disponible. Choisissez-en un autre dans Réglages."))
+    }
+
+    @Test func revocationQueuesUpdatesDeletionsFinalizationsAndDrainsUponRestore() async throws {
+        let (defaults, suiteName) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let provider = FakeCalendarStoreProvider()
+        provider.authorizationStatus = .fullAccess
+        seedWritableCalendar(in: provider)
+        let manager = CalendarManager(storeProvider: provider)
+        let start = Date(timeIntervalSince1970: 1_760_030_000)
+
+        defaults.set(true, forKey: "calendarEnabled")
+        defaults.set("cal-work", forKey: "selectedCalendarIdentifier")
+
+        let timer = TimerSessionModel(defaults: defaults, now: start)
+        let coordinator = CalendarCoordinator(
+            timerSession: timer,
+            calendarManager: manager,
+            defaults: defaults,
+            publishesSurfaces: false
+        )
+
+        coordinator.toggleTimer(taskName: "Focus durable", focusDuration: 10, breakDuration: 5, now: start)
+        await waitForPendingCreations(on: coordinator)
+        let createdID = try #require(timer.calendarEventIdentifier)
+        #expect(provider.eventsByID[createdID] != nil)
+
+        // Revoke access mid-session before extending & finishing.
+        provider.authorizationStatus = .denied
+        provider.nextGrantResult = false
+
+        _ = try coordinator.execute(
+            .extendByFiveMinutes(updateCalendar: true),
+            context: FocusCommandContext(now: start.addingTimeInterval(60))
+        )
+        // Wait for async update task to observe denied status.
+        for _ in 0..<20 { await Task.yield() }
+        #expect(!timer.pendingCalendarUpdates.isEmpty)
+
+        // Simulate natural completion with queue preserved during revocation.
+        _ = timer.advance(to: start.addingTimeInterval(900), focusMinutes: 10, breakMinutes: 5)
+        timer.acknowledgeCompletion(id: try #require(timer.pendingCompletion?.id))
+        await coordinator.processPendingCalendarFinalizations()
+        #expect(timer.pendingCalendarFinalizations.count == 1)
+
+        // Start & reset a separate orphaned calendar identifier while revoked to queue pending deletion.
+        let (delDefaults, delSuiteName) = try makeDefaults()
+        defer { delDefaults.removePersistentDomain(forName: delSuiteName) }
+        let orphanTimer = TimerSessionModel(defaults: delDefaults, now: start)
+        let orphanCoordinator = CalendarCoordinator(
+            timerSession: orphanTimer,
+            calendarManager: manager,
+            defaults: delDefaults,
+            publishesSurfaces: false
+        )
+        orphanTimer.startOrPause(focusMinutes: 10, breakMinutes: 5, taskTitle: "Orphelin", calendarIdentifier: "cal-work", now: start)
+        orphanTimer.setCalendarEventIdentifier("orphan-event-id")
+        provider.eventsByID["orphan-event-id"] = CalendarEventRecord(
+            identifier: "orphan-event-id",
+            title: "Orphan",
+            notes: nil,
+            startDate: start,
+            endDate: start.addingTimeInterval(300),
+            calendarIdentifier: "cal-work"
+        )
+        _ = orphanTimer.reset(focusMinutes: 10, breakMinutes: 5)
+        await orphanCoordinator.processPendingCalendarDeletions()
+        #expect(orphanTimer.pendingCalendarDeletionIdentifiers == ["orphan-event-id"])
+        #expect(provider.eventsByID["orphan-event-id"] != nil)
+
+        // Restore access and process all pending queues idempotently.
+        provider.authorizationStatus = .fullAccess
+        await coordinator.processPendingCalendarFinalizations()
+        await coordinator.processPendingCalendarUpdates()
+        await orphanCoordinator.processPendingCalendarDeletions()
+
+        #expect(timer.pendingCalendarFinalizations.isEmpty)
+        #expect(orphanTimer.pendingCalendarDeletionIdentifiers.isEmpty)
+        #expect(provider.eventsByID["orphan-event-id"] == nil)
+    }
+
+    @Test func externallyDeletedEventClearsIdentifierWhileEditedNotesStillUpdate() async {
+        let (defaults, suiteName) = try! makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let provider = FakeCalendarStoreProvider()
+        provider.authorizationStatus = .fullAccess
+        seedWritableCalendar(in: provider)
+        let manager = CalendarManager(storeProvider: provider)
+        let start = Date(timeIntervalSince1970: 1_760_040_000)
+
+        let timer = TimerSessionModel(defaults: defaults, now: start)
+        let coordinator = CalendarCoordinator(
+            timerSession: timer,
+            calendarManager: manager,
+            defaults: defaults,
+            publishesSurfaces: false
+        )
+        defaults.set(true, forKey: "calendarEnabled")
+        coordinator.toggleTimer(taskName: "Note modifiée", focusDuration: 15, breakDuration: 5, now: start)
+        await waitForPendingCreations(on: coordinator)
+        let id = timer.calendarEventIdentifier!
+
+        // External user edit to event notes on Calendar app still preserves identifier-based update.
+        provider.eventsByID[id]?.notes = "Edited externally by owner"
+        let updated = await coordinator.updateCalendarEvent(identifier: id, endDate: start.addingTimeInterval(1200))
+        #expect(updated)
+        #expect(timer.calendarEventIdentifier == id)
+
+        // External deletion removes the event from store; update must clear stale identifier gracefully.
+        provider.eventsByID.removeValue(forKey: id)
+        let handledDeletion = await coordinator.updateCalendarEvent(identifier: id, endDate: start.addingTimeInterval(1500))
+        #expect(handledDeletion)
+        #expect(timer.calendarEventIdentifier == nil)
+        #expect(coordinator.appMessage == String(localized: "L’événement de cette session a été supprimé ou déplacé dans Calendrier."))
+    }
+
+    @Test func breakCreationCancellationBeforeAuthorizationPreventsOrphanBreakEvent() async throws {
+        let (defaults, suiteName) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let provider = FakeCalendarStoreProvider()
+        provider.authorizationStatus = .notDetermined
+        seedWritableCalendar(in: provider)
+        let manager = CalendarManager(storeProvider: provider)
+        let start = Date(timeIntervalSince1970: 1_760_050_000)
+
+        let coordinator = CalendarCoordinator(
+            timerSession: TimerSessionModel(defaults: defaults, now: start),
+            calendarManager: manager,
+            defaults: defaults,
+            publishesSurfaces: false
+        )
+        provider.requestAccessHandler = {
+            // Cancel break creation while waiting for prompt response.
+            coordinator.cancelPendingBreakCreations()
+        }
+
+        await coordinator.addBreakToCalendar(minutes: 10, selectedCalendarIdentifier: "cal-work", startingAt: start)
+        #expect(provider.createdPayloads.isEmpty)
+
+        // Without cancellation, break event is created normally.
+        provider.requestAccessHandler = nil
+        await coordinator.addBreakToCalendar(minutes: 10, selectedCalendarIdentifier: "cal-work", startingAt: start)
+        #expect(provider.createdPayloads.count == 1)
+        #expect(provider.createdPayloads[0].title == String(localized: "Pause recommandée · Aevora"))
+    }
+
+    @Test func creationNilIdentifierAndThrownErrorsNeverBlockTimer() async throws {
+        let (defaults, suiteName) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let provider = FakeCalendarStoreProvider()
+        provider.authorizationStatus = .fullAccess
+        provider.createShouldReturnNilIdentifier = true
+        seedWritableCalendar(in: provider)
+        let manager = CalendarManager(storeProvider: provider)
+        let start = Date.now.addingTimeInterval(-30)
+
+        defaults.set(true, forKey: "calendarEnabled")
+        let coordinator = CalendarCoordinator(
+            timerSession: TimerSessionModel(defaults: defaults, now: start),
+            calendarManager: manager,
+            defaults: defaults,
+            publishesSurfaces: false
+        )
+        coordinator.toggleTimer(taskName: "Sans ID EventKit", focusDuration: 10, breakDuration: 5, now: start)
+        await waitForPendingCreations(on: coordinator)
+
+        #expect(coordinator.timerSession.state == .focusing)
+        #expect(coordinator.timerSession.calendarEventIdentifier == nil)
+        #expect(coordinator.appMessage == String(localized: "Calendrier n’a pas renvoyé d’identifiant pour cette session. Le minuteur continue normalement."))
+
+        provider.createShouldReturnNilIdentifier = false
+        provider.createError = FakeCalendarStoreProvider.StoredError(message: "Erreur disque calendrier")
+        _ = try coordinator.execute(.abandonAndReset(), context: FocusCommandContext(now: start.addingTimeInterval(5)))
+        coordinator.toggleTimer(taskName: "Erreur écriture", focusDuration: 10, breakDuration: 5, now: start.addingTimeInterval(10))
+        await waitForPendingCreations(on: coordinator)
+        #expect(coordinator.timerSession.state == .focusing)
+        #expect(coordinator.appMessage?.contains("Erreur disque calendrier") == true)
+    }
+
+    @Test func appIntentsAndSelectionCommandsEnforceValidationBusyAndMissingEntities() throws {
+        let (defaults, suiteName) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let container = try makeInMemoryContainer()
+        let coordinator = CalendarCoordinator(defaults: defaults, publishesSurfaces: false)
+        coordinator.configureRuntime(container: container)
+        defer { coordinator.runtime?.stop() }
+
+        let oversizedTitle = String(repeating: "a", count: TitleValidation.maxUTF8Bytes + 1)
+        #expect(throws: FocusIntentError.self) {
+            try AevoraCommands.execute(.start, minutes: 25, title: oversizedTitle, container: container, coordinator: coordinator)
+        }
+
+        #expect(throws: FocusIntentError.taskMissing) {
+            try FocusSelectionCommands.start(
+                profileID: nil,
+                taskID: UUID(),
+                container: container,
+                coordinator: coordinator,
+                defaults: defaults
+            )
+        }
+
+        #expect(throws: FocusIntentError.projectMissing) {
+            try FocusSelectionCommands.start(
+                profileID: nil,
+                taskID: nil,
+                projectID: UUID(),
+                container: container,
+                coordinator: coordinator,
+                defaults: defaults
+            )
+        }
+
+        #expect(throws: FocusIntentError.profileMissing) {
+            try FocusSelectionCommands.start(
+                profileID: "inexistant",
+                taskID: nil,
+                container: container,
+                coordinator: coordinator,
+                defaults: defaults
+            )
+        }
+
+        let startOutcome = try AevoraCommands.execute(
+            .start,
+            minutes: 25,
+            title: "Intent valide",
+            commandID: "intent-start-1",
+            container: container,
+            coordinator: coordinator
+        )
+        #expect(startOutcome.didExecute)
+
+        // Repeating a different command while focusing must not replace the active interval.
+        let secondStart = try AevoraCommands.execute(
+            .start,
+            minutes: 45,
+            title: "Remplacement interdit",
+            commandID: "intent-start-2",
+            container: container,
+            coordinator: coordinator
+        )
+        if case .rejected(.notApplicable) = secondStart {
+            // Expected
+        } else {
+            Issue.record("Une seconde commande start ne doit pas remplacer l’intervalle actif")
+        }
+
+        _ = try AevoraCommands.execute(.pause, container: container, coordinator: coordinator)
+        #expect(coordinator.timerSession.state == .focusPaused)
+        _ = try AevoraCommands.execute(.resume, container: container, coordinator: coordinator)
+        #expect(coordinator.timerSession.state == .focusing)
+    }
+
+    @Test func sceneCoordinatorDefaultsCalendarAndCancelsPendingWorkOnDisable() async throws {
+        let (defaults, suiteName) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let container = try makeInMemoryContainer()
+        let provider = FakeCalendarStoreProvider()
+        provider.authorizationStatus = .fullAccess
+        seedWritableCalendar(in: provider, id: "cal-default", makeDefault: true)
+        let manager = CalendarManager(storeProvider: provider)
+
+        let timer = TimerSessionModel(defaults: defaults)
+        let coordinator = CalendarCoordinator(
+            timerSession: timer,
+            calendarManager: manager,
+            defaults: defaults,
+            publishesSurfaces: false
+        )
+        let sceneCoordinator = AppSceneCoordinator(
+            notificationManager: NotificationManager(),
+            calendarCoordinator: coordinator,
+            defaults: defaults,
+            effects: AppSceneEffects(
+                configureRuntime: { coord, cont in coord.configureRuntime(container: cont) },
+                processRuntime: { $0.runtime?.process() },
+                reconcileSurfaces: { _, _ in },
+                publishProfiles: {},
+                syncSpotlight: { _, _, _ in },
+                currentFocusFilter: { nil },
+                synchronizeCloud: {},
+                synchronizeRemoteSession: {},
+                loadCalendarIfAuthorized: { $0.loadIfAuthorized() },
+                processPendingCalendarWork: { _ in }
+            )
+        )
+
+        await sceneCoordinator.handleInitialAppearance(modelContext: container.mainContext)
+        defer { coordinator.runtime?.stop() }
+
+        #expect(defaults.string(forKey: "selectedCalendarIdentifier") == "cal-default")
+
+        sceneCoordinator.handleCalendarPreferenceChanged(isEnabled: false)
+        #expect(!coordinator.hasPendingCalendarCreations)
+    }
+}
+#endif

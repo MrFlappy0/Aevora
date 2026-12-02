@@ -1,5 +1,19 @@
 # Transformation Aevora — point de reprise
 
+## Phase 11 — Qualité, résilience, non-régression multiplateforme & endurance (`TEST-004`, `TEST-005`, `TEST-006`), 2 décembre 2026
+
+- **Lot consolidé sur `transform/quiet-sophistication`** (version **`2.0 (4)`** inchangée, Phase 12 `POLISH-001` non engagée). Stratégie d’économie respectée : aucune refonte visuelle, aucune exploration hors périmètre et aucune galerie intermédiaire.
+- **Fichiers modifiés/créés en Phase 11 (11 fichiers code/projet/tests + 4 documents de suivi) :**
+  - Production : `Aevora/AevoraApp.swift`, `Aevora/Services/CalendarManager.swift`, `Aevora/Services/CalendarCoordinator.swift`, `Aevora/Services/AppSceneCoordinator.swift`, `Aevora/Features/Settings/SettingsScreen.swift`.
+  - Tests & projet Xcode : `AevoraTests/Phase11ResilienceAndEnduranceTests.swift`, `AevoraTests/CalendarResilienceTests.swift`, `AevoraTests/SpotlightIndexerTests.swift`, `AevoraUITests/AevoraUITests.swift`, `Aevora.xcodeproj/project.pbxproj`, `Aevora.xcodeproj/xcshareddata/xcschemes/Aevora.xcscheme`.
+  - Suivi : `ROADMAP.md`, `CURRENT_STATE.md`, `TRANSFORMATION_PROGRESS.md`, `VALIDATION.md`.
+- **Preuves post-dernière édition :**
+  - `xcodebuild test` (`AevoraTests` + `AevoraUITests` `2/2`) : `My Mac` **295/295**, `iPad Pro 13-inch (M5)` **296/296**, `iPhone 18 Pro` **295/296 + 1 ignoré (test iPad)** (`0` échec ; `RunAllTests` MCP documenté comme limité à `180 s`).
+  - SwiftPM Debug & Release : **146/146 (20 suites)** ; `GetBuildLog` & `XcodeListNavigatorIssues` : `0` warning code (`1` préexistant `WidgetBackground`).
+  - Release signées macOS & iOS `BUILD SUCCEEDED` (`codesign --verify --deep --strict`, version `2.0 (4)`, `0` `DesignLab`/`AEVORA_ISOLATED_`/`AEVORA_FAIL_SAVE`), parité `ci_post_clone.sh` + `cmp -s` tokens OK, 5 catalogues `.xcstrings` × 7 langues (`785` app / `46` widget) à `0` manquante/`new`.
+- **Préservation stricte :** les **16 modifications déjà indexées** dans `AevoraWidgets/Assets.xcassets/` restent intactes (`8c5c51904b448cd1cf27821e1124a84e28ff841a13a010dc9040fbf4a8c47f3b`), sans être incluses dans le commit Phase 11.
+- **Prochain point de reprise exact :** la base logicielle est prête pour la grande revue globale de **Phase 12 (`POLISH-001`)** (uniquement sur autorisation explicite du propriétaire) ; parallèlement, la campagne de recette humaine `R1`–`R7` sur appareils physiques est directement exécutable dans `VALIDATION.md`.
+
 ## Phase 10 — Accessibilité et internationalisation (`A11Y-001`, `A11Y-002`, `L10N-001`), 2 décembre 2026
 
 - **Lot consolidé sur `transform/quiet-sophistication`** (suite de `60dbf22` Phase 09, version **`2.0 (4)`** inchangée, Phase 11 non engagée). Stratégie d’économie respectée : aucune galerie exhaustive ni revue artistique intermédiaire (reportées à la Phase 12 `POLISH-001`).

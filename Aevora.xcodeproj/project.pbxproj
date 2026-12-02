@@ -60,6 +60,7 @@
 		BEBC35C7AC1D06F4EBA0117B /* AevoraWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AevoraWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		D267D9F44A173D80BED2E3AF /* AevoraTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AevoraTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		DD4F34BE1538C115C0B88825 /* AGENTS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AGENTS.md; sourceTree = "<group>"; };
+		E44AF84B30C06B4000CEB08D /* AevoraUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AevoraUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		E475469430BDDDE800EA433B /* CURRENT_STATE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CURRENT_STATE.md; sourceTree = "<group>"; };
 		E475472D30BDE3C400EA433B /* ACTIVE_SESSION_PROTOCOL.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = ACTIVE_SESSION_PROTOCOL.md; sourceTree = "<group>"; };
 		E475472E30BDEA2C00EA433B /* audit-2026-11-30.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "audit-2026-11-30.md"; sourceTree = "<group>"; };
@@ -80,6 +81,7 @@
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		5FFD219C33DBE5F45F930F18 /* AevoraWidgets */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (0A6A80FE9E245535E8ADBEDD /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = AevoraWidgets; sourceTree = "<group>"; };
 		C53B2DC5DCA1D152FD2DD73E /* Aevora */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Aevora; sourceTree = "<group>"; };
+		E44AF84C30C06B4000CEB08D /* AevoraUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = AevoraUITests; sourceTree = "<group>"; };
 		FDE27960F432239541ED4F90 /* AevoraTests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = AevoraTests; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
@@ -99,6 +101,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		DB6900C2C772E7BD1236800F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E44AF84830C06B4000CEB08D /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -142,6 +151,7 @@
 				A17D1700C000000000000107 /* RELEASE_WORKFLOW.md */,
 				A17D1700C000000000000106 /* Archives */,
 				E4B60E8130BF77320033E350 /* PHASE07_REVIEW.md */,
+				E44AF84C30C06B4000CEB08D /* AevoraUITests */,
 				FBDC4F23F93125BBEEAE800C /* Products */,
 			);
 			sourceTree = "<group>";
@@ -152,6 +162,7 @@
 				6126950D10B7B650292D1D05 /* Aevora.app */,
 				BEBC35C7AC1D06F4EBA0117B /* AevoraWidgets.appex */,
 				D267D9F44A173D80BED2E3AF /* AevoraTests.xctest */,
+				E44AF84B30C06B4000CEB08D /* AevoraUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -222,6 +233,28 @@
 			productReference = BEBC35C7AC1D06F4EBA0117B /* AevoraWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		E44AF84A30C06B4000CEB08D /* AevoraUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E44AF84F30C06B4000CEB08D /* Build configuration list for PBXNativeTarget "AevoraUITests" */;
+			buildPhases = (
+				E44AF84730C06B4000CEB08D /* Sources */,
+				E44AF84830C06B4000CEB08D /* Frameworks */,
+				E44AF84930C06B4000CEB08D /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				E44AF84C30C06B4000CEB08D /* AevoraUITests */,
+			);
+			name = AevoraUITests;
+			packageProductDependencies = (
+			);
+			productName = AevoraUITests;
+			productReference = E44AF84B30C06B4000CEB08D /* AevoraUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -229,6 +262,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
+				LastSwiftUpdateCheck = 2720;
 				LastUpgradeCheck = 2720;
 				TargetAttributes = {
 					05007C91DD3072B8E4019D08 = {
@@ -244,6 +278,9 @@
 					A1F3271F7AAD5AAE6DAF6E61 = {
 						DevelopmentTeam = C5W2TS5D3V;
 						ProvisioningStyle = Automatic;
+					};
+					E44AF84A30C06B4000CEB08D = {
+						CreatedOnToolsVersion = 27.2;
 					};
 				};
 			};
@@ -270,6 +307,7 @@
 				05007C91DD3072B8E4019D08 /* Aevora */,
 				A1F3271F7AAD5AAE6DAF6E61 /* AevoraWidgets */,
 				64B29007B0930A3E8470C27D /* AevoraTests */,
+				E44AF84A30C06B4000CEB08D /* AevoraUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -283,6 +321,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		B8046C7F5C230CA5A86B50C1 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E44AF84930C06B4000CEB08D /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -314,6 +359,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		6B903D0961CDB78379F8C813 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E44AF84730C06B4000CEB08D /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -593,6 +645,64 @@
 			};
 			name = Debug;
 		};
+		E44AF85030C06B4000CEB08D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 4;
+				DEVELOPMENT_TEAM = C5W2TS5D3V;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.2;
+				MACOSX_DEPLOYMENT_TARGET = 27.2;
+				MARKETING_VERSION = 2.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				PRODUCT_BUNDLE_IDENTIFIER = com.theonoel.Aevora.AevoraUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				XROS_DEPLOYMENT_TARGET = 27.2;
+			};
+			name = Debug;
+		};
+		E44AF85130C06B4000CEB08D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 4;
+				DEVELOPMENT_TEAM = C5W2TS5D3V;
+				ENABLE_NS_ASSERTIONS = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.2;
+				MACOSX_DEPLOYMENT_TARGET = 27.2;
+				MARKETING_VERSION = 2.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				PRODUCT_BUNDLE_IDENTIFIER = com.theonoel.Aevora.AevoraUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				XROS_DEPLOYMENT_TARGET = 27.2;
+			};
+			name = Release;
+		};
 		E6DE6C99132752C914FEF632 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -715,6 +825,15 @@
 			buildConfigurations = (
 				2B8C67DE4563B65CE8CC342B /* Debug */,
 				F02735ADE2D837D79DDCEDCF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E44AF84F30C06B4000CEB08D /* Build configuration list for PBXNativeTarget "AevoraUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E44AF85030C06B4000CEB08D /* Debug */,
+				E44AF85130C06B4000CEB08D /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

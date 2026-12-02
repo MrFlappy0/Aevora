@@ -232,6 +232,62 @@ struct SpotlightIndexerTests {
         #expect(SpotlightIndexer.diagnostics.status == .disabled)
     }
 
+    @Test func spotlightFailureIsolationAndOptOutAndZeroHistoryOrTitleLeak() async throws {
+        SpotlightIndexer.diagnostics.reset()
+        defer { SpotlightIndexer.diagnostics.reset() }
+
+        let container = try makeContainer()
+        let secretTaskTitle = "Confidentiel Client Alpha"
+        let secretProfileName = "Profil Secret Beta"
+        let finishedTask = FocusTask(title: "Tâche déjà terminée", position: 0, completedAt: .now)
+        let openTask = FocusTask(title: secretTaskTitle, position: 1)
+        let historySession = PomodoroSession(title: "Historique Privé", startedAt: .now, durationMinutes: 25)
+        container.mainContext.insert(finishedTask)
+        container.mainContext.insert(openTask)
+        container.mainContext.insert(historySession)
+        try container.mainContext.save()
+
+        let profilesData = try JSONEncoder().encode([
+            FocusProfile(id: "p1", name: secretProfileName, focusMinutes: 30, breakMinutes: 5)
+        ])
+
+        var indexedItems: [CSSearchableItem] = []
+        await SpotlightIndexer.sync(
+            enabled: true,
+            profilesData: profilesData,
+            modelContext: container.mainContext,
+            isAvailable: true,
+            delete: {},
+            indexItems: { items in
+                indexedItems = items
+                throw NSError(domain: NSCocoaErrorDomain, code: NSFileWriteUnknownError, userInfo: [
+                    NSLocalizedDescriptionKey: "Impossible d’indexer \(secretTaskTitle)"
+                ])
+            }
+        )
+
+        #expect(indexedItems.count == 2)
+        #expect(!indexedItems.contains { $0.uniqueIdentifier.contains("Historique") })
+        #expect(!indexedItems.contains { $0.attributeSet.title == "Tâche déjà terminée" })
+        if case .failed(let kind, let detail, _) = SpotlightIndexer.diagnostics.status {
+            #expect(kind == .indexing)
+            #expect(!detail.contains(secretTaskTitle))
+            #expect(!detail.contains(secretProfileName))
+        } else {
+            Issue.record("Statut d’échec Spotlight attendu")
+        }
+
+        await SpotlightIndexer.sync(
+            enabled: false,
+            profilesData: profilesData,
+            modelContext: container.mainContext,
+            isAvailable: true,
+            delete: {},
+            indexItems: { _ in Issue.record("Ne doit pas réindexer après désactivation") }
+        )
+        #expect(SpotlightIndexer.diagnostics.status == .disabled)
+    }
+
     @Test func supersededFailureDoesNotOverwriteDisabledStatus() async {
         SpotlightIndexer.diagnostics.reset()
         let gate = IndexGate()

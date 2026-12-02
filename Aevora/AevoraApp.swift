@@ -104,7 +104,7 @@ import SwiftData
             }
             .task {
                 guard !Self.isTestHost, persistence == nil else { return }
-                TimerPreferences.migrateAutoStart()
+                TimerPreferences.migrateAutoStart(in: Self.isolatedDefaults ?? .standard)
                 persistence = AppPersistence.shared
             }
             .onChange(of: persistence?.container != nil, initial: true) { _, available in

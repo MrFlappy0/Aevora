@@ -1,0 +1,333 @@
+import XCTest
+
+final class AevoraUITests: XCTestCase {
+    private var isolatedDirName: String?
+    private var isolatedDefaultsSuite: String?
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        let token = UUID().uuidString
+        isolatedDirName = "aevora-uitest-\(token)"
+        isolatedDefaultsSuite = "group.com.theonoel.Aevora.uitest.\(token)"
+    }
+
+    override func tearDownWithError() throws {
+        if let isolatedDefaultsSuite {
+            UserDefaults.standard.removePersistentDomain(forName: isolatedDefaultsSuite)
+        }
+    }
+
+    @MainActor
+    private func launchIsolatedApp(failSave: Bool = false) throws -> XCUIApplication {
+        let dirName = try XCTUnwrap(isolatedDirName)
+        let suite = try XCTUnwrap(isolatedDefaultsSuite)
+        let app = XCUIApplication(bundleIdentifier: "com.theonoel.Aevora")
+        #if os(macOS)
+        app.launchArguments = [
+            "-AppleLanguages", "(fr)",
+            "-AppleLocale", "fr_FR",
+            "-NSQuitAlwaysKeepsWindows", "NO"
+        ]
+        #else
+        app.launchArguments = ["-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        #endif
+        var env: [String: String] = [
+            "AEVORA_ISOLATED_VALIDATION_DIR": dirName,
+            "AEVORA_ISOLATED_DEFAULTS_SUITE": suite
+        ]
+        if failSave {
+            env["AEVORA_FAIL_SAVE_ATTEMPTS"] = "1"
+        }
+        app.launchEnvironment = env
+        app.launch()
+        #if os(macOS)
+        app.activate()
+        _ = app.wait(for: .runningForeground, timeout: 5)
+        #endif
+        return app
+    }
+
+    @MainActor
+    private func taskField(in app: XCUIApplication) -> XCUIElement? {
+        let candidates = [
+            app.textFields["Tâche"],
+            app.textViews["Tâche"],
+            app.textFields["Sur quoi souhaites-tu avancer ?"],
+            app.textViews["Sur quoi souhaites-tu avancer ?"]
+        ]
+        for candidate in candidates where candidate.exists {
+            return candidate
+        }
+        return nil
+    }
+
+    @MainActor
+    private func enterTaskTitle(_ title: String, in app: XCUIApplication) throws {
+        // Wait for the primary Focus surface to finish loading before looking for preparation controls.
+        let startButton = app.buttons["Démarrer"].firstMatch
+        if !startButton.waitForExistence(timeout: 8) {
+            let labels = app.buttons.allElementsBoundByIndex.map(\.label)
+            let texts = app.staticTexts.allElementsBoundByIndex.map(\.label)
+            XCTFail("Bouton Démarrer introuvable au lancement. Fenêtres=\(app.windows.count) Boutons=\(labels) Textes=\(texts)")
+            return
+        }
+
+        if let field = taskField(in: app) {
+            #if os(macOS)
+            app.activate()
+            _ = app.wait(for: .runningForeground, timeout: 5)
+            field.click()
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+            #else
+            field.tap()
+            #endif
+            field.typeText(title)
+            #if !os(macOS)
+            let done = app.buttons["Terminé"].firstMatch
+            if done.exists && done.isHittable {
+                done.tap()
+            }
+            #endif
+            return
+        }
+
+        let prepPredicate = NSPredicate(format: "label BEGINSWITH %@", "Préparation")
+        let prepButton = app.buttons.matching(prepPredicate).firstMatch
+        if !prepButton.waitForExistence(timeout: 5) {
+            let labels = app.buttons.allElementsBoundByIndex.map(\.label)
+            XCTFail("Champ ou bouton Préparation introuvable. Boutons visibles : \(labels)")
+            return
+        }
+        prepButton.tap()
+
+        var foundField: XCUIElement?
+        let deadline = Date().addingTimeInterval(5)
+        while Date() < deadline && foundField == nil {
+            foundField = taskField(in: app)
+            if foundField == nil {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+            }
+        }
+        let field = try XCTUnwrap(foundField, "Champ Tâche introuvable dans la feuille Préparation")
+        field.tap()
+        field.typeText(title)
+
+        let done = app.buttons["Terminé"].firstMatch
+        XCTAssertTrue(done.waitForExistence(timeout: 5))
+        done.tap()
+    }
+
+    @MainActor
+    private func clickOrTap(_ element: XCUIElement) {
+        #if os(macOS)
+        element.click()
+        #else
+        element.tap()
+        #endif
+    }
+
+    @MainActor
+    private func tapButton(_ labels: [String], in app: XCUIApplication, timeout: TimeInterval = 5) {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            for label in labels {
+                let button = app.buttons[label].firstMatch
+                if button.exists && button.isHittable {
+                    clickOrTap(button)
+                    return
+                }
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+        let visible = app.buttons.allElementsBoundByIndex.map(\.label)
+        XCTFail("Aucun bouton activable trouvé parmi \(labels). Boutons visibles : \(visible)")
+    }
+
+    @MainActor
+    private func openHistorySessions(in app: XCUIApplication) {
+        #if os(macOS)
+        let sidebarItem = app.outlines.staticTexts["Historique"].firstMatch
+        if sidebarItem.waitForExistence(timeout: 3) {
+            clickOrTap(sidebarItem)
+        } else {
+            let textItem = app.staticTexts["Historique"].firstMatch
+            if textItem.exists {
+                clickOrTap(textItem)
+            } else {
+                let outlineBtn = app.outlines.buttons["Historique"].firstMatch
+                XCTAssertTrue(outlineBtn.waitForExistence(timeout: 5))
+                clickOrTap(outlineBtn)
+            }
+        }
+        #else
+        let tabBarButton = app.tabBars.buttons["Historique"].firstMatch
+        if tabBarButton.exists {
+            clickOrTap(tabBarButton)
+        } else {
+            let navButton = app.buttons["Historique"].firstMatch
+            XCTAssertTrue(navButton.waitForExistence(timeout: 5))
+            clickOrTap(navButton)
+        }
+        #endif
+
+        let radio = app.radioButtons["Sessions"].firstMatch
+        let sessionsButton = app.buttons["Sessions"].firstMatch
+        let deadline = Date().addingTimeInterval(5)
+        while Date() < deadline {
+            if radio.exists && radio.isHittable {
+                clickOrTap(radio)
+                return
+            }
+            if sessionsButton.exists && sessionsButton.isHittable {
+                clickOrTap(sessionsButton)
+                return
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+        XCTFail("Onglet Sessions introuvable dans Historique")
+    }
+
+    @MainActor
+    private func sessionTextMatches(_ title: String, in app: XCUIApplication) -> XCUIElementQuery {
+        let predicate = NSPredicate(format: "label == %@ OR value == %@", title, title)
+        #if os(macOS)
+        let tableMatches = app.tables.staticTexts.matching(predicate)
+        if tableMatches.firstMatch.exists {
+            return tableMatches
+        }
+        let outlineMatches = app.outlines.staticTexts.matching(predicate)
+        if outlineMatches.firstMatch.exists {
+            return outlineMatches
+        }
+        return app.staticTexts.matching(predicate)
+        #else
+        return app.staticTexts.matching(predicate)
+        #endif
+    }
+
+    @MainActor
+    private func sessionRowElement(_ title: String, in app: XCUIApplication) -> XCUIElement? {
+        let matches = sessionTextMatches(title, in: app)
+        guard matches.firstMatch.waitForExistence(timeout: 5) else {
+            return nil
+        }
+        #if os(macOS)
+        return matches.allElementsBoundByIndex.last
+        #else
+        return matches.firstMatch
+        #endif
+    }
+
+    @MainActor
+    func testPrepareStartPauseResumeFinishKeepTrashAndRestoreWorkflow() throws {
+        let app = try launchIsolatedApp()
+        let taskTitle = "UI Cycle \(UUID().uuidString.prefix(6))"
+
+        try enterTaskTitle(taskTitle, in: app)
+        tapButton(["Démarrer"], in: app)
+        if !app.buttons["Suspendre"].firstMatch.waitForExistence(timeout: 5) {
+            let btns = app.buttons.allElementsBoundByIndex.map(\.label)
+            let txts = app.staticTexts.allElementsBoundByIndex.map(\.label)
+            XCTFail("Suspendre introuvable après Démarrer. Boutons=\(btns) Textes=\(txts)")
+            return
+        }
+
+        tapButton(["Suspendre"], in: app)
+        XCTAssertTrue(app.buttons["Reprendre"].firstMatch.waitForExistence(timeout: 5))
+
+        tapButton(["Reprendre"], in: app)
+        XCTAssertTrue(app.buttons["Suspendre"].firstMatch.waitForExistence(timeout: 5))
+
+        tapButton(["Terminer ou abandonner", "Terminer"], in: app)
+        tapButton(["Terminer et conserver"], in: app)
+        XCTAssertTrue(app.buttons["Commencer la pause"].firstMatch.waitForExistence(timeout: 5))
+
+        openHistorySessions(in: app)
+        guard let rowText = sessionRowElement(taskTitle, in: app) else {
+            let texts = app.staticTexts.allElementsBoundByIndex.map { "\($0.label)|\(String(describing: $0.value))" }
+            XCTFail("La session conservée doit apparaître dans Historique > Sessions. StaticTexts=\(texts)")
+            return
+        }
+
+        #if os(macOS)
+        rowText.rightClick()
+        let trashMenu = app.menuItems["Déplacer dans la corbeille"].firstMatch
+        XCTAssertTrue(trashMenu.waitForExistence(timeout: 5))
+        clickOrTap(trashMenu)
+        tapButton(["Déplacer dans la corbeille"], in: app)
+        #else
+        tapButton(["Modifier"], in: app)
+        let trashMenu = app.buttons["Déplacer dans la corbeille"].firstMatch
+        XCTAssertTrue(trashMenu.waitForExistence(timeout: 5))
+        clickOrTap(trashMenu)
+        tapButton(["Déplacer dans la corbeille"], in: app)
+        #endif
+
+        let goneDeadline = Date().addingTimeInterval(5)
+        while sessionTextMatches(taskTitle, in: app).firstMatch.exists && Date() < goneDeadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+        XCTAssertFalse(sessionTextMatches(taskTitle, in: app).firstMatch.exists, "La session supprimée ne doit plus figurer dans les sessions actives")
+
+        tapButton(["Corbeille"], in: app)
+        guard let trashedText = sessionRowElement(taskTitle, in: app) else {
+            XCTFail("La session doit apparaître dans la corbeille")
+            return
+        }
+
+        #if os(macOS)
+        trashedText.rightClick()
+        let restoreItem = app.menuItems["Restaurer"].firstMatch
+        XCTAssertTrue(restoreItem.waitForExistence(timeout: 5))
+        clickOrTap(restoreItem)
+        #else
+        tapButton(["Modifier"], in: app)
+        let restoreItem = app.buttons["Restaurer"].firstMatch
+        XCTAssertTrue(restoreItem.waitForExistence(timeout: 5))
+        clickOrTap(restoreItem)
+        #endif
+
+        tapButton(["Voir l’historique"], in: app)
+        XCTAssertTrue(sessionTextMatches(taskTitle, in: app).firstMatch.waitForExistence(timeout: 5), "La session restaurée doit réapparaître dans l’historique actif")
+    }
+
+    @MainActor
+    func testPendingCompletionSaveErrorAndRetryRecovery() throws {
+        let app = try launchIsolatedApp(failSave: true)
+        let taskTitle = "UI Retry \(UUID().uuidString.prefix(6))"
+
+        try enterTaskTitle(taskTitle, in: app)
+        tapButton(["Démarrer"], in: app)
+        if !app.buttons["Suspendre"].firstMatch.waitForExistence(timeout: 5) {
+            let btns = app.buttons.allElementsBoundByIndex.map(\.label)
+            let txts = app.staticTexts.allElementsBoundByIndex.map(\.label)
+            XCTFail("Suspendre introuvable après Démarrer. Boutons=\(btns) Textes=\(txts)")
+            return
+        }
+
+        tapButton(["Terminer ou abandonner", "Terminer"], in: app)
+        tapButton(["Terminer et conserver"], in: app)
+
+        let okButton = app.buttons["OK"].firstMatch
+        if okButton.waitForExistence(timeout: 5) {
+            clickOrTap(okButton)
+        }
+
+        let retryButton = app.buttons["Réessayer l’enregistrement"].firstMatch
+        XCTAssertTrue(retryButton.waitForExistence(timeout: 5), "Le bouton Réessayer l’enregistrement doit rester visible tant que le save échoue")
+
+        tapButton(["Réessayer l’enregistrement"], in: app)
+
+        XCTAssertTrue(app.buttons["Commencer la pause"].firstMatch.waitForExistence(timeout: 5), "Le minuteur doit passer à la pause prête après réessai réussi")
+
+        openHistorySessions(in: app)
+        let matches = sessionTextMatches(taskTitle, in: app)
+        XCTAssertTrue(matches.firstMatch.waitForExistence(timeout: 5))
+        #if os(macOS)
+        let oneSessionCount = app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", "1 session", "1 session")).firstMatch
+        XCTAssertTrue(oneSessionCount.waitForExistence(timeout: 5), "Le réessai ne doit jamais créer de doublon")
+        #else
+        XCTAssertEqual(matches.count, 1, "Le réessai ne doit jamais créer de doublon")
+        #endif
+    }
+}

@@ -38,6 +38,15 @@
                ReferencedContainer = "container:Aevora.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "E44AF84A30C06B4000CEB08D"
+               BuildableName = "AevoraUITests.xctest"
+               ReferencedContainer = "container:Aevora.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

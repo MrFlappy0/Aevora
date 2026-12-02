@@ -420,8 +420,8 @@ final class AppSceneCoordinator {
         }
         effects.loadCalendarIfAuthorized(calendarManager)
         if calendarManager.hasFullAccess, selectedCalendarIdentifier.isEmpty,
-           let defaultCalendar = calendarManager.store.defaultCalendarForNewEvents {
-            selectedCalendarIdentifier = defaultCalendar.calendarIdentifier
+           let defaultCalendarID = calendarManager.defaultCalendarIdentifier {
+            selectedCalendarIdentifier = defaultCalendarID
         }
 
         await withTaskGroup(of: Void.self) { group in

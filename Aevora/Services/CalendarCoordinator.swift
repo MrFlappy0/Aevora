@@ -1,4 +1,4 @@
-import EventKit
+import Foundation
 import Observation
 import SwiftData
 
@@ -15,7 +15,7 @@ final class CalendarCoordinator {
                     ? flag
                     : FileManager.default.temporaryDirectory.appendingPathComponent(flag).path
             }
-            return CalendarCoordinator(
+            let coordinator = CalendarCoordinator(
                 defaults: defaults,
                 publishesSurfaces: false,
                 saveContext: { context in
@@ -26,13 +26,21 @@ final class CalendarCoordinator {
                     try context.save()
                 }
             )
+            if let rawAttempts = ProcessInfo.processInfo.environment["AEVORA_FAIL_SAVE_ATTEMPTS"],
+               let attempts = Int(rawAttempts), attempts > 0 {
+                coordinator.remainingSimulatedHistorySaveFailures = attempts
+            }
+            return coordinator
         }
         #endif
         return CalendarCoordinator()
     }()
+    #if DEBUG
+    private var remainingSimulatedHistorySaveFailures = 0
+    #endif
     var focusRequest = UUID()
     var requestedRoute: AppRoute?
-    let calendarManager = CalendarManager()
+    let calendarManager: CalendarManager
     let timerSession: TimerSessionModel
     var appMessage: String?
     private(set) var runtime: TimerRuntime?
@@ -44,11 +52,13 @@ final class CalendarCoordinator {
 
     init(
         timerSession: TimerSessionModel? = nil,
+        calendarManager: CalendarManager? = nil,
         defaults: UserDefaults = .standard,
         publishesSurfaces: Bool = true,
         saveContext: @escaping (ModelContext) throws -> Void = { try $0.save() }
     ) {
         self.timerSession = timerSession ?? TimerSessionModel(defaults: defaults)
+        self.calendarManager = calendarManager ?? CalendarManager()
         self.defaults = defaults
         self.publishesSurfaces = publishesSurfaces
         self.saveContext = saveContext
@@ -65,8 +75,16 @@ final class CalendarCoordinator {
         )
         guard runtime == nil else { return }
         runtime = TimerRuntime(timer: timerSession, defaults: defaults, save: { [weak self] completed in
-            let save = self?.saveContext ?? { try $0.save() }
-            try SessionHistoryStore.saveIfNeeded(completed, in: context, save: save)
+            let baseSave = self?.saveContext ?? { try $0.save() }
+            try SessionHistoryStore.saveIfNeeded(completed, in: context, save: { ctx in
+                #if DEBUG
+                if let self, self.remainingSimulatedHistorySaveFailures > 0 {
+                    self.remainingSimulatedHistorySaveFailures -= 1
+                    throw CocoaError(.fileWriteNoPermission)
+                }
+                #endif
+                try baseSave(ctx)
+            })
         }, startInterval: { [weak self] title in
             guard let self else { return }
             if timerSession.state == .ready {
@@ -140,7 +158,7 @@ final class CalendarCoordinator {
             appMessage = String(localized: "L’accès à Calendrier a été retiré. La mise à jour sera réessayée automatiquement.")
             return false
         }
-        guard let event = calendarManager.store.event(withIdentifier: identifier) else {
+        guard calendarManager.storeProvider.event(withIdentifier: identifier) != nil else {
             if activeCalendarEventIdentifier == identifier {
                 timerSession.setCalendarEventIdentifier(nil)
             }
@@ -149,11 +167,12 @@ final class CalendarCoordinator {
             return true
         }
         do {
-            event.endDate = max(endDate, event.startDate.addingTimeInterval(60))
-            if let finalTitle {
-                event.title = finalTitle
-            }
-            try calendarManager.store.save(event, span: .thisEvent)
+            try calendarManager.storeProvider.updateEvent(
+                identifier: identifier,
+                title: finalTitle,
+                startDate: nil,
+                endDate: endDate
+            )
             timerSession.acknowledgeCalendarUpdate(identifier: identifier, endDate: finalTitle == nil ? endDate : nil)
             return true
         } catch {
@@ -168,9 +187,9 @@ final class CalendarCoordinator {
             appMessage = String(localized: "L’accès à Calendrier a été retiré. L’événement existant reste en attente de suppression.")
             return false
         }
-        guard let event = calendarManager.store.event(withIdentifier: identifier) else { return true }
+        guard calendarManager.storeProvider.event(withIdentifier: identifier) != nil else { return true }
         do {
-            try calendarManager.store.remove(event, span: .thisEvent)
+            try calendarManager.storeProvider.removeEvent(identifier: identifier)
             return true
         } catch {
             appMessage = String(localized: "Impossible de supprimer la session du calendrier : \(error.localizedDescription)")
@@ -798,6 +817,10 @@ final class CalendarCoordinator {
     }
 
 
+    var hasPendingCalendarCreations: Bool {
+        !pendingCalendarCreations.isEmpty
+    }
+
     func cancelPendingCalendarCreations() {
         pendingCalendarCreations.removeAll()
         cancelPendingBreakCreations()
@@ -824,15 +847,13 @@ final class CalendarCoordinator {
 
             let startDate = activeSessionStartedAt ?? .now
             let endDate = deadline ?? Date.now.addingTimeInterval(Double(remainingSeconds))
-            let event = EKEvent(eventStore: calendarManager.store)
-            event.title = String(localized: "Concentration · \(timerSession.sessionTitle.isEmpty ? "Aevora" : timerSession.sessionTitle)")
-            event.notes = "Pomodoro session \(sessionID.uuidString)"
-            event.startDate = startDate
-            event.endDate = max(endDate, startDate.addingTimeInterval(60))
+            let eventTitle = String(localized: "Concentration · \(timerSession.sessionTitle.isEmpty ? "Aevora" : timerSession.sessionTitle)")
+            let notes = "Pomodoro session \(sessionID.uuidString)"
+            let normalizedEndDate = max(endDate, startDate.addingTimeInterval(60))
 
             let sessionCalendarIdentifier = activeSessionCalendarIdentifier ?? selectedCalendarIdentifier
             let selectedCalendar = sessionCalendarIdentifier.isEmpty
-                ? calendarManager.store.defaultCalendarForNewEvents
+                ? calendarManager.storeProvider.defaultCalendarForNewEvents()
                 : calendarManager.calendar(identifier: sessionCalendarIdentifier)
             guard let selectedCalendar, selectedCalendar.allowsContentModifications else {
                 appMessage = String(localized: "Le calendrier sélectionné n’est plus disponible. Choisissez-en un autre dans Réglages.")
@@ -843,23 +864,32 @@ final class CalendarCoordinator {
                 forSessionID: sessionID,
                 startingAt: startDate
             )
-            if let existingEvent = matchingEvents.first {
-                existingEvent.startDate = startDate
-                existingEvent.endDate = max(endDate, startDate.addingTimeInterval(60))
-                existingEvent.title = event.title
-                try calendarManager.store.save(existingEvent, span: .thisEvent)
+            if let existingEvent = matchingEvents.first, let existingIdentifier = existingEvent.identifier {
+                try calendarManager.storeProvider.updateEvent(
+                    identifier: existingIdentifier,
+                    title: eventTitle,
+                    startDate: startDate,
+                    endDate: normalizedEndDate
+                )
                 for duplicate in matchingEvents.dropFirst() {
-                    try? calendarManager.store.remove(duplicate, span: .thisEvent)
+                    if let duplicateIdentifier = duplicate.identifier {
+                        try? calendarManager.storeProvider.removeEvent(identifier: duplicateIdentifier)
+                    }
                 }
-                if let identifier = existingEvent.eventIdentifier {
-                    timerSession.setCalendarEventIdentifier(identifier)
+                if !existingIdentifier.isEmpty {
+                    timerSession.setCalendarEventIdentifier(existingIdentifier)
                 }
                 return
             }
 
-            event.calendar = selectedCalendar
-            try calendarManager.store.save(event, span: .thisEvent)
-            guard let eventIdentifier = event.eventIdentifier, !eventIdentifier.isEmpty else {
+            let createdIdentifier = try calendarManager.storeProvider.createEvent(
+                title: eventTitle,
+                notes: notes,
+                startDate: startDate,
+                endDate: normalizedEndDate,
+                calendarIdentifier: selectedCalendar.id
+            )
+            guard let eventIdentifier = createdIdentifier, !eventIdentifier.isEmpty else {
                 appMessage = String(localized: "Calendrier n’a pas renvoyé d’identifiant pour cette session. Le minuteur continue normalement.")
                 return
             }
@@ -879,19 +909,20 @@ final class CalendarCoordinator {
                 appMessage = String(localized: "Autorisez l’accès à Calendrier pour choisir un calendrier et y ajouter cette pause.")
                 return
             }
-            let event = EKEvent(eventStore: calendarManager.store)
-            event.title = String(localized: "Pause recommandée · Aevora")
-            event.startDate = startDate
-            event.endDate = startDate.addingTimeInterval(Double(minutes * 60))
             let selectedCalendar = selectedCalendarIdentifier.isEmpty
-                ? calendarManager.store.defaultCalendarForNewEvents
+                ? calendarManager.storeProvider.defaultCalendarForNewEvents()
                 : calendarManager.calendar(identifier: selectedCalendarIdentifier)
             guard let selectedCalendar, selectedCalendar.allowsContentModifications else {
                 appMessage = String(localized: "Le calendrier sélectionné n’est plus disponible. Choisissez-en un autre dans Réglages.")
                 return
             }
-            event.calendar = selectedCalendar
-            try calendarManager.store.save(event, span: .thisEvent)
+            _ = try calendarManager.storeProvider.createEvent(
+                title: String(localized: "Pause recommandée · Aevora"),
+                notes: nil,
+                startDate: startDate,
+                endDate: startDate.addingTimeInterval(Double(minutes * 60)),
+                calendarIdentifier: selectedCalendar.id
+            )
             appMessage = String(localized: "Pause de \(minutes) minutes ajoutée à votre calendrier.")
         } catch {
             appMessage = String(localized: "Impossible d’ajouter la pause : \(error.localizedDescription)")

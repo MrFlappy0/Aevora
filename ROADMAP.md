@@ -447,7 +447,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### TEST-004 — Recetter cycle de vie, données et restauration
 
-- Statut : À faire.
+- Statut : **Implémenté — reprise physique après veille/arrêt forcé et recettes multi-fenêtres interactives restantes** (02/12/2026). Couverture automatisée ajoutée (`Phase11ResilienceAndEnduranceTests`, `AevoraUITests`, correctif `AevoraApp.isolatedDefaults` sur `migrateAutoStart`) : dérive horloge −4 h + veille 72 h, transitions DST Europe/Paris (23 h / 25 h) et changement de fuseau, report de recommandation + `autoStartFocus`, journal `FocusCommandLedger` borné à 64 entrées, migration SQLite sur disque `PomodoroSchemaV1` → `V2` + erreur d’ouverture sans perte d’octets, rejet JSON > 20 Mio et références orphelines, export CSV intégral (> 250 sessions, protection anti-formules) sans corbeille, détection de modification concurrente et reprise UI `pendingCompletion` (`testPendingCompletionSaveErrorAndRetryRecovery`, `AEVORA_FAIL_SAVE_ATTEMPTS=1`). Campagne physique consolidée dans `VALIDATION.md` avant passage en `Validé`.
 - Priorité : P1. Plateforme : Toutes.
 - Objectif / contexte : Préserver les 25 invariants pendant la transformation et vérifier les protections sur produit réel.
 - Dépendances : CORE-001, CORE-002, PERF-004. Fichiers concernés : TimerSessionModel ; Runtime ; AppPersistence ; LocalBackup ; OrganizationModels ; vues données (symboles exacts à relire au début du lot).
@@ -457,7 +457,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### TEST-005 — Valider EventKit, notifications et commandes système physiques
 
-- Statut : À faire.
+- Statut : **Implémenté — validations physiques sur produits signés (EventKit 2 calendriers, notifications/sons, Dynamic Island/Widgets/Control Center/Siri/Spotlight/Handoff/Focus Filter) restantes** (02/12/2026). Couture injectable `CalendarStoreProviding` (`CalendarManager.swift`) + correctif `loadIfAuthorized()` réinitialisant `errorMessage` après octroi dans Réglages, couverture `CalendarResilienceTests` (10 tests) + `SpotlightIndexerTests` (refus/restriction/`writeOnly` sans blocage, déduplication sans suppression d’événement tiers, calendrier manquant/lecture seule, révocation + file d’attente et purge au rétablissement, notes externes vs suppression externe, annulation pendant autorisation, identifiant `nil`/erreur, validation/`busy` `AevoraCommands` & `FocusSelectionCommands`, nettoyage `AppSceneCoordinator`) et `NotificationTone` WAV/cible non inscriptible. Campagne physique exécutable consignée dans `VALIDATION.md` avant passage en `Validé`.
 - Priorité : P1. Plateforme : Mac + iPhone.
 - Objectif / contexte : B12/V01 : marqueur et recherche de −60 s à +4 h insuffisamment recettés ; aucun service facultatif ne doit bloquer le minuteur.
 - Dépendances : ARCH-001, SYS-003, IOS-003. Fichiers concernés : CalendarCoordinator ; CalendarManager ; NotificationManager ; NotificationTone ; surfaces/Intents (symboles exacts à relire au début du lot).
@@ -467,7 +467,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### TEST-006 — Automatiser les parcours critiques et l’endurance
 
-- Statut : À faire.
+- Statut : **En cours — cible `AevoraUITests` multiplateforme (2/2 vertes Mac/iPad/iPhone) & endurance déterministe 200 cycles + 0 fuite de rétention vertes ; endurance physique multi-heures et autonomie batterie ouvertes** (02/12/2026). Cible `AevoraUITests` (`AevoraUITests/AevoraUITests.swift`, schéma `Aevora.xcscheme`) isolée (`AEVORA_ISOLATED_VALIDATION_DIR` / `AEVORA_ISOLATED_DEFAULTS_SUITE` / `AEVORA_FAIL_SAVE_ATTEMPTS`) validée sur `My Mac`, `iPad Pro 13-inch (M5)` et `iPhone 18 Pro` (`testPrepareStartPauseResumeFinishKeepTrashAndRestoreWorkflow`, `testPendingCompletionSaveErrorAndRetryRecovery`). Endurance déterministe 200 cycles avec suspension/reprise/`+5 min`, panne disque injectée tous les 7 cycles (`pendingCompletion` → réessai sans doublon), 50 évaluations `BackupStore` et désallocation vérifiée (`weakModel == nil`, `weakRuntime == nil`, `weakCoordinator == nil`, `weakSceneCoordinator == nil`). Campagne physique multi-heures & énergie consignée dans `VALIDATION.md` (sans extrapolation depuis les tests accélérés).
 - Priorité : P2. Plateforme : Mac/iOS/iPadOS.
 - Objectif / contexte : W04 : pas de tests UI existants ; protéger les quelques parcours stables et le fonctionnement prolongé.
 - Dépendances : MENU-002, IOS-002, IPAD-002. Fichiers concernés : AevoraTests ; future cible UI si justifiée ; VALIDATION (symboles exacts à relire au début du lot).

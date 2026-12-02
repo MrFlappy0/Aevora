@@ -544,8 +544,8 @@ struct SettingsScreen: View {
                         Task {
                             await calendarManager.requestAccessAndLoadCalendars()
                             if selectedCalendarIdentifier.isEmpty,
-                               let defaultCalendar = calendarManager.store.defaultCalendarForNewEvents {
-                                selectedCalendarIdentifier = defaultCalendar.calendarIdentifier
+                               let defaultCalendarID = calendarManager.defaultCalendarIdentifier {
+                                selectedCalendarIdentifier = defaultCalendarID
                             }
                         }
                     } label: {
