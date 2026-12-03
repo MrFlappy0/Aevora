@@ -1,5 +1,15 @@
 # Aevora — état actuel
 
+## Préparation corrective 3.0 (12) — arrêt avant mutation, 3 décembre 2026
+
+Autorisation explicite de nouvelle tentative TestFlight interne reçue, conditionnée par la vérification des résultats Cloud du build 11 et du prochain numéro serveur. Référence initiale `main` propre, local/distant **`9c60ab5ff8f8dc202e829785007c3e08be76e3a1`**. Les informations disponibles restent les sept destinations iPhone/iPad réussies, le SE en échec et six warnings rapportés précédemment ; résultat macOS final et **Next Build Number actuel non confirmés**. Aucun outil disponible ne lit ces données authentifiées ; demande d’information au propriétaire en attente. L’autorisation de distribution est acquise, la vérification serveur reste à fournir.
+
+Contrôles exécutés : **30/30** CI/protection Release ; `./scripts/release-testflight.sh --dry-run --build 12 3.0` **réussi sans mutation** (parité, cinq catalogues/sept langues/886 clés, huit configurations **3.0 (11)**, signature automatique/équipe conservées, tag b12 absent local/distant, monotonie 12 > 11, SHA origin égal). SwiftPM **146/146, 20 suites**, 1,250 s ; journal `/private/tmp/aevora-b12-preparation-swiftpm.log`. Correctif SE présent ; FocusScreen, fichiers de droits normaux et correctif CI macOS identiques au commit release b11. `git diff --check` propre. Les suites Xcode et builds signés du hotfix restent les preuves précédentes, sans nouvelle exécution revendiquée pour cette préparation.
+
+**Arrêt avant exécution réelle** : script `--build 12 3.0 --confirm testflight-3.0-b12` non exécuté, aucun incrément, commit de release, tag b12, push atomique de release ni lancement Cloud. Version **3.0 (11)** conservée, b10/b11 inchangés. Seule la présente trace documentaire est sauvegardée par commit/push ordinaire, sans déclencheur branche selon le workflow confirmé. À réception de la valeur serveur et du résultat final build 11, refaire le préflight depuis HEAD documentaire propre/synchronisé puis, si conforme, exécuter **une seule fois** la commande autorisée. En cas d’échec, aucun nouvel incrément automatique.
+
+Réserves maintenues : attribution locale du warning à `SwiftUI.InputAccessoryBar` Apple, six occurrences Cloud non rapprochées individuellement, ligne exacte de l’échec Cloud SE non confirmée faute de XCResult, validations physiques **R1–R7** ouvertes. Aucun succès du correctif sur Xcode Cloud ni disponibilité TestFlight revendiqué. Aucun changement de workflow, entitlement Release, test, Fixed Focus Layout, déploiement CloudKit, distribution externe ou publication App Store.
+
 ## Hotfix Xcode Cloud build 11 — 3 décembre 2026
 
 Mandat ciblé, **3.0 (11)** et tags `testflight-3.0-b10/b11` conservés, correctif des droits macOS Cloud intact. Les résultats Cloud rapportés par le propriétaire montrent sept destinations iPhone/iPad réussies, le SE en échec et six warnings ; artefacts Cloud absents du Bureau.
