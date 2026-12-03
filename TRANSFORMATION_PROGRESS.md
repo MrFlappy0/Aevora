@@ -1,8 +1,12 @@
 # Transformation Aevora — point de reprise
 
-## Phase 13 (périmètre local) — Final Preflight & Release Readiness (`CI-002`, `RELEASE-001` local), 3 décembre 2026
+## Phase 13 — Préparation release Aevora 3.0 & fusion sécurisée vers `main` (`RELEASE-001`, `CI-001`, `CI-002`, `VERSION-001`), 3 décembre 2026
 
-- **Gel fonctionnel consolidé sur `transform/quiet-sophistication`** (suite de Phase 12 `2c9bdc6bd6ff10177d2b41951bd129af46ca2952`, version **`2.0 (4)`** inchangée, aucune nouvelle fonctionnalité, aucune distribution/tag/incrément/fusion `main`).
+- **Fusion fast-forward sécurisée `transform/quiet-sophistication` (`ebd009cdb6fd80de0d4add05f0c3c7636272736d`) → `main`** (branche de transformation conservée, version locale **`2.0 (4)`** inchangée, aucune nouvelle fonctionnalité, aucun bump effectif, aucun tag, aucune distribution TestFlight/App Store).
+- **Vérifications serveur visuelles du propriétaire (3 décembre 2026 — distinctes des contrôles automatisés) :**
+  - Xcode Cloud `Default` (`Xcode 27.2 (27B52)`, `macOS Latest Release`, tags `testflight-*`, manuel `main`, aucun déclencheur branche/PR, tests `Recommended iPhones`/`Recommended iPads`/`Mac` `Required To Pass` + `Use Scheme Settings`, archive `App Store Connect`, post-actions `Testeur Interne`, externe manuel).
+  - App Store Connect (`1.0` *Prepare for Submission*, dernier build iOS `2.0 (9)`, aucun build macOS disponible, groupe interne `Testeur Interne`, externe `Test external`, `Next Build Number = 10`). Formule `VERSION-001` réconciliée dans [RELEASE_WORKFLOW.md](RELEASE_WORKFLOW.md) (`Next Build Number` = prochain numéro attribué → cible **`3.0 (10)`**, **`testflight-3.0-b10`**).
+  - CloudKit `iCloud.com.theonoel.Aevora` : schéma déployé manuellement en Production (`PomodoroArchive`, `AevoraActiveSession` avec `payload` Bytes + index Queryable/Sortable + aucun GRANT public `_world`/`_icloud`/`_creator`, `Users`) — **ne valide pas encore** le transport CloudKit bidirectionnel entre deux appareils (`R1` / `TEST-003`).
 - **Fichiers modifiés dans ce lot (`ebed023`, `054a389`, `f8e4963`) :**
   - Production & actifs : `Aevora/Features/Focus/FocusScreen.swift`, `Aevora/Features/Focus/MacFocusControls.swift`, `Aevora/Features/Focus/MenuPreparationView.swift`, `Aevora/Features/Focus/MenuTimerView.swift`, `Aevora/Features/Focus/SessionPreparationViews.swift`, `AevoraWidgets/Assets.xcassets/` (16 actifs branding intégrés dans `f8e4963`).
   - Projet & tests : `Aevora.xcodeproj/project.pbxproj` (`054a389` : suppression `ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME` en Debug/Release `AevoraWidgets`), `AevoraTests/LocalizationTests.swift`, `AevoraTests/MacProductionRenderingTests.swift`.
@@ -11,9 +15,9 @@
   - Après `f8e4963` (actifs widget) : `BuildProject(buildForTesting: true)` (`2,153 s`, `0` erreur), `GetBuildLog(severity: "warning")` = **`0`**, `XcodeListNavigatorIssues(severity: "warning")` = **`0`**, parité snapshots/tokens + `Aevora/Assets.xcassets` ↔ `AevoraWidgets/Assets.xcassets` (`diff -rq` vide, dimensions et JSON vérifiés), dépôt propre.
   - Socle complet (`ebed023` / `054a389`) : `My Mac` **238/238 tests individuels** (**321** feuilles `.xcresult`, `0` warning), `iPad Pro 13-inch (M5)` **239/239** (**322** feuilles, `2` `Runtime Warning` UI driver `Synthesize event`), `iPhone 18 Pro` **238 réussis + 1 ignoré (test iPad)** (**321/322** feuilles, `0` warning) ; `RunSomeTests` **8/8** (`TimerSurfaceTests`, `EcosystemTests`, `DesignSystemTests`) + `RenderPreview` `AevoraWidgets.swift` (`Small` clair & `Medium` sombre) ; SwiftPM **146/146 (20 suites)** ; benchmarks Phase 09 Release 50k (`371,05 ms` agg / `202,76 ms` CSV / `99,66 ms` merge) ; Release macOS & iOS signées `BUILD SUCCEEDED` (`codesign --verify --deep --strict`, `2.0 (4)`, `0` `DesignLab`/`AEVORA_ISOLATED_`/`AEVORA_FAIL_SAVE`, **`0` warning code ET `0` warning `WidgetBackground`**) ; 7 langues (`886` clés) OK ; `scripts/release-testflight.sh` testé `13/13` en dépôt temporaire isolé + `--dry-run 3.0`.
 - **Prochain point de reprise exact :**
-  1. Dépôt gelé fonctionnellement et propre sur `transform/quiet-sophistication` (aucun actif tiers résiduel dans l’index).
-  2. Contrôles serveur **`CI-001`** (Xcode Cloud) et **`VERSION-001`** (lecture `CI_BUILD_NUMBER` + ASC iOS & macOS pour fixer `--build <N>` vers Aevora `3.0`) + vérification/déploiement CloudKit Production (`PomodoroArchive` + `AevoraActiveSession`).
-  3. Fusion validée sur `main`, préflight `./scripts/release-testflight.sh --dry-run --build <N> 3.0`, autorisation explicite du canal interne (`TESTFLIGHT-001`), puis exécution complète de la campagne humaine **`R1`–`R7`** ([VALIDATION.md](VALIDATION.md)) avant toute publication App Store.
+  1. `main` synchronisée et propre après fusion FF (`transform/quiet-sophistication` préservée à `ebd009cdb6fd80de0d4add05f0c3c7636272736d`) ; préflight `./scripts/release-testflight.sh --dry-run --build 10 3.0` vérifié sans mutation.
+  2. Autorisation explicite du propriétaire avant d’exécuter `./scripts/release-testflight.sh --build 10 3.0` (canal interne `Testeur Interne`, `RELEASE-002` / `TESTFLIGHT-001`).
+  3. Exécution complète de la campagne humaine/physique **`R1`–`R7`** ([VALIDATION.md](VALIDATION.md)), dont la validation réelle du transport CloudKit Production entre deux appareils (`R1`), avant toute distribution externe manuelle ou soumission App Store publique.
 
 
 ## Phase 12 — Ultimate Quality Review (`POLISH-001`, `POLISH-002`, `B09`), 2 décembre 2026

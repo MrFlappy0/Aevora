@@ -8,41 +8,56 @@ La capture de l’installation iPhone, avec la même panne signalée sur Mac, in
 
 Le serveur Production ne connaît donc pas le type attendu. Un bouton Réessayer, une reconnexion au compte ou un nouveau binaire ne peuvent pas créer ce type en Production. Le dernier test signé en Development lit déjà l’archive existante. Les deux environnements ont des données distinctes.
 
-## Déploiement préparé — pas encore exécuté
+## Vérification manuelle du propriétaire — 3 décembre 2026
+
+*(Confirmation visuelle humaine dans CloudKit Console ; non vérifiée par appel API serveur depuis le poste local et à ne pas assimiler à une validation du transport entre deux appareils.)*
+
+- **Conteneur :** `iCloud.com.theonoel.Aevora` (équipe `C5W2TS5D3V`).
+- **Action effectuée par le propriétaire :** schéma Development initialisé puis déployé manuellement en **Production**.
+- **Types confirmés visuellement en Production :**
+  - `PomodoroArchive` (permissions et structure préservées).
+  - `AevoraActiveSession` : champ `payload` de type `Bytes`, index `Queryable` et `Sortable`, **aucun `GRANT` public** pour les rôles `_world`, `_icloud` et `_creator`.
+  - `Users` (permissions et structure préservées).
+- **Portée et limite :** la présence du schéma Production débloque l’accès serveur des builds distribuées (`Production`), mais **ne prouve pas** la convergence ni la projection distante entre deux appareils (`R1` / `TEST-003` reste ouverte dans [VALIDATION.md](VALIDATION.md)).
+
+## Spécification de référence du déploiement Production
 
 | Élément | Valeur à vérifier |
 | --- | --- |
 | Équipe | C5W2TS5D3V |
 | Conteneur | iCloud.com.theonoel.Aevora |
-| Type d’enregistrement | PomodoroArchive |
+| Type d’enregistrement (archive) | PomodoroArchive |
 | Champ archive | Asset |
 | Champ formatVersion | Int(64) |
 | Base utilisée par l’app | Private Database |
-| Zone | Zone par défaut |
+| Zone (archive) | Zone par défaut |
 | Identité de l’archive | pomodoro.organization.v1 |
+| Type d’enregistrement (projection) | AevoraActiveSession |
+| Zone (projection) | AevoraActiveSessions-v1 |
+| Champ projection | `payload` (`Bytes`, index `Queryable` et `Sortable`, aucun GRANT public `_world`/`_icloud`/`_creator`) |
 
-Le type et les champs ci-dessus correspondent à CloudArchiveTransport.fetch/upload. Les champs système CloudKit restent gérés par Apple. Aucun index de recherche supplémentaire n’est requis : l’app lit directement l’enregistrement par son identité.
+Le type et les champs d’archive ci-dessus correspondent à `CloudArchiveTransport.fetch`/`upload` et la projection correspond à `ActiveSessionSync` (`ACTIVE_SESSION_PROTOCOL.md`). Les champs système CloudKit restent gérés par Apple.
+
+Rappel de procédure si une évolution future du schéma devient nécessaire :
 
 1. Se connecter à [CloudKit Console](https://icloud.developer.apple.com/) avec le compte administrateur de cette équipe.
 2. Ouvrir **CloudKit Database**, puis le conteneur **iCloud.com.theonoel.Aevora**.
-3. Dans **Development → Schema → Record Types**, vérifier **PomodoroArchive** et ses deux champs. Ne pas créer un autre conteneur ni réinitialiser l’environnement.
-4. Ouvrir **Deploy Schema Changes**. Examiner les différences proposées : le déploiement peut inclure d’autres changements Development ; ne pas les publier sans les avoir vérifiés.
-5. Après autorisation explicite du propriétaire, cliquer **Deploy** pour publier le schéma validé en Production.
-6. Dans **Production → Schema**, confirmer la présence du type et des deux champs.
+3. Dans **Development → Schema → Record Types**, vérifier les types et champs attendus. Ne pas créer un autre conteneur ni réinitialiser l’environnement.
+4. Ouvrir **Deploy Schema Changes** et examiner attentivement les différences proposées.
+5. Uniquement après autorisation explicite du propriétaire, cliquer **Deploy** pour publier le schéma validé en Production.
+6. Dans **Production → Schema**, confirmer la présence des types et champs.
 
 Ce déploiement copie les types, champs et index, **pas les enregistrements Development**. Les données locales restent conservées ; l’application créera son archive privée lors d’une synchronisation réussie. Les types et champs Production ne peuvent pas être supprimés ensuite comme dans Development.
 
-## Recette après déploiement
+## Recette après déploiement (`R1` / `TEST-003` — ouverte)
 
 - Sur chaque installation distribuée, terminer/conserver l’intervalle en cours ou revenir à un état permettant la fusion. Une concentration ou pause suspendue bloque volontairement l’import cloud.
 - Dans Réglages → iCloud, utiliser **Réessayer**. Vérifier une date de synchronisation réussie.
-- Avec deux installations utilisant le même compte et l’environnement Production, vérifier une tâche/projet de test puis une session, les modifications hors ligne/reconnexion et les conflits explicites. Ne pas assimiler une lecture Development à cette recette.
+- Avec deux installations utilisant le même compte et l’environnement Production, vérifier une tâche/projet de test puis une session, les modifications hors ligne/reconnexion et les conflits explicites. Ne pas assimiler une lecture Development ou la seule présence du schéma Production à cette recette.
 - Ne supprimer ni les applications, ni les magasins locaux, ni l’archive privée pour contourner l’erreur.
 
 ## Accès et autorisation
 
-L’export en lecture seule avec cktool a été retenté : aucun jeton de gestion n’est disponible. Aucun accès administrateur à la console n’a été constaté dans les outils de cette session. Ne pas coller de jeton dans la conversation ; utiliser la connexion Apple ou le trousseau local si un accès CLI est préparé.
-
-AGENTS.md exige : « Aucun déploiement de schéma production, téléversement ni soumission sans nouvelle autorisation explicite. » Le déploiement reste donc en attente d’autorisation et d’un accès administrateur ; il n’a pas été effectué par l’agent.
+L’export en lecture seule avec `cktool` avait échoué localement (aucun jeton de gestion disponible dans le trousseau/session CLI). Aucun déploiement CloudKit n’a été effectué par l’agent : le déploiement initial en Production a été réalisé manuellement et confirmé visuellement par le propriétaire le **3 décembre 2026**. Tout futur déploiement de schéma Production reste soumis à une autorisation explicite conformément à `AGENTS.md`.
 
 Référence Apple : [Deploying an iCloud Container’s Schema](https://developer.apple.com/documentation/cloudkit/deploying-an-icloud-container-s-schema).

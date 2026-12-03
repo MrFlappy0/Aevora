@@ -1,13 +1,13 @@
 # Aevora — Git, versionnement et livraison
 
-Source de vérité permanente, **30 novembre 2026** (mise à jour préparation locale Phase 13 le **2 décembre 2026**). Remplace les anciennes consignes d’auto-livraison à chaque changement majeur. Development et Milestone autorisent commits/push ordinaires après validation et contrôle des conséquences. **Release/TestFlight exige une autorisation explicite du jalon et du canal.** App Store et CloudKit Production exigent chacun leur propre autorisation. Aucun envoi TestFlight pendant cette mission de préparation locale.
+Source de vérité permanente, **30 novembre 2026** (mise à jour préparation locale Phase 13 le **2 décembre 2026**, puis fusion `main` et vérifications serveur propriétaire le **3 décembre 2026**). Remplace les anciennes consignes d’auto-livraison à chaque changement majeur. Development et Milestone autorisent commits/push ordinaires après validation et contrôle des conséquences. **Release/TestFlight exige une autorisation explicite du jalon et du canal.** App Store et CloudKit Production exigent chacun leur propre autorisation. Aucun envoi TestFlight, aucun changement de version effectif ni aucun tag exécutés lors de cette préparation.
 
 ## Infrastructure existante et niveau de preuve
 
 | Élément | Constat vérifié / provenance | Portée et limite |
 | --- | --- | --- |
 | Dépôt | `https://github.com/MrFlappy0/Aevora.git`, privé, branche par défaut main ; GitHub connecté confirme accès push/admin | Aucun token à documenter ni à versionner |
-| Branches | `main` (dernière synchro documentée `cbc0e70d63a003d6c0f3653e327f2f0b7ecf81fe`) et branche de transformation `transform/quiet-sophistication` (base Phase 12 `2c9bdc6bd6ff10177d2b41951bd129af46ca2952`) | Lecture locale/distante, pas une garantie contre un push concurrent |
+| Branches | `main` (reçoit en fast-forward `transform/quiet-sophistication` `ebd009cdb6fd80de0d4add05f0c3c7636272736d`, puis lot documentaire Phase 13 sur `main`) et branche de transformation `transform/quiet-sophistication` conservée à `ebd009cdb6fd80de0d4add05f0c3c7636272736d` | Lecture locale/distante, pas une garantie contre un push concurrent |
 | Tags distants | `testflight-2.0` et `testflight-2.0-b2` → `f735a6d` ; `b3` → `d4ac1f6` ; `b4` → `d979e34` (commits déréférencés) | Tags annotés existants, aucun nouveau tag créé ici |
 | Historique | `6ab62cd` configure auto-push/tag ; `f5d887c` ajoute script ; `d979e34` prépare `2.0 (4)` ; `ff89b4f` dernière référence documentaire pré-transformation | Un message de commit n’est pas une preuve de configuration serveur |
 | Alias local | `.git/config` : `release = !./scripts/release-testflight.sh` | Local au clone, non transmis par Git ; autre clone : utiliser directement le script |
@@ -21,19 +21,20 @@ Source de vérité permanente, **30 novembre 2026** (mise à jour préparation l
 | Signature / export / confidentialité | `CODE_SIGN_STYLE = Automatic`, équipe `C5W2TS5D3V`, droits par plateforme dans `Configuration/` (`Aevora.entitlements`, `Aevora-macOS.entitlements`, `AevoraWidgets.entitlements`, `AevoraWidgets-macOS.entitlements`), `ExportOptions-TestFlight.plist` (`app-store-connect`, `Production`, `automatic`, `uploadSymbols=true`), `PrivacyInfo.xcprivacy` app (`CA92.1` + `1C8F.1`) & widget (`1C8F.1`), `IPHONEOS_DEPLOYMENT_TARGET = 27.2`, `MACOSX_DEPLOYMENT_TARGET = 27.2` | Options d’export locales ≠ configuration Cloud distante. Export n’est pas upload ; aucun réglage modifié ici |
 | Actifs widget & `WidgetBackground` | 16 modifications `AevoraWidgets/Assets.xcassets/` vérifiées et intégrées dans `f8e4963` (`chore(assets): finalize widget branding assets`) ; Option A appliquée (`054a389`) sur `ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME` | Catalogue widget aligné octet pour octet sur `Aevora/Assets.xcassets/`, `0` warning Release, dépôt propre |
 | Delivery | ZIP Development 1.0 (1), README et Verification.json déjà versionnés | Archive historique seulement ; ne pas en faire le dossier des nouvelles releases ni ajouter de nouveaux binaires dans Git |
-| CloudKit | Archive `PomodoroArchive` (zone par défaut, `pomodoro.organization.v1`) et projection `AevoraActiveSession` (zone `AevoraActiveSessions-v1`) ; `ICLOUD_PRODUCTION.md` et `ACTIVE_SESSION_PROTOCOL.md` préservés | Schéma Production et convergence/projection signées à vérifier avant diffusion ; jamais déployer le schéma sans autorisation |
+| CloudKit | Archive `PomodoroArchive` (zone par défaut, `pomodoro.organization.v1`), projection `AevoraActiveSession` (zone `AevoraActiveSessions-v1`, `payload` Bytes, index Queryable/Sortable, aucun GRANT public `_world`/`_icloud`/`_creator`) et `Users` ; schéma Production confirmé visuellement par le propriétaire le **3 décembre 2026** | Confirmation visuelle humaine ≠ validation complète du transport CloudKit entre deux appareils (`R1` / `TEST-003` ouverte) |
 
 ## Déclencheurs : historique, cible et contrôle serveur
 
 **Historique documenté** dans VALIDATION/CURRENT_STATE précédents : ancien workflow `Default` avec Start Conditions **Tag Changes → Any Tag**, archive iOS **TestFlight Internal Testing Only**, post-action **TestFlight Internal Testing**.
 
-**Confirmation utilisateur (30 novembre 2026 — non vérifiée directement sur le serveur Apple)** : le propriétaire a configuré manuellement le workflow `Default` dans Xcode Cloud et confirmé que les modifications sont enregistrées sur App Store Connect sans autre workflow actif écoutant les changements de branche ou PR :
-- **Déclencheurs (`Default`)** : `Tag Changes` (tags commençant par `testflight-` uniquement) et `Manual Start` (branche `main` uniquement) ; **aucun** déclencheur automatique par changement de branche (`main`, `transform/*`) ou pull request.
-- **Actions (`Default`)** : Build iOS, Build macOS, Test iOS, Test macOS, Archive iOS, Archive macOS.
-- **Configuration des tests** : Scheme `Aevora`, `Required To Pass`, `Use Scheme Settings`.
-- **Distribution** : TestFlight Internal Testing iOS et TestFlight Internal Testing macOS, groupe de testeurs `Test`.
+**Confirmation visuelle humaine du propriétaire (3 décembre 2026 — non vérifiée par API serveur Apple)** : le propriétaire a inspecté visuellement Xcode Cloud et App Store Connect et confirmé les éléments suivants, sans autre workflow automatique actif sur branche ou PR :
+- **Workflow Xcode Cloud (`Default`)** : actif, **Xcode `27.2 (27B52)`**, **`macOS Latest Release`**.
+- **Déclencheurs (`Default`)** : déclenchement automatique sur `Tag Changes` (tags commençant par `testflight-` uniquement) et déclenchement manuel (`Manual Start`) limité à `main` ; **aucun** déclencheur automatique branche/PR visible.
+- **Actions & Tests (`Default`)** : Build iOS et macOS ; Tests `Recommended iPhones`, `Recommended iPads` et `Mac` avec **`Required To Pass`** sur les deux actions de test et **`Use Scheme Settings`**.
+- **Archive & Post-Actions (`Default`)** : Archive iOS et macOS (`Distribution Preparation = App Store Connect`) ; Post-Actions internes iOS et macOS vers le groupe **`Testeur Interne`** ; distribution externe volontairement manuelle.
+- **App Store Connect (confirmation visuelle du 3 décembre 2026)** : plateformes iOS et macOS enregistrées dans la même fiche Aevora ; fiches App Store `1.0` encore en *Prepare for Submission* ; dernier build TestFlight iOS : **`2.0 (9)`** ; aucun build macOS spécifique actuellement disponible selon le propriétaire ; groupe interne : **`Testeur Interne`** ; groupe externe existant : **`Test external`** ; **Next Build Number Xcode Cloud : `10`**.
 
-**Non vérifié directement par outils serveur Apple** : lecture API/Xcode Cloud directe des workflows actifs, compteurs `CI_BUILD_NUMBER`, résultats des builds b3/b4 et disponibilité réelle sur TestFlight iOS/macOS. GitHub connecté fournit métadonnées et refs ; il ne remplace pas App Store Connect. Aucune livraison TestFlight iOS ni macOS n’est déclarée validée tant qu’un run réel n’a pas téléversé, traité et rendu disponible un build pour le groupe `Test`.
+**Non vérifié directement par outils serveur Apple** : lecture API/CLI Xcode Cloud directe depuis le poste local, résultats des runs antérieurs `2.0 (9)` et disponibilité réelle d’un futur build `3.0 (10)` sur TestFlight iOS/macOS. GitHub connecté fournit métadonnées et refs ; il ne remplace pas App Store Connect. Aucune livraison TestFlight iOS ni macOS `3.0` n’est déclarée validée tant qu’un run réel autorisé n’a pas téléversé, traité et rendu disponible un build pour le groupe **`Testeur Interne`**.
 
 **Cible retenue** : conserver ce seul workflow `Default` sans créer de pipeline concurrent ; déclenchement limité aux tags `testflight-` ou au lancement manuel autorisé sur `main`.
 
@@ -42,7 +43,7 @@ Contrôle manuel avant premier push sans preuve récente ou avant déclenchement
 1. Xcode → Integrate → Manage Workflows → produit Aevora → ouvrir **tous** les workflows actifs. Alternative : App Store Connect → Aevora → Xcode Cloud → Workflows.
 2. Inspecter Start Conditions : Branch Changes (main/Any Branch), Pull Request Changes, Tag Changes, Schedule et Manual Start ; examiner filtres de fichiers aussi. Un workflow peut avoir plusieurs conditions.
 3. Identifier ceux qui archivent et distribuent via post-action. Vérifier qu’un push documentaire sur la branche choisie n’est éligible à aucun de ces workflows. Ne pas se fier à `[skip ci]`, non configuré ici.
-4. Vérifier actions de tests iOS/macOS nécessaires, scheme Aevora, destinations disponibles, Required To Pass, Archive iOS/macOS Release, Deployment Preparation interne et groupe de testeurs `Test` ; relever date/nom/capture sans secret dans VALIDATION.
+4. Vérifier actions de tests iOS/macOS nécessaires, scheme Aevora, destinations disponibles, Required To Pass, Archive iOS/macOS Release, Distribution Preparation App Store Connect et groupe de testeurs `Testeur Interne` ; relever date/nom/capture sans secret dans VALIDATION.
 5. Si un push ordinaire pourrait distribuer : ne pas pousser. Faire approuver la correction des conditions du workflow existant ou une destination effectivement exclue.
 
 Référence Apple : [Configuring start conditions](https://developer.apple.com/documentation/xcode/configuring-start-conditions), consulté via DocumentationSearch. Un lancement manuel d’un workflow distribuant constitue également une release et demande l’autorisation correspondante.
@@ -68,7 +69,7 @@ git ls-remote origin refs/heads/main
 git diff --check
 ```
 
-En cas de fichiers tiers indexés (tels que les **16 modifications widget utilisateur** dans `AevoraWidgets/Assets.xcassets/`), ne pas les embarquer : utiliser un `GIT_INDEX_FILE` temporaire initialisé depuis `HEAD` avec `AEVORA_SKIP_AUTOPUSH=1`, puis pousser explicitement vers `origin/transform/quiet-sophistication` (jamais vers `main` par réflexe) et comparer le SHA distant avec `git ls-remote`.
+En cas de fichiers tiers indexés, ne pas les embarquer : utiliser un `GIT_INDEX_FILE` temporaire initialisé depuis `HEAD` avec `AEVORA_SKIP_AUTOPUSH=1`, puis pousser explicitement vers la branche autorisée et comparer le SHA distant avec `git ls-remote`.
 
 ## Politique de versionnement & procédure sûre vers Aevora 3.0 (`VERSION-001`)
 
@@ -80,28 +81,31 @@ En cas de fichiers tiers indexés (tels que les **16 modifications widget utilis
 | Bêta / RC | Stade produit et notes TestFlight : « 3.0 Beta », puis « 3.0 RC » ; ne jamais écrire `3.0-beta` dans `MARKETING_VERSION` |
 | Version distribuée | Version et **build réellement traités par Apple** (compteur `CI_BUILD_NUMBER` Xcode Cloud + archive + ASC iOS & macOS), pas simplement valeur locale du `pbxproj` |
 
-Attention : **le compteur Xcode Cloud est distinct du build local**. Apple attribue un numéro incrémental (`CI_BUILD_NUMBER`) à chaque exécution et exige des builds strictement monotones (en particulier sur **macOS**, même entre versions commerciales différentes). Référence Apple : [Setting the next build number for Xcode Cloud builds](https://developer.apple.com/documentation/xcode/setting-the-next-build-number-for-xcode-cloud-builds).
+Attention : **le compteur Xcode Cloud est distinct du build local**. Apple attribue un numéro incrémental (`CI_BUILD_NUMBER`) à chaque exécution et exige des builds strictement monotones (en particulier sur **macOS**, même entre versions commerciales différentes). **Important : `Next Build Number` dans Xcode Cloud représente le prochain numéro qui sera attribué (et non le dernier numéro consommé).** Référence Apple : [Setting the next build number for Xcode Cloud builds](https://developer.apple.com/documentation/xcode/setting-the-next-build-number-for-xcode-cloud-builds).
 
-### Procédure sûre pour passer à Aevora 3.0 (non exécutée ici)
+### Procédure sûre pour passer à Aevora 3.0 (réconciliée le 3 décembre 2026)
 
 1. **Relever les 3 sources de compteurs réelles avant tout bump :**
    - **Local (`project.pbxproj`) :** lire les 8 clés (`2.0 (4)` actuellement) et le dernier tag `git ls-remote origin 'refs/tags/testflight-*'` (`testflight-2.0-b4` actuellement).
-   - **Xcode Cloud (`CI_BUILD_NUMBER`) :** App Store Connect → Aevora → Xcode Cloud → *Settings / Build Number* → noter le *Next Build Number* courant (et le dernier run exécuté).
-   - **App Store Connect (iOS et macOS) :** App Store Connect → Aevora → TestFlight → relever le plus haut numéro de build déjà reçu/traité pour iOS **et** pour macOS (y compris en `1.0` / `2.0` / builds manuels Organizer).
-2. **Calculer un numéro `<N>` garanti libre et monotone :**
-   - Choisir `<N> = max(build_local, next_CI_BUILD_NUMBER, max_ASC_iOS, max_ASC_macOS, max_tag_bN) + 1`.
-   - Ne jamais présumer que `5` est libre côté Apple sans cette lecture serveur préalable.
+   - **Xcode Cloud (`CI_BUILD_NUMBER`) :** App Store Connect → Aevora → Xcode Cloud → *Settings / Build Number* → noter le *Next Build Number* courant (**`10`** relevé visuellement le 3 décembre 2026 : c’est le prochain numéro attribué, pas le dernier consommé).
+   - **App Store Connect (iOS et macOS) :** App Store Connect → Aevora → TestFlight → relever le plus haut numéro de build déjà reçu/traité pour iOS (**`2.0 (9)`** le 3 décembre 2026) **et** pour macOS (**aucun build spécifique disponible** le 3 décembre 2026).
+2. **Calculer un numéro `<N>` garanti libre et monotone (sans ajouter inutilement `1` au *Next Build Number*) :**
+   - Choisir `<N> = max(next_CI_BUILD_NUMBER, max(build_local, max_ASC_iOS, max_ASC_macOS, max_tag_bN) + 1)`.
+   - Application aux valeurs vérifiées le 3 décembre 2026 :
+     - `next_CI_BUILD_NUMBER = 10`
+     - `max(4, 9, 0, 4) + 1 = 10`
+     - **`<N> = 10`** → version commerciale **`3.0`**, build cible **`10`**, tag prévu **`testflight-3.0-b10`** (sans modifier les compteurs Apple).
 3. **Préparer sans distribuer puis vérifier avant autorisation :**
    - Une fois `main` propre, à jour et validée (sans index tiers bloquant), exécuter :
      ```sh
-     ./scripts/release-testflight.sh --dry-run --build <N> 3.0
+     ./scripts/release-testflight.sh --dry-run --build 10 3.0
      ```
-   - Vérifier que les **8** clés `project.pbxproj`, la parité snapshot/tokens, les 7 langues et les tags distants passent à `[OK]`.
-   - Après autorisation explicite du jalon et du canal TestFlight interne, déclencher une seule fois :
+   - Vérifier que les **8** clés `project.pbxproj`, la parité snapshot/tokens, les 7 langues et les tags distants passent à `[OK]` sans mutation.
+   - Après autorisation explicite du jalon et du canal TestFlight interne (`Testeur Interne`), déclencher une seule fois :
      ```sh
-     ./scripts/release-testflight.sh --build <N> 3.0
+     ./scripts/release-testflight.sh --build 10 3.0
      ```
-     (ou `git release --build <N> 3.0`). En cas de reprise via Xcode Cloud, consigner à la fois `CURRENT_PROJECT_VERSION = <N>` dans le commit/tag et le `CI_BUILD_NUMBER` réellement embarqué dans l’archive finale.
+     (ou `git release --build 10 3.0`). Lors de l’exécution via Xcode Cloud, consigner à la fois `CURRENT_PROJECT_VERSION = 10` dans le commit/tag et le `CI_BUILD_NUMBER` réellement embarqué dans l’archive finale.
 
 ## Résolution du warning `WidgetBackground` (Option A appliquée)
 
@@ -115,28 +119,30 @@ Attention : **le compteur Xcode Cloud est distinct du build local**. Apple attri
 
 ## Préflight `RELEASE-001` & Release — livraison explicitement autorisée
 
-Préflight local vérifié et source gelée fonctionnellement pour `2.0 (4)` sur `transform/quiet-sophistication` (à reconfirmer sur `main` après fusion propre) :
+Préflight local vérifié et source gelée fonctionnellement pour `2.0 (4)`, fusionnée en fast-forward vers `main` (`ebd009cdb6fd80de0d4add05f0c3c7636272736d`) le 3 décembre 2026 :
 - **Configuration Xcode & déploiement :** 4 cibles alignées (`2.0 (4)` sur 8 configurations), `IPHONEOS_DEPLOYMENT_TARGET = 27.2`, `MACOSX_DEPLOYMENT_TARGET = 27.2`.
 - **Parité App / Extension :** `TimerSurfaceSnapshot.swift` (`ci_post_clone.sh`) et `AevoraDesignTokens.swift` identiques octet pour octet.
 - **Entitlements & Export :** App Groups `group.com.theonoel.Aevora` et conteneur `iCloud.com.theonoel.Aevora` cohérents iOS/macOS (`App Sandbox` + `Calendar` + `User Selected Files` + `Network Client` macOS) ; `ExportOptions-TestFlight.plist` cible `app-store-connect` et `iCloudContainerEnvironment = Production`.
 - **Confidentialité & exclusion Debug :** `PrivacyInfo.xcprivacy` présents et renseignés app + widget (`NSPrivacyTracking = false`) ; `#if DEBUG` exclut `DesignLab`, `AEVORA_ISOLATED_*` et `AEVORA_FAIL_SAVE_*` des binaires Release (`0` symbole/chaîne).
-- **Prérequis serveur hors périmètre local :** schéma CloudKit Production (`PomodoroArchive` **et** `AevoraActiveSession` dans `AevoraActiveSessions-v1` selon `ICLOUD_PRODUCTION.md`), inspection directe workflows Xcode Cloud (`CI-001`), compteurs Apple (`VERSION-001`) et métadonnées App Store Connect.
+- **Prérequis serveur (confirmations visuelles humaines du 3 décembre 2026 vs validation réelle restante) :**
+  - Schéma CloudKit Production (`PomodoroArchive`, `AevoraActiveSession` avec `payload` Bytes + index Queryable/Sortable + aucun GRANT public `_world`/`_icloud`/`_creator`, `Users`) confirmé visuellement par le propriétaire ; transport CloudKit bidirectionnel sur deux appareils (`R1` / `TEST-003`) restant à valider.
+  - Workflow Xcode Cloud `Default` (`CI-001`) et compteurs App Store Connect (`VERSION-001` -> `Next Build Number = 10`, cible `3.0 (10)`) confirmés visuellement par le propriétaire ; premier run réel et vérification de disponibilité sur `Testeur Interne` restants.
 
 ```mermaid
 flowchart TD
-    Dev[Lot local et revue du diff] --> Check[Builds, parité et suites complètes]
-    Check --> Docs[Preuves, R1-R7 et documentation]
-    Docs --> Guard{main propre et sans index tiers ?}
+    Dev[Lot local et fusion FF main] --> Check[Builds, parité et suites complètes]
+    Check --> ServerCheck[Contrôles visuels CI-001, VERSION-001, CloudKit]
+    ServerCheck --> Guard{main propre et sans index tiers ?}
     Guard -->|Non| Hold[Bloqué par scripts/release-testflight.sh]
-    Guard -->|Oui| Dry[release-testflight.sh --dry-run --build N 3.0]
+    Guard -->|Oui| Dry[release-testflight.sh --dry-run --build 10 3.0]
     Dry --> Approval{Autorisation explicite canal + saisie tag ?}
     Approval -->|Non| Stop[Aucune écriture ni push]
     Approval -->|Oui| CommitTag[Bump 8 clés pbxproj + Conventional Commit + tag]
-    CommitTag --> Atomic[git push --atomic origin main refs/tags/testflight-...]
+    CommitTag --> Atomic[git push --atomic origin main refs/tags/testflight-3.0-b10]
     Atomic --> Cloud[Xcode Cloud tests puis archive signée]
     Cloud --> Upload[App Store Connect reçoit le build]
     Upload --> Process[Traitement Apple terminé]
-    Process --> TF[TestFlight groupe Test et installation vérifiés]
+    Process --> TF[TestFlight groupe Testeur Interne et installation vérifiés]
 ```
 
 ## Récupération après échec
@@ -157,8 +163,8 @@ flowchart TD
 ## Suivi permanent et tâches restantes
 
 Restent ouverts avant livraison interne puis publication publique :
-- **CI-002 :** **Implémenté (script durci et testé sur 13 scénarios dans un dépôt temporaire isolé)**.
-- **CI-001 :** confirmation utilisateur enregistrée (`Default` `testflight-*` + manuel `main`, sans déclencheur branche/PR) ; inspection serveur directe et premier run restants.
-- **VERSION-001 :** procédure documentée ; lecture réelle `CI_BUILD_NUMBER` + ASC iOS/macOS requise lors de la prochaine release autorisée.
-- **RELEASE-001 / RELEASE-002 :** préparation locale auditée et gel fonctionnel acté (`WidgetBackground` résolu dans `054a389`, actifs widget intégrés dans `f8e4963`, `0` warning) ; fusion vers `main`, campagne `R1`–`R7` ([VALIDATION.md](VALIDATION.md)) et dossier go/no-go restants.
-- **TESTFLIGHT-001 :** recette bout en bout autorisée (iOS et macOS) à exécuter lors de la première distribution autorisée.
+- **CI-002 :** **Implémenté** (script durci et testé sur 13 scénarios isolés ; formule `Next Build Number` réconciliée dans la documentation).
+- **CI-001 :** **En cours** — confirmation visuelle propriétaire enregistrée le **3 décembre 2026** (`Default`, Xcode `27.2 (27B52)`, `macOS Latest Release`, `testflight-*`, manuel `main`, aucun déclencheur branche/PR, tests `Recommended iPhones`/`Recommended iPads`/`Mac` `Required To Pass` + `Use Scheme Settings`, archive App Store Connect, post-actions `Testeur Interne`, externe manuel) ; vérification directe par API serveur non disponible localement et premier run réel restants.
+- **VERSION-001 :** **En cours** — compteurs relevés visuellement le **3 décembre 2026** (`2.0 (4)` local, tag max `testflight-2.0-b4`, ASC iOS `2.0 (9)`, macOS aucun build disponible, `Next Build Number = 10` = prochain attribué -> cible **`3.0 (10)`**, **`testflight-3.0-b10`**) ; vérification du numéro réellement embarqué dans l’archive Xcode Cloud lors de la release autorisée restante.
+- **RELEASE-001 / RELEASE-002 :** préparation locale auditée, gel fonctionnel acté (`054a389`, `f8e4963`) et fusion fast-forward vers `main` effectuée (`ebd009cdb6fd80de0d4add05f0c3c7636272736d`) ; préflight `--dry-run --build 10 3.0`, revue go/no-go, autorisation explicite du canal TestFlight interne (`Testeur Interne`), puis campagne physique `R1`–`R7` ([VALIDATION.md](VALIDATION.md)) avant toute publication App Store publique restants.
+- **TESTFLIGHT-001 :** recette bout en bout autorisée (iOS et macOS vers `Testeur Interne`) à exécuter lors de la première distribution autorisée.

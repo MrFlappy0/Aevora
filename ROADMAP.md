@@ -71,8 +71,8 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### CI-001 — Vérifier et sécuriser les conditions Xcode Cloud
 
-- Statut : En cours (confirmation utilisateur enregistrée ; vérification directe serveur et premier run restants). Priorité : P1. Plateforme : macOS/iOS, infrastructure partagée.
-- Objectif / contexte : Workflow `Default` confirmé manuellement par le propriétaire le 30/11/2026 (`testflight-*`, manuel `main`, aucun déclencheur branche/PR, Build/Test/Archive iOS+macOS, `Aevora` `Required To Pass`, Internal TestFlight iOS+macOS groupe `Test`, aucun autre workflow actif branche/PR).
+- Statut : En cours (confirmation visuelle humaine du propriétaire le 03/12/2026 ; non vérifié par API serveur Apple et premier run réel `3.0 (10)` restant). Priorité : P1. Plateforme : macOS/iOS, infrastructure partagée.
+- Objectif / contexte : Workflow `Default` confirmé visuellement par le propriétaire le 03/12/2026 (Xcode `27.2 (27B52)`, `macOS Latest Release`, déclenchement automatique `testflight-*`, manuel limité à `main`, aucun déclencheur branche/PR visible, Build iOS+macOS, Tests `Recommended iPhones`/`Recommended iPads`/`Mac` `Required To Pass` + `Use Scheme Settings`, Archive iOS+macOS `App Store Connect`, Post-Actions internes iOS+macOS vers groupe `Testeur Interne`, distribution externe volontairement manuelle).
 - Dépendances : DOC-001. Fichiers concernés : Workflow serveur existant ; manifest en lecture ; RELEASE_WORKFLOW.
 - Complexité : moyenne. Risque : moyen. Impact : élevé. Coût de maintenance : faible.
 - Critères d’acceptation : Tous workflows/conditions inspectés ; absence distribution branche/PR confirmée ; filtre testflight- recommandé au lieu Any Tag ; tests Required To Pass et post-action/groupe vérifiés ; aucun deuxième pipeline.
@@ -80,7 +80,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### VERSION-001 — Vérifier les compteurs local, Cloud et Apple
 
-- Statut : En cours — procédure documentée vers Aevora 3.0 dans `RELEASE_WORKFLOW.md` (`2.0 (4)` local inchangé) ; lecture des compteurs serveur `CI_BUILD_NUMBER` et App Store Connect (iOS & macOS) restante lors d’une future release autorisée. Priorité : P1. Plateforme : macOS/iOS, infrastructure partagée.
+- Statut : En cours — compteurs relevés visuellement par le propriétaire le 03/12/2026 (`2.0 (4)` local, dernier tag `testflight-2.0-b4`, ASC iOS `2.0 (9)`, macOS aucun build spécifique disponible, `Next Build Number = 10` représentant le prochain numéro attribué) ; cible arrêtée **`3.0 (10)`** (`testflight-3.0-b10`) et formule `RELEASE_WORKFLOW.md` réconciliée sans modifier les compteurs Apple ni `project.pbxproj` ; vérification du `CI_BUILD_NUMBER` réellement embarqué dans l’archive Xcode Cloud restante lors de la release autorisée. Priorité : P1. Plateforme : macOS/iOS, infrastructure partagée.
 - Objectif / contexte : Build local +1 distinct du numéro que Xcode Cloud distribue ; prévenir collisions et confusion de preuve.
 - Dépendances : CI-001. Fichiers concernés : project.pbxproj en lecture ; compteur serveur ; RELEASE_WORKFLOW.
 - Complexité : moyenne. Risque : moyen. Impact : élevé. Coût de maintenance : faible.
@@ -501,7 +501,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### RELEASE-001 — Préparer le candidat distribuable sans le publier
 
-- Statut : En cours — gel fonctionnel local acté (`WidgetBackground` résolu via Option A dans `054a389`, 16 actifs widget intégrés dans `f8e4963` ; configuration Xcode `2.0 (4)`, déploiement `27.2`, parité app/extension/actifs, entitlements, `PrivacyInfo.xcprivacy`, exclusion Debug Release, `ExportOptions-TestFlight.plist`, `0` warning ; restent fusion `main`, campagne `R1`–`R7` et contrôles serveur Apple).
+- Statut : En cours — gel fonctionnel local acté (`054a389`, `f8e4963`), fusion fast-forward `transform/quiet-sophistication` (`ebd009cdb6fd80de0d4add05f0c3c7636272736d`) → `main` effectuée, vérifications visuelles serveur du 03/12/2026 enregistrées (`CI-001`, `VERSION-001` → `3.0 (10)`, schéma CloudKit Production `PomodoroArchive`/`AevoraActiveSession`/`Users`) et préflight `--dry-run --build 10 3.0` prêt sur `main` ; version locale `2.0 (4)` conservée ; restent campagne physique `R1`–`R7` (dont transport CloudKit 2 appareils) et livraison autorisée.
 - Priorité : P1. Plateforme : Toutes.
 - Objectif / contexte : Distinguer preuve de build et archive installable ; aucun canal public certifié actuellement.
 - Dépendances : POLISH-002, TEST-006, TEST-003. Fichiers concernés : Configuration en revue ; PrivacyInfo ; LOCAL_DEVELOPMENT ; métadonnées/captures (symboles exacts à relire au début du lot).
@@ -521,7 +521,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### CI-002 — Durcir le script de release existant sans pipeline concurrent
 
-- Statut : Implémenté — validation script/dépôt temporaire isolé exécutée (13/13 scénarios verts + `--dry-run 3.0` local le 02/12/2026 ; aucune distribution réelle ni modification serveur). Priorité : P2. Plateforme : macOS/iOS, infrastructure partagée.
+- Statut : Implémenté — validation script/dépôt temporaire isolé exécutée (13/13 scénarios verts), documentation `Next Build Number` réconciliée dans `RELEASE_WORKFLOW.md` et préflight `--dry-run --build 10 3.0` vérifié sur `main` propre et synchronisé (03/12/2026 ; aucune distribution réelle ni modification serveur). Priorité : P2. Plateforme : macOS/iOS, infrastructure partagée.
 - Objectif / contexte : Script hérité sans tests locaux intégrés, message ancien et refs distantes/push partiel non sécurisés.
 - Dépendances : CI-001, VERSION-001. Fichiers concernés : scripts/release-testflight.sh ; RELEASE_WORKFLOW.
 - Complexité : moyenne. Risque : moyen. Impact : élevé. Coût de maintenance : faible.
