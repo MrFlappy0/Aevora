@@ -1,5 +1,8 @@
 # PROJECT_CONTEXT — index opérationnel Codex
 
+Architecture 3.1 en cours : stockage local V3 = V2 inchangé + FocusCategory/FocusActivity/SessionDetail privé. Métadonnées de session liées par UUID, sans modification de PomodoroSession ni du snapshot minuteur format 4. LocalBackup V2 ajoute WorkspaceArchive (notes, organisation, préférences portables) ; décodage V1 conservé, clients 3.0 refusent V2. PortablePreferences est une allowlist ; CloudMerge fusionne les nouvelles identités et chaque préférence. Pas de migration SwiftData CloudKit implicite, de nouveau type CloudKit ou de déploiement Production.
+
+
 ## 1. Project Snapshot
 
 - iOS/macOS ; Swift, SwiftUI, Observation, Foundation, SwiftData ; Charts pour l’historique.

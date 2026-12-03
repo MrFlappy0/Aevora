@@ -1,5 +1,15 @@
 # Transformation Aevora — point de reprise
 
+## 3.1 — reprise du 3 décembre, données et environnement portable
+
+- Branche Enhance, base `eb68cfc5ecb613a31fa5c01c249a798da161ed2c`, arbre initial propre ; aucun travail précédent recommencé.
+- Lot A implémenté : schéma V3 additif (`FocusCategory`, `FocusActivity`, sidecar privé `SessionDetail`), anciennes entités inchangées ; catégories/activités renommables, archivables, ordonnées, favorites, associations explicites et suggestions Focus ; quota facultatif (0 = sans objectif) sans réécriture des anciens quotas. Notes avant/pendant/après via action secondaire ; attribution capturée avant départ avec le moteur existant, brouillon consommé seulement après activation. Éditeur historique titre/date/durée/tâche/projet/catégorie/activité/notes, identité stable et données originales conservées, rollback sur erreur.
+- Lot B partiel : archives/sauvegardes JSON V2 et fusion à trois versions par identité des nouveaux objets ; préférences portables explicitement autorisées (profils, épingles, objectifs, durées, apparence, cycles…). Permissions, opt-outs iCloud/Calendrier/notifications, confidentialité, matériel, fenêtres et minuteur exclus. Ancien JSON V1 lisible ; ancien client 3.0 refuse V2, donc ne peut l’écraser après lecture. Aucun schéma CloudKit Production déployé ; type existant PomodoroArchive conservé. Notes dans JSON privé, CSV historique inchangé pour l’instant.
+- Fichiers principaux : WorkspaceModels, WorkspaceScreen, ActivitySuggestionsView, PortablePreferences, OrganizationModels/AppPersistence, LocalBackup/CloudMerge/CloudSyncService, FocusScreen, CalendarCoordinator, HistoryScreen, TaskQueueScreen.
+- Preuves indispensables seulement : migration/réouverture V2→V3, roundtrip/fusion notes, rollback édition, préférences/opt-outs/conflits et refus de liens invalides ; 18 tests ciblés stockage puis 5 nouveaux ciblés réussis. BuildProject Mac final réussi 12,837 s. Pas de nouvelle campagne UI, capture, benchmark ou suite complète. Traductions nouvelles et matrice finale encore à compléter.
+- Prochaine action : session partagée autoritative et commandes CAS CloudKit (état actuel v1 toujours en lecture seule), puis Calendrier historique/dédoublonnage, Bilan/semaine, réglages/accueil/guide, validation finale groupée. Les notes/suggestions ne sont pas publiées sur surfaces publiques. R1–R7 ouverts. Dernier SHA = HEAD du lot de données après commit ; reçu précédent ci-dessus.
+
+
 ## Transformation 3.1 — reprise compacte, 3 décembre 2026 20:56
 
 **Transformation incomplète.** Branche `enhance/aevora-3.1` ; reçus poussés et comparés `0f8c5208712a4b94213e205d023e890de984b736` (Focus), `e71c5bf51cb9c53ae417c4ac5d6951c429bc4c32` (titre/heatmap). Le lot profils suivant est identifié par HEAD. Version **3.0 (12)**, main, signature, correctifs CI macOS/SE et design widgets conservés ; aucune release/tag/production.

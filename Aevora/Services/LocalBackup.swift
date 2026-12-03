@@ -61,6 +61,14 @@ nonisolated struct LocalBackup: Codable, Equatable, Sendable {
     var projects: [Project]
     var organization: [Organization]
     var preferences: Preferences
+    var workspace: WorkspaceArchive?
+
+    init(sessions: [Session], tasks: [TaskRecord], projects: [Project], organization: [Organization],
+         preferences: Preferences, workspace: WorkspaceArchive? = nil) {
+        self.formatVersion = workspace == nil ? 1 : 2
+        self.sessions = sessions; self.tasks = tasks; self.projects = projects
+        self.organization = organization; self.preferences = preferences; self.workspace = workspace
+    }
 
     enum BackupError: LocalizedError {
         case invalid(String)
@@ -73,7 +81,7 @@ nonisolated struct LocalBackup: Codable, Equatable, Sendable {
         func require(_ condition: Bool, _ reason: @autoclosure () -> String) throws {
             if !condition { throw BackupError.invalid(reason()) }
         }
-        try require(formatVersion == 1, String(localized: "version non prise en charge."))
+        try require((formatVersion == 1 || formatVersion == 2) && (formatVersion != 1 || workspace == nil), String(localized: "version non prise en charge."))
         try require(sessions.count <= 100_000 && tasks.count <= 10_000 && projects.count <= 1_000 && organization.count <= 110_000,
                     String(localized: "trop d’éléments."))
         let duplicateMessage = String(localized: "identités en double.")
@@ -103,7 +111,7 @@ nonisolated struct LocalBackup: Codable, Equatable, Sendable {
         try require(sessions.allSatisfy { validTitle($0.title) && (1...100_000).contains($0.minutes)
             && $0.startedAt.timeIntervalSince1970.isFinite }, String(localized: "session invalide."))
         try require(projects.allSatisfy { validTitle($0.name) }, String(localized: "projet invalide."))
-        try require(tasks.allSatisfy { validTitle($0.title) && (1...999).contains($0.estimatedSessions)
+        try require(tasks.allSatisfy { validTitle($0.title) && (0...999).contains($0.estimatedSessions)
             && (0...100_000).contains($0.position) && ($0.projectID.map { projectIDs.contains($0) } ?? true) },
                     String(localized: "tâche ou projet associé invalide."))
         try require(organization.allSatisfy {
@@ -111,6 +119,7 @@ nonisolated struct LocalBackup: Codable, Equatable, Sendable {
                 && ($0.projectID.map { projectIDs.contains($0) } ?? true)
                 && TitleValidation.isValidArchiveOptional($0.projectName)
         }, String(localized: "attribution invalide."))
+        try workspace?.validate(sessionIDs: sessionIDs)
         try require((1...180).contains(preferences.focusMinutes) && (1...30).contains(preferences.breakMinutes)
                     && (0...2).contains(preferences.appearanceMode) && (0...720).contains(preferences.dailyGoalMinutes),
                     String(localized: "préférences invalides."))
@@ -212,7 +221,8 @@ nonisolated struct LocalBackup: Codable, Equatable, Sendable {
                                dailyGoalMinutes: defaults.integer(forKey: "dailyFocusGoalMinutes"),
                                autoStartBreak: defaults.bool(forKey: "autoStartBreak"),
                                autoStartFocus: defaults.bool(forKey: "autoStartFocus"),
-                               immersionAutomatically: defaults.bool(forKey: "immersionAutomatically")))
+                               immersionAutomatically: defaults.bool(forKey: "immersionAutomatically")),
+            workspace: try WorkspaceStore.snapshot(in: context, sessionIDs: Set(sessionSnapshots.map(\.id)), defaults: defaults))
     }
 
     nonisolated static func preview(imported: LocalBackup, local: LocalBackup) -> Preview {
@@ -264,6 +274,9 @@ nonisolated struct LocalBackup: Codable, Equatable, Sendable {
             let sessionTitle = cachedSessionTitles?[entry.sessionID] ?? String(localized: "Session en préparation")
             return String(localized: "Attribution ou corbeille : \(sessionTitle)")
         }
+        compare(imported.workspace?.categories ?? [], local.workspace?.categories ?? [], id: { $0.id }) { $0.name }
+        compare(imported.workspace?.activities ?? [], local.workspace?.activities ?? [], id: { $0.id }) { $0.name }
+        compare(imported.workspace?.details ?? [], local.workspace?.details ?? [], id: { $0.id }) { _ in String(localized: "Notes et contexte") }
         return Preview(additions: additions, duplicates: duplicates, conflicts: conflicts)
     }
 
@@ -288,16 +301,23 @@ nonisolated struct LocalBackup: Codable, Equatable, Sendable {
             }
             return result
         }
+        let workspace: WorkspaceArchive? = local.workspace == nil && imported.workspace == nil ? nil : WorkspaceArchive(
+            categories: merge(local.workspace?.categories ?? [], imported.workspace?.categories ?? [], id: { $0.id }),
+            activities: merge(local.workspace?.activities ?? [], imported.workspace?.activities ?? [], id: { $0.id }),
+            details: merge(local.workspace?.details ?? [], imported.workspace?.details ?? [], id: { $0.id }),
+            portablePreferences: includePreferences
+                ? (local.workspace?.portablePreferences ?? [:]).merging(imported.workspace?.portablePreferences ?? [:]) { policy == .useImported ? $1 : $0 }
+                : local.workspace?.portablePreferences)
         return LocalBackup(sessions: merge(local.sessions, imported.sessions, id: { $0.id }),
                            tasks: merge(local.tasks, imported.tasks, id: { $0.id }),
                            projects: merge(local.projects, imported.projects, id: { $0.id }),
                            organization: merge(local.organization, imported.organization, id: { $0.sessionID }),
-                           preferences: includePreferences ? imported.preferences : local.preferences)
+                           preferences: includePreferences ? imported.preferences : local.preferences, workspace: workspace)
     }
 
     /// Used for a merge and its explicit undo, in an isolated context, with one disk commit.
     static func apply(_ backup: LocalBackup, container: ModelContainer, defaults: UserDefaults = .standard,
-                      preferences: Bool, removeAbsent: Bool = false) throws {
+                      preferences: Bool, removeAbsent: Bool = false, portablePreferences: Bool = false) throws {
         try backup.validate()
         let context = ModelContext(container)
         context.autosaveEnabled = false
@@ -375,7 +395,11 @@ nonisolated struct LocalBackup: Codable, Equatable, Sendable {
             for item in projects where !projectIDs.contains(item.id) { context.delete(item) }
             for item in entries where !entryIDs.contains(item.sessionID) { context.delete(item) }
         }
+        if let workspace = backup.workspace { try WorkspaceStore.stage(workspace, in: context, removeAbsent: removeAbsent) }
         try context.save()
+        if preferences || portablePreferences {
+            try PortablePreferences.apply(backup.workspace?.portablePreferences ?? [:], to: defaults)
+        }
         if preferences {
             let prefs = backup.preferences
             defaults.set(prefs.focusMinutes, forKey: "focusMinutes")

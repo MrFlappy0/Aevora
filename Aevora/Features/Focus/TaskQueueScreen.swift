@@ -20,6 +20,7 @@ struct TaskQueueScreen: View {
     #endif
     @State private var addingTask = false
     @State private var showProjects = false
+    @State private var showWorkspace = false
     @State private var showFinished = false
     @State private var selectedProjectFilter: UUID?
     @State private var errorMessage: String?
@@ -139,6 +140,9 @@ struct TaskQueueScreen: View {
             }
             .navigationTitle("Tâches")
             .toolbar {
+                ToolbarItem(placement: .automatic) {
+                    Button("Activités", systemImage: "square.grid.2x2") { showWorkspace = true }
+                }
                 ToolbarItem(placement: .primaryAction) {
                     Button("Ajouter une tâche", systemImage: "plus") { addingTask = true }
                         .keyboardShortcut("n", modifiers: .command)
@@ -158,6 +162,7 @@ struct TaskQueueScreen: View {
                 }
                 #endif
             }
+            .sheet(isPresented: $showWorkspace) { WorkspaceScreen() }
             .sheet(isPresented: $addingTask) {
                 TaskEditor(task: nil, position: (tasks.map(\.position).max() ?? -1) + 1)
             }
@@ -1097,7 +1102,7 @@ private struct TaskEditor: View {
         self.position = position
         _title = State(initialValue: task?.title ?? "")
         _projectID = State(initialValue: task?.projectID)
-        _estimate = State(initialValue: task?.estimatedSessions ?? 1)
+        _estimate = State(initialValue: task?.estimatedSessions ?? 0)
     }
 
     private var validationIssue: TitleValidation.Issue? {
@@ -1123,7 +1128,10 @@ private struct TaskEditor: View {
                     Text("Sans projet").tag(nil as UUID?)
                     ForEach(projects) { Text($0.name).tag(Optional($0.id)) }
                 }
-                Stepper("Estimation : \(estimate) sessions", value: $estimate, in: 1...999)
+                Toggle("Objectif de sessions", isOn: Binding(get: { estimate > 0 }, set: { estimate = $0 ? max(1, estimate) : 0 }))
+                if estimate > 0 {
+                    Stepper("Estimation : \(estimate) sessions", value: $estimate, in: 1...999)
+                }
                 Text("Une estimation aide à préparer la journée. Le temps réellement concentré reste mesuré par le minuteur.")
                     .font(.footnote).foregroundStyle(.secondary)
                 if let errorMessage { Text(errorMessage).foregroundStyle(palette.statusText(for: .destructive)) }

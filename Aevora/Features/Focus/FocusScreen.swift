@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 
 struct FocusScreen: View {
+    @Environment(\.modelContext) private var modelContext
     @Environment(\.aevoraPalette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -26,6 +27,7 @@ struct FocusScreen: View {
     @Query(sort: \FocusTask.position) private var tasks: [FocusTask]
     @Query(sort: \FocusProject.name) private var projects: [FocusProject]
     @State private var showProfiles = false
+    @State private var showsSessionContext = false
     @State private var showFocusGuidance = false
     @State private var showOnboardingGuide = false
     @State private var showsMobilePreparation = false
@@ -208,6 +210,9 @@ struct FocusScreen: View {
                     }
                 }
                 ToolbarItem(placement: .automatic) {
+                    Button("Notes et activité", systemImage: "note.text") { showsSessionContext = true }
+                }
+                ToolbarItem(placement: .automatic) {
                     #if os(macOS)
                     SettingsLink { Image(systemName: "gearshape") }
                         .accessibilityLabel("Réglages")
@@ -216,6 +221,10 @@ struct FocusScreen: View {
                         .accessibilityLabel("Réglages")
                     #endif
                 }
+            }
+            .sheet(isPresented: $showsSessionContext) {
+                SessionContextEditor(sessionID: liveTimer?.sessionID ?? (isBreak ? liveTimer?.lastCompletion?.id : nil),
+                                     titleQuery: taskName, onChooseTitle: { taskName = $0; selectedTaskID = "" })
             }
             .sheet(isPresented: $showOnboardingGuide) {
                 OnboardingGuideView(
@@ -1462,6 +1471,10 @@ struct FocusScreen: View {
     private func preparationView(isDesktopPanel: Bool, includesDurationPresets: Bool = true) -> some View {
         let presets = DurationPresets.read(durationPresets)
         return VStack(alignment: .leading, spacing: isDesktopPanel ? 14 : AevoraSpacing.lg) {
+            if WorkspaceStore.supported(in: modelContext) {
+                ActivitySuggestionsView(title: $taskName, onChoose: { selectedTaskID = "" })
+            }
+
             if isDesktopPanel {
                 HStack {
                     AevoraSectionHeader(title: "Préparation")

@@ -15,9 +15,10 @@ enum PomodoroSchemaV2: VersionedSchema {
 }
 
 enum PomodoroMigrationPlan: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [PomodoroSchemaV1.self, PomodoroSchemaV2.self] }
+    static var schemas: [any VersionedSchema.Type] { [PomodoroSchemaV1.self, PomodoroSchemaV2.self, PomodoroSchemaV3.self] }
     static var stages: [MigrationStage] {
-        [.lightweight(fromVersion: PomodoroSchemaV1.self, toVersion: PomodoroSchemaV2.self)]
+        [.lightweight(fromVersion: PomodoroSchemaV1.self, toVersion: PomodoroSchemaV2.self),
+         .lightweight(fromVersion: PomodoroSchemaV2.self, toVersion: PomodoroSchemaV3.self)]
     }
 }
 
@@ -318,7 +319,7 @@ nonisolated struct PreparedFocusStart: Equatable, Sendable {
         save: (ModelContext) throws -> Void = { try $0.save() }
     ) throws -> FocusTask {
         let validatedTitle = try TitleValidation.validateRequired(title).get()
-        let clampedEstimate = min(max(estimatedSessions, 1), 999)
+        let clampedEstimate = min(max(estimatedSessions, 0), 999)
         let item = task ?? FocusTask(title: validatedTitle, projectID: projectID,
                                      estimatedSessions: clampedEstimate, position: position)
         let previous = (item.title, item.projectID, item.estimatedSessions)

@@ -692,7 +692,13 @@ final class CalendarCoordinator {
             }
         }
 
+        if let resolvedContext {
+            try WorkspaceStore.capturePreparation(id: prepared.sessionID, title: prepared.taskTitle,
+                                                  in: resolvedContext, defaults: defaults, now: now)
+        }
         activatePreparedFocus(prepared, focusDuration: focusMinutes, breakDuration: breakMinutes, now: now)
+        defaults.removeObject(forKey: "focusPreparationNote.v1")
+        defaults.removeObject(forKey: "selectedFocusActivityID.v1")
         return prepared.sessionID
     }
 

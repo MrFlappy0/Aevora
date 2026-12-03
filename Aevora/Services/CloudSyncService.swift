@@ -80,7 +80,7 @@ actor CloudArchiveTransport: CloudArchiveTransporting {
         defer { try? FileManager.default.removeItem(at: url) }
         let value = record ?? CKRecord(recordType: "PomodoroArchive", recordID: recordID)
         value["archive"] = CKAsset(fileURL: url)
-        value["formatVersion"] = 1 as CKRecordValue
+        value["formatVersion"] = archive.formatVersion as CKRecordValue
         // save uses the fetched record's change tag: concurrent writes fail cleanly rather than overwriting.
         do {
             record = try await container.privateCloudDatabase.save(value)
@@ -532,7 +532,7 @@ final class CloudSyncService {
                         applied.organization.append(.init(sessionID: entry.sessionID, taskID: entry.taskID,
                                                          projectID: entry.projectID, projectName: entry.projectName, deletedAt: entry.deletedAt))
                     }
-                    try BackupStore.apply(applied, container: container, preferences: false)
+                    try BackupStore.apply(applied, container: container, defaults: defaults, preferences: false, portablePreferences: true)
                     let spotlightEnabled = defaults.bool(forKey: "spotlightIndexingEnabled")
                     let profilesData = defaults.data(forKey: "focusProfiles.v1") ?? Data()
                     await SpotlightIndexer.sync(

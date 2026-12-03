@@ -140,8 +140,30 @@ nonisolated enum CloudMerge {
                 return "\(project) · \(state)"
             }
         )
+        var portable = local.workspace?.portablePreferences ?? [:]
+        for (key, theirs) in remote.workspace?.portablePreferences ?? [:] {
+            if let ours = portable[key], ours != theirs {
+                let base = baseline?.workspace?.portablePreferences?[key]
+                if ours != base && theirs != base {
+                    let label = String(localized: "Préférence") + " : " + key
+                    conflicts.append(label)
+                    conflictDetails.append(.init(id: "preference:" + key, title: label,
+                                                 localSummary: String(localized: "Version locale"),
+                                                 remoteSummary: String(localized: "Version iCloud")))
+                    if preferRemote == true { portable[key] = theirs }
+                } else if ours == base { portable[key] = theirs }
+            } else { portable[key] = theirs }
+        }
+        let workspace: WorkspaceArchive? = local.workspace == nil && remote.workspace == nil ? nil : WorkspaceArchive(
+            categories: combine(local.workspace?.categories ?? [], remote.workspace?.categories ?? [], baseline?.workspace?.categories ?? [],
+                                id: { $0.id }, title: { $0.name }, summary: { $0.name }),
+            activities: combine(local.workspace?.activities ?? [], remote.workspace?.activities ?? [], baseline?.workspace?.activities ?? [],
+                                id: { $0.id }, title: { $0.name }, summary: { $0.name }),
+            details: combine(local.workspace?.details ?? [], remote.workspace?.details ?? [], baseline?.workspace?.details ?? [],
+                             id: { $0.id }, title: { String(localized: "Session : \(sessionTitle(for: $0.id) ?? String(localized: "Session"))") },
+                             summary: { $0.activityName + " · " + String($0.notes.prefix(160)) }), portablePreferences: portable)
         let archive = prepare(LocalBackup(sessions: sessions, tasks: tasks, projects: projects,
-                                          organization: entries, preferences: local.preferences))
+                                          organization: entries, preferences: local.preferences, workspace: workspace))
         try archive.validate()
         return Result(archive: archive, conflicts: conflicts, conflictDetails: conflictDetails)
     }

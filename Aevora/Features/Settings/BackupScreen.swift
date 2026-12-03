@@ -39,7 +39,7 @@ struct BackupScreen: View {
     var body: some View {
         Form {
             Section("Sauvegarde locale") {
-                Text("Historique complet, corbeille, tâches, projets et certaines préférences. Les titres sont inclus. Le minuteur actif, les permissions, Calendrier, les profils et les épingles sont exclus.")
+                Text("Historique, corbeille, tâches, projets, catégories, activités et notes. Les profils, favoris et préférences portables sont inclus ; le minuteur actif et les autorisations restent locaux.")
                     .font(.footnote).foregroundStyle(.secondary)
                 Text("À la différence de l’export CSV (relevé filtré en lecture seule depuis l’Historique, sans réimport), le fichier JSON inclut la corbeille et permet la restauration par fusion.")
                     .font(.footnote).foregroundStyle(.secondary)

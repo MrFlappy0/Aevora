@@ -143,7 +143,7 @@ struct CloudSyncScreen: View {
                 LabeledContent("Corbeille", value: trashedSessionCount.formatted())
                 LabeledContent("Tâches", value: tasks.count.formatted())
                 LabeledContent("Projets", value: projects.count.formatted())
-                Text("Historique, corbeille, tâches et projets uniquement. Le minuteur actif, les profils, les préférences et les autorisations restent sur cet appareil.")
+                Text("Historique, corbeille, organisation, notes, profils, favoris et préférences portables. Les autorisations, les choix de confidentialité et les réglages propres à l’appareil restent locaux.")
                     .font(.footnote).foregroundStyle(.secondary)
                 Text("L’archive iCloud synchronise tes données au repos (mise en pause pendant un intervalle) ; le partage de session active ci-dessus reste une projection distante en lecture seule, sans titre de tâche.")
                     .font(.footnote).foregroundStyle(.secondary)

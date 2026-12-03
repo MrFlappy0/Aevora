@@ -1,5 +1,11 @@
 # Carnet de validation
 
+## 3.1 — données/organisation et préférences portables, 3 décembre 2026
+
+SwiftPM ciblé `WorkspaceMigrationTests|OrganizationDataTests` : **18/18**, 2 suites, 0,115 s (`/private/tmp/aevora31-workspace.log`). Après ajout des tests préférences/conflits/liens, `WorkspaceMigrationTests` : **5/5**, 0,044 s (`/private/tmp/aevora31-workspace-final.log`). Migration d’un vrai fichier V2 puis réouverture V3 ; identité, quota, corbeille conservés ; notes Unicode roundtrip/apply/fusion ; rollback édition et réessai sans doublon ; profils/préférences portables sans permissions/opt-outs ; conflit par clé ; import invalide refusé avant mutation. Diagnostics CoreData de notification de changement de store dans le shell restreint, tests réussis, non assimilés à recette matérielle.
+BuildProject My Mac après dernières sources : **réussi**, 12,837 s, aucun diagnostic d’erreur retourné ; journal ActionArtifacts/670E00EF-6548-4014-9011-7A1B6D615BD0/BuildProject/BuildProject-Log-20261203-214255.txt. Aucune campagne UI/visuelle/globale, Release signée, benchmark ni transport réel CloudKit revendiqué. Nouvelles localisations et validation globale reportées à la fin selon mandat. R1–R7 ouverts.
+
+
 ## Transformation 3.1 — profils ENH-010, 3 décembre 2026
 
 Recommandations 20/5,25/5,60/10,90/20, IDs historiques conservés. Lecture sans mutation du tableau enregistré, y compris vide ; ajout du test `recommendedProfilesPreserveLegacyIdentitiesAndStoredCustomizations`. Descriptions/icônes natives et durée en texte, pas de section de titre répétée ; sept langues pour huit nouvelles chaînes. Aucune modification SwiftData, Codable ou préférence enregistrée. Exemple des durées rapides aligné sur 20/30/60/90. Métadonnées d’extraction Xcode des anciens noms devenues stale ; traductions conservées.

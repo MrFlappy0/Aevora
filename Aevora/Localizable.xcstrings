@@ -4785,6 +4785,9 @@
         }
       }
     },
+    "Activité" : {
+
+    },
     "Activité annuelle · %@" : {
       "localizations" : {
         "de" : {
@@ -4876,6 +4879,12 @@
           }
         }
       }
+    },
+    "Activité indisponible." : {
+
+    },
+    "Activités" : {
+
     },
     "Activités en direct" : {
       "localizations" : {
@@ -5383,6 +5392,9 @@
         }
       }
     },
+    "Afficher les archives" : {
+
+    },
     "Afficher plus" : {
       "localizations" : {
         "de" : {
@@ -5843,6 +5855,9 @@
           }
         }
       }
+    },
+    "Ajouter" : {
+
     },
     "Ajouter 5 minutes" : {
       "localizations" : {
@@ -7314,6 +7329,12 @@
         }
       }
     },
+    "Archiver" : {
+
+    },
+    "Associations (séparées par des virgules)" : {
+
+    },
     "Attribution" : {
       "localizations" : {
         "de" : {
@@ -7451,6 +7472,9 @@
           }
         }
       }
+    },
+    "Attribution invalide." : {
+
     },
     "Attribution ou corbeille : %@" : {
       "localizations" : {
@@ -9062,6 +9086,9 @@
         }
       }
     },
+    "Catégorie" : {
+
+    },
     "Ce mois" : {
       "localizations" : {
         "de" : {
@@ -9338,6 +9365,9 @@
         }
       }
     },
+    "Ces associations sont utilisées uniquement après ton choix explicite." : {
+
+    },
     "Ces éléments ont changé sur les deux appareils depuis leur dernière version commune. Choisis la version à conserver ; aucun conflit n’est remplacé automatiquement." : {
       "localizations" : {
         "de" : {
@@ -9477,6 +9507,7 @@
       }
     },
     "Cette correction concerne uniquement l’historique. La durée mesurée et l’événement Calendrier sont conservés." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -11677,6 +11708,7 @@
       }
     },
     "Conserver l’attribution actuelle" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -12361,6 +12393,7 @@
       }
     },
     "Corriger le titre" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -12681,6 +12714,9 @@
           }
         }
       }
+    },
+    "Date, durée ou note invalide." : {
+
     },
     "De 1 à 8 durées distinctes, entre 1 et 180 minutes. Exemple : 20,30,60,90. L’ordre saisi est conservé." : {
       "localizations" : {
@@ -13649,6 +13685,9 @@
         }
       }
     },
+    "Des activités récurrentes, sans quota ni échéance." : {
+
+    },
     "Des données locales ont changé pendant l’envoi. Nouvelle tentative au prochain passage." : {
       "localizations" : {
         "de" : {
@@ -14424,6 +14463,9 @@
           }
         }
       }
+    },
+    "Données d’organisation invalides." : {
+
     },
     "Données et export" : {
       "localizations" : {
@@ -18022,6 +18064,9 @@
         }
       }
     },
+    "Favori" : {
+
+    },
     "Fermer" : {
       "localizations" : {
         "de" : {
@@ -19129,6 +19174,7 @@
       }
     },
     "Historique complet, corbeille, tâches, projets et certaines préférences. Les titres sont inclus. Le minuteur actif, les permissions, Calendrier, les profils et les épingles sont exclus." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -19404,7 +19450,11 @@
         }
       }
     },
+    "Historique, corbeille, organisation, notes, profils, favoris et préférences portables. Les autorisations, les choix de confidentialité et les réglages propres à l’appareil restent locaux." : {
+
+    },
     "Historique, corbeille, tâches et projets uniquement. Le minuteur actif, les profils, les préférences et les autorisations restent sur cet appareil." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -19449,6 +19499,9 @@
           }
         }
       }
+    },
+    "Historique, corbeille, tâches, projets, catégories, activités et notes. Les profils, favoris et préférences portables sont inclus ; le minuteur actif et les autorisations restent locaux." : {
+
     },
     "Hors ligne" : {
       "localizations" : {
@@ -19956,6 +20009,9 @@
           }
         }
       }
+    },
+    "Identité invalide." : {
+
     },
     "identités en double." : {
       "localizations" : {
@@ -22392,6 +22448,9 @@
         }
       }
     },
+    "La session a changé. Ferme l’éditeur et réessaie." : {
+
+    },
     "La session a changé. Vérifie son état avant de réessayer." : {
       "localizations" : {
         "de" : {
@@ -22710,6 +22769,7 @@
       }
     },
     "La tâche d’origine et le temps mesuré sont conservés. Une correction du projet s’applique uniquement à cette session." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -25379,6 +25439,9 @@
         }
       }
     },
+    "Modifier la session" : {
+
+    },
     "Modifier la tâche" : {
       "localizations" : {
         "de" : {
@@ -25977,6 +26040,18 @@
         }
       }
     },
+    "Note limitée à 32 768 octets UTF-8." : {
+
+    },
+    "Notes" : {
+
+    },
+    "Notes et activité" : {
+
+    },
+    "Notes et contexte" : {
+
+    },
     "Notifications" : {
       "localizations" : {
         "de" : {
@@ -26114,6 +26189,12 @@
           }
         }
       }
+    },
+    "Nouvelle activité" : {
+
+    },
+    "Nouvelle catégorie" : {
+
     },
     "Nouvelle fenêtre" : {
       "localizations" : {
@@ -26298,6 +26379,9 @@
           }
         }
       }
+    },
+    "Objectif de sessions" : {
+
     },
     "Objectif hebdomadaire" : {
       "localizations" : {
@@ -26759,6 +26843,9 @@
           }
         }
       }
+    },
+    "Ordre : %lld" : {
+
     },
     "Ordre de %@" : {
       "extractionState" : "stale",
@@ -29392,6 +29479,9 @@
         }
       }
     },
+    "Préférence" : {
+
+    },
     "Préférences incluses : durées concentration/pause, apparence, objectif quotidien, démarrages automatiques et immersion." : {
       "localizations" : {
         "de" : {
@@ -29483,6 +29573,9 @@
           }
         }
       }
+    },
+    "Préférences invalides." : {
+
     },
     "Préparation" : {
       "localizations" : {
@@ -30081,6 +30174,9 @@
           }
         }
       }
+    },
+    "Privées. Jamais affichées sur les widgets ou l’écran verrouillé." : {
+
     },
     "Prochaine séquence" : {
       "localizations" : {
@@ -33336,6 +33432,9 @@
         }
       }
     },
+    "Sans catégorie" : {
+
+    },
     "Sans profil" : {
       "localizations" : {
         "de" : {
@@ -34468,6 +34567,9 @@
         }
       }
     },
+    "Session libre" : {
+
+    },
     "Session sur un autre appareil" : {
       "localizations" : {
         "de" : {
@@ -35240,6 +35342,9 @@
           }
         }
       }
+    },
+    "Stockage à mettre à jour." : {
+
     },
     "Stockage et version" : {
       "localizations" : {
@@ -38454,6 +38559,7 @@
       }
     },
     "Titre de la session" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -38684,6 +38790,7 @@
       }
     },
     "Ton brouillon est conservé. Réessaie avec Enregistrer." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -39276,6 +39383,9 @@
           }
         }
       }
+    },
+    "Trop d’associations." : {
+
     },
     "trop d’éléments." : {
       "localizations" : {
@@ -40277,6 +40387,12 @@
           }
         }
       }
+    },
+    "Version iCloud" : {
+
+    },
+    "Version locale" : {
+
     },
     "version non prise en charge." : {
       "localizations" : {

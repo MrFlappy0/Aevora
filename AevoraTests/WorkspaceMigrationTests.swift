@@ -1,0 +1,138 @@
+import Foundation
+import SwiftData
+import Testing
+#if SWIFT_PACKAGE
+@testable import AevoraCore
+#else
+@testable import Aevora
+#endif
+
+@Suite @MainActor
+struct WorkspaceMigrationTests {
+    private func container() throws -> ModelContainer {
+        try ModelContainer(for: Schema(versionedSchema: PomodoroSchemaV3.self),
+                           migrationPlan: PomodoroMigrationPlan.self,
+                           configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+    }
+
+    @Test func migratesV2WithoutChangingLegacyRecordsAndReopensV3() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("legacy.store")
+        let id = UUID(), taskID = UUID(), projectID = UUID()
+        func seed() throws {
+            let old = try ModelContainer(for: Schema(versionedSchema: PomodoroSchemaV2.self),
+                                         configurations: ModelConfiguration(url: url, cloudKitDatabase: .none))
+            old.mainContext.insert(PomodoroSession(title: "Compta", startedAt: .distantPast, durationMinutes: 37, sessionID: id))
+            old.mainContext.insert(FocusProject(id: projectID, name: "Projet historique"))
+            old.mainContext.insert(FocusTask(id: taskID, title: "Tâche", projectID: projectID, estimatedSessions: 9))
+            old.mainContext.insert(SessionOrganization(sessionID: id, taskID: taskID, projectID: projectID,
+                                                      projectName: "Projet historique", deletedAt: Date(timeIntervalSince1970: 123)))
+            try old.mainContext.save()
+        }
+        try seed()
+        func migrate() throws {
+            let store = try ModelContainer(for: Schema(versionedSchema: PomodoroSchemaV3.self),
+                                           migrationPlan: PomodoroMigrationPlan.self,
+                                           configurations: ModelConfiguration(url: url, cloudKitDatabase: .none))
+            #expect(try store.mainContext.fetch(FetchDescriptor<PomodoroSession>()).first?.sessionID == id)
+            #expect(try store.mainContext.fetch(FetchDescriptor<FocusTask>()).first?.estimatedSessions == 9)
+            #expect(try store.mainContext.fetch(FetchDescriptor<SessionOrganization>()).first?.deletedAt != nil)
+            store.mainContext.insert(FocusCategory(name: "Études"))
+            try store.mainContext.save()
+        }
+        try migrate()
+        let reopened = try ModelContainer(for: Schema(versionedSchema: PomodoroSchemaV3.self),
+                                           migrationPlan: PomodoroMigrationPlan.self,
+                                           configurations: ModelConfiguration(url: url, cloudKitDatabase: .none))
+        #expect(try reopened.mainContext.fetchCount(FetchDescriptor<FocusCategory>()) == 1)
+    }
+
+    @Test func extendedArchiveRoundTripsAndMergesNotesWithoutDroppingLocalData() throws {
+        let store = try container()
+        let category = FocusCategory(name: "Études")
+        let activity = FocusActivity(name: "Comptabilité", categoryID: category.id, aliases: ["Compta"])
+        let id = UUID()
+        store.mainContext.insert(category); store.mainContext.insert(activity)
+        store.mainContext.insert(PomodoroSession(title: "Compta", startedAt: .now, durationMinutes: 25, sessionID: id))
+        try WorkspaceStore.stage(.init(id: id, notes: "A\n=SUM(1,2) 🧠", categoryID: category.id,
+                                      categoryName: category.name, activityID: activity.id, activityName: activity.name), in: store.mainContext)
+        try store.mainContext.save()
+        let archive = try BackupStore.snapshot(in: store.mainContext)
+        #expect(archive.formatVersion == 2)
+        #expect(try LocalBackup.decode(archive.encoded()) == archive)
+        let destination = try container()
+        try BackupStore.apply(archive, container: destination, preferences: false)
+        #expect(try WorkspaceStore.detail(id, in: destination.mainContext).notes == "A\n=SUM(1,2) 🧠")
+        let base = CloudMerge.prepare(archive)
+        var remote = base
+        remote.workspace?.details[0].notes = "Remote"
+        let merged = try CloudMerge.merge(local: base, remote: remote, baseline: base)
+        #expect(merged.conflicts.isEmpty)
+        #expect(merged.archive.workspace?.details.first?.notes == "Remote")
+        #expect(WorkspaceStore.suggestions("compta", activities: [activity]).map(\.id) == [activity.id])
+    }
+
+    @Test func portablePreferencesMergePerKeyAndNeverCopyPermissionsOrOptOuts() throws {
+        let localName = "PortableLocal.\(UUID())", remoteName = "PortableRemote.\(UUID())"
+        let local = try #require(UserDefaults(suiteName: localName))
+        let remote = try #require(UserDefaults(suiteName: remoteName))
+        defer { local.removePersistentDomain(forName: localName); remote.removePersistentDomain(forName: remoteName) }
+        local.set(false, forKey: "calendarEnabled"); remote.set(true, forKey: "calendarEnabled")
+        local.set(false, forKey: "activeSessionSharingEnabled"); remote.set(true, forKey: "activeSessionSharingEnabled")
+        local.set("20,30,60,90", forKey: "focusDurationPresets.v1")
+        remote.set("17,42", forKey: "focusDurationPresets.v1")
+        remote.set(try JSONEncoder().encode([FocusProfile(id: "custom", name: "Study", focusMinutes: 47, breakMinutes: 7)]),
+                   forKey: "focusProfiles.v1")
+        let values = try PortablePreferences.snapshot(remote)
+        #expect(values["calendarEnabled"] == nil && values["activeSessionSharingEnabled"] == nil)
+        try PortablePreferences.apply(values, to: local)
+        #expect(local.bool(forKey: "calendarEnabled") == false)
+        #expect(local.bool(forKey: "activeSessionSharingEnabled") == false)
+        #expect(local.string(forKey: "focusDurationPresets.v1") == "17,42")
+        #expect(FocusProfile.read(local.data(forKey: "focusProfiles.v1") ?? Data()).first?.focusMinutes == 47)
+        let store = try container()
+        var base = try BackupStore.snapshot(in: store.mainContext, defaults: local)
+        var ours = base, theirs = base
+        local.set("10,50", forKey: "focusDurationPresets.v1")
+        remote.set("30,90", forKey: "focusDurationPresets.v1")
+        ours.workspace?.portablePreferences = try PortablePreferences.snapshot(local)
+        theirs.workspace?.portablePreferences = try PortablePreferences.snapshot(remote)
+        #expect(!(try CloudMerge.merge(local: ours, remote: theirs, baseline: base).conflicts.isEmpty))
+        base.workspace = nil; base.formatVersion = 1
+        #expect(try LocalBackup.decode(base.encoded()).workspace == nil)
+    }
+
+    @Test func invalidWorkspaceCannotMutateStore() throws {
+        let store = try container()
+        var archive = try BackupStore.snapshot(in: store.mainContext)
+        archive.workspace?.activities = [.init(id: UUID(), name: "Missing category", categoryID: UUID())]
+        #expect(throws: LocalBackup.BackupError.self) {
+            try BackupStore.apply(archive, container: store, preferences: true)
+        }
+        #expect(try store.mainContext.fetchCount(FetchDescriptor<FocusActivity>()) == 0)
+    }
+
+    @Test func historyEditFailureRollsBackIdentityAndMetadataAndRetryChangesAggregates() throws {
+        enum Failure: Error { case disk }
+        let store = try container()
+        let session = PomodoroSession(title: "Original", startedAt: .distantPast, durationMinutes: 25)
+        store.mainContext.insert(session); try store.mainContext.save()
+        let detail = WorkspaceArchive.Detail(id: UUID(), notes: "Private")
+        #expect(throws: Failure.self) {
+            try WorkspaceStore.editHistory(session: session, title: "Edited", date: Date(timeIntervalSince1970: 100),
+                                           minutes: 45, taskID: nil, projectID: nil, detail: detail, in: store.mainContext,
+                                           save: { _ in throw Failure.disk })
+        }
+        #expect(session.sessionID == nil)
+        #expect(session.title == "Original" && session.durationMinutes == 25)
+        try WorkspaceStore.editHistory(session: session, title: "Edited", date: Date(timeIntervalSince1970: 100),
+                                       minutes: 45, taskID: nil, projectID: nil, detail: detail, in: store.mainContext)
+        let id = try #require(session.sessionID)
+        #expect(try WorkspaceStore.detail(id, in: store.mainContext).notes == "Private")
+        #expect(session.durationMinutes == 45)
+        #expect(try store.mainContext.fetchCount(FetchDescriptor<PomodoroSession>()) == 1)
+        #expect(try WorkspaceStore.detail(id, in: store.mainContext).originalMinutes == 25)
+    }
+}

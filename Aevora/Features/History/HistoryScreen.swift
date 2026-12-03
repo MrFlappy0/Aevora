@@ -3096,82 +3096,103 @@ private struct HistoryTitleEditor: View {
     @Environment(\.aevoraPalette) private var palette
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
-    @State private var title: String
-    @State private var saveError: String?
-    @State private var projectChoice = "keep"
     @Query(sort: \FocusProject.name) private var projects: [FocusProject]
+    @Query(sort: \FocusTask.title) private var tasks: [FocusTask]
+    @State private var title: String
+    @State private var date: Date
+    @State private var minutes: Int
+    @State private var taskID: UUID?
+    @State private var projectID: UUID?
+    @State private var detail: WorkspaceArchive.Detail
+    @State private var categories: [FocusCategory] = []
+    @State private var activities: [FocusActivity] = []
+    @State private var saveError: String?
+    @State private var loaded = false
+    @State private var loadFailed = false
+    private let originalTitle: String
+    private let originalDate: Date
+    private let originalMinutes: Int
 
     init(session: PomodoroSession) {
         self.session = session
-        // Seed the draft once; cancellation never mutates the stored session.
+        originalTitle = session.title; originalDate = session.startedAt; originalMinutes = session.durationMinutes
         _title = State(initialValue: session.title)
-    }
-
-    private var trimmedTitle: String {
-        TitleValidation.normalize(title)
-    }
-
-    private var validationIssue: TitleValidation.Issue? {
-        if case .failure(let issue) = TitleValidation.validateRequired(title) {
-            return issue
-        }
-        return nil
+        _date = State(initialValue: session.startedAt)
+        _minutes = State(initialValue: session.durationMinutes)
+        _detail = State(initialValue: .init(id: session.sessionID ?? UUID()))
     }
 
     var body: some View {
         NavigationStack {
             Form {
-                Section("Titre de la session") {
-                    TextField("Titre", text: $title)
-                    if !trimmedTitle.isEmpty,
-                       case .tooLongUTF8 = validationIssue,
-                       let message = validationIssue?.localizedDescription {
-                        Text(message)
-                            .font(.caption)
-                            .foregroundStyle(palette.statusText(for: .destructive))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Text("Cette correction concerne uniquement l’historique. La durée mesurée et l’événement Calendrier sont conservés.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                Section("Session") {
+                    TextField("Titre", text: $title, axis: .vertical)
+                    DatePicker("Date", selection: $date, in: ...Date.now)
+                    Stepper("Durée : \(minutes) min", value: $minutes, in: 1...100_000)
                 }
                 Section("Attribution") {
-                    Picker("Projet", selection: $projectChoice) {
-                        Text("Conserver l’attribution actuelle").tag("keep")
-                        Text("Sans projet").tag("")
-                        ForEach(projects) { Text($0.name).tag($0.id.uuidString) }
+                    Picker("Tâche", selection: $taskID) {
+                        Text("Session libre").tag(nil as UUID?)
+                        ForEach(tasks) { Text($0.title).tag(Optional($0.id)) }
                     }
-                    Text("La tâche d’origine et le temps mesuré sont conservés. Une correction du projet s’applique uniquement à cette session.")
+                    Picker("Projet", selection: $projectID) {
+                        Text("Sans projet").tag(nil as UUID?)
+                        ForEach(projects) { Text($0.name).tag(Optional($0.id)) }
+                    }
+                    Picker("Catégorie", selection: $detail.categoryID) {
+                        Text("Sans catégorie").tag(nil as UUID?)
+                        ForEach(categories) { Text($0.name).tag(Optional($0.id)) }
+                    }
+                    Picker("Activité", selection: $detail.activityID) {
+                        Text("Session libre").tag(nil as UUID?)
+                        ForEach(activities) { Text($0.name).tag(Optional($0.id)) }
+                    }
+                }
+                Section("Notes") {
+                    TextEditor(text: $detail.notes).frame(minHeight: 120)
+                    Text("Privées. Jamais affichées sur les widgets ou l’écran verrouillé.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 if let saveError {
-                    Section("Enregistrement impossible") {
-                        Text(saveError)
-                            .foregroundStyle(palette.statusText(for: .destructive))
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text("Ton brouillon est conservé. Réessaie avec Enregistrer.")
-                    }
+                    Section("Enregistrement impossible") { Text(saveError).foregroundStyle(.red) }
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle("Corriger le titre")
+            .navigationTitle("Modifier la session")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Annuler", role: .cancel) { dismiss() }
-                }
+                ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Enregistrer") { save() }
-                        .disabled(validationIssue != nil)
+                        .disabled(loadFailed || TitleValidation.normalize(title).isEmpty || detail.notes.utf8.count > 32_768)
                 }
             }
+            .onAppear {
+                guard !loaded else { return }; loaded = true
+                do {
+                    let metadata = try modelContext.fetch(FetchDescriptor<SessionOrganization>()).first { $0.sessionID == session.sessionID }
+                    taskID = metadata?.taskID; projectID = metadata?.projectID
+                    if let id = session.sessionID { detail = try WorkspaceStore.detail(id, in: modelContext) }
+                    if WorkspaceStore.supported(in: modelContext) {
+                        categories = try modelContext.fetch(FetchDescriptor<FocusCategory>())
+                        activities = try modelContext.fetch(FetchDescriptor<FocusActivity>())
+                    }
+                } catch { saveError = error.localizedDescription; loadFailed = true }
+            }
         }
-        .frame(minWidth: 300, minHeight: 280)
+        .frame(minWidth: 300, minHeight: 400)
     }
 
     private func save() {
         do {
-            try OrganizationStore.correctHistory(trimmedTitle, projectChoice: projectChoice,
-                                                  session: session, in: modelContext)
-            saveError = nil
+            guard session.title == originalTitle, session.startedAt == originalDate, session.durationMinutes == originalMinutes else {
+                throw LocalBackup.BackupError.invalid(String(localized: "La session a changé. Ferme l’éditeur et réessaie."))
+            }
+            var updated = detail
+            updated.categoryName = categories.first { $0.id == detail.categoryID }?.name ?? ""
+            updated.activityName = activities.first { $0.id == detail.activityID }?.name ?? ""
+            try WorkspaceStore.editHistory(session: session, title: title, date: date, minutes: minutes,
+                                           taskID: taskID, projectID: projectID, detail: updated, in: modelContext)
+            CloudSyncService.shared.scheduleSync()
             dismiss()
         } catch { saveError = error.localizedDescription }
     }
