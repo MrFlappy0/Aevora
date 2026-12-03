@@ -1,0 +1,148 @@
+import Foundation
+
+/// Private shared protocol, separate from the public, read-only v1 projection.
+/// A reducer never uses an appliance's wall clock: its caller supplies a sampled CloudKit server time.
+nonisolated struct SharedFocusState: Codable, Equatable, Sendable {
+    enum Phase: String, Codable, Sendable { case focusing, paused, completed, abandoned }
+    var version = 2
+    let id: UUID
+    let originID: UUID
+    let originDevice: String
+    let title: String
+    let startedAt: Date
+    var revision: Int64 = 1
+    var phase: Phase = .focusing
+    var remainingSeconds: Int
+    var deadline: Date?
+    var segmentStartedAt: Date?
+    var accumulatedSeconds: Double = 0
+    var completedAt: Date?
+    var acceptedCommandIDs: [UUID] = []
+    var detail: WorkspaceArchive.Detail?
+
+    var terminal: Bool { phase == .completed || phase == .abandoned }
+
+    func validate() throws {
+        guard version == 2, revision > 0, revision < Int64.max,
+              ["iPhone", "iPad", "Mac"].contains(originDevice),
+              TitleValidation.isValidArchiveRequired(title),
+              (0...4_102_444_800).contains(startedAt.timeIntervalSince1970), (0...10_800).contains(remainingSeconds),
+              accumulatedSeconds.isFinite, (0...6_000_000).contains(accumulatedSeconds),
+              acceptedCommandIDs.count <= 128, Set(acceptedCommandIDs).count == acceptedCommandIDs.count,
+              detail.map({ $0.id == id && $0.notes.utf8.count <= 32_768 }) ?? true else { throw SharedFocusError.invalid }
+        if phase == .focusing {
+            guard let deadline, let segmentStartedAt, deadline >= segmentStartedAt,
+                  (0...4_102_444_800).contains(deadline.timeIntervalSince1970),
+                  (0...4_102_444_800).contains(segmentStartedAt.timeIntervalSince1970), segmentStartedAt >= startedAt,
+                  deadline.timeIntervalSince(segmentStartedAt) <= 6_010_800,
+                  completedAt == nil else { throw SharedFocusError.invalid }
+        } else {
+            guard deadline == nil && segmentStartedAt == nil else { throw SharedFocusError.invalid }
+            if terminal {
+                guard let completedAt, completedAt.timeIntervalSince1970.isFinite,
+                      completedAt >= startedAt, (0...4_102_444_800).contains(completedAt.timeIntervalSince1970), remainingSeconds == 0 else { throw SharedFocusError.invalid }
+            } else if remainingSeconds <= 0 || completedAt != nil { throw SharedFocusError.invalid }
+        }
+    }
+
+    static func start(id: UUID = UUID(), originID: UUID, device: String, title: String,
+                      minutes: Int, commandID: UUID, serverNow: Date,
+                      detail: WorkspaceArchive.Detail? = nil) throws -> Self {
+        guard (1...180).contains(minutes) else { throw SharedFocusError.invalid }
+        let title = try TitleValidation.validateRequired(title).get()
+        var state = Self(id: id, originID: originID, originDevice: device, title: title,
+                         startedAt: serverNow, remainingSeconds: minutes * 60,
+                         deadline: serverNow.addingTimeInterval(Double(minutes * 60)),
+                         segmentStartedAt: serverNow, acceptedCommandIDs: [commandID], detail: detail)
+        state.detail?.id = id
+        try state.validate()
+        return state
+    }
+
+    func remaining(at serverNow: Date) -> Int {
+        guard phase == .focusing, let deadline else { return remainingSeconds }
+        return max(0, min(10_800, Int(ceil(deadline.timeIntervalSince(serverNow)))))
+    }
+
+    func focusedSeconds(at serverNow: Date) -> Double {
+        accumulatedSeconds + (segmentStartedAt.map {
+            max(0, min(serverNow, deadline ?? serverNow).timeIntervalSince($0))
+        } ?? 0)
+    }
+
+    var completionMinutes: Int? {
+        guard phase == .completed else { return nil }
+        return max(1, Int(ceil(accumulatedSeconds / 60)))
+    }
+
+    static func decode(_ data: Data) throws -> Self {
+        guard data.count <= 131_072 else { throw SharedFocusError.invalid }
+        let value = try JSONDecoder().decode(Self.self, from: data)
+        try value.validate()
+        return value
+    }
+
+    /// The CAS caller must write the result and its completion receipt atomically.
+    func applying(_ command: SharedFocusCommand, serverNow: Date) throws -> Self {
+        try validate()
+        guard command.sessionID == id else { throw SharedFocusError.staleSession }
+        if acceptedCommandIDs.contains(command.id) { return self }
+        guard command.expectedRevision == revision else { throw SharedFocusError.conflict }
+        guard !terminal, (0...4_102_444_800).contains(serverNow.timeIntervalSince1970), serverNow >= startedAt,
+              segmentStartedAt.map({ serverNow >= $0 }) ?? true else { throw SharedFocusError.staleCommand }
+        var result = self
+        let liveRemaining = remaining(at: serverNow)
+        // A late pause/adjustment cannot resurrect a finished interval.
+        if phase == .focusing && liveRemaining == 0 {
+            result.accumulatedSeconds = focusedSeconds(at: serverNow)
+            result.phase = .completed; result.completedAt = deadline
+            result.remainingSeconds = 0; result.deadline = nil; result.segmentStartedAt = nil
+        } else {
+            switch command.action {
+            case .pause:
+                guard phase == .focusing else { throw SharedFocusError.notApplicable }
+                result.accumulatedSeconds = focusedSeconds(at: serverNow)
+                result.remainingSeconds = liveRemaining
+                result.phase = .paused; result.deadline = nil; result.segmentStartedAt = nil
+            case .resume:
+                guard phase == .paused else { throw SharedFocusError.notApplicable }
+                result.phase = .focusing
+                result.deadline = serverNow.addingTimeInterval(Double(remainingSeconds))
+                result.segmentStartedAt = serverNow
+            case .addFive, .removeFive:
+                let delta = command.action == .addFive ? 300 : -300
+                guard delta > 0 ? liveRemaining > 0 && liveRemaining <= 10_500 : liveRemaining > 300 else {
+                    throw SharedFocusError.notApplicable
+                }
+                result.remainingSeconds = liveRemaining + delta
+                if let deadline { result.deadline = deadline.addingTimeInterval(Double(delta)) }
+            case .finish:
+                result.accumulatedSeconds = focusedSeconds(at: serverNow)
+                result.phase = .completed; result.completedAt = serverNow
+                result.remainingSeconds = 0; result.deadline = nil; result.segmentStartedAt = nil
+            case .abandon:
+                result.accumulatedSeconds = focusedSeconds(at: serverNow)
+                result.phase = .abandoned; result.completedAt = serverNow
+                result.remainingSeconds = 0; result.deadline = nil; result.segmentStartedAt = nil
+            case .reconcile:
+                throw SharedFocusError.notApplicable
+            }
+        }
+        result.revision += 1
+        result.acceptedCommandIDs = Array((acceptedCommandIDs + [command.id]).suffix(128))
+        try result.validate()
+        return result
+    }
+}
+
+nonisolated struct SharedFocusCommand: Codable, Equatable, Sendable {
+    enum Action: String, Codable, Sendable { case pause, resume, addFive, removeFive, finish, abandon, reconcile }
+    let id: UUID
+    let sessionID: UUID
+    let expectedRevision: Int64
+    let action: Action
+}
+
+nonisolated enum SharedFocusError: Error, Equatable, Sendable {
+    case invalid, staleSession, staleCommand, conflict, notApplicable, unavailable, accountChanged, uncertainClock
+}

@@ -1,5 +1,15 @@
 # Transformation Aevora — point de reprise
 
+## 3.1 — point de reprise immédiat, continuité V2 en cours
+
+- Lot données/environnement sauvegardé et poussé : `97f4f9f59de11f36cd0ce84437d7661c47bd7505`, SHA distant confirmé. Détail du lot juste ci-dessous ; aucune capture ni campagne complète ajoutée.
+- Ajout `SharedFocusProtocol.swift` : identité unique, révision, segments actifs, pause/reprise, ±5, conserver/abandonner/réconciliation ; bornes, rejets concurrent/périmé/étranger, ledger de commandes, temps serveur exclusivement. `SharedFocusCloudStore.swift` : base privée, zone isolée `AevoraSharedFocus-v2`, type existant AevoraActiveSession/payload ; écritures CAS et transaction atomique état + reçu de fin, fin durable par UUID et récupération de réessais après session suivante. Échantillon d’horloge serveur par modificationDate, incertitude exposée et retrait refusé près de la borne incertaine ; vérification du compte avant/après opérations. Aucun objet de ce transport n’est activé dans l’app, aucune opération CloudKit exécutée par cette passe.
+- **Pilotage partagé NON encore disponible** : ne pas masquer la lecture seule ni annoncer le contrôle. Prochaine action exacte : ajouter contrôleur @Observable + outbox locale durable (commande UUID/session/révision/compte, sauvegardée avant réseau), états pending/offline/stale/conflict, récupération du reçu canonique/finished après réponse perdue, et polling/foreground sans promesse de réveil. Brancher CalendarCoordinator.execute après ses gardes, TimerRuntime et TimerSessionModel avec un marqueur d’autorité partagé persisté séparément AVANT restauration : une session partagée ne doit jamais finaliser localement hors CAS. Matérialiser chaque fin confirmée via SessionHistoryStore, UUID inchangé. Ensuite cadran normal/menu/Mini/surfaces/Intents, suppression de la carte redondante seulement quand le contrôle est réellement connecté. Ne pas recopier le snapshot privé format4. Définir auto-enchaînements/cycles et claim Calendrier avant activation réelle.
+- Finition intégrité : notes et édition historique refusent un sidecar/une attribution modifiés pendant l’édition, brouillon conservé. Test ajouté de notes concurrentes.
+- Vérifications indispensables : **10 tests ciblés / 2 suites**, 0,048 s (`/private/tmp/aevora31-protocol-storage.log`) ; BuildProject My Mac réussi 10,295 s (journal 215218). Les 4 tests protocole simulent transitions/CAS, pas du transport réseau. Adaptateur CloudKit compilé uniquement ; R1–R7 ouverts. Aucune campagne finale exécutée.
+- Restent après raccordement B : Calendrier historique/claims/statuts, dashboard/semaine, réglages/accueil/guide, traductions nouvelles, campagne finale groupée. JSON V2 inclut notes/organisation/préférences portables ; CSV reste historique. Dernier SHA = HEAD du commit de fondation après sauvegarde. Aucun merge main, version/build, tag, release, schéma Production ou distribution.
+
+
 ## 3.1 — reprise du 3 décembre, données et environnement portable
 
 - Branche Enhance, base `eb68cfc5ecb613a31fa5c01c249a798da161ed2c`, arbre initial propre ; aucun travail précédent recommencé.

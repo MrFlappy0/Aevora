@@ -247,6 +247,7 @@ nonisolated struct WorkspaceArchive: Codable, Equatable, Sendable {
     static func editHistory(session: PomodoroSession, title: String, date: Date, minutes: Int,
                             taskID: UUID?, projectID: UUID?, detail: WorkspaceArchive.Detail,
                             in context: ModelContext, now: Date = .now,
+                            expectedDetail: WorkspaceArchive.Detail? = nil,
                             save: (ModelContext) throws -> Void = { try $0.save() }) throws {
         let title = try TitleValidation.validateRequired(title).get()
         guard (1...100_000).contains(minutes), date.timeIntervalSince1970.isFinite, date <= now,
@@ -267,6 +268,10 @@ nonisolated struct WorkspaceArchive: Codable, Equatable, Sendable {
         guard projectID == nil || projects.contains(where: { $0.id == projectID }),
               taskID == nil || tasks.contains(where: { $0.id == taskID }) else {
             throw LocalBackup.BackupError.invalid(String(localized: "Attribution invalide."))
+        }
+        if let expectedDetail, let id = session.sessionID,
+           try self.detail(id, in: context) != expectedDetail {
+            throw LocalBackup.BackupError.invalid(String(localized: "La session a changé. Ferme l’éditeur et réessaie."))
         }
         // Keep a complete rollback image; a failed disk save never discards the editor draft.
         let old = (session.title, session.startedAt, session.durationMinutes, session.sessionID)

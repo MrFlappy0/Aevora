@@ -1,5 +1,11 @@
 # Carnet de validation
 
+## 3.1 — fondation de continuité et éditions concurrentes, 3 décembre 2026
+
+`SharedFocusProtocolTests|WorkspaceMigrationTests` : **10/10**, 2 suites, 0,048 s, `/private/tmp/aevora31-protocol-storage.log`. Réducteur : pause/replay/reprise/±5 sans compter suspension ; concurrence de révision ; ancien UUID rejeté ; borne5min/180min ; échéance non ressuscitée ; abandon sans historique ; horloge/état invalide refusés. Stockage : 6 cas dont nouvel éditeur périmé ne pouvant écraser une note confirmée ailleurs. Tests contrôlés uniquement, aucun CloudKit réel.
+BuildProject My Mac après dernières sources : **réussi10,295s**, aucun diagnostic d’erreur retourné ; journal ActionArtifacts/670E00EF-6548-4014-9011-7A1B6D615BD0/BuildProject/BuildProject-Log-20261203-215218.txt. Documentation Apple locale consultée pour CKDatabase.modifyRecords(saving:deleting:savePolicy:atomically:). Adaptateur compilé, non instancié/raccordé dans l’app ; aucune preuve transport, signature Release, campagne globale/UI ou matériel. R1–R7 ouverts ; localisations nouvelles encore à finaliser.
+
+
 ## 3.1 — données/organisation et préférences portables, 3 décembre 2026
 
 SwiftPM ciblé `WorkspaceMigrationTests|OrganizationDataTests` : **18/18**, 2 suites, 0,115 s (`/private/tmp/aevora31-workspace.log`). Après ajout des tests préférences/conflits/liens, `WorkspaceMigrationTests` : **5/5**, 0,044 s (`/private/tmp/aevora31-workspace-final.log`). Migration d’un vrai fichier V2 puis réouverture V3 ; identité, quota, corbeille conservés ; notes Unicode roundtrip/apply/fusion ; rollback édition et réessai sans doublon ; profils/préférences portables sans permissions/opt-outs ; conflit par clé ; import invalide refusé avant mutation. Diagnostics CoreData de notification de changement de store dans le shell restreint, tests réussis, non assimilés à recette matérielle.

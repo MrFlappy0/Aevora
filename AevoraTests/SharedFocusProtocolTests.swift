@@ -1,0 +1,83 @@
+import Foundation
+import Testing
+#if SWIFT_PACKAGE
+@testable import AevoraCore
+#else
+@testable import Aevora
+#endif
+
+struct SharedFocusProtocolTests {
+    private let start = Date(timeIntervalSince1970: 100_000)
+
+    private func state(minutes: Int = 20) throws -> SharedFocusState {
+        try .start(originID: UUID(), device: "iPhone", title: "Work", minutes: minutes,
+                   commandID: UUID(), serverNow: start)
+    }
+    private func command(_ action: SharedFocusCommand.Action, _ state: SharedFocusState,
+                         id: UUID = UUID()) -> SharedFocusCommand {
+        .init(id: id, sessionID: state.id, expectedRevision: state.revision, action: action)
+    }
+
+    @Test func pauseReplayResumeAndAdjustmentsNeverCountSuspension() throws {
+        let initial = try state()
+        let pause = command(.pause, initial)
+        let paused = try initial.applying(pause, serverNow: start.addingTimeInterval(120))
+        #expect(paused.accumulatedSeconds == 120)
+        #expect(paused.remainingSeconds == 1080)
+        #expect(try paused.applying(pause, serverNow: start.addingTimeInterval(3600)) == paused)
+        let resumed = try paused.applying(command(.resume, paused), serverNow: start.addingTimeInterval(3600))
+        let shortened = try resumed.applying(command(.removeFive, resumed), serverNow: start.addingTimeInterval(3660))
+        #expect(shortened.remainingSeconds == 720)
+        #expect(shortened.focusedSeconds(at: start.addingTimeInterval(3660)) == 180)
+        let finished = try shortened.applying(command(.finish, shortened), serverNow: start.addingTimeInterval(3700))
+        #expect(finished.completionMinutes == 4)
+        #expect(finished.accumulatedSeconds == 220)
+        #expect(finished.id == initial.id)
+        #expect(try SharedFocusState.decode(JSONEncoder().encode(finished)) == finished)
+    }
+
+    @Test func concurrentStaleAndForeignCommandsCannotModifyWinningRevision() throws {
+        let initial = try state()
+        let pause = command(.pause, initial), add = command(.addFive, initial)
+        let winner = try initial.applying(pause, serverNow: start.addingTimeInterval(10))
+        #expect(throws: SharedFocusError.conflict) {
+            try winner.applying(add, serverNow: start.addingTimeInterval(11))
+        }
+        let other = try state()
+        #expect(throws: SharedFocusError.staleSession) {
+            try other.applying(pause, serverNow: start.addingTimeInterval(11))
+        }
+        #expect(winner.revision == initial.revision + 1)
+        #expect(winner.phase == .paused)
+    }
+
+    @Test func boundsCannotCompleteAccidentallyOrReviveExpiredSession() throws {
+        let initial = try state(minutes: 10)
+        #expect(throws: SharedFocusError.notApplicable) {
+            try initial.applying(command(.removeFive, initial), serverNow: start.addingTimeInterval(300))
+        }
+        let expired = try initial.applying(command(.addFive, initial), serverNow: start.addingTimeInterval(601))
+        #expect(expired.phase == .completed)
+        #expect(expired.completionMinutes == 10)
+        #expect(expired.completedAt == initial.deadline)
+        #expect(throws: SharedFocusError.staleCommand) {
+            try expired.applying(command(.resume, expired), serverNow: start.addingTimeInterval(602))
+        }
+        let full = try state(minutes: 180)
+        #expect(throws: SharedFocusError.notApplicable) {
+            try full.applying(command(.addFive, full), serverNow: start)
+        }
+    }
+
+    @Test func abandonHasNoHistoryAndMalformedOrOldClockStateIsRejected() throws {
+        let initial = try state()
+        let abandoned = try initial.applying(command(.abandon, initial), serverNow: start.addingTimeInterval(61))
+        #expect(abandoned.completionMinutes == nil)
+        #expect(throws: SharedFocusError.staleCommand) {
+            try initial.applying(command(.pause, initial), serverNow: start.addingTimeInterval(-1))
+        }
+        var invalid = initial
+        invalid.deadline = Date(timeIntervalSince1970: 1e30)
+        #expect(throws: SharedFocusError.invalid) { try SharedFocusState.decode(JSONEncoder().encode(invalid)) }
+    }
+}

@@ -104,6 +104,24 @@ struct WorkspaceMigrationTests {
         #expect(try LocalBackup.decode(base.encoded()).workspace == nil)
     }
 
+    @Test func staleNoteEditorCannotOverwriteAnotherConfirmedEdit() throws {
+        let store = try container()
+        let id = UUID()
+        let session = PomodoroSession(title: "Work", startedAt: .distantPast, durationMinutes: 25, sessionID: id)
+        store.mainContext.insert(session)
+        let original = WorkspaceArchive.Detail(id: id, notes: "Original")
+        try WorkspaceStore.stage(original, in: store.mainContext); try store.mainContext.save()
+        var newer = original; newer.notes = "Confirmed elsewhere"
+        try WorkspaceStore.stage(newer, in: store.mainContext); try store.mainContext.save()
+        #expect(throws: LocalBackup.BackupError.self) {
+            try WorkspaceStore.editHistory(session: session, title: "Work", date: .distantPast, minutes: 30,
+                                           taskID: nil, projectID: nil, detail: original,
+                                           in: store.mainContext, expectedDetail: original)
+        }
+        #expect(try WorkspaceStore.detail(id, in: store.mainContext).notes == "Confirmed elsewhere")
+        #expect(session.durationMinutes == 25)
+    }
+
     @Test func invalidWorkspaceCannotMutateStore() throws {
         let store = try container()
         var archive = try BackupStore.snapshot(in: store.mainContext)

@@ -3104,6 +3104,9 @@ private struct HistoryTitleEditor: View {
     @State private var taskID: UUID?
     @State private var projectID: UUID?
     @State private var detail: WorkspaceArchive.Detail
+    @State private var originalDetail: WorkspaceArchive.Detail?
+    @State private var originalTaskID: UUID?
+    @State private var originalProjectID: UUID?
     @State private var categories: [FocusCategory] = []
     @State private var activities: [FocusActivity] = []
     @State private var saveError: String?
@@ -3171,7 +3174,9 @@ private struct HistoryTitleEditor: View {
                 do {
                     let metadata = try modelContext.fetch(FetchDescriptor<SessionOrganization>()).first { $0.sessionID == session.sessionID }
                     taskID = metadata?.taskID; projectID = metadata?.projectID
+                    originalTaskID = taskID; originalProjectID = projectID
                     if let id = session.sessionID { detail = try WorkspaceStore.detail(id, in: modelContext) }
+                    originalDetail = detail
                     if WorkspaceStore.supported(in: modelContext) {
                         categories = try modelContext.fetch(FetchDescriptor<FocusCategory>())
                         activities = try modelContext.fetch(FetchDescriptor<FocusActivity>())
@@ -3187,11 +3192,15 @@ private struct HistoryTitleEditor: View {
             guard session.title == originalTitle, session.startedAt == originalDate, session.durationMinutes == originalMinutes else {
                 throw LocalBackup.BackupError.invalid(String(localized: "La session a changé. Ferme l’éditeur et réessaie."))
             }
+            let metadata = try modelContext.fetch(FetchDescriptor<SessionOrganization>()).first { $0.sessionID == session.sessionID }
+            guard metadata?.taskID == originalTaskID, metadata?.projectID == originalProjectID else {
+                throw LocalBackup.BackupError.invalid(String(localized: "La session a changé. Ferme l’éditeur et réessaie."))
+            }
             var updated = detail
             updated.categoryName = categories.first { $0.id == detail.categoryID }?.name ?? ""
             updated.activityName = activities.first { $0.id == detail.activityID }?.name ?? ""
             try WorkspaceStore.editHistory(session: session, title: title, date: date, minutes: minutes,
-                                           taskID: taskID, projectID: projectID, detail: updated, in: modelContext)
+                                           taskID: taskID, projectID: projectID, detail: updated, in: modelContext, expectedDetail: originalDetail)
             CloudSyncService.shared.scheduleSync()
             dismiss()
         } catch { saveError = error.localizedDescription }

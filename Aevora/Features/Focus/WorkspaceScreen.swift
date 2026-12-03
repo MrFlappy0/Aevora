@@ -164,6 +164,7 @@ struct SessionContextEditor: View {
     @State private var capturedID: UUID?
     @State private var loaded = false
     @State private var loadFailed = false
+    @State private var originalDetail: WorkspaceArchive.Detail?
     @State private var error: String?
 
     var body: some View {
@@ -202,7 +203,7 @@ struct SessionContextEditor: View {
                 do {
                     if let sessionID {
                         let detail = try WorkspaceStore.detail(sessionID, in: context)
-                        notes = detail.notes; activityID = detail.activityID
+                        notes = detail.notes; activityID = detail.activityID; originalDetail = detail
                     } else { notes = preparationNote; activityID = UUID(uuidString: selectedActivity) }
                 } catch { self.error = error.localizedDescription; loadFailed = true }
             }
@@ -216,6 +217,9 @@ struct SessionContextEditor: View {
                 let isolated = ModelContext(context.container)
                 isolated.autosaveEnabled = false
                 var detail = try WorkspaceStore.detail(capturedID, in: isolated)
+                guard originalDetail == detail else {
+                    throw LocalBackup.BackupError.invalid(String(localized: "La session a changé. Ferme l’éditeur et réessaie."))
+                }
                 detail.notes = notes
                 if detail.activityID != activityID {
                     detail.activityID = activityID
