@@ -181,9 +181,9 @@ struct LocalizationTests {
         let readingLocalized = reading.localizedName(locale: locale, storedData: Data())
         #expect(!readingLocalized.isEmpty)
         if language == "fr" {
-            #expect(readingLocalized == "Lecture")
+            #expect(readingLocalized == "Pomodoro classique")
         } else {
-            #expect(readingLocalized != "Lecture")
+            #expect(readingLocalized != "Pomodoro classique")
         }
 
         let custom = FocusProfile(id: "custom", name: "Mon rythme", focusMinutes: 35, breakMinutes: 7)

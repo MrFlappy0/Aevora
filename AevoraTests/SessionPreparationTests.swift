@@ -61,6 +61,22 @@ struct SessionPreparationTests {
         #expect(DurationPresets.read("17,42") == [17, 42])
     }
 
+    @Test func recommendedProfilesPreserveLegacyIdentitiesAndStoredCustomizations() throws {
+        #expect(FocusProfile.defaults.map(\.focusMinutes) == [20, 25, 60, 90])
+        #expect(FocusProfile.defaults.map(\.breakMinutes) == [5, 5, 10, 20])
+        #expect(Set(FocusProfile.defaults.map(\.id)).isSuperset(of: ["reading", "deep-work", "revision"]))
+        let previous = [
+            FocusProfile(id: "reading", name: "Lecture", focusMinutes: 25, breakMinutes: 5),
+            FocusProfile(id: "deep-work", name: "My research", focusMinutes: 47, breakMinutes: 7),
+            FocusProfile(id: "revision", name: "Révision", focusMinutes: 45, breakMinutes: 10)
+        ]
+        let data = try JSONEncoder().encode(previous)
+        #expect(FocusProfile.read(data) == previous)
+        #expect(previous[1].localizedName(locale: Locale(identifier: "fr"), storedData: data) == "My research")
+        #expect(previous[1].recommendationDescription(locale: Locale(identifier: "fr"), storedData: data) == nil)
+        #expect(FocusProfile.read(try JSONEncoder().encode([FocusProfile]())).isEmpty)
+    }
+
     @Test func profilesPreserveIdentityAndRejectInvalidStoredValues() throws {
         var profiles = FocusProfile.defaults
         profiles[0].name = "Lecture du soir"

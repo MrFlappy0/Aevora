@@ -1,100 +1,6 @@
 {
   "sourceLanguage" : "fr",
   "strings" : {
-    "Retirer 5 minutes": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "5 Minuten abziehen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove 5 minutes"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restar 5 minutos"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Retirer 5 minutes"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "5 minuten aftrekken"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Giảm 5 phút"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "减少 5 分钟"
-          }
-        }
-      }
-    },
-    "−5 min": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "−5 min"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "−5 min"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "−5 min"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "−5 min"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "−5 min"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "−5 min"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "−5 min"
-          }
-        }
-      }
-    },
     "" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3371,6 +3277,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "+5 分钟"
+          }
+        }
+      }
+    },
+    "−5 min" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "−5 min"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "−5 min"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "−5 min"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "−5 min"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "−5 min"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "−5 min"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "−5 min"
           }
         }
       }
@@ -11035,6 +10988,53 @@
         }
       }
     },
+    "Concentration approfondie" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiefe Konzentration"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deep Focus"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concentración profunda"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concentration approfondie"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diepe focus"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tập trung sâu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "深度专注"
+          }
+        }
+      }
+    },
     "Concentration enregistrée" : {
       "localizations" : {
         "de" : {
@@ -12682,48 +12682,48 @@
         }
       }
     },
-    "De 1 à 8 durées distinctes, entre 1 et 180 minutes. Exemple : 25,45,60,90. L’ordre saisi est conservé." : {
+    "De 1 à 8 durées distinctes, entre 1 et 180 minutes. Exemple : 20,30,60,90. L’ordre saisi est conservé." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 bis 8 verschiedene Dauern zwischen 1 und 180 Minuten. Beispiel: 25,45,60,90. Deine Reihenfolge bleibt erhalten."
+            "value" : "1 bis 8 verschiedene Dauern zwischen 1 und 180 Minuten. Beispiel: 20,30,60,90. Deine Reihenfolge bleibt erhalten."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "One to eight distinct durations, from 1 to 180 minutes. Example: 25,45,60,90. Your order is preserved."
+            "value" : "One to eight distinct durations, from 1 to 180 minutes. Example: 20,30,60,90. Your order is preserved."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "De 1 a 8 duraciones distintas, entre 1 y 180 minutos. Ejemplo: 25,45,60,90. Se conserva el orden introducido."
+            "value" : "De 1 a 8 duraciones distintas, entre 1 y 180 minutos. Ejemplo: 20,30,60,90. Se conserva el orden introducido."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De 1 à 8 durées distinctes, entre 1 et 180 minutes. Exemple : 25,45,60,90. L’ordre saisi est conservé."
+            "value" : "De 1 à 8 durées distinctes, entre 1 et 180 minutes. Exemple : 20,30,60,90. L’ordre saisi est conservé."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 tot 8 verschillende duren tussen 1 en 180 minuten. Voorbeeld: 25,45,60,90. De ingevoerde volgorde blijft behouden."
+            "value" : "1 tot 8 verschillende duren tussen 1 en 180 minuten. Voorbeeld: 20,30,60,90. De ingevoerde volgorde blijft behouden."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "Từ 1 đến 8 thời lượng khác nhau, từ 1 đến 180 phút. Ví dụ: 25,45,60,90. Thứ tự nhập được giữ nguyên."
+            "value" : "Từ 1 đến 8 thời lượng khác nhau, từ 1 đến 180 phút. Ví dụ: 20,30,60,90. Thứ tự nhập được giữ nguyên."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "输入 1 到 8 个不同的时长，范围 1 至 180 分钟。例如：25,45,60,90。将保留你的输入顺序。"
+            "value" : "输入 1 到 8 个不同的时长，范围 1 至 180 分钟。例如：20,30,60,90。将保留你的输入顺序。"
           }
         }
       }
@@ -12770,6 +12770,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "设为首选"
+          }
+        }
+      }
+    },
+    "Démarrage rapide" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schneller Einstieg"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quick Focus"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enfoque rápido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrage rapide"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snelle start"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tập trung nhanh"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快速专注"
           }
         }
       }
@@ -23354,6 +23401,7 @@
       }
     },
     "Lecture" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -23487,6 +23535,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "阅读 深度工作 回顾 添加 编辑 删除 方案"
+          }
+        }
+      }
+    },
+    "Lecture, rédaction et travail soutenu." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lesen, schreiben und konzentriert arbeiten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading, writing and sustained work."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lectura, escritura y trabajo sostenido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture, rédaction et travail soutenu."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lezen, schrijven en aandachtig werken."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đọc, viết và làm việc tập trung."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "阅读、写作与持续工作。"
           }
         }
       }
@@ -25049,6 +25144,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在更新…"
+          }
+        }
+      }
+    },
+    "Mise en route et petites tâches." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Anfangen und für kleine Aufgaben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getting started and small tasks."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para empezar y realizar tareas pequeñas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mise en route et petites tâches."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Om te beginnen en voor kleine taken."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bắt đầu và hoàn thành các việc nhỏ."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始行动，完成小任务。"
           }
         }
       }
@@ -29111,6 +29253,53 @@
         }
       }
     },
+    "Pomodoro classique" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klassisches Pomodoro"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classic Pomodoro"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pomodoro clásico"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pomodoro classique"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klassieke Pomodoro"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pomodoro cổ điển"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "经典番茄钟"
+          }
+        }
+      }
+    },
     "Pour tous les conflits" : {
       "localizations" : {
         "de" : {
@@ -30668,6 +30857,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "项目"
+          }
+        }
+      }
+    },
+    "Projets et longues périodes de concentration." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projekte und längere Konzentrationsphasen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projects and longer periods of focus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proyectos y períodos de concentración más largos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projets et longues périodes de concentration."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projecten en langere focusperiodes."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dự án và các khoảng tập trung dài hơn."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "项目与较长时间的专注。"
           }
         }
       }
@@ -32319,6 +32555,53 @@
         }
       }
     },
+    "Retirer 5 minutes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 Minuten abziehen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove 5 minutes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restar 5 minutos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer 5 minutes"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 minuten aftrekken"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giảm 5 phút"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "减少 5 分钟"
+          }
+        }
+      }
+    },
     "Retirer le préféré" : {
       "localizations" : {
         "de" : {
@@ -32643,6 +32926,7 @@
       }
     },
     "Révision" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -32684,6 +32968,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "回顾"
+          }
+        }
+      }
+    },
+    "Révisions, exercices et apprentissage." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederholen, üben und lernen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revision, practice and learning."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repaso, práctica y aprendizaje."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Révisions, exercices et apprentissage."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herhalen, oefenen en leren."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ôn tập, luyện tập và học hỏi."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复习、练习与学习。"
           }
         }
       }
@@ -38852,7 +39183,55 @@
         }
       }
     },
+    "Travail de fond" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lange Konzentration"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extended Focus"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concentración prolongada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Travail de fond"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Langdurige focus"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tập trung kéo dài"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "长时专注"
+          }
+        }
+      }
+    },
     "Travail profond" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {

@@ -425,7 +425,7 @@ struct SettingsScreen: View {
                     .font(.subheadline)
                 }
 
-                Text("De 1 à 8 durées distinctes, entre 1 et 180 minutes. Exemple : 25,45,60,90. L’ordre saisi est conservé.")
+                Text("De 1 à 8 durées distinctes, entre 1 et 180 minutes. Exemple : 20,30,60,90. L’ordre saisi est conservé.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }

@@ -15,11 +15,36 @@ nonisolated struct FocusProfile: Codable, Identifiable, Equatable, Sendable {
                      focusMinutes: focusMinutes, breakMinutes: breakMinutes)
     }
 
+    // Keep historical identities valid for shortcuts, widgets and preferred selections.
+    // read(_:) returns saved profiles verbatim; recommendations never overwrite them.
     static let defaults: [Self] = [
-        .init(id: "reading", name: String(localized: "Lecture"), focusMinutes: 25, breakMinutes: 5),
-        .init(id: "deep-work", name: String(localized: "Travail profond"), focusMinutes: 50, breakMinutes: 10),
-        .init(id: "revision", name: String(localized: "Révision"), focusMinutes: 45, breakMinutes: 10)
+        .init(id: "quick-focus", name: String(localized: "Démarrage rapide"), focusMinutes: 20, breakMinutes: 5),
+        .init(id: "reading", name: String(localized: "Pomodoro classique"), focusMinutes: 25, breakMinutes: 5),
+        .init(id: "deep-work", name: String(localized: "Concentration approfondie"), focusMinutes: 60, breakMinutes: 10),
+        .init(id: "revision", name: String(localized: "Travail de fond"), focusMinutes: 90, breakMinutes: 20)
     ]
+
+    var symbolName: String {
+        switch id {
+        case "quick-focus": "bolt"
+        case "reading": "timer"
+        case "deep-work": "book.closed"
+        case "revision": "square.stack"
+        default: "slider.horizontal.3"
+        }
+    }
+
+    func recommendationDescription(locale: Locale, storedData: Data) -> String? {
+        guard storedData.isEmpty || Self.defaults.first(where: { $0.id == id })?.name == name else { return nil }
+        let bundle = Bundle.aevoraLocalized(for: locale)
+        switch id {
+        case "quick-focus": return String(localized: "Mise en route et petites tâches.", bundle: bundle, locale: locale)
+        case "reading": return String(localized: "Révisions, exercices et apprentissage.", bundle: bundle, locale: locale)
+        case "deep-work": return String(localized: "Lecture, rédaction et travail soutenu.", bundle: bundle, locale: locale)
+        case "revision": return String(localized: "Projets et longues périodes de concentration.", bundle: bundle, locale: locale)
+        default: return nil
+        }
+    }
 
     var nameValidationIssue: TitleValidation.Issue? {
         if case .failure(let issue) = TitleValidation.validateProfileName(name) {
@@ -46,12 +71,14 @@ nonisolated struct FocusProfile: Codable, Identifiable, Equatable, Sendable {
         guard matchesBuiltInDefault else { return name }
         let bundle = Bundle.aevoraLocalized(for: locale)
         switch id {
+        case "quick-focus":
+            return String(localized: "Démarrage rapide", bundle: bundle, locale: locale)
         case "reading":
-            return String(localized: "Lecture", bundle: bundle, locale: locale)
+            return String(localized: "Pomodoro classique", bundle: bundle, locale: locale)
         case "deep-work":
-            return String(localized: "Travail profond", bundle: bundle, locale: locale)
+            return String(localized: "Concentration approfondie", bundle: bundle, locale: locale)
         case "revision":
-            return String(localized: "Révision", bundle: bundle, locale: locale)
+            return String(localized: "Travail de fond", bundle: bundle, locale: locale)
         default:
             return name
         }

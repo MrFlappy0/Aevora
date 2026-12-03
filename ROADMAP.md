@@ -12,7 +12,7 @@ Le prompt actif autorise l’implémentation complète sur `enhance/aevora-3.1` 
 | ENH-006/007/011 | F : réglages natifs et alignements, à implémenter |
 | ENH-008 | Implémenté : recommandations 20/30/60/90 et personnalisation existante préservée ; recette iPad partielle réussie |
 | ENH-009 | Implémenté localement : −5 moteur/commande/Focus/Mini développé/menu ; transport partagé restant C |
-| ENH-010 | B : profils intégrés et présentation, à implémenter sans écraser données existantes |
+| ENH-010 | Recommandations et présentation implémentées/testées Mac+SE ; anciens IDs/profils enregistrés conservés, sync restante C |
 | ENH-012/016 | E : Bilan et semaine, à implémenter ; correction ponctuelle heatmap BUG-008 en validation |
 | ENH-013/015 | F : accueil signature trois scènes et guide distinct, à implémenter ; une seule direction selon prompt prioritaire |
 | ENH-014 | B : catégories/activités/quota facultatif et migration, à implémenter |

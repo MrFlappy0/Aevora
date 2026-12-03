@@ -1,5 +1,17 @@
 # Carnet de validation
 
+## Transformation 3.1 — profils ENH-010, 3 décembre 2026
+
+Recommandations 20/5,25/5,60/10,90/20, IDs historiques conservés. Lecture sans mutation du tableau enregistré, y compris vide ; ajout du test `recommendedProfilesPreserveLegacyIdentitiesAndStoredCustomizations`. Descriptions/icônes natives et durée en texte, pas de section de titre répétée ; sept langues pour huit nouvelles chaînes. Aucune modification SwiftData, Codable ou préférence enregistrée. Exemple des durées rapides aligné sur 20/30/60/90. Métadonnées d’extraction Xcode des anciens noms devenues stale ; traductions conservées.
+
+- SwiftPM complet **152/152, 20 suites** (1,225s), `/private/tmp/aevora31-profiles-swiftpm.log`.
+- Xcode Mac ciblé **116/116**, suites SessionPreparation/Localization/MacFocusSurface/FocusStartAttributionIntegration, rapport `RunSomeTests/F9A45427-06AA-4222-9BF5-27F8EAEE9A55.txt`. Xcode SE ciblé final **116/116**, rapport `RunSomeTests/044BFE52-8025-4E62-988C-C9985551B20A.txt` ; comptes exacts retournés par outil, sans addition inter-runs. Racine commune `/var/folders/nn/d8b6264x38l1tx7x8bnghnhr0000gn/T/ActionArtifacts/670E00EF-6548-4014-9011-7A1B6D615BD0/`.
+- BuildProject post-dernière source : SE **réussi, 2,779 s**, journal `BuildProject-Log-20261203-205448.txt` ; My Mac **réussi, 4,673 s**, journal `BuildProject-Log-20261203-205501.txt`.
+- Recette interactive isolée SE : quatre profils/durées/icônes/descriptions lisibles, titre unique, éditeur Démarrage rapide 20/5 puis Annuler sans mutation ; scroll jusqu’à Ajouter et explication entière. Capture `Enhance SE Profiles-20_53_37_496-screenshot.png` inspectée par recette et responsable. Copie durable `se-profiles.png` dans galerie Bureau (sept images au total). Session fermée, destination finale My Mac. Pas de VoiceOver humain, AX5 complet ou recette matérielle déduits.
+
+Suite B/C/D/E/F/G incomplète : pas de catégories/notes/migration, sync profils ou contrôle distant réalisés. Version 3.0 (12), CI/droits/main préservés, aucune distribution. R1–R7 ouverts.
+
+
 ## Transformation 3.1 — résultats finaux du lot A et BUG-008, 3 décembre 2026
 
 - Retest interactif isolé **iPhone SE 3e génération / iOS 27.2** après correction : Compta/20 → démarrer → conserver → abandon de la pause prête → préparation **vide** ; historique **une session Compta/1 min**. Capture du champ vide `Enhance SE Retest-20_47_41_116-screenshot.png`, historique `20_47_58_615`, heatmap `20_48_16_740` ; dossier ActionArtifacts/670E00EF-6548-4014-9011-7A1B6D615BD0/DeviceInteractionSynthesize. Heatmap inspectée : Par mois horizontal, décembre initial, suivante désactivée. La contre-épreuve ayant échoué avant correction reste documentée ci-dessous, sans masquer le défaut détecté.

@@ -21,27 +21,45 @@ struct FocusProfilesSettings: View {
                         Button {
                             editingProfile = profile
                         } label: {
-                            HStack(spacing: AevoraSpacing.xs) {
-                                if isPreferred {
-                                    Image(systemName: "star.fill")
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(palette.statusText(for: .attention))
-                                        .accessibilityHidden(true)
+                            HStack(alignment: .top, spacing: AevoraSpacing.sm) {
+                                Image(systemName: profile.symbolName)
+                                    .font(.body.weight(.medium))
+                                    .foregroundStyle(palette.identityAccent)
+                                    .frame(width: 24)
+                                    .accessibilityHidden(true)
+                                VStack(alignment: .leading, spacing: AevoraSpacing.xs) {
+                                    HStack(spacing: AevoraSpacing.xs) {
+                                        Text(profile.localizedName(locale: locale, storedData: storedProfiles))
+                                            .font(.body.weight(isPreferred ? .semibold : .regular))
+                                            .foregroundStyle(palette.textPrimary)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                        if isPreferred {
+                                            Image(systemName: "star.fill")
+                                                .font(.caption.weight(.semibold))
+                                                .foregroundStyle(palette.statusText(for: .attention))
+                                                .accessibilityHidden(true)
+                                        }
+                                    }
+                                    Text("\(profile.focusMinutes) min · pause \(profile.breakMinutes) min")
+                                        .font(.subheadline.monospacedDigit())
+                                        .foregroundStyle(palette.textSecondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    if let description = profile.recommendationDescription(locale: locale, storedData: storedProfiles) {
+                                        Text(description)
+                                            .font(.caption)
+                                            .foregroundStyle(palette.textSecondary)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
                                 }
-                                Text(profile.localizedName(locale: locale, storedData: storedProfiles))
-                                    .font(.body.weight(isPreferred ? .semibold : .regular))
-                                    .foregroundStyle(palette.textPrimary)
-                                Spacer(minLength: AevoraSpacing.xs)
-                                AevoraStatusPill(
-                                    title: "\(profile.focusMinutes) min · pause \(profile.breakMinutes) min",
-                                    role: .neutral
-                                )
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             }
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityLabel(profile.localizedName(locale: locale, storedData: storedProfiles))
+                        .accessibilityHint(profile.recommendationDescription(locale: locale, storedData: storedProfiles)
+                                           ?? String(localized: "Modifier", bundle: Bundle.aevoraLocalized(for: locale), locale: locale))
                         .accessibilityValue(
                             isPreferred
                                 ? String(localized: "Profil préféré, \(profile.focusMinutes) min · pause \(profile.breakMinutes) min", bundle: Bundle.aevoraLocalized(for: locale), locale: locale)
@@ -67,8 +85,6 @@ struct FocusProfilesSettings: View {
                 } label: {
                     Label("Ajouter un profil", systemImage: "plus")
                 }
-            } header: {
-                Text("Profils de session")
             } footer: {
                 Text("Choisis un profil sur l’écran de concentration avant de démarrer. Le menu de chaque profil permet de le dupliquer, le déplacer ou le marquer comme préféré. Aucun changement n’est appliqué à une session active.")
             }
