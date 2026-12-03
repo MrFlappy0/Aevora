@@ -45,6 +45,7 @@ final class CalendarCoordinator {
     var appMessage: String?
     private(set) var runtime: TimerRuntime?
     private(set) var sharedFocus: SharedFocusController?
+    private(set) var historyCalendar: CalendarHistoryService?
     let defaults: UserDefaults
     private let publishesSurfaces: Bool
     private var modelContext: ModelContext?
@@ -70,7 +71,15 @@ final class CalendarCoordinator {
     func configureRuntime(container: ModelContainer) {
         let context = container.mainContext
         self.modelContext = context
-        if publishesSurfaces, sharedFocus == nil { sharedFocus = SharedFocusController(timer: timerSession, context: context, defaults: defaults) }
+        if historyCalendar == nil {
+            historyCalendar = CalendarHistoryService(manager: calendarManager, context: context, defaults: defaults,
+                allowsCloud: publishesSurfaces)
+        }
+        if publishesSurfaces, sharedFocus == nil { sharedFocus = SharedFocusController(timer: timerSession, context: context, defaults: defaults,
+            confirmed: { [weak self] state in
+                guard let self, let service = self.historyCalendar else { return }
+                Task { await service.reconcile(state) }
+            }) }
         try? OrganizationStore.pruneUnactivatedPreparations(
             protectedSessionIDs: timerSession.protectedAttributionSessionIDs.union(sharedFocus?.protectedSessionIDs ?? []),
             in: context,
@@ -124,7 +133,13 @@ final class CalendarCoordinator {
             if publishesSurfaces {
                 CloudSyncService.shared.scheduleSync()
             }
-            Task { await self.processPendingCalendarFinalizations() }
+            Task {
+                await self.processPendingCalendarFinalizations()
+                if let id = self.timerSession.lastCompletion?.id,
+                   let session = try? context.fetch(FetchDescriptor<PomodoroSession>(predicate: #Predicate { $0.sessionID == id })).first {
+                    try? self.historyCalendar?.check(session)
+                }
+            }
         })
         if publishesSurfaces {
             TimerSurfaces.shared.publishProfiles()
@@ -327,6 +342,8 @@ final class CalendarCoordinator {
             case .shortenByFiveMinutes: action = .removeFive
             case .finishEarlyAndKeep: action = .finish
             case .abandonAndReset: action = .abandon
+            case .prepareFocusAfterBreak:
+                action = .prepareFocus
             case .toggle where timerSession.hasStarted:
                 action = timerSession.isRunning ? .pause : .resume
             case .retryPendingSave:
@@ -731,8 +748,23 @@ final class CalendarCoordinator {
         }
         if let sharedFocus, sharedFocus.enabled {
             let detail = try resolvedContext.map { try WorkspaceStore.detail(prepared.sessionID, in: $0) }
+            TimerPreferences.migrateAutoStart(in: defaults)
+            var plan = SharedFocusPlan(focusMinutes: min(max(focusMinutes, 1), 180),
+                breakMinutes: min(max(breakMinutes, 1), 30),
+                longBreakMinutes: min(max(defaults.object(forKey: "longBreakMinutes") as? Int ?? 15, 1), 60),
+                sessionsBeforeLongBreak: min(max(defaults.object(forKey: "sessionsBeforeLongBreak") as? Int ?? 4, 1), 12),
+                cyclesEnabled: defaults.bool(forKey: "cyclesEnabled"),
+                autoStartBreak: defaults.bool(forKey: "autoStartBreak"), autoStartFocus: defaults.bool(forKey: "autoStartFocus"))
+            if defaults.bool(forKey: "calendarEnabled") {
+                plan.calendarOwnerID = defaults.string(forKey: "activeSessionDeviceID.v1").flatMap(UUID.init(uuidString:))
+                plan.calendarIdentifier = defaults.string(forKey: "selectedCalendarIdentifier") ?? ""
+            }
+            if let previous = sharedFocus.state, previous.phase == .completed, previous.isBreak,
+               let previousPlan = previous.plan, previousPlan.sessionsBeforeLongBreak == plan.sessionsBeforeLongBreak {
+                plan.progress = previousPlan.progress
+            }
             try sharedFocus.start(id: prepared.sessionID, title: prepared.taskTitle,
-                                  minutes: focusMinutes, detail: detail, organization: prepared.organization, commandID: UUID())
+                                  minutes: focusMinutes, detail: detail, organization: prepared.organization, plan: plan, commandID: UUID())
         } else {
             activatePreparedFocus(prepared, focusDuration: focusMinutes, breakDuration: breakMinutes, now: now)
         }

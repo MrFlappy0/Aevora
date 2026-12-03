@@ -80,4 +80,27 @@ struct SharedFocusProtocolTests {
         invalid.deadline = Date(timeIntervalSince1970: 1e30)
         #expect(throws: SharedFocusError.invalid) { try SharedFocusState.decode(JSONEncoder().encode(invalid)) }
     }
+    @Test func capturedPlanCountsKeptFocusAndNeverRecordsBreaks() throws {
+        var plan = SharedFocusPlan(focusMinutes: 25, breakMinutes: 5, longBreakMinutes: 15,
+                                  sessionsBeforeLongBreak: 2, cyclesEnabled: true,
+                                  autoStartBreak: false, autoStartFocus: true)
+        plan.progress = 1
+        let focus = try SharedFocusState.start(originID: UUID(), device: "Mac", title: "Work", minutes: 25,
+            commandID: UUID(), serverNow: start, plan: plan)
+        let completed = try focus.applying(command(.finish, focus), serverNow: start.addingTimeInterval(61))
+        let next = try #require(completed.plan?.successor())
+        #expect(next.isBreak && next.progress == 0 && next.duration == 15)
+        let rest = try SharedFocusState.start(originID: UUID(), device: "Mac", title: "Work", minutes: next.duration,
+            commandID: UUID(), serverNow: start.addingTimeInterval(61), plan: next, prepared: true)
+        #expect(rest.phase == .prepared && rest.deadline == nil)
+        let running = try rest.applying(command(.resume, rest), serverNow: start.addingTimeInterval(600))
+        #expect(running.startedAt == start.addingTimeInterval(600))
+        let ended = try running.applying(command(.reconcile, running), serverNow: start.addingTimeInterval(1500))
+        #expect(ended.completionMinutes == nil)
+        #expect(ended.plan?.successor()?.isBreak == false)
+        let skipped = try rest.applying(command(.prepareFocus, rest), serverNow: start.addingTimeInterval(600))
+        #expect(skipped.plan?.successor() == nil)
+        #expect(skipped.plan?.progress == 0)
+    }
+
 }

@@ -3,13 +3,13 @@ import Foundation
 /// Private shared protocol, separate from the public, read-only v1 projection.
 /// A reducer never uses an appliance's wall clock: its caller supplies a sampled CloudKit server time.
 nonisolated struct SharedFocusState: Codable, Equatable, Sendable {
-    enum Phase: String, Codable, Sendable { case focusing, paused, completed, abandoned }
+    enum Phase: String, Codable, Sendable { case focusing, paused, prepared, completed, abandoned }
     var version = 2
     let id: UUID
     let originID: UUID
     let originDevice: String
     let title: String
-    let startedAt: Date
+    var startedAt: Date
     var revision: Int64 = 1
     var phase: Phase = .focusing
     var remainingSeconds: Int
@@ -18,9 +18,12 @@ nonisolated struct SharedFocusState: Codable, Equatable, Sendable {
     var accumulatedSeconds: Double = 0
     var completedAt: Date?
     var acceptedCommandIDs: [UUID] = []
+    var plan: SharedFocusPlan?
+    var nextID: UUID?
     var organization: SessionOrganizationSnapshot?
     var detail: WorkspaceArchive.Detail?
 
+    var isBreak: Bool { plan?.isBreak == true }
     var terminal: Bool { phase == .completed || phase == .abandoned }
 
     func validate() throws {
@@ -31,6 +34,7 @@ nonisolated struct SharedFocusState: Codable, Equatable, Sendable {
               accumulatedSeconds.isFinite, (0...6_000_000).contains(accumulatedSeconds),
               acceptedCommandIDs.count <= 128, Set(acceptedCommandIDs).count == acceptedCommandIDs.count,
               detail.map({ $0.id == id && $0.notes.utf8.count <= 32_768 }) ?? true else { throw SharedFocusError.invalid }
+        try plan?.validate()
         guard organization.map({ $0.sessionID == id && TitleValidation.isValidArchiveOptional($0.projectName) }) ?? true else { throw SharedFocusError.invalid }
         if phase == .focusing {
             guard let deadline, let segmentStartedAt, deadline >= segmentStartedAt,
@@ -49,7 +53,7 @@ nonisolated struct SharedFocusState: Codable, Equatable, Sendable {
 
     static func start(id: UUID = UUID(), originID: UUID, device: String, title: String,
                       minutes: Int, commandID: UUID, serverNow: Date,
-                      detail: WorkspaceArchive.Detail? = nil, organization: SessionOrganizationSnapshot? = nil) throws -> Self {
+                      detail: WorkspaceArchive.Detail? = nil, organization: SessionOrganizationSnapshot? = nil, plan: SharedFocusPlan? = nil, prepared: Bool = false) throws -> Self {
         guard (1...180).contains(minutes) else { throw SharedFocusError.invalid }
         let title = try TitleValidation.validateRequired(title).get()
         var state = Self(id: id, originID: originID, originDevice: device, title: title,
@@ -58,6 +62,8 @@ nonisolated struct SharedFocusState: Codable, Equatable, Sendable {
                          segmentStartedAt: serverNow, acceptedCommandIDs: [commandID], detail: detail)
         state.detail?.id = id
         state.organization = organization
+        state.plan = plan; state.nextID = UUID()
+        if prepared { state.phase = .prepared; state.deadline = nil; state.segmentStartedAt = nil }
         try state.validate()
         return state
     }
@@ -74,7 +80,7 @@ nonisolated struct SharedFocusState: Codable, Equatable, Sendable {
     }
 
     var completionMinutes: Int? {
-        guard phase == .completed else { return nil }
+        guard phase == .completed, !isBreak else { return nil }
         return max(1, Int(ceil(accumulatedSeconds / 60)))
     }
 
@@ -108,7 +114,8 @@ nonisolated struct SharedFocusState: Codable, Equatable, Sendable {
                 result.remainingSeconds = liveRemaining
                 result.phase = .paused; result.deadline = nil; result.segmentStartedAt = nil
             case .resume:
-                guard phase == .paused else { throw SharedFocusError.notApplicable }
+                guard phase == .paused || phase == .prepared else { throw SharedFocusError.notApplicable }
+                if phase == .prepared { result.startedAt = serverNow }
                 result.phase = .focusing
                 result.deadline = serverNow.addingTimeInterval(Double(remainingSeconds))
                 result.segmentStartedAt = serverNow
@@ -119,6 +126,11 @@ nonisolated struct SharedFocusState: Codable, Equatable, Sendable {
                 }
                 result.remainingSeconds = liveRemaining + delta
                 if let deadline { result.deadline = deadline.addingTimeInterval(Double(delta)) }
+            case .prepareFocus:
+                guard isBreak, phase == .prepared else { throw SharedFocusError.notApplicable }
+                result.plan?.autoStartFocus = false
+                result.phase = .completed; result.completedAt = serverNow
+                result.remainingSeconds = 0; result.deadline = nil; result.segmentStartedAt = nil
             case .finish:
                 result.accumulatedSeconds = focusedSeconds(at: serverNow)
                 result.phase = .completed; result.completedAt = serverNow
@@ -139,7 +151,7 @@ nonisolated struct SharedFocusState: Codable, Equatable, Sendable {
 }
 
 nonisolated struct SharedFocusCommand: Codable, Equatable, Sendable {
-    enum Action: String, Codable, Sendable { case pause, resume, addFive, removeFive, finish, abandon, reconcile }
+    enum Action: String, Codable, Sendable { case pause, resume, addFive, removeFive, finish, abandon, reconcile, prepareFocus }
     let id: UUID
     let sessionID: UUID
     let expectedRevision: Int64
@@ -148,4 +160,41 @@ nonisolated struct SharedFocusCommand: Codable, Equatable, Sendable {
 
 nonisolated enum SharedFocusError: Error, Equatable, Sendable {
     case invalid, staleSession, staleCommand, conflict, notApplicable, unavailable, accountChanged, uncertainClock
+}
+
+/// Captured on explicit start. Successors use this plan, never another device's current preferences.
+nonisolated struct SharedFocusPlan: Codable, Equatable, Sendable {
+    var focusMinutes: Int
+    var breakMinutes: Int
+    var longBreakMinutes: Int
+    var sessionsBeforeLongBreak: Int
+    var cyclesEnabled: Bool
+    var autoStartBreak: Bool
+    var autoStartFocus: Bool
+    var progress = 0
+    var isBreak = false
+    var calendarOwnerID: UUID?
+    var calendarIdentifier: String?
+
+    func validate() throws {
+        guard (1...180).contains(focusMinutes), (1...30).contains(breakMinutes),
+              (1...60).contains(longBreakMinutes), (1...12).contains(sessionsBeforeLongBreak),
+              (0..<sessionsBeforeLongBreak).contains(progress) else { throw SharedFocusError.invalid }
+    }
+
+    var duration: Int {
+        isBreak ? (cyclesEnabled && progress == 0 ? longBreakMinutes : breakMinutes) : focusMinutes
+    }
+
+    func successor() -> Self? {
+        var next = self
+        if isBreak {
+            guard autoStartFocus else { return nil }
+            next.isBreak = false
+        } else {
+            next.isBreak = true
+            next.progress = cyclesEnabled ? (progress + 1) % sessionsBeforeLongBreak : 0
+        }
+        return next
+    }
 }

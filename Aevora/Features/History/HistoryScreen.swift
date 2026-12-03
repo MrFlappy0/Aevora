@@ -3151,6 +3151,14 @@ private struct HistoryTitleEditor: View {
                         ForEach(activities) { Text($0.name).tag(Optional($0.id)) }
                     }
                 }
+                CalendarSessionPanel(session: session) {
+                    guard let id = session.sessionID,
+                          let current = try? WorkspaceStore.detail(id, in: modelContext) else { return }
+                    detail.calendarState = current.calendarState
+                    detail.calendarReference = current.calendarReference
+                    originalDetail?.calendarState = current.calendarState
+                    originalDetail?.calendarReference = current.calendarReference
+                }
                 Section("Notes") {
                     TextEditor(text: $detail.notes).frame(minHeight: 120)
                     Text("Privées. Jamais affichées sur les widgets ou l’écran verrouillé.")
@@ -3343,6 +3351,7 @@ private struct SessionRow: View {
             }
         }
         .padding(.vertical, 6)
+        SessionRecordedDetails(id: session.sessionID)
         .accessibilityElement(children: .combine)
     }
 }
@@ -4018,6 +4027,7 @@ private struct HistorySessionsWorkspace: View {
                     let projectName = session.sessionID.flatMap { metadata[$0]?.projectName }
                     AevoraSectionHeader(title: showTrash ? "Corbeille" : "Détails de la session")
 
+                    SessionRecordedDetails(id: session.sessionID)
                     Text(session.title)
                         .font(.headline)
                         .foregroundStyle(palette.textPrimary)

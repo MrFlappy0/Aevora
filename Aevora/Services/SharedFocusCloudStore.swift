@@ -9,7 +9,7 @@ nonisolated protocol SharedFocusTransporting: Sendable {
     func send(_ command: SharedFocusCommand, account: String) async throws -> SharedFocusCloudStore.Receipt
     func start(id: UUID, device: String, title: String, minutes: Int, commandID: UUID,
                expected: SharedFocusState?, detail: WorkspaceArchive.Detail?,
-               organization: SessionOrganizationSnapshot?, account: String) async throws -> SharedFocusCloudStore.Receipt
+               organization: SessionOrganizationSnapshot?, plan: SharedFocusPlan?, prepared: Bool, account: String) async throws -> SharedFocusCloudStore.Receipt
     func changes(account: String, since token: CKServerChangeToken?) async throws
         -> (completed: [SharedFocusState], token: CKServerChangeToken?, more: Bool)
 }
@@ -122,7 +122,7 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
     }
 
     func start(id: UUID, device: String, title: String, minutes: Int, commandID: UUID,
-               expected: SharedFocusState?, detail: WorkspaceArchive.Detail?, organization: SessionOrganizationSnapshot? = nil, account: String) async throws -> Receipt {
+               expected: SharedFocusState?, detail: WorkspaceArchive.Detail?, organization: SessionOrganizationSnapshot? = nil, plan: SharedFocusPlan? = nil, prepared: Bool = false, account: String) async throws -> Receipt {
         try await prepare(account)
         let canonical = try await record("current")
         let current = try canonical.map { value -> SharedFocusState in
@@ -137,11 +137,36 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
         guard current == expected, current?.terminal != false else { throw SharedFocusError.conflict }
         let sample = try await serverClock(account: account, force: true)
         let state = try SharedFocusState.start(id: id, originID: ownerID, device: device, title: title,
-                                               minutes: minutes, commandID: commandID, serverNow: sample.0, detail: detail, organization: organization)
+                                               minutes: minutes, commandID: commandID, serverNow: sample.0, detail: detail, organization: organization, plan: plan, prepared: prepared)
         let value = canonical ?? CKRecord(recordType: "AevoraActiveSession",
                                           recordID: .init(recordName: "current", zoneID: zoneID))
         try await persist(state, canonical: value, account: account)
         return Receipt(state: state, serverNow: sample.0, receivedUptime: sample.1, uncertainty: sample.2)
+    }
+
+    /// One installation owns EventKit creation for an identity. An uncertain claim is never stolen.
+    func claimCalendar(id: UUID, account: String) async throws -> Bool {
+        try await prepare(account)
+        let name = "calendar-" + id.uuidString
+        if let existing = try await record(name) {
+            guard let data = existing["payload"] as? Data,
+                  let owner = String(data: data, encoding: .utf8) else { throw SharedFocusError.invalid }
+            try await confirm(account)
+            return owner == ownerID.uuidString
+        }
+        let claim = CKRecord(recordType: "AevoraActiveSession", recordID: .init(recordName: name, zoneID: zoneID))
+        claim["payload"] = Data(ownerID.uuidString.utf8) as CKRecordValue
+        try await confirm(account)
+        do {
+            let result = try await container.privateCloudDatabase.modifyRecords(saving: [claim], deleting: [],
+                savePolicy: .ifServerRecordUnchanged, atomically: true)
+            guard let saved = result.saveResults[claim.recordID] else { throw SharedFocusError.invalid }
+            _ = try saved.get()
+        } catch let error as CKError where error.code == .serverRecordChanged {
+            return false
+        }
+        try await confirm(account)
+        return true
     }
 
     private func finishedReceipt(id: UUID, commandID: UUID, account: String) async throws -> Receipt? {

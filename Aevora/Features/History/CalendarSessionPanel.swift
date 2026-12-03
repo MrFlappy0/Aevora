@@ -1,0 +1,62 @@
+import SwiftUI
+
+struct CalendarSessionPanel: View {
+    let session: PomodoroSession
+    var onChanged: () -> Void = {}
+    @State private var selectedCalendar = UserDefaults.standard.string(forKey: "selectedCalendarIdentifier") ?? ""
+    @State private var busy = false
+    @State private var confirmsReinsertion = false
+    private var coordinator: CalendarCoordinator { .shared }
+
+    var body: some View {
+        if let service = coordinator.historyCalendar, let id = session.sessionID {
+            Section("Calendrier Apple") {
+                Label(service.status(id).title, systemImage: service.status(id) == .confirmed ? "checkmark.circle" : "calendar")
+                Text("Une écriture confirmée ne garantit pas la présence actuelle de l’événement. Les corrections de l’historique ne modifient pas Calendrier.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                if let message = service.messages[id] {
+                    Text(message).font(.footnote).foregroundStyle(.secondary)
+                }
+                Picker("Calendrier cible", selection: $selectedCalendar) {
+                    Text("Calendrier par défaut").tag("")
+                    ForEach(coordinator.calendarManager.calendars) { calendar in
+                        Text("\(calendar.title) · \(calendar.source)").tag(calendar.id)
+                    }
+                }
+                if service.status(id) == .notAdded || service.status(id) == .failed {
+                    Button("Ajouter au calendrier", systemImage: "calendar.badge.plus") {
+                        busy = true
+                        Task {
+                            await service.add(session, calendarIdentifier: selectedCalendar)
+                            onChanged()
+                            busy = false
+                        }
+                    }
+                    .disabled(busy)
+                }
+                if service.status(id) == .missing {
+                    Button("Ajouter après vérification") { confirmsReinsertion = true }
+                        .disabled(busy)
+                }
+                Button("Vérifier la présence", systemImage: "arrow.clockwise") {
+                    do { try service.check(session); onChanged() }
+                    catch { coordinator.appMessage = error.localizedDescription }
+                }
+                .disabled(busy)
+                if busy { ProgressView() }
+            }
+            .onAppear { coordinator.calendarManager.loadIfAuthorized() }
+            .confirmationDialog("Créer un nouvel événement ?", isPresented: $confirmsReinsertion) {
+                Button("Ajouter au calendrier") {
+                    busy = true
+                    Task {
+                        await service.add(session, calendarIdentifier: selectedCalendar, allowMissing: true)
+                        onChanged(); busy = false
+                    }
+                }
+            } message: {
+                Text("Un événement déplacé peut ne plus être retrouvé. Vérifiez Calendrier avant de confirmer cet ajout explicite.")
+            }
+        }
+    }
+}

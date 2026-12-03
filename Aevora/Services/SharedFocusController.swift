@@ -16,6 +16,8 @@ final class SharedFocusController {
         var expected: SharedFocusState?
         var detail: WorkspaceArchive.Detail?
         var organization: SessionOrganizationSnapshot?
+        var plan: SharedFocusPlan?
+        var prepared: Bool?
     }
     struct Journal: Codable, Equatable {
         var enabled = false
@@ -41,6 +43,7 @@ final class SharedFocusController {
     private let transport: (any SharedFocusTransporting)?
     private let storageURL: URL
     private let automaticallyPolls: Bool
+    private let confirmed: (SharedFocusState) -> Void
     private let timer: TimerSessionModel
     private let context: ModelContext
     private var journal: Journal
@@ -66,9 +69,9 @@ final class SharedFocusController {
 
     init(timer: TimerSessionModel, context: ModelContext, defaults: UserDefaults,
          transport: (any SharedFocusTransporting)? = nil, storageURL: URL = SharedFocusController.journalURL,
-         automaticallyPolls: Bool = true) {
+         automaticallyPolls: Bool = true, confirmed: @escaping (SharedFocusState) -> Void = { _ in }) {
         self.timer = timer; self.context = context; self.defaults = defaults
-        self.storageURL = storageURL; self.automaticallyPolls = automaticallyPolls
+        self.storageURL = storageURL; self.automaticallyPolls = automaticallyPolls; self.confirmed = confirmed
         let owner = defaults.string(forKey: "activeSessionDeviceID.v1").flatMap(UUID.init(uuidString:)) ?? UUID()
         defaults.set(owner.uuidString, forKey: "activeSessionDeviceID.v1")
         self.transport = transport ?? CloudSyncService.configuredIdentifier.map { SharedFocusCloudStore(identifier: $0, ownerID: owner) }
@@ -130,13 +133,13 @@ final class SharedFocusController {
         if automaticallyPolls { Task { await synchronize() } }
     }
 
-    func start(id: UUID, title: String, minutes: Int, detail: WorkspaceArchive.Detail?, organization: SessionOrganizationSnapshot?, commandID: UUID) throws {
+    func start(id: UUID, title: String, minutes: Int, detail: WorkspaceArchive.Detail?, organization: SessionOrganizationSnapshot?, plan: SharedFocusPlan? = nil, commandID: UUID) throws {
         guard enabled, !pending, !busy, checkedAt != nil, state?.terminal != false,
               journal.account != nil else { throw SharedFocusError.unavailable }
         var next = journal
         next.pending = Pending(command: .init(id: commandID, sessionID: id,
                                               expectedRevision: state?.revision ?? 0, action: .resume),
-                               title: title, minutes: minutes, expected: state, detail: detail, organization: organization)
+                               title: title, minutes: minutes, expected: state, detail: detail, organization: organization, plan: plan)
         try persist(next)
         if automaticallyPolls { Task { await synchronize() } }
     }
@@ -161,7 +164,7 @@ final class SharedFocusController {
                     #endif
                     receipt = try await transport.start(id: pending.command.sessionID, device: device,
                         title: title, minutes: minutes, commandID: pending.command.id,
-                        expected: pending.expected, detail: pending.detail, organization: pending.organization, account: account)
+                        expected: pending.expected, detail: pending.detail, organization: pending.organization, plan: pending.plan, prepared: pending.prepared ?? false, account: account)
                 } else {
                     receipt = try await transport.send(pending.command, account: account)
                 }
@@ -174,11 +177,20 @@ final class SharedFocusController {
             }
             repeat {
                 let page = try await transport.changes(account: account, since: token)
-                for completed in page.completed { try materialize(completed) }
+                for completed in page.completed { try materialize(completed); confirmed(completed) }
                 token = page.token
                 if !page.more { break }
             } while true
-            if let state = receipt.state { try materialize(state) }
+            if let state = receipt.state {
+                try materialize(state)
+                if !state.terminal, !state.isBreak {
+                    let id = state.id
+                    if try context.fetch(FetchDescriptor<SessionDetail>(predicate: #Predicate { $0.id == id })).isEmpty {
+                        try WorkspaceStore.stage(state.detail ?? .init(id: id), in: context)
+                        try context.save()
+                    }
+                }
+            }
             var next = journal
             next.pending = nil; next.state = receipt.state
             next.changeToken = try token.map { try NSKeyedArchiver.archivedData(withRootObject: $0, requiringSecureCoding: true) }
@@ -188,6 +200,10 @@ final class SharedFocusController {
                 if presentedState != state || forceClock {
                     timer.applyShared(state, serverNow: receipt.serverNow)
                     presentedState = state
+                }
+                confirmed(state)
+                if state.phase == .completed, let nextPlan = state.plan?.successor(), let nextID = state.nextID {
+                    Task { try? self.queueSuccessor(of: state, id: nextID, plan: nextPlan) }
                 }
                 if state.phase == .focusing, state.remaining(at: receipt.serverNow) == 0 {
                     Task { try? self.enqueue(.reconcile) }
@@ -205,6 +221,22 @@ final class SharedFocusController {
         } catch {
             message = String(localized: "Confirmation iCloud indisponible. La commande reste conservée ; réessayez à la reconnexion.")
         }
+    }
+
+    private func queueSuccessor(of previous: SharedFocusState, id: UUID, plan: SharedFocusPlan) throws {
+        guard !busy, !pending, state == previous else { return }
+        var detail = previous.detail
+        detail?.id = id
+        if !plan.isBreak { detail?.notes = "" }
+        let organization = previous.organization.map {
+            SessionOrganizationSnapshot(sessionID: id, taskID: $0.taskID, projectID: $0.projectID, projectName: $0.projectName)
+        }
+        var next = journal
+        next.pending = Pending(command: .init(id: previous.id, sessionID: id, expectedRevision: previous.revision, action: .resume),
+            title: previous.title, minutes: plan.duration, expected: previous, detail: detail,
+            organization: organization, plan: plan, prepared: plan.isBreak && !plan.autoStartBreak)
+        try persist(next)
+        if automaticallyPolls { Task { await synchronize() } }
     }
 
     /// Explicitly discards only a rejected CAS intent; never a command with an unknown outcome.

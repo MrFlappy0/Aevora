@@ -21,11 +21,11 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
     func fetch(account: String, resampleClock: Bool) -> SharedFocusCloudStore.Receipt { receipt() }
     func start(id: UUID, device: String, title: String, minutes: Int, commandID: UUID,
                expected: SharedFocusState?, detail: WorkspaceArchive.Detail?,
-               organization: SessionOrganizationSnapshot?, account: String) throws -> SharedFocusCloudStore.Receipt {
+               organization: SessionOrganizationSnapshot?, plan: SharedFocusPlan?, prepared: Bool, account: String) throws -> SharedFocusCloudStore.Receipt {
         if current?.id == id, current?.acceptedCommandIDs.contains(commandID) == true { return receipt() }
         guard expected == current, current?.terminal != false else { throw SharedFocusError.conflict }
         current = try .start(id: id, originID: UUID(), device: device, title: title, minutes: minutes,
-                             commandID: commandID, serverNow: now, detail: detail, organization: organization)
+                             commandID: commandID, serverNow: now, detail: detail, organization: organization, plan: plan, prepared: prepared)
         return receipt()
     }
     func send(_ command: SharedFocusCommand, account: String) throws -> SharedFocusCloudStore.Receipt {

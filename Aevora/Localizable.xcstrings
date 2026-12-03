@@ -245,6 +245,16 @@
       },
       "shouldTranslate" : false
     },
+    "%@ · %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
     "%@ · %lld min" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4238,6 +4248,9 @@
         }
       }
     },
+    "À vérifier" : {
+
+    },
     "Abandonner" : {
       "localizations" : {
         "de" : {
@@ -5493,6 +5506,9 @@
         }
       }
     },
+    "Ajout confirmé" : {
+
+    },
     "Ajout des sessions activé" : {
       "localizations" : {
         "de" : {
@@ -5584,6 +5600,9 @@
           }
         }
       }
+    },
+    "Ajout en cours" : {
+
     },
     "Ajoute cinq minutes restantes, sans changer le temps déjà concentré. Limite : 180 minutes restantes." : {
       "localizations" : {
@@ -5910,6 +5929,12 @@
           }
         }
       }
+    },
+    "Ajouter après vérification" : {
+
+    },
+    "Ajouter au calendrier" : {
+
     },
     "Ajouter les sessions au calendrier" : {
       "localizations" : {
@@ -7850,6 +7875,9 @@
         }
       }
     },
+    "Aucune réinsertion automatique. L’événement peut avoir été déplacé ou supprimé." : {
+
+    },
     "Aucune session enregistrée cette année." : {
       "localizations" : {
         "de" : {
@@ -8954,6 +8982,12 @@
         }
       }
     },
+    "Calendrier Apple" : {
+
+    },
+    "Calendrier cible" : {
+
+    },
     "Calendrier et notifications sont facultatifs. En cas de refus, ouvre les réglages système puis reviens dans l’app. Sur Mac : Confidentialité et sécurité → Calendriers, ou Notifications → Aevora." : {
       "localizations" : {
         "de" : {
@@ -9045,6 +9079,9 @@
           }
         }
       }
+    },
+    "Calendrier par défaut" : {
+
     },
     "Carillon doux" : {
       "localizations" : {
@@ -12506,6 +12543,9 @@
         }
       }
     },
+    "Créer un nouvel événement ?" : {
+
+    },
     "Cycle : %lld / %lld" : {
       "localizations" : {
         "de" : {
@@ -15357,6 +15397,9 @@
         }
       }
     },
+    "Échec de l’ajout" : {
+
+    },
     "Échec de l’indexation" : {
       "localizations" : {
         "de" : {
@@ -15494,6 +15537,9 @@
           }
         }
       }
+    },
+    "Écriture confirmée dans Calendrier. La présence actuelle peut être vérifiée séparément." : {
+
     },
     "Effacer" : {
       "localizations" : {
@@ -17760,6 +17806,9 @@
           }
         }
       }
+    },
+    "Événement introuvable" : {
+
     },
     "Évolution" : {
       "extractionState" : "stale",
@@ -26073,6 +26122,9 @@
         }
       }
     },
+    "Non ajouté" : {
+
+    },
     "Note limitée à 32 768 octets UTF-8." : {
 
     },
@@ -29980,6 +30032,9 @@
           }
         }
       }
+    },
+    "Présence vérifiée sur cet appareil." : {
+
     },
     "prêt" : {
       "localizations" : {
@@ -39660,6 +39715,9 @@
         }
       }
     },
+    "Un événement déplacé peut ne plus être retrouvé. Vérifiez Calendrier avant de confirmer cet ajout explicite." : {
+
+    },
     "Un intervalle est déjà en cours ou attend son enregistrement. Termine-le avant de démarrer une autre concentration." : {
       "localizations" : {
         "de" : {
@@ -39797,6 +39855,9 @@
           }
         }
       }
+    },
+    "Une écriture confirmée ne garantit pas la présence actuelle de l’événement. Les corrections de l’historique ne modifient pas Calendrier." : {
+
     },
     "Une estimation aide à préparer la journée. Le temps réellement concentré reste mesuré par le minuteur." : {
       "localizations" : {
@@ -40294,6 +40355,9 @@
           }
         }
       }
+    },
+    "Vérifier la présence" : {
+
     },
     "Version" : {
       "localizations" : {

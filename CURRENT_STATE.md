@@ -1,5 +1,12 @@
 # Aevora — état actuel
 
+## 3.1 — cycles partagés et Calendrier, 3 décembre 2026 22:16
+
+Plan partagé capturé au départ, pauses prêtes/longues, reprise et enchaînement après reçu conservé ; identités de successeurs déterminées par le prédécesseur, aucun rattrapage rétroactif. Calendrier : service raccordé aux transitions confirmées et reçus historiques, réservation CAS privée par session/installateur, statut durable avant EventKit, notes privées exclues. Détail Historique : choix du calendrier, ajout volontaire, contrôle de présence, réinsertion explicitement confirmée après absence ; catégories/activités/notes/statut dans les lignes. Corrections historiques ne réécrivent pas les événements ; dates/durées originales utilisées pour l’ajout. Consentements existants conservés.
+
+Preuves : Mac 11 tests ciblés réussis à 22:14, puis 6 ciblés après gestion des anciens statuts et ajout des lignes à 22:16 (`Test-Aevora-2026.12.03_22-16-23-+0100.xcresult`). Compilation via ces tests réussie. Réservation CloudKit compilée, non exercée sur réseau ; EventKit simulé, recettes physiques toujours ouvertes. Aucune campagne globale/capture/mesure. Reçu précédent poussé et comparé : `19d1c0548d8dd8646340c67a99836b25bb5b99c0`.
+
+
 ## 3.1 — raccordement partagé, 3 décembre 2026 22:08
 
 Contrôleur observable connecté à CalendarCoordinator.execute, commandes normales/menu/Mini/Intents et TimerRuntime. Opt-in distinct dans iCloud ; journal atomique séparé du format4, compte/révision/UUID/outbox avant réseau, aucune fin locale sous autorité partagée. Reçus confirmés matérialisés avec identité stable et attribution/notes, transaction locale isolée, conflits explicites sans rebasage. Polling en exécution et réconciliation au premier plan. Pas de preuve réseau réelle ; cycles/enchaînements partagés et claim Calendrier restent à compléter avant clôture. Aucun déploiement, version, tag ou merge main.

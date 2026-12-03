@@ -622,4 +622,69 @@ struct CalendarResilienceTests {
         #expect(!coordinator.hasPendingCalendarCreations)
     }
 }
+
+@MainActor struct CalendarHistoryTests {
+    private func fixtures() throws -> (ModelContainer, FakeCalendarStoreProvider, UserDefaults, String) {
+        let storage = try ModelContainer(for: Schema(PomodoroSchemaV3.models),
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+        let provider = FakeCalendarStoreProvider()
+        provider.authorizationStatus = .fullAccess
+        provider.calendarsByID["target"] = CalendarDescriptor(id: "target", title: "Target", source: "Local", allowsContentModifications: true)
+        provider.defaultCalendarID = "target"
+        let suite = UUID().uuidString
+        return (storage, provider, try #require(UserDefaults(suiteName: suite)), suite)
+    }
+
+    @Test func repeatedRetroactiveAddAndPresenceCheckDoNotReinsertMissingEvent() async throws {
+        let (storage, provider, defaults, suite) = try fixtures()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let session = PomodoroSession(title: "History", startedAt: .now.addingTimeInterval(-3600), durationMinutes: 25, sessionID: UUID())
+        storage.mainContext.insert(session)
+        try WorkspaceStore.stage(.init(id: try #require(session.sessionID)), in: storage.mainContext)
+        try storage.mainContext.save()
+        let service = CalendarHistoryService(manager: CalendarManager(storeProvider: provider), context: storage.mainContext,
+                                             defaults: defaults, allowsCloud: false)
+        await service.add(session, calendarIdentifier: "target")
+        await service.add(session, calendarIdentifier: "target")
+        let id = try #require(session.sessionID)
+        #expect(provider.createdPayloads.count == 1)
+        #expect(service.status(id) == .confirmed)
+        provider.eventsByID.removeAll()
+        try service.check(session)
+        #expect(service.status(id) == .missing)
+        await service.add(session, calendarIdentifier: "target")
+        #expect(provider.createdPayloads.count == 1)
+    }
+
+    @Test func unknownEventKitOutcomeStaysUncertainAcrossRetries() async throws {
+        let (storage, provider, defaults, suite) = try fixtures()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        provider.createShouldReturnNilIdentifier = true
+        let session = PomodoroSession(title: "History", startedAt: .now, durationMinutes: 10, sessionID: UUID())
+        storage.mainContext.insert(session)
+        try WorkspaceStore.stage(.init(id: try #require(session.sessionID)), in: storage.mainContext)
+        try storage.mainContext.save()
+        let service = CalendarHistoryService(manager: CalendarManager(storeProvider: provider), context: storage.mainContext,
+                                             defaults: defaults, allowsCloud: false)
+        await service.add(session, calendarIdentifier: "target")
+        await service.add(session, calendarIdentifier: "target")
+        #expect(service.status(try #require(session.sessionID)) == .uncertain)
+        #expect(provider.createdPayloads.count == 1)
+    }
+
+    @Test func sessionChangedDuringPermissionRequestDoesNotCreateEvent() async throws {
+        let (storage, provider, defaults, suite) = try fixtures()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        provider.authorizationStatus = .notDetermined
+        let session = PomodoroSession(title: "History", startedAt: .now, durationMinutes: 10, sessionID: UUID())
+        storage.mainContext.insert(session)
+        try WorkspaceStore.stage(.init(id: try #require(session.sessionID)), in: storage.mainContext)
+        try storage.mainContext.save()
+        provider.requestAccessHandler = { session.durationMinutes = 20 }
+        let service = CalendarHistoryService(manager: CalendarManager(storeProvider: provider), context: storage.mainContext,
+                                             defaults: defaults, allowsCloud: false)
+        await service.add(session, calendarIdentifier: "target")
+        #expect(provider.createdPayloads.isEmpty)
+    }
+}
 #endif

@@ -235,7 +235,11 @@ final class TimerSessionModel {
     /// Display adapter only: completion is materialized from a confirmed shared receipt.
     func applyShared(_ shared: SharedFocusState, serverNow: Date, localNow: Date = .now) {
         guard hasSharedAuthority else { return }
-        state = shared.terminal ? .ready : (shared.phase == .paused ? .focusPaused : .focusing)
+        if shared.terminal { state = .ready }
+        else if shared.isBreak {
+            state = shared.phase == .prepared ? .breakReady : (shared.phase == .paused ? .breakPaused : .takingBreak)
+        } else { state = shared.phase == .paused || shared.phase == .prepared ? .focusPaused : .focusing }
+        currentBreakTotalSeconds = shared.isBreak ? (shared.plan?.duration ?? 5) * 60 : nil
         sessionID = shared.terminal ? nil : shared.id
         sessionTitle = shared.title
         sessionStartedAt = shared.startedAt
