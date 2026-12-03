@@ -47,6 +47,7 @@ struct MacFocusControls: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.aevoraPalette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.locale) private var locale
     let coordinator: CalendarCoordinator
     let presentation: FocusPresentation
     let draft: FocusPreparationDraft
@@ -78,8 +79,11 @@ struct MacFocusControls: View {
             if let error { AevoraErrorBanner(message: error) }
             if presentation.isPendingCompletionSave {
                 AevoraErrorBanner(
-                    message: coordinator.appMessage ?? String(localized:
-                        "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. "),
+                    message: coordinator.appMessage ?? String(
+                        localized: "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. ",
+                        bundle: Bundle.aevoraLocalized(for: locale),
+                        locale: locale
+                    ),
                     role: .attention
                 )
                 Text("Enregistre cette session avant d’en démarrer une autre.")
@@ -220,7 +224,11 @@ struct MacFocusControls: View {
             case .executed: error = nil
             case .failed(let message): error = message
             case .rejected:
-                error = String(localized: "La session a changé. Vérifie son état avant de réessayer.")
+                error = String(
+                    localized: "La session a changé. Vérifie son état avant de réessayer.",
+                    bundle: Bundle.aevoraLocalized(for: locale),
+                    locale: locale
+                )
             }
         } catch { self.error = error.localizedDescription }
     }

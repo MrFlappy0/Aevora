@@ -80,7 +80,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### VERSION-001 — Vérifier les compteurs local, Cloud et Apple
 
-- Statut : À faire. Priorité : P1. Plateforme : macOS/iOS, infrastructure partagée.
+- Statut : En cours — procédure documentée vers Aevora 3.0 dans `RELEASE_WORKFLOW.md` (`2.0 (4)` local inchangé) ; lecture des compteurs serveur `CI_BUILD_NUMBER` et App Store Connect (iOS & macOS) restante lors d’une future release autorisée. Priorité : P1. Plateforme : macOS/iOS, infrastructure partagée.
 - Objectif / contexte : Build local +1 distinct du numéro que Xcode Cloud distribue ; prévenir collisions et confusion de preuve.
 - Dépendances : CI-001. Fichiers concernés : project.pbxproj en lecture ; compteur serveur ; RELEASE_WORKFLOW.
 - Complexité : moyenne. Risque : moyen. Impact : élevé. Coût de maintenance : faible.
@@ -501,7 +501,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### RELEASE-001 — Préparer le candidat distribuable sans le publier
 
-- Statut : À faire.
+- Statut : En cours — préflight local audité (03/12/2026 : configuration Xcode `2.0 (4)`, déploiement `27.2`, parité app/extension, entitlements, `PrivacyInfo.xcprivacy`, exclusion Debug Release, `ExportOptions-TestFlight.plist` ; reste résolution `WidgetBackground` sur choix propriétaire, campagne `R1`–`R7` et contrôles serveur Apple).
 - Priorité : P1. Plateforme : Toutes.
 - Objectif / contexte : Distinguer preuve de build et archive installable ; aucun canal public certifié actuellement.
 - Dépendances : POLISH-002, TEST-006, TEST-003. Fichiers concernés : Configuration en revue ; PrivacyInfo ; LOCAL_DEVELOPMENT ; métadonnées/captures (symboles exacts à relire au début du lot).
@@ -521,7 +521,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### CI-002 — Durcir le script de release existant sans pipeline concurrent
 
-- Statut : À faire. Priorité : P2. Plateforme : macOS/iOS, infrastructure partagée.
+- Statut : Implémenté — validation script/dépôt temporaire isolé exécutée (13/13 scénarios verts + `--dry-run 3.0` local le 02/12/2026 ; aucune distribution réelle ni modification serveur). Priorité : P2. Plateforme : macOS/iOS, infrastructure partagée.
 - Objectif / contexte : Script hérité sans tests locaux intégrés, message ancien et refs distantes/push partiel non sécurisés.
 - Dépendances : CI-001, VERSION-001. Fichiers concernés : scripts/release-testflight.sh ; RELEASE_WORKFLOW.
 - Complexité : moyenne. Risque : moyen. Impact : élevé. Coût de maintenance : faible.

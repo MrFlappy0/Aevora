@@ -472,7 +472,11 @@ struct MiniTimerView: View {
             case .executed: inlineError = nil
             case .failed(let message): inlineError = message
             case .rejected:
-                inlineError = String(localized: "La session a changé. Vérifie son état avant de réessayer.")
+                inlineError = String(
+                    localized: "La session a changé. Vérifie son état avant de réessayer.",
+                    bundle: Bundle.aevoraLocalized(for: locale),
+                    locale: locale
+                )
             }
         } catch {
             inlineError = error.localizedDescription

@@ -1,5 +1,75 @@
 # Carnet de validation
 
+## Phase 13 — Final Preflight & Préparation locale de livraison (`RELEASE-001`, `CI-002`, 3 décembre 2026)
+
+Périmètre : corrections ciblées post-galerie Phase 12, sécurisation locale `CI-002` (`scripts/release-testflight.sh`), préflight local `RELEASE-001` et structuration ordonnée de la campagne humaine `R1`–`R7`. Branche `transform/quiet-sophistication`, version **`2.0 (4)`** strictement conservée, aucun incrément de build, aucun tag `testflight-*`, aucune exécution de `git release`, aucune distribution TestFlight, aucun déploiement CloudKit Production et aucune fusion `main`.
+
+### 1. Diagnostics Xcode & vérifications ciblées post-galerie (3A–3F)
+
+- **Diagnostics Xcode (`OnboardingGuideView` dans `iPhoneProductionRenderingTests`) :** diagnostics obsolètes de l’indexeur SourceKit (non reproductibles). `OnboardingGuideView.swift` (`internal struct OnboardingGuideView: View`) sans garde conditionnelle, appartenant à la cible `Aevora`, compilé proprement en Debug (`xcodebuild clean build-for-testing` Mac & iPhone + `BuildProject`) et en Release signée ; `XcodeRefreshCodeIssuesInFile` sur `iPhoneProductionRenderingTests.swift` = `0` issue et `XcodeListNavigatorIssues(severity: "warning")` = `0` issue. Aucune couverture supprimée.
+- **3A — Contraste du titre *Tâches* :** vérifié sur l’application réellement exécutée (`iPhone 18 Pro` et `iPad Pro 13-inch (M5)`, clair/sombre et défilement). La navigation native `NavigationStack` + `AevoraPalette.textPrimary` est lisible en production ; aucune modification appliquée pour compenser un artefact de rendu hors écran.
+- **3B — Localisation FR/EN des erreurs (`MacFocusControls.swift`, `MenuTimerView.swift`, `MenuPreparationView.swift`, `SessionPreparationViews.swift`) :** défaut réel en production corrigé (plusieurs littéraux localisés appelaient `String(localized:)` ou `Text(...)` sans propager `bundle: Bundle.aevoraLocalized(for: locale)` / `locale: locale`, dont le préfixe `La session est terminée, mais son enregistrement a échoué…`). Détail diagnostique technique préservé, test `LocalizationTests/errorAndConcurrencyMessagesHonorRequestedBundleAcrossAllLanguages` ajouté sur les 7 langues et rendus `menu_pending_dark.png` / `mini_pending_dark.png` re-vérifiés par Vision OCR (`100 %` français).
+- **3C — Proportions iPad (`FocusScreen.swift` `padWorkspace(size:)`) :** léger ajustement des largeurs/plafonds du cadran et du panneau latéral en espace étendu (`isExpandedPad`), préservant la compacité, l’adaptation Split View / Slide Over, le Focus fixe et l’accessibilité ; re-vérifié sur `iPad Pro 13-inch (M5)` (`0` troncature/chevauchement OCR).
+- **3D — Accessibilité `AX5` :** défilement complet testé jusqu’au dernier élément ; aucun preset, champ ou élément de préparation inaccessible.
+- **3E — Sidebar Réglages macOS sombre :** vérifié sur fenêtre native réellement exécutée ; contraste conforme, non modifié.
+- **3F — Mini Player compact :** titres tronqués consultables nativement via infobulle `.help(presentation.activeTitle)` sur la ligne compacte (`MenuTimerView.swift:449`) et développement vers `verticalBody` (`Développer`), sans élargir inutilement le Mini Player.
+
+### 2. Validation automatisée post-dernière modification (distinction tests individuels vs nœuds `.xcresult`)
+
+*(À distinguer systématiquement : un **test individuel** correspond à un `@Test` Swift Testing ou `XCTestCase` rapporté dans `summary.totalTestCount`, tandis qu’une **exécution feuille `.xcresult`** décompte chaque cas non paramétré plus chaque argument des tests paramétrés `Arguments`, tel que les 7 langues.)*
+
+- **Suites Xcode complètes (`xcodebuild test`, `AevoraTests` + `AevoraUITests` `2/2`) :**
+  - `My Mac` (macOS 27.2.1) : **238/238 tests individuels** réussis (`236` `AevoraTests` + `2` `AevoraUITests`, `0` échec, `0` ignoré) · **321/321 exécutions feuilles `.xcresult`** (`371` nœuds totaux dont `100` `Arguments`, **`0` `Runtime Warning`**).
+  - `iPad Pro 13-inch (M5)` (iOS 27.2) : **239/239 tests individuels** réussis (`237` `AevoraTests` + `2` `AevoraUITests`, `0` échec, `0` ignoré) · **322/322 exécutions feuilles `.xcresult`** (`374` nœuds totaux, `0` warning dans `AevoraTests`, `2` `Runtime Warning` transitoires du pilote XCTest `Synthesize event` après fermeture clavier dans `AevoraUITests`).
+  - `iPhone 18 Pro` (iOS 27.2) : **238 tests individuels réussis, 1 ignoré volontairement** (`239` tests au total : `236` `AevoraTests` + `1` `ipadImmersionStageAndSplitSettingsAdaptWithoutRegression` ignoré iPad-only + `2` `AevoraUITests`, `0` échec) · **321 exécutions feuilles `.xcresult` réussies, 1 ignorée** (`322` feuilles, **`0` `Runtime Warning`**).
+- **Release signées (`generic/platform=macOS` & `generic/platform=iOS`) & diagnostics Xcode :**
+  - `xcodebuild -configuration Release` (`macOS` et `iOS`) : **`BUILD SUCCEEDED`**, `codesign --verify --deep --strict` (`CODESIGN_MAC_APP_OK`, `CODESIGN_MAC_APPEX_OK`, `CODESIGN_IOS_APP_OK`, `CODESIGN_IOS_APPEX_OK`), version **`2.0 (4)`** confirmée via `PlistBuddy` sur `.app` et `AevoraWidgets.appex`, **`0` symbole/chaîne** `DesignLab`/`AEVORA_ISOLATED_`/`AEVORA_FAIL_SAVE`, **`0` warning code** (seul warning préexistant `WidgetBackground` sur les 16 ressources utilisateur préservées).
+  - `BuildProject(buildForTesting: true)` (`2,386 s`, `0` erreur), `GetBuildLog(severity: "warning")` = **`0`**, `XcodeListNavigatorIssues(severity: "warning")` = **`0`**, `XcodeRefreshCodeIssuesInFile(iPhoneProductionRenderingTests.swift)` = **`0`**.
+- **Tests SwiftPM (`swift test --package-path Aevora --disable-sandbox`) :** **146/146 tests dans 20 suites** en Debug (`1,229 s`) et Release (`-c release`, `1,121 s`), `0` échec.
+- **Protection Phase 09 — Benchmarks 50 000 sessions (`POMODORO_BENCHMARK=1 AEVORA_PHASE09_BENCHMARK=1 swift test -c release`, hors contention) :**
+  - `HISTORY_BASELINE` (7 itérations) : médiane **371,05 ms** (`365,28–380,27 ms`), CSV **202,76 ms** (`4 140 044` octets).
+  - `PHASE09_HISTORY` (`0 / 1k / 10k / 50k`) : agrégats `0,11 / 8,30 / 67,70 / 326,57 ms`, CSV `0,0005 / 6,87 / 63,71 / 310,70 ms` (`4 540 044` octets).
+  - `PHASE09_BACKUP` 50k (`18 444 935` octets / `18,44 Mo`) : encodage `153,24 ms`, décodage `139,35 ms`, `CloudMerge.merge` **99,66 ms**.
+- **Parité, Localisation, `CI-002` & Protection des actifs utilisateur :**
+  - `./ci_scripts/ci_post_clone.sh` (`SNAPSHOT_PARITY_OK`) + `cmp -s` `AevoraDesignTokens.swift` (`TOKENS_PARITY_OK`).
+  - `5` catalogues `.xcstrings` × `7` langues (`886` clés : `826 + 4 + 7 + 46 + 3`) à `0` clé manquante/`new`.
+  - `scripts/release-testflight.sh` (`CI-002`) : validé sur **13 scénarios en dépôt temporaire isolé avec remote nu** (`13/13` verts) + `--dry-run 3.0` non destructif sur le dépôt de travail.
+  - Empreinte des **16 modifications widget utilisateur indexées** (`AevoraWidgets/Assets.xcassets/`) strictement intacte (`8c5c51904b448cd1cf27821e1124a84e28ff841a13a010dc9040fbf4a8c47f3b`).
+
+### 3. Campagne humaine ordonnée par périmètre d’exécution (exploitation de `R1`–`R7`)
+
+Ordre recommandé pour éviter toute manipulation redondante (les détails d’étapes et critères restent définis dans le tableau `R1`–`R7` ci-dessous) :
+
+1. **Ce qui peut être testé immédiatement dans Xcode (local, sans appareil physique ni ASC) :**
+   - Vérifier `XcodeListNavigatorIssues` (`0` erreur), rejouer si souhaité le préflight non destructif `./scripts/release-testflight.sh --dry-run 3.0`, inspecter les captures `pad-focus-*` / `AX5` ou lancer localement sous variables `AEVORA_ISOLATED_*`, vérifier les menus `.help(...)` du Mini Player et arbitrer Option A vs Option B pour `WidgetBackground` ([RELEASE_WORKFLOW.md](RELEASE_WORKFLOW.md)).
+2. **Ce qui exige une application signée sur un appareil physique :**
+   - **`R3`** (`TEST-005`, `IOS-003`) : refus/octroi/révocation EventKit sur 2 calendriers jetables, notifications verrouillées, sons, bouton silence matériel, Taptic Engine (interactions vs fin, glissement interrompu, erreur).
+   - **`R4`** (`SYS-002`, `SYS-003`, `TEST-005`) : Dynamic Island matériel, écran verrouillé, Widgets Small/Medium, Centre de contrôle, Bouton Action, Siri/Raccourcis à froid/en fond, `aevora://start?minutes=15`, suppression de profil (`Profil supprimé`), arrêt forcé/relance et `Enregistrement en attente`.
+   - **`R5` (partie mono-appareil)** (`SYS-004`) : indexation/purge Spotlight OS réel et Focus Filter dans Réglages Concentration.
+   - **`R6` (partie OS/VO)** (`A11Y-001`, `A11Y-002`, `MENU-001/002`, `IOS-001/002`) : parcours **VoiceOver vocal complet** (iPhone, iPad, Mac : cadran, heatmap, `MenuBarExtra`, Mini Player, Dynamic Island) et bascules physiques OS (`AX5`, `Contraste augmenté`, `Réduire la transparence`, `Réduire les animations`, `Texte en gras`), plus export/import CSV/JSON.
+3. **Ce qui exige deux appareils et iCloud :**
+   - **`R1`** (`TEST-003`, `SYS-001`, `PERF-004`) : Mac + iPhone (+ iPad) sous même Apple ID, convergence bidirectionnelle CloudKit Production (`PomodoroArchive`), édition hors ligne/conflit/corbeille/quota/upload, projection distante `RemoteSessionView` (`AevoraActiveSession`) strictement lecture seule, dérive d’horloge et opt-out.
+   - **`R5` (partie continuité)** (`SYS-004`) : Handoff physique Mac ↔ iPhone/iPad (brouillon préparé sans écraser une session active).
+4. **Ce qui exige un accessoire matériel :**
+   - **`R6` (partie clavier/pointeur/multi-écrans)** (`IPAD-002`, `MAC-001`) : iPad avec clavier matériel et trackpad (`Tab`, Full Keyboard Access, `⌘↩`, `↑/↓`, `⌘R`, `Échap` sur `.inspector`/immersion, `.hoverEffect`) ; Mac avec moniteur externe (débranchement en cours d’exécution pour `MiniWindowFrameRecovery`, Spaces et plein écran).
+5. **Ce qui exige une longue durée :**
+   - **`R2`** (`PERF-001`, `TEST-004`, `TEST-006`) : build Release installée sans débogueur attaché sur iPhone/iPad/Mac, plusieurs cycles 25/5 + pause prolongée + veille écran > 30–60 min, repos multi-heures, arrêt forcé/suspension OS puis relance après échéance, relevés *Moniteur d’activité* (*Énergie*, CPU, RAM) et *Batterie* iOS/iPadOS.
+6. **Ce qui exige un locuteur natif :**
+   - **`R7`** (`L10N-001`) : relecture humaine idiomatique et signature écrite pour chacune des 7 langues (`fr`, `en`, `vi`, `es`, `nl`, `de`, `zh-Hans`) dans app, widgets, Dynamic Island, Siri/App Intents et messages d’erreurs critiques.
+7. **Ce qui exige une intervention App Store Connect / Xcode Cloud :**
+   - **`CI-001`** : inspection directe du workflow `Default` dans Xcode / ASC (conditions `testflight-*` et lancement manuel `main` uniquement, `Required To Pass`, groupe `Test`).
+   - **`VERSION-001`** : lecture du compteur `CI_BUILD_NUMBER` Xcode Cloud et du plus haut numéro de build déjà soumis dans ASC (iOS **et** macOS) avant de calculer `--build <N>`.
+   - **CloudKit Production (`ICLOUD_PRODUCTION.md`)** : déploiement/vérification du schéma Production pour **les deux types** (`PomodoroArchive` dans la zone par défaut + `AevoraActiveSession` avec champ `payload` Bytes dans la zone `AevoraActiveSessions-v1`).
+   - **`TESTFLIGHT-001` & fiche App Store** : suivi du run Xcode Cloud autorisé, traitement et installation réelle groupe `Test`, métadonnées/captures réelles, Privacy Nutrition Labels et labels d’accessibilité.
+
+### 4. Critères bloquants : TestFlight interne vs Publication publique (`ROADMAP.md`)
+
+| Jalon | Critères strictement bloquants | Statut actuel |
+| --- | --- | --- |
+| **Distribution interne TestFlight (`RELEASE-001` + `RELEASE-002` interne + `TESTFLIGHT-001`, groupe `Test`)** | 1. Résolution `WidgetBackground` approuvée par le propriétaire (Option A ou B) et fusion propre sur `main` (sans index tiers bloquant).<br>2. Inspection serveur `CI-001` + lecture des compteurs `VERSION-001` (`CI_BUILD_NUMBER`, ASC iOS & macOS) pour fixer `--build <N>`.<br>3. Déploiement/vérification CloudKit Production (`PomodoroArchive` + `AevoraActiveSession`) si le build interne éprouve `TEST-003` (`R1`).<br>4. Préflight `./scripts/release-testflight.sh --dry-run --build <N> 3.0` entièrement vert puis autorisation explicite du propriétaire avant `git release`.<br>5. Vérification du traitement Xcode Cloud/ASC et de l’installation réelle sur appareil (`TESTFLIGHT-001`). | **En attente** (préflight local & script `CI-002` prêts ; étapes 1–5 restantes) |
+| **Publication publique App Store (`RELEASE-002` publique)** | **Tous les critères TestFlight interne ci-dessus**, PLUS :<br>• Validation complète de la campagne physique **`R1` à `R6`** sur builds signées (`TEST-003`..`006`, `SYS-001`..`004`, `PERF-001`, `A11Y-001`/`002`, `IOS-001`..`003`, `IPAD-001`/`002`, `MENU-001`/`002`, `MAC-001`..`003`, `TASK-001`, `HIST-001`, `TEST-002`).<br>• Accord écrit des relecteurs natifs **`R7`** sur les **7 langues** (`L10N-001`).<br>• Vérification finale App Store Connect (captures réelles, fiches/notes/limites sans promesse non prouvée, labels confidentialité & accessibilité) + autorisation explicite de déploiement CloudKit Production et de soumission App Store. | **Bloqué** (validations humaines/physiques `R1`–`R7` et prérequis serveur ouverts) |
+
+
 ## Phase 12 — Ultimate Quality Review (`POLISH-001`, `POLISH-002`, `B09`, 2 décembre 2026)
 
 Périmètre : `POLISH-001` et `POLISH-002` **Implémentés — campagne physique `R1`–`R7` & relecture humaine `R7` restantes**. Branche `transform/quiet-sophistication`, version **`2.0 (4)`**, optimisations Phase 09 (`0` invalidation `@Observable` à 1 Hz) intégralement préservées ; aucune donnée personnelle manipulée. Rapport détaillé : [PHASE12_ULTIMATE_QUALITY_REVIEW.md](PHASE12_ULTIMATE_QUALITY_REVIEW.md).

@@ -128,7 +128,11 @@ struct FocusProfilesSettings: View {
             }
             saveError = nil
         } catch {
-            saveError = String(localized: "Le profil n’a pas pu être enregistré.")
+            saveError = String(
+                localized: "Le profil n’a pas pu être enregistré.",
+                bundle: Bundle.aevoraLocalized(for: locale),
+                locale: locale
+            )
         }
     }
 }
@@ -182,6 +186,7 @@ private struct FocusProfileEditor: View {
 struct RecentTasksView: View {
     @Environment(\.aevoraPalette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.locale) private var locale
     @Binding var taskName: String
     @AppStorage("pinnedFocusTasks.v1") private var storedPins = Data()
     @Query private var sessions: [PomodoroSession]
@@ -238,7 +243,13 @@ struct RecentTasksView: View {
                         saveError = nil
                     } catch let issue as TitleValidation.Issue {
                         saveError = issue.localizedDescription
-                    } catch { saveError = String(localized: "Impossible d’épingler la tâche.") }
+                    } catch {
+                        saveError = String(
+                            localized: "Impossible d’épingler la tâche.",
+                            bundle: Bundle.aevoraLocalized(for: locale),
+                            locale: locale
+                        )
+                    }
                 } label: {
                     let isPinned = TaskSuggestions.contains(title, in: pinned)
                     Image(systemName: isPinned ? "pin.fill" : "pin")

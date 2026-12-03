@@ -534,12 +534,28 @@ struct FocusScreen: View {
         let hasContext = (!isIntervalStarted && !showsMobilePreparation) || hasPendingCompletion || cycle != nil
             || (isBreak && completion != nil) || hasRemoteContext
         let isWide = size.width >= 760 && !dynamicTypeSize.isAccessibilitySize
+        let isExpandedPad = size.width >= 960 && size.height >= 760 && !dynamicTypeSize.isAccessibilitySize
         let showsImmersedStage = isImmersed && !keepsInlinePreparation
         let showsContextPanel = hasContext && !showsImmersedStage
-        let panelWidth = isWide && showsContextPanel ? min(380, max(320, size.width * 0.38)) : 0
+        let panelWidth: CGFloat = if isWide && showsContextPanel {
+            isExpandedPad
+                ? min(420, max(350, size.width * 0.37))
+                : min(380, max(310, size.width * 0.38))
+        } else {
+            0
+        }
+        let horizontalOverhead: CGFloat = (isWide && showsContextPanel) ? 96 : 80
+        let standardDialCap: CGFloat = isExpandedPad
+            ? (showsContextPanel ? 420 : 450)
+            : (isWide ? 390 : 360)
+        let immersedDialCap: CGFloat = isExpandedPad ? 460 : 420
         let diameter: CGFloat = showsImmersedStage
-            ? min(400, max(200, min(size.width - 120, size.height - 290)))
-            : min(360, max(172, min(size.width - panelWidth - 80, size.height - 230)))
+            ? min(immersedDialCap, max(200, min(size.width - 120, size.height - 290)))
+            : min(standardDialCap, max(172, min(size.width - panelWidth - horizontalOverhead, size.height - 230)))
+        let dialProminence: Double = showsImmersedStage
+            ? (isExpandedPad ? 1.7 : 1.55)
+            : (isExpandedPad ? 1.5 : (isWide ? 1.4 : 1.3))
+        let primaryColumnMaxWidth: CGFloat = showsImmersedStage ? (isExpandedPad ? 680 : 640) : (isExpandedPad ? 560 : 480)
         let layout = isWide && showsContextPanel
             ? AnyLayout(HStackLayout(alignment: .top, spacing: AevoraSpacing.xl))
             : AnyLayout(VStackLayout(spacing: AevoraSpacing.lg))
@@ -579,7 +595,7 @@ struct FocusScreen: View {
                             isPaused: isPaused,
                             hasPendingCompletion: hasPendingCompletion,
                             activeProgress: activeProgress,
-                            prominence: showsImmersedStage ? 1.55 : 1.3,
+                            prominence: dialProminence,
                             liveTimer: liveTimer,
                             breakMinutes: breakMinutes
                         )
@@ -598,7 +614,7 @@ struct FocusScreen: View {
                             padKeyboardHints
                         }
                     }
-                    .frame(maxWidth: showsImmersedStage ? 640 : 480)
+                    .frame(maxWidth: primaryColumnMaxWidth)
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: showsImmersedStage ? max(0, size.height - 32) : nil)
                     .padding(.vertical, AevoraSpacing.sm)

@@ -1,5 +1,22 @@
 # Aevora — état actuel
 
+## Phase 13 (périmètre local) — Final Preflight & Release Readiness (`CI-002`, `RELEASE-001` local), 3 décembre 2026
+
+`CI-002` **Implémenté (`scripts/release-testflight.sh` durci et validé sur 13 scénarios isolés)** ; `RELEASE-001` **En cours (préflight local audité ; résolution `WidgetBackground`, campagne `R1`–`R7` et contrôles serveur restants)** ; `VERSION-001` **En cours (procédure vers Aevora 3.0 documentée ; lecture `CI_BUILD_NUMBER`/ASC restante)** ; `CI-001`, `RELEASE-002` et `TESTFLIGHT-001` **Ouverts (hors périmètre local / sans distribution)**. Branche `transform/quiet-sophistication`, version **`2.0 (4)`** strictement conservée. Détails complets et campagne humaine ordonnée : [VALIDATION.md](VALIDATION.md) et [RELEASE_WORKFLOW.md](RELEASE_WORKFLOW.md).
+
+- **Diagnostics Xcode & vérifications ciblées `3A`–`3F` :**
+  - `OnboardingGuideView` dans `iPhoneProductionRenderingTests.swift` : diagnostics obsolètes de l’indexeur SourceKit (`XcodeRefreshCodeIssuesInFile` = `0`, `XcodeListNavigatorIssues` = `0`, builds propres Debug & Release verts, aucune couverture supprimée).
+  - `3B` (erreurs FR/EN) corrigé en production dans `MacFocusControls.swift`, `MenuTimerView.swift`, `MenuPreparationView.swift` et `SessionPreparationViews.swift` (propagation `Bundle.aevoraLocalized(for: locale)` + détail diagnostique préservé + test `LocalizationTests/errorAndConcurrencyMessagesHonorRequestedBundleAcrossAllLanguages` sur 7 langues + `MacProductionRenderingTests` vérifiés OCR).
+  - `3C` (proportions iPad `FocusScreen.padWorkspace`) affiné en espace étendu sans altérer le mode compact, le Focus fixe ni l’accessibilité (vérifié OCR sur `iPad Pro 13-inch (M5)`).
+  - `3A` (titre *Tâches* clair), `3D` (défilement complet `AX5`), `3E` (sidebar Réglages macOS sombre) et `3F` (infobulle `.help(presentation.activeTitle)` + vue développée sur Mini Player compact) vérifiés conformes en production sans retouche inutile.
+- **Préparation locale Phase 13 (`CI-002`, `RELEASE-001`, `VERSION-001`) :**
+  - `scripts/release-testflight.sh` sécurisé (préflight bloquant branche `main`/arbre/index tiers/parité/`pbxproj` 8/8/7 langues `886` clés/synchro `origin/main`/tags/monotonie `-bN`, `--dry-run`, `--build <N>`, `swift test` obligatoire hors dry-run, `--confirm` ou saisie exacte du tag, `AEVORA_SKIP_AUTOPUSH=1`, Conventional Commit, trap non destructif, `git push --atomic`), éprouvé sur **13 scénarios isolés `/tmp/`** + `--dry-run 3.0`.
+  - Cause du warning `WidgetBackground` identifiée (suppression indexée de `WidgetBackground.colorset` face à `ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground` dans `project.pbxproj` lignes `398` et `774`) ; Options A/B documentées dans `RELEASE_WORKFLOW.md` sans toucher aux actifs utilisateur.
+- **Preuves post-dernière modification :**
+  - Suites Xcode (`AevoraTests` + `AevoraUITests` `2/2`) : `My Mac` **238/238 tests individuels** (**321/321** feuilles `.xcresult`, `0` warning), `iPad Pro 13-inch (M5)` **239/239 tests individuels** (**322/322** feuilles `.xcresult`, `2` `Runtime Warning` XCTest `Synthesize event` UI test uniquement), `iPhone 18 Pro` **238 tests individuels réussis + 1 ignoré (test iPad)** (**321/322** feuilles `.xcresult`, `0` warning).
+  - SwiftPM Debug (`1,229 s`) & Release (`1,121 s`) **146/146 (20 suites)** ; benchmarks 50k Release Phase 09 intacts (`371,05 ms` agg, `202,76 ms` CSV, `99,66 ms` `CloudMerge.merge`) ; Release signées macOS & iOS **`BUILD SUCCEEDED`** (`codesign --verify --deep --strict`, `2.0 (4)`, `0` `DesignLab`/`AEVORA_ISOLATED_`/`AEVORA_FAIL_SAVE`, `0` warning code hors `WidgetBackground`) ; `BuildProject` & `Navigator` `0` issue ; parité `./ci_scripts/ci_post_clone.sh` + tokens OK ; 5 `.xcstrings` × 7 langues (`886` clés) à `0` manquante/`new` ; 16 modifications `AevoraWidgets/Assets.xcassets/` préservées (`8c5c51904b448cd1cf27821e1124a84e28ff841a13a010dc9040fbf4a8c47f3b`).
+
+
 ## Phase 12 — Ultimate Quality Review (`POLISH-001`, `POLISH-002`, `B09`), 2 décembre 2026
 
 `POLISH-001` et `POLISH-002` **Implémentés — campagne de recette humaine/physique `R1`–`R7` restante** (`transform/quiet-sophistication`, version **`2.0 (4)`** inchangée, Phase 13 non engagée). Revue complète consignée dans [PHASE12_ULTIMATE_QUALITY_REVIEW.md](PHASE12_ULTIMATE_QUALITY_REVIEW.md).

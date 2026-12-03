@@ -383,5 +383,39 @@ struct LocalizationTests {
             }
         }
     }
+
+    @Test(arguments: ["fr", "en", "vi", "es", "nl", "de", "zh-Hans"])
+    func errorAndConcurrencyMessagesHonorRequestedBundleAcrossAllLanguages(language: String) {
+        let locale = Locale(identifier: language)
+        let bundle = Bundle.aevoraLocalized(for: locale)
+
+        for key in [
+            "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. ",
+            "La session a changé. Vérifie son état avant de réessayer.",
+            "Impossible d’épingler la tâche.",
+            "Le profil n’a pas pu être enregistré."
+        ] {
+            let localized = String(localized: String.LocalizationValue(key), bundle: bundle, locale: locale)
+            #expect(!localized.isEmpty)
+            if language == "fr" {
+                #expect(localized == key)
+            } else {
+                #expect(localized != key)
+            }
+        }
+
+        let detail = "NSCocoaErrorDomain 513"
+        let saveFailure = String(
+            localized: "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. \(detail)",
+            bundle: bundle,
+            locale: locale
+        )
+        #expect(saveFailure.contains(detail))
+        if language == "fr" {
+            #expect(saveFailure.hasPrefix("La session est terminée, mais son enregistrement a échoué."))
+        } else {
+            #expect(!saveFailure.contains("La session est terminée"))
+        }
+    }
 }
 #endif

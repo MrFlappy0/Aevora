@@ -100,7 +100,11 @@ struct MacProductionRenderingTests {
             try render(MiniTimerView(coordinator: coordinator)
                 .environment(\.locale, Locale(identifier: "fr")), name: "mini_expanded", height: 390, width: 346)
             _ = timer.finishFocusEarly(at: start.addingTimeInterval(61), breakMinutes: 5)
-            coordinator.appMessage = String(localized: "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. ", locale: Locale(identifier: "fr"))
+            coordinator.appMessage = String(
+                localized: "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. ",
+                bundle: Bundle.aevoraLocalized(for: Locale(identifier: "fr")),
+                locale: Locale(identifier: "fr")
+            )
                 + "Validation isolée : espace disque indisponible."
             let pending = FocusPresentation(session: timer, focusMinutes: 25, breakMinutes: 5)
             #expect(pending.primaryAction == .retrySave)

@@ -770,7 +770,11 @@ struct MenuPreparationView: View {
         } catch let issue as TitleValidation.Issue {
             pinError = issue.localizedDescription
         } catch {
-            pinError = String(localized: "Impossible d’épingler la tâche.")
+            pinError = String(
+                localized: "Impossible d’épingler la tâche.",
+                bundle: Bundle.aevoraLocalized(for: locale),
+                locale: locale
+            )
         }
     }
 
