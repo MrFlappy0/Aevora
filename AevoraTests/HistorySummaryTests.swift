@@ -9,6 +9,28 @@ import Testing
 @Suite
 @MainActor
 struct HistorySummaryTests {
+    @Test func heatmapOpensCurrentMonthOrLastPastActivityWithoutChangingTotals() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "Europe/Paris"))
+        func date(_ year: Int, _ month: Int, _ day: Int) throws -> Date {
+            try #require(calendar.date(from: DateComponents(year: year, month: month, day: day)))
+        }
+        let now = try date(2026, 12, 3)
+        let active = try date(2026, 2, 1)
+        let days = HistoryHeatmap.year(sessions: [
+            PomodoroSession(title: "Work", startedAt: active, durationMinutes: 45)
+        ], referenceDate: now, calendar: calendar)
+        let columns = HistoryHeatmap.weekColumns(from: days, calendar: calendar)
+        let initial = try #require(HistoryHeatmap.initialColumn(in: columns, now: now, calendar: calendar))
+        #expect(columns[initial].compactMap { $0 }.contains { calendar.component(.month, from: $0.date) == 12 })
+        let past = try #require(HistoryHeatmap.initialColumn(in: columns, now: try date(2027, 1, 1), calendar: calendar))
+        #expect(columns[past].compactMap { $0 }.contains { $0.minutes == 45 })
+        #expect(days.reduce(0) { $0 + $1.minutes } == 45)
+        #expect(HistoryHeatmap.initialColumn(in: [], now: now, calendar: calendar) == nil)
+        let empty = HistoryHeatmap.weekColumns(from: HistoryHeatmap.year(sessions: [], referenceDate: now, calendar: calendar), calendar: calendar)
+        #expect(HistoryHeatmap.initialColumn(in: empty, now: try date(2027, 1, 1), calendar: calendar) == 0)
+    }
+
     @Test func searchKeepsOrderAccentsAndRepeatedTitlesAndRefreshesAfterEdits() {
         let date = Date(timeIntervalSince1970: 0)
         let sessions = ["Café", "Lecture", "CAFÉ", "Café"].map {

@@ -593,6 +593,19 @@ enum HistoryHeatmap {
         }
     }
 
+    /// Open the current year near this month, and past years near their last activity.
+    /// This changes only the viewport, never the annual aggregate or selected day.
+    static func initialColumn(in columns: [[HistoryHeatmapDay?]], now: Date = .now,
+                              calendar: Calendar = .current) -> Int? {
+        guard !columns.isEmpty else { return nil }
+        if let current = columns.firstIndex(where: { column in
+            column.contains { day in
+                day.map { calendar.isDate($0.date, equalTo: now, toGranularity: .month) } ?? false
+            }
+        }) { return current }
+        return columns.lastIndex(where: { column in column.contains { ($0?.minutes ?? 0) > 0 } }) ?? 0
+    }
+
     /// Arranges calendar days into 7-row week columns ordered from `calendar.firstWeekday`.
     static func weekColumns(from days: [HistoryHeatmapDay], calendar: Calendar = .current) -> [[HistoryHeatmapDay?]] {
         guard let firstDay = days.first else { return [] }

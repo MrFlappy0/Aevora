@@ -298,7 +298,14 @@ struct MenuTimerView: View {
             }
         }
         .onChange(of: timer.state) { _, state in
-            if state == .ready, timer.pendingCompletion == nil, timer.lastCompletion != nil, draft.taskID == nil {
+            if state == .ready, timer.pendingCompletion == nil,
+               let completed = timer.lastCompletion, draft.taskID == nil, draft.title == completed.title {
+                draft.title = ""
+            }
+        }
+        .onChange(of: timer.lastCompletion) { previous, current in
+            if timer.state == .ready, timer.pendingCompletion == nil,
+               let completed = current ?? previous, draft.taskID == nil, draft.title == completed.title {
                 draft.title = ""
             }
         }

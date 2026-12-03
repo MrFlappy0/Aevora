@@ -174,9 +174,10 @@ final class AppSceneCoordinator {
         taskName = title
     }
 
-    func resetCompletedFreePreparationIfReady() {
+    func resetCompletedFreePreparationIfReady(previousCompletion: CompletedFocusInterval? = nil) {
         guard timerSession.state == .ready, timerSession.pendingCompletion == nil,
-              timerSession.lastCompletion != nil, selectedTaskID.isEmpty else { return }
+              let completed = timerSession.lastCompletion ?? previousCompletion, selectedTaskID.isEmpty,
+              taskName == completed.title else { return }
         taskName = ""
     }
 
@@ -603,10 +604,14 @@ final class AppSceneCoordinator {
 
     func confirmAbandonAndReset(in modelContext: ModelContext) {
         resumeAfterInterruption = false
-        _ = try? calendarCoordinator.execute(
+        let savedCompletion = timerSession.isBreak ? timerSession.lastCompletion : nil
+        let outcome = try? calendarCoordinator.execute(
             .abandonAndReset(focusDuration: focusMinutes, breakDuration: breakMinutes),
             in: modelContext
         )
+        if outcome?.didExecute == true {
+            resetCompletedFreePreparationIfReady(previousCompletion: savedCompletion)
+        }
     }
 
     func addFiveMinutes(in modelContext: ModelContext) {
@@ -656,7 +661,7 @@ final class AppSceneCoordinator {
             taskName = task.title
         } else {
             if !selectedTaskID.isEmpty { selectedTaskID = "" }
-            taskName = ""
+            resetCompletedFreePreparationIfReady()
         }
     }
 

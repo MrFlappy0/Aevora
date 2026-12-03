@@ -350,7 +350,8 @@ struct ContentView: View {
                     sceneCoordinator.applyFocusFilterProfileIfReady(in: modelContext)
                 }
             }
-            .onChange(of: timerSession.lastCompletion?.id) { _, _ in
+            .onChange(of: timerSession.lastCompletion) { previous, _ in
+                sceneCoordinator.resetCompletedFreePreparationIfReady(previousCompletion: previous)
                 if timerSession.shouldRecommendBreak() { sceneCoordinator.showBreakRecommendation = true }
             }
             .onChange(of: sceneCoordinator.showInterruptionChoices) { _, visible in

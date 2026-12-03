@@ -362,8 +362,33 @@ struct AppSceneCoordinatorTests {
         scene.syncTaskDraftFromActiveSession()
         #expect(scene.taskName.isEmpty)
         scene.updateDraftTaskTitle("Autre activité")
+        scene.resetCompletedFreePreparationIfReady()
         scene.syncTaskDraftFromActiveSession()
         #expect(scene.taskName == "Autre activité")
+    }
+
+    @Test func abandoningSavedBreakClearsFreeTitleWithoutDiscardingHistory() throws {
+        let (defaults, suiteName) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let container = try makeContainer()
+        let start = Date.now
+        let timer = TimerSessionModel(defaults: defaults)
+        let coordinator = CalendarCoordinator(timerSession: timer, defaults: defaults, publishesSurfaces: false)
+        let scene = AppSceneCoordinator(notificationManager: NotificationManager(), calendarCoordinator: coordinator, defaults: defaults)
+        scene.updateDraftTaskTitle("Compta")
+        timer.startOrPause(focusMinutes: 1, breakMinutes: 5, taskTitle: "Compta", calendarIdentifier: "", now: start)
+        _ = timer.advance(to: start.addingTimeInterval(60), focusMinutes: 1, breakMinutes: 5)
+        let completed = try #require(timer.pendingCompletion)
+        try SessionHistoryStore.saveIfNeeded(completed, in: container.mainContext)
+        _ = timer.acknowledgeCompletion(id: completed.id)
+        #expect(scene.taskName == "Compta")
+        scene.confirmAbandonAndReset(in: container.mainContext)
+        #expect(timer.state == .ready)
+        #expect(scene.taskName.isEmpty)
+        let saved = try container.mainContext.fetch(FetchDescriptor<PomodoroSession>())
+        #expect(saved.count == 1)
+        #expect(saved.first?.title == "Compta")
+        #expect(saved.first?.sessionID == completed.id)
     }
 
     private func makeContainer() throws -> ModelContainer {

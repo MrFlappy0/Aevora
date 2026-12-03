@@ -1,5 +1,34 @@
 # Carnet de validation
 
+## Transformation 3.1 — résultats finaux du lot A et BUG-008, 3 décembre 2026
+
+- Retest interactif isolé **iPhone SE 3e génération / iOS 27.2** après correction : Compta/20 → démarrer → conserver → abandon de la pause prête → préparation **vide** ; historique **une session Compta/1 min**. Capture du champ vide `Enhance SE Retest-20_47_41_116-screenshot.png`, historique `20_47_58_615`, heatmap `20_48_16_740` ; dossier ActionArtifacts/670E00EF-6548-4014-9011-7A1B6D615BD0/DeviceInteractionSynthesize. Heatmap inspectée : Par mois horizontal, décembre initial, suivante désactivée. La contre-épreuve ayant échoué avant correction reste documentée ci-dessous, sans masquer le défaut détecté.
+- BuildProject **My Mac réussi**, 10,738 s, aucune erreur retournée, journal `BuildProject-Log-20261203-204904.txt`. Tests Xcode ciblés après dernière source : **161/161**, zéro échec/non-exécuté. Suites SessionPreparation, FocusCommand, FocusCommandCoordinator, AppSceneCoordinator, FocusPresentation, HistorySummary, Localization, MacFocusSurface. Rapport `/var/folders/nn/d8b6264x38l1tx7x8bnghnhr0000gn/T/ActionArtifacts/670E00EF-6548-4014-9011-7A1B6D615BD0/RunSomeTests/A016061E-CA2B-481A-A05D-C7A592DEE371.txt`, console `test-console-log-2026-12-03T20-49-04+01-00.txt` dans le même dossier.
+- SwiftPM complet : **151/151, 20 suites** (1,204 s), `/private/tmp/aevora31-swiftpm.log`. Tests Xcode SE post-correctif **34/34** (rapport 6CAEC568 ci-dessous). Recette iPad −5/+5 et thème conservée ; les compteurs ne sont pas additionnés entre exécutions.
+- Galerie durable **six captures de simulateurs**, `/Users/theo/Desktop/Aevora 3.1 — Enhance Review/index.html`. Responsable : image iPad active et heatmap SE inspectées ; les autres captures ont été inspectées/confirmées par recette déléguée suivant le skill device-interaction. Données synthétiques, aucune donnée personnelle ni opération serveur.
+- Parité app/extension tokens et snapshots, références Xcode des documents actifs, `git diff --check` et index vérifiés. Version **3.0 (12)**, signature/entitlements/CI inchangés. Premier commit `0f8c5208712a4b94213e205d023e890de984b736` poussé/confirmé ; commit de finition lu via HEAD de la branche.
+
+**Limites** : transformation incomplète ; pas de pilotage inter-appareils, migration, sync étendue ni refonte onboarding. Pas de nouvelle Release signée, test Xcode global, mesure de performance, VoiceOver humain, matrice AX5 exhaustive ou validation physique. R1–R7 ouverts. BUG-004 Mac non caractérisé ; question propriétaire en attente. Destination finale My Mac, toutes sessions DeviceInteraction fermées.
+
+
+## Transformation 3.1 — finition Focus et heatmap, 3 décembre 2026
+
+Lot précédent sauvegardé/poussé : `0f8c5208712a4b94213e205d023e890de984b736`, référence distante comparée. Finition : nettoyer uniquement le titre égal à la session terminée, préserver un autre brouillon indépendant. BUG-008 : capture réelle V12 inspectée ; en-tête mobile en deux rangées, contrôle Par mois non comprimé et commandes verticales aux tailles accessibles ; année courante positionnée au mois actuel, anciennes années à la dernière activité. Agrégats inchangés.
+
+Preuves nouvelles : **SwiftPM complet 151 tests / 20 suites**, 0 échec (1,204 s), `/private/tmp/aevora31-swiftpm.log` ; BuildProject iOS **réussi** (7,453 s) ; Xcode ciblé HistorySummary/AppSceneCoordinator/FocusPresentation **38/38**, rapport `RunSomeTests/0E3D25D2-74C3-4127-B4CE-80FE6171A330.txt` sous ActionArtifacts/670E00EF-6548-4014-9011-7A1B6D615BD0. Test viewport : décembre courant, dernière activité historique, année vide, liste vide, total inchangé.
+
+Recette **interactive simulateur iPad Pro 13 M5**, isolation explicite, session fermée : presets 20/30/60/90 visibles, choix20 confirmé ; actif −5 puis +5 ; suspendu 19:38 →14:38→09:38→04:38, retrait désactivé sans fin ; Automatique→Clair→Sombre→Automatique conserve onglet/page Réglages et session suspendue. Session abandonnée explicitement. Les choix30/60/90, VoiceOver humain et matériel non vérifiés. Galerie compacte durable : `/Users/theo/Desktop/Aevora 3.1 — Enhance Review/index.html` (3 captures iPad ; actif inspecté par le responsable). Nouvelle recette SE titre/heatmap en cours, ne pas la déclarer réussie avant résultat.
+
+Transformation **incomplète** : reprendre B modèles/migrations et profils après sécurisation du lot A/BUG-008, puis C session logique partagée (projection v1 actuelle toujours en lecture seule), D Calendrier, E analyses, F accueil/réglages/guide, G validations globales. Matrice ENH-001–020/BUG-001–008/KEEP-001 ajoutée en tête de ROADMAP, sans nouveau fichier actif. Aucune production, release, version ou signature modifiée ; R1–R7 ouverts.
+
+
+
+### Contre-épreuve SE et correctif de retour depuis la pause
+
+Recette interactive isolée **iPhone SE 3e génération / iOS 27.2** : Compta/20 min → terminer/conserver → historique unique Compta/1 min → pause prête avec titre → abandon de cette pause → préparation. Le premier lot laissait encore Compta dans ce dernier parcours : **BUG-007 reproduit, pas clôturé**. La cause est l’effacement de `lastCompletion` par reset avant le nettoyage du brouillon. Correction : capturer la fin enregistrée avant reset et propager la transition aux fenêtres/menu, en ne nettoyant que le titre identique ; un autre brouillon est conservé. Test intégré `abandoningSavedBreakClearsFreeTitleWithoutDiscardingHistory`.
+
+Après correction : BuildProject **SE réussi** (4,587 s), AppSceneCoordinatorTests + HistorySummaryTests **34/34**, rapport `RunSomeTests/6CAEC568-9D72-47F1-9A04-77CAA65C483F.txt` sous le même ActionArtifacts. Nouvelle recette SE demandée, résultat encore attendu. Première tentative d’accès à la heatmap non concluante (sélecteur du graphique ouvert par erreur) : **aucune validation graphique BUG-008 revendiquée**.
+
 ## Transformation 3.1 — lot A initial, 3 décembre 2026
 
 Code : durées recommandées, −5 local, préparation libre après fin, identité du thème. Pas de modification de schéma/persistance format 4, signature, version 3.0 (12), CI ou transport CloudKit.

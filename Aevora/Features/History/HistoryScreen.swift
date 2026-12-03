@@ -2674,9 +2674,10 @@ struct HistoryScreen: View {
             return (key, index)
         }
 
-        let headerLayout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: AevoraSpacing.xs))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: AevoraSpacing.xs))
+        let headerLayout = AnyLayout(VStackLayout(alignment: .leading, spacing: AevoraSpacing.sm))
+        let navigationLayout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(spacing: 6))
 
         AevoraCardSurface(cornerRadius: AevoraRadius.card, padding: AevoraSpacing.md) {
             ScrollViewReader { scrollProxy in
@@ -2691,11 +2692,7 @@ struct HistoryScreen: View {
                                 .foregroundStyle(palette.textSecondary)
                         }
 
-                        if !dynamicTypeSize.isAccessibilitySize {
-                            Spacer(minLength: AevoraSpacing.xs)
-                        }
-
-                        HStack(spacing: 6) {
+                        navigationLayout {
                             Button {
                                 showsHeatmapList.toggle()
                             } label: {
@@ -2704,6 +2701,7 @@ struct HistoryScreen: View {
                                     systemImage: showsHeatmapList ? "square.grid.3x3" : "list.bullet"
                                 )
                                 .font(.caption.weight(.medium))
+                                .fixedSize(horizontal: true, vertical: false)
                                 .foregroundStyle(palette.textPrimary)
                                 .padding(.horizontal, 12)
                                 .frame(minHeight: AevoraPlatformMetrics.minControlHeight)
@@ -2833,6 +2831,13 @@ struct HistoryScreen: View {
                                 }
                             }
                             .padding(.vertical, 4)
+                        }
+                        .task(id: yearLabel) {
+                            await Task.yield()
+                            guard !Task.isCancelled else { return }
+                            if let column = HistoryHeatmap.initialColumn(in: columns, calendar: calendar) {
+                                scrollProxy.scrollTo(column, anchor: .leading)
+                            }
                         }
                     }
 

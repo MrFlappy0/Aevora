@@ -1,5 +1,30 @@
 # Transformation Aevora — point de reprise
 
+## Transformation 3.1 — point de reprise sécurisé après lot A, 3 décembre 2026 20:50
+
+**Implémentation partielle, mandat complet non achevé.** Branche `enhance/aevora-3.1`, base et reçu premier lot `0f8c5208712a4b94213e205d023e890de984b736` (local/distant comparés). Ce lot complète les corrections Focus/titre et BUG-008. Ni B/C/D/E/F/G ni la session partagée pilotable ne sont présentés comme achevés ; version 3.0 (12), main, droits, correctifs CI et widgets préservés.
+
+- ENH-008 : recommandations 20/30/60/90, personnalisation préexistante conservée. ENH-009 : −5 local refusé à <=5 min, segments actifs/identité/persistance conservés, commandes Focus/Mini développé/menu ; pilotage distant restant.
+- BUG-005 : structure de thème stable et recette iPad concluante pour Automatique/Clair/Sombre sans perte d’écran ni suspension. Mac/iPhone à compléter.
+- BUG-007 : contre-épreuve SE a révélé le retour par abandon de pause prête ; correction de la capture de `lastCompletion` avant reset et propagation aux fenêtres/menu. **Retest SE réussi** : nouvelle préparation vide, historique unique Compta/1 min intact. Autres brouillons indépendants préservés ; tests de non-régression ajoutés. Pas de recette physique ni tous parcours/langues déduits.
+- BUG-008 : en-tête mobile non comprimé et adaptatif AX, viewport au mois courant ou dernière activité historique. **Recette SE réussie**, Par mois horizontal et décembre initial confirmés ; intensités, filtres et totaux inchangés. AX5/matrice exhaustive encore ouverts.
+- Preuves finales : SwiftPM **151 tests/20 suites** ; iPad ciblé **135 réussis +1 macOS non exécuté** avant finition ; SE post-correctif **34/34** ; Mac post-dernière source **161/161**, BuildProject My Mac **réussi** (10,738 s). Rapports exacts dans VALIDATION. Pas de suites Xcode globales ni Release signées nouvelles revendiquées.
+- Galerie native compacte : `/Users/theo/Desktop/Aevora 3.1 — Enhance Review/index.html`, **six captures interactives isolées** iPad/SE ; aucun artefact dans Git. Session SE et session iPad fermées. Destination Xcode finale My Mac.
+
+**Prochaine action sans nouvel audit global : lot B.** Modèles actuels : `OrganizationModels.swift` V1/V2, `PomodoroSession` inchangé, `AppPersistence` ouvre V2 ; `LocalBackup` JSON v1 et `CloudMerge` ne portent actuellement ni catégories/activités ni notes/profils/préférences étendues. Lire ces seuls chemins pour concevoir migration additive testée et compatibilité d’archives avant édition. Profils/durées personnalisés et identifiants historiques doivent rester valides. Ensuite C : analyser `ActiveSessionProjection.swift`, `ActiveSessionSync.swift`, `ACTIVE_SESSION_PROTOCOL.md`, `FocusCommands`, `CalendarCoordinator` et `TimerRuntime` ; la projection v1 est **toujours en lecture seule** et ne doit pas recevoir un payload incompatible. Aucune commande inter-appareils, migration SwiftData ou CloudKit Production mise en œuvre dans ces lots. D puis E/F/G selon ROADMAP. Demande de reproduction BUG-004 Mac encore en attente. R1–R7 restent ouverts.
+
+
+## Transformation 3.1 — finition Focus et heatmap, 3 décembre 2026
+
+Lot précédent sauvegardé/poussé : `0f8c5208712a4b94213e205d023e890de984b736`, référence distante comparée. Finition : nettoyer uniquement le titre égal à la session terminée, préserver un autre brouillon indépendant. BUG-008 : capture réelle V12 inspectée ; en-tête mobile en deux rangées, contrôle Par mois non comprimé et commandes verticales aux tailles accessibles ; année courante positionnée au mois actuel, anciennes années à la dernière activité. Agrégats inchangés.
+
+Preuves nouvelles : **SwiftPM complet 151 tests / 20 suites**, 0 échec (1,204 s), `/private/tmp/aevora31-swiftpm.log` ; BuildProject iOS **réussi** (7,453 s) ; Xcode ciblé HistorySummary/AppSceneCoordinator/FocusPresentation **38/38**, rapport `RunSomeTests/0E3D25D2-74C3-4127-B4CE-80FE6171A330.txt` sous ActionArtifacts/670E00EF-6548-4014-9011-7A1B6D615BD0. Test viewport : décembre courant, dernière activité historique, année vide, liste vide, total inchangé.
+
+Recette **interactive simulateur iPad Pro 13 M5**, isolation explicite, session fermée : presets 20/30/60/90 visibles, choix20 confirmé ; actif −5 puis +5 ; suspendu 19:38 →14:38→09:38→04:38, retrait désactivé sans fin ; Automatique→Clair→Sombre→Automatique conserve onglet/page Réglages et session suspendue. Session abandonnée explicitement. Les choix30/60/90, VoiceOver humain et matériel non vérifiés. Galerie compacte durable : `/Users/theo/Desktop/Aevora 3.1 — Enhance Review/index.html` (3 captures iPad ; actif inspecté par le responsable). Nouvelle recette SE titre/heatmap en cours, ne pas la déclarer réussie avant résultat.
+
+Transformation **incomplète** : reprendre B modèles/migrations et profils après sécurisation du lot A/BUG-008, puis C session logique partagée (projection v1 actuelle toujours en lecture seule), D Calendrier, E analyses, F accueil/réglages/guide, G validations globales. Matrice ENH-001–020/BUG-001–008/KEEP-001 ajoutée en tête de ROADMAP, sans nouveau fichier actif. Aucune production, release, version ou signature modifiée ; R1–R7 ouverts.
+
+
 ## Transformation 3.1 — lot A initial, 3 décembre 2026
 
 Branche `enhance/aevora-3.1`, créée depuis main propre. Mandat utilisateur complet actif, sans fusion main, bump, tag, publication ni déploiement CloudKit. Sources retrouvées : `/Users/theo/Downloads/Aevora_enhance_v10_visuel/enhance_v10.md` et `/Users/theo/Downloads/aevora_enhance_designs/` ; chemin Bureau demandé absent. Cahier lu, planche V01 inspectée. Dernier prompt prioritaire : pilotage partagé complet et une seule direction d’accueil.
