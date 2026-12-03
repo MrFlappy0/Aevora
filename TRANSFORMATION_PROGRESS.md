@@ -1,5 +1,13 @@
 # Transformation Aevora — point de reprise
 
+## Release corrective 3.0 (11) — 3 décembre 2026
+
+Autorisation explicite du propriétaire : distribution TestFlight **interne** et Next Build Number Xcode Cloud **11** vérifié par lui. Départ propre/synchronisé sur `34622d38c77a0198dcb10e90b45bae2b205c56eb`. Les **30/30** contrôles CI/Release et le préflight `--dry-run --build 11 3.0` réussissent. La limite locale ad hoc persiste : sonde `os.openpty()` → `Errno 1 Operation not permitted`, sans nouvelle investigation ni nouvelle validation ad hoc revendiquée.
+
+Exécution **unique** de `./scripts/release-testflight.sh --build 11 3.0 --confirm testflight-3.0-b11` réussie : SwiftPM **146/146**, 20 suites (1,159 s), commit `7c99cce61528680c3c46b2ce05c43ef4f9bba553`, tag annoté `testflight-3.0-b11` (objet `46707455e72352aeb2e70cc9c9f2e53ec2dcc2ea`), push **atomique** réussi et références distantes vérifiées. Seules les huit clés `CURRENT_PROJECT_VERSION` passent de 10 à 11 ; version commerciale 3.0, entitlements Release, signature et workflow inchangés. `testflight-3.0-b10` conserve son objet `8e1d7bbc5143e69bb6c2f9cddd65549675122dad` et sa cible `5a2eb26610f31baf7d0e1d9ae99e0fbbd8feb4ae`.
+
+**Statut : déclencheur de release transmis par tag ; succès Cloud et distribution effective non confirmés.** Aucun outil connecté ne fournit ici le statut authentifié du nouveau run/ASC. Les tests iPhone/iPad/Mac restent obligatoires selon le workflow confirmé par le propriétaire ; les deux cibles de tests sont toujours actives dans le scheme, archive Release. Les suites Xcode et Release signées du correctif restent les preuves locales précédentes, elles n’ont pas été relancées lors de ce bump seul. Attendre les résultats du nouveau run, les archives App Store Connect, le traitement puis la disponibilité et l’installation TestFlight interne. **CI-003 reste non définitivement validé.** Aucun lancement manuel, distribution externe ni publication App Store ; aucun second incrément.
+
 ## Hotfix Xcode Cloud build 10 — 3 décembre 2026 (`CI-003`)
 
 Version effective **3.0 (10)**, référence `5a2eb26610f31baf7d0e1d9ae99e0fbbd8feb4ae`, tag historique `testflight-3.0-b10` conservé. Le premier run Cloud a échoué au lancement macOS, avant les assertions UI ; les mentions antérieures « premier run restant » décrivent la préparation historique.
