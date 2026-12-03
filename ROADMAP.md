@@ -88,7 +88,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### CI-003 — Hotfix lancement des tests macOS Cloud, build 10
 
-- Statut : Implémenté, validation locale ciblée ; nouveau run Cloud restant, aucune livraison autorisée par ce lot.
+- Statut : Validé dans Xcode Cloud sur le build 11 : Build macOS, Test macOS et Archive macOS réussis, confirmation directe du propriétaire le 3 décembre 2026. Release interne 3.0 (12) déclenchée ; résultats du build 12 et validation Cloud du correctif SE restants (VALIDATION.md).
 - Cause : produit Cloud ad hoc + droits iCloud restreints sans profil ; reproduction A/B et `amfid -424` sur l’artefact exact.
 - Correction : droits macOS Cloud dédiés, sélection limitée à Debug/macOS/build-for-testing via variables officielles ; isolation des transports CloudKit réels dans les hôtes Debug. Sandbox/App Groups et droits Release conservés.
 - Preuves et limites : [VALIDATION.md](VALIDATION.md), `CI-003`. Version 3.0 (10), tag `testflight-3.0-b10` intacts. Réconcilier compteurs Apple puis obtenir une autorisation explicite avant un éventuel 3.0 (11).

@@ -1,5 +1,15 @@
 # Aevora — Git, versionnement et livraison
 
+## Release 3.0 (12) — exécution autorisée, 3 décembre 2026
+
+Confirmation directe du propriétaire : build 11 Xcode Cloud **Build iOS/macOS, Test macOS et Archive iOS/macOS réussis** ; seul échec Test iOS sur iPhone SE, corrigé et testé localement. Le correctif de lancement macOS `CI-003` est donc **validé dans Xcode Cloud sur le build 11**, selon cette confirmation humaine (pas une lecture API). **Next Build Number = 12** confirmé ; autorisation explicite TestFlight interne reçue.
+
+Départ `main` propre et synchronisé sur `adada37617bbbfcd18812a553b9de030d85d73a1`. Préflight exact `./scripts/release-testflight.sh --dry-run --build 12 3.0` réussi. Exécution **une seule fois** de `./scripts/release-testflight.sh --build 12 3.0 --confirm testflight-3.0-b12` : contrôles Git/parité/886 clés et sept langues/signature réussis ; SwiftPM **146/146, 20 suites, 1,219 s**. Après bump, sandbox bloquant `.git/index.lock` ; reprise des seules étapes Git avec droits nécessaires, sans relancer le script ni les tests. Diff vérifié : uniquement les huit `CURRENT_PROJECT_VERSION` de 11 à 12 ; version 3.0 et signature conservées.
+
+Commit release **`d6ca2ab2c0b1ddbf43bb11d5643fadd54f410bf1`**, tag annoté **`testflight-3.0-b12`**, objet **`918aa4cd9497dc486f057c9ddd397edf48cddd30`**. Push **atomique main + tag réussi**, SHA et cible du tag vérifiés sur origin ; arbre/index propres après release. Les deux cibles de tests restent actives (`skipped = NO`), archive Release ; obligations Cloud iPhone/iPad/Mac Required To Pass conservées selon configuration serveur confirmée. Aucune nouvelle suite Xcode ni recette physique revendiquée pour ce bump.
+
+**Déclencheur transmis ; résultats Cloud build 12, traitement Apple, disponibilité et installation TestFlight interne encore non confirmés.** Validation Cloud du correctif iPhone SE restante. Réserves sur les warnings Apple `SwiftUI.InputAccessoryBar` conservées, six occurrences Cloud non rapprochées individuellement ; recettes physiques **R1–R7 ouvertes**. Aucun nouveau développement/audit, changement de workflow, lancement manuel additionnel, distribution externe automatique ni publication App Store. Trace documentaire sauvegardée séparément par commit/push ordinaire sans nouveau tag.
+
 ## Release corrective 3.0 (11) — 3 décembre 2026
 
 Autorisation explicite du propriétaire : distribution TestFlight **interne** et Next Build Number Xcode Cloud **11** vérifié par lui. Départ propre/synchronisé sur `34622d38c77a0198dcb10e90b45bae2b205c56eb`. Les **30/30** contrôles CI/Release et le préflight `--dry-run --build 11 3.0` réussissent. La limite locale ad hoc persiste : sonde `os.openpty()` → `Errno 1 Operation not permitted`, sans nouvelle investigation ni nouvelle validation ad hoc revendiquée.
