@@ -47,6 +47,7 @@ final class TimerRuntime {
     }
 
     func process(now: Date = .now) {
+        guard !timer.hasSharedAuthority else { return }
         let focus = defaults.object(forKey: "focusMinutes") as? Int ?? 25
         let pause = defaults.object(forKey: "breakMinutes") as? Int ?? 5
         let result = timer.advance(to: now, focusMinutes: focus, breakMinutes: pause)
@@ -57,6 +58,7 @@ final class TimerRuntime {
     }
 
     func finishPending() {
+        guard !timer.hasSharedAuthority else { return }
         guard let completed = timer.pendingCompletion else {
             attemptedPendingCompletionID = nil
             return

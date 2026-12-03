@@ -3,7 +3,18 @@ import CloudKit
 
 /// Not enabled by merely constructing it. Private custom zone v2 is isolated from v1 readers.
 /// Each instance belongs to one installation; callers serialize their durable command outbox.
-actor SharedFocusCloudStore {
+nonisolated protocol SharedFocusTransporting: Sendable {
+    func account() async throws -> String
+    func fetch(account: String, resampleClock: Bool) async throws -> SharedFocusCloudStore.Receipt
+    func send(_ command: SharedFocusCommand, account: String) async throws -> SharedFocusCloudStore.Receipt
+    func start(id: UUID, device: String, title: String, minutes: Int, commandID: UUID,
+               expected: SharedFocusState?, detail: WorkspaceArchive.Detail?,
+               organization: SessionOrganizationSnapshot?, account: String) async throws -> SharedFocusCloudStore.Receipt
+    func changes(account: String, since token: CKServerChangeToken?) async throws
+        -> (completed: [SharedFocusState], token: CKServerChangeToken?, more: Bool)
+}
+
+actor SharedFocusCloudStore: SharedFocusTransporting {
     struct Receipt: Sendable {
         let state: SharedFocusState?
         let serverNow: Date
@@ -111,7 +122,7 @@ actor SharedFocusCloudStore {
     }
 
     func start(id: UUID, device: String, title: String, minutes: Int, commandID: UUID,
-               expected: SharedFocusState?, detail: WorkspaceArchive.Detail?, account: String) async throws -> Receipt {
+               expected: SharedFocusState?, detail: WorkspaceArchive.Detail?, organization: SessionOrganizationSnapshot? = nil, account: String) async throws -> Receipt {
         try await prepare(account)
         let canonical = try await record("current")
         let current = try canonical.map { value -> SharedFocusState in
@@ -126,7 +137,7 @@ actor SharedFocusCloudStore {
         guard current == expected, current?.terminal != false else { throw SharedFocusError.conflict }
         let sample = try await serverClock(account: account, force: true)
         let state = try SharedFocusState.start(id: id, originID: ownerID, device: device, title: title,
-                                               minutes: minutes, commandID: commandID, serverNow: sample.0, detail: detail)
+                                               minutes: minutes, commandID: commandID, serverNow: sample.0, detail: detail, organization: organization)
         let value = canonical ?? CKRecord(recordType: "AevoraActiveSession",
                                           recordID: .init(recordName: "current", zoneID: zoneID))
         try await persist(state, canonical: value, account: account)

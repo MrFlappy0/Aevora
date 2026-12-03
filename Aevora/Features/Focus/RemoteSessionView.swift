@@ -11,7 +11,9 @@ struct RemoteSessionView: View {
     var lastCheckedAt: Date? = nil
 
     var body: some View {
-        if enabled && (!sessions.isEmpty || failure != nil) {
+        if let shared = CalendarCoordinator.shared.sharedFocus, shared.enabled {
+            SharedFocusStatusView(controller: shared)
+        } else if enabled && (!sessions.isEmpty || failure != nil) {
             VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: AevoraSpacing.xs) {
@@ -71,6 +73,28 @@ struct RemoteSessionView: View {
             systemImage: "eye",
             role: .neutral
         )
+    }
+}
+
+struct SharedFocusStatusView: View {
+    let controller: SharedFocusController
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(controller.status, systemImage: controller.pending ? "clock.arrow.circlepath" : "icloud")
+                .font(.footnote)
+                .fixedSize(horizontal: false, vertical: true)
+            if controller.message != nil || controller.pending {
+                HStack {
+                    Button("Réessayer") { Task { await controller.synchronize() } }
+                    if controller.canResolveConflict {
+                        Button("Actualiser après conflit") { Task { await controller.resolveConflict() } }
+                    }
+                }
+                .disabled(controller.busy)
+                .font(.footnote)
+            }
+        }
+        .padding(.vertical, 8)
     }
 }
 
@@ -268,10 +292,22 @@ struct ActiveSessionSharingSection: View {
     @Environment(\.aevoraPalette) private var palette
     private var sync: ActiveSessionSync { .shared }
     var body: some View {
-        Section("Session active entre appareils") {
+        Section("Session commune iCloud") {
+            if let shared = CalendarCoordinator.shared.sharedFocus {
+                Toggle("Piloter une session commune", isOn: Binding(
+                    get: { shared.enabled }, set: { shared.setEnabled($0) }))
+                    .disabled(!shared.available || shared.busy || shared.pending)
+                Text("Activez ce choix sur chaque appareil. Le titre, les notes et les informations de la session sont partagés dans votre compte iCloud privé. Les commandes attendent une confirmation réseau ; aucune fin n’est enregistrée hors ligne.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                Text("La session est vérifiée pendant l’exécution de l’app et à son retour au premier plan. Après un arrêt forcé, ouvrez Aevora pour réconcilier la fin.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                if shared.enabled { SharedFocusStatusView(controller: shared) }
+            }
+        }
+        Section("Consultation des anciens appareils") {
             Toggle("Partager et consulter l’état actif", isOn: Binding(
                 get: { sync.isEnabled }, set: { sync.setEnabled($0) }))
-                .disabled(!sync.isAvailable)
+                .disabled(!sync.isAvailable || CalendarCoordinator.shared.sharedFocus?.enabled == true)
             Text("Partage facultatif avec ton compte iCloud : identifiants, type d’appareil, concentration ou pause, suspension et échéance. Aucun titre de tâche. Active ce choix sur chaque appareil.")
                 .font(.footnote).foregroundStyle(.secondary)
             Text("Vérification toutes les 30 secondes lorsque l’app s’exécute. Livraison et réveil non garantis ; après fermeture ou arrêt forcé, les informations peuvent rester anciennes. Aucun transfert de propriété.")

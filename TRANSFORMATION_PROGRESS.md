@@ -1,5 +1,12 @@
 # Transformation Aevora — point de reprise
 
+## 3.1 — raccordement partagé, 3 décembre 2026 22:08
+
+Contrôleur observable connecté à CalendarCoordinator.execute, commandes normales/menu/Mini/Intents et TimerRuntime. Opt-in distinct dans iCloud ; journal atomique séparé du format4, compte/révision/UUID/outbox avant réseau, aucune fin locale sous autorité partagée. Reçus confirmés matérialisés avec identité stable et attribution/notes, transaction locale isolée, conflits explicites sans rebasage. Polling en exécution et réconciliation au premier plan. Pas de preuve réseau réelle ; cycles/enchaînements partagés et claim Calendrier restent à compléter avant clôture. Aucun déploiement, version, tag ou merge main.
+
+Preuves ciblées Mac : 4 tests protocole réussis ; 3 tests contrôleur réussis (réponse de fin perdue + relance/idempotence, changement de compte, deux appareils simulés et conflit). BuildProject réussi ; dernier run ciblé `Test-Aevora-2026.12.03_22-07-58-+0100.xcresult`. Un premier échec de fixture SwiftData corrigé par stockage explicitement local ; essais CLI bloqués par macros/PTY, sans valeur de validation. Galerie/campagne globale reportées. Suite : Calendrier/statuts/rétroactif, Bilan/semaine, réglages/accueil/guide, traductions et validation finale.
+
+
 ## 3.1 — point de reprise immédiat, continuité V2 en cours
 
 - Lot données/environnement sauvegardé et poussé : `97f4f9f59de11f36cd0ce84437d7661c47bd7505`, SHA distant confirmé. Détail du lot juste ci-dessous ; aucune capture ni campagne complète ajoutée.

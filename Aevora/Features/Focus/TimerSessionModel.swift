@@ -227,10 +227,32 @@ final class TimerSessionModel {
             self.focusMinutesSinceBreak = max(0, defaults.integer(forKey: "focusSinceBreak"))
             defaults.set(self.focusMinutesSinceBreak, forKey: focusCounterKey)
         }
-        restoreSnapshot(at: now)
+        if !hasSharedAuthority { restoreSnapshot(at: now) }
+    }
+
+    var hasSharedAuthority: Bool { defaults.bool(forKey: "sharedFocusAuthority.v2") }
+
+    /// Display adapter only: completion is materialized from a confirmed shared receipt.
+    func applyShared(_ shared: SharedFocusState, serverNow: Date, localNow: Date = .now) {
+        guard hasSharedAuthority else { return }
+        state = shared.terminal ? .ready : (shared.phase == .paused ? .focusPaused : .focusing)
+        sessionID = shared.terminal ? nil : shared.id
+        sessionTitle = shared.title
+        sessionStartedAt = shared.startedAt
+        remainingSeconds = shared.remaining(at: serverNow)
+        deadline = shared.deadline.map { localNow.addingTimeInterval($0.timeIntervalSince(serverNow)) }
+        activeSegmentStartedAt = nil
+        accumulatedFocusSeconds = shared.focusedSeconds(at: serverNow)
+        pendingCompletion = nil
+        cycle = nil
+        transitionGeneration &+= 1
+        updateExtendWindow(at: localNow)
+        // Shared authority and its private state live in a separate atomic journal, never format 4.
+        onTransition?()
     }
 
     func configureCycle(_ cycle: TimerCycle?) {
+        guard !hasSharedAuthority else { return }
         guard state == .ready, pendingCompletion == nil else { return }
         guard self.cycle != cycle else { return }
         completedFocusCount = 0
@@ -249,6 +271,7 @@ final class TimerSessionModel {
         attributionTarget: FocusAttributionTarget = .none,
         now: Date = .now
     ) -> UUID? {
+        guard !hasSharedAuthority else { return nil }
         if state.isRunning {
             synchronizeRemainingTime(at: now)
             guard remainingSeconds > 0 else { return nil }
@@ -301,6 +324,7 @@ final class TimerSessionModel {
     /// A recommended pause starts explicitly, with the duration the person selected.
     @discardableResult
     func startRecommendedBreak(minutes: Int, now: Date = .now) -> Bool {
+        guard !hasSharedAuthority else { return false }
         guard (state == .ready || state == .breakReady), pendingCompletion == nil else { return false }
         remainingSeconds = Self.clampedBreakMinutes(minutes) * 60
         currentBreakTotalSeconds = remainingSeconds
@@ -316,6 +340,7 @@ final class TimerSessionModel {
     /// Skip a ready break without abandoning the completed cycle progress.
     @discardableResult
     func prepareFocusAfterBreak(focusMinutes: Int) -> Bool {
+        guard !hasSharedAuthority else { return false }
         guard state == .breakReady, pendingCompletion == nil else { return false }
         state = .ready
         currentBreakTotalSeconds = nil
@@ -336,6 +361,7 @@ final class TimerSessionModel {
     /// Adds remaining time without changing active time already measured or cycle progress.
     @discardableResult
     func addFiveMinutes(at now: Date = .now, updateCalendar: Bool = true) -> Bool {
+        guard !hasSharedAuthority else { return false }
         guard pendingCompletion == nil, state == .focusing || state == .focusPaused else { return false }
         let remaining = deadline.map { max(0, Int(ceil($0.timeIntervalSince(now)))) } ?? remainingSeconds
         guard remaining > 0, remaining <= 175 * 60 else { return false }
@@ -356,6 +382,7 @@ final class TimerSessionModel {
     /// Keep a strictly positive remainder so adjustment never completes a session.
     @discardableResult
     func removeFiveMinutes(at now: Date = .now, updateCalendar: Bool = true) -> Bool {
+        guard !hasSharedAuthority else { return false }
         guard pendingCompletion == nil, state == .focusing || state == .focusPaused else { return false }
         let remaining = deadline.map { max(0, Int(ceil($0.timeIntervalSince(now)))) } ?? remainingSeconds
         guard remaining > 300 else { return false }
@@ -393,6 +420,7 @@ final class TimerSessionModel {
     }
 
     func setFocusDuration(_ minutes: Int) {
+        guard !hasSharedAuthority else { return }
         guard state == .ready || state == .focusPaused else { return }
         let seconds = Self.clampedMinutes(minutes) * 60
         guard seconds != remainingSeconds else { return }
@@ -413,7 +441,7 @@ final class TimerSessionModel {
         focusMinutes: Int,
         breakMinutes: Int
     ) -> TimerAdvanceResult? {
-        guard state.isRunning, let deadline else { return nil }
+        guard !hasSharedAuthority, state.isRunning, let deadline else { return nil }
         remainingSeconds = max(0, Int(ceil(deadline.timeIntervalSince(now))))
         guard remainingSeconds == 0 else {
             updateExtendWindow(at: now)
@@ -459,6 +487,7 @@ final class TimerSessionModel {
     /// Preserve the active time already spent when the person ends a focus interval early.
     @discardableResult
     func finishFocusEarly(at now: Date = .now, breakMinutes: Int) -> CompletedFocusInterval? {
+        guard !hasSharedAuthority else { return nil }
         guard pendingCompletion == nil, state == .focusing || state == .focusPaused else { return nil }
         if state == .focusPaused {
             // advance() shares the same durable completion path, without adding a paused segment.
@@ -507,6 +536,7 @@ final class TimerSessionModel {
 
     @discardableResult
     func reset(focusMinutes: Int, breakMinutes: Int) -> String? {
+        guard !hasSharedAuthority else { return nil }
         guard pendingCompletion == nil else { return nil }
 
         let eventIdentifier = calendarEventIdentifier
@@ -567,6 +597,7 @@ final class TimerSessionModel {
     }
 
     private func persistSnapshot() {
+        guard !hasSharedAuthority else { return }
         let snapshot = TimerSnapshot(
             state: state,
             // The deadline is authoritative while running, including after a clock rollback.

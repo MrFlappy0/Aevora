@@ -4785,6 +4785,9 @@
         }
       }
     },
+    "Activez ce choix sur chaque appareil. Le titre, les notes et les informations de la session sont partagés dans votre compte iCloud privé. Les commandes attendent une confirmation réseau ; aucune fin n’est enregistrée hors ligne." : {
+
+    },
     "Activité" : {
 
     },
@@ -4931,6 +4934,9 @@
           }
         }
       }
+    },
+    "Actualiser après conflit" : {
+
     },
     "Actualiser l’état de l’autorisation" : {
       "localizations" : {
@@ -10565,6 +10571,9 @@
         }
       }
     },
+    "Commande en attente de confirmation iCloud" : {
+
+    },
     "Commencer" : {
       "localizations" : {
         "de" : {
@@ -10748,6 +10757,9 @@
           }
         }
       }
+    },
+    "Compte iCloud modifié. La session et sa commande sont conservées pour le compte d’origine." : {
+
     },
     "Compte iCloud modifié. Réactive le partage pour ce compte." : {
       "localizations" : {
@@ -11297,6 +11309,9 @@
         }
       }
     },
+    "Confirmation iCloud indisponible. La commande reste conservée ; réessayez à la reconnexion." : {
+
+    },
     "Conflits" : {
       "localizations" : {
         "de" : {
@@ -11527,6 +11542,9 @@
           }
         }
       }
+    },
+    "Connexion à la session commune…" : {
+
     },
     "Connexion réseau indisponible. Les données restent locales." : {
       "localizations" : {
@@ -11931,6 +11949,9 @@
           }
         }
       }
+    },
+    "Consultation des anciens appareils" : {
+
     },
     "Consulter et exporter les sessions locales" : {
       "localizations" : {
@@ -22356,6 +22377,9 @@
         }
       }
     },
+    "La lecture iCloud sera reprise sans modifier les données locales." : {
+
+    },
     "La pause courte est prête." : {
       "localizations" : {
         "de" : {
@@ -22447,6 +22471,9 @@
           }
         }
       }
+    },
+    "La session a changé sur un autre appareil. Actualisez avant de renouveler votre commande." : {
+
     },
     "La session a changé. Ferme l’éditeur et réessaie." : {
 
@@ -22675,6 +22702,9 @@
           }
         }
       }
+    },
+    "La session est vérifiée pendant l’exécution de l’app et à son retour au premier plan. Après un arrêt forcé, ouvrez Aevora pour réconcilier la fin." : {
+
     },
     "La suppression retire une session des statistiques et du CSV. Elle reste récupérable dans la corbeille, sans expiration automatique." : {
       "localizations" : {
@@ -23045,6 +23075,9 @@
           }
         }
       }
+    },
+    "Le journal de la session commune est illisible. Il reste conservé ; le minuteur local est verrouillé." : {
+
     },
     "Le matériel actuel ne propose pas de retour tactile compatible." : {
       "localizations" : {
@@ -29156,6 +29189,9 @@
         }
       }
     },
+    "Piloter une session commune" : {
+
+    },
     "Pivot 60 min" : {
       "localizations" : {
         "de" : {
@@ -34390,6 +34426,7 @@
       }
     },
     "Session active entre appareils" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -34428,6 +34465,9 @@
           }
         }
       }
+    },
+    "Session commune iCloud" : {
+
     },
     "Session de concentration" : {
       "localizations" : {
@@ -38235,6 +38275,9 @@
         }
       }
     },
+    "Terminez la session et confirmez les commandes avant de changer de mode." : {
+
+    },
     "Tes concentrations enregistrées apparaîtront ici." : {
       "localizations" : {
         "de" : {
@@ -40024,6 +40067,9 @@
           }
         }
       }
+    },
+    "Une session commune sur vos appareils" : {
+
     },
     "Une session est déjà en cours. Termine-la avant de démarrer cette pause." : {
       "localizations" : {

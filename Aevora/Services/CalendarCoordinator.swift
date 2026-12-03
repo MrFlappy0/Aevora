@@ -44,6 +44,7 @@ final class CalendarCoordinator {
     let timerSession: TimerSessionModel
     var appMessage: String?
     private(set) var runtime: TimerRuntime?
+    private(set) var sharedFocus: SharedFocusController?
     let defaults: UserDefaults
     private let publishesSurfaces: Bool
     private var modelContext: ModelContext?
@@ -57,6 +58,7 @@ final class CalendarCoordinator {
         publishesSurfaces: Bool = true,
         saveContext: @escaping (ModelContext) throws -> Void = { try $0.save() }
     ) {
+        if publishesSurfaces { SharedFocusController.restoreAuthority(in: defaults) }
         self.timerSession = timerSession ?? TimerSessionModel(defaults: defaults)
         self.calendarManager = calendarManager ?? CalendarManager()
         self.defaults = defaults
@@ -68,8 +70,9 @@ final class CalendarCoordinator {
     func configureRuntime(container: ModelContainer) {
         let context = container.mainContext
         self.modelContext = context
+        if publishesSurfaces, sharedFocus == nil { sharedFocus = SharedFocusController(timer: timerSession, context: context, defaults: defaults) }
         try? OrganizationStore.pruneUnactivatedPreparations(
-            protectedSessionIDs: timerSession.protectedAttributionSessionIDs,
+            protectedSessionIDs: timerSession.protectedAttributionSessionIDs.union(sharedFocus?.protectedSessionIDs ?? []),
             in: context,
             save: saveContext
         )
@@ -109,7 +112,7 @@ final class CalendarCoordinator {
             _ = try? execute(.resume, in: context)
         }, publish: { [weak self] in
             guard let self, publishesSurfaces else { return }
-            ActiveSessionSync.shared.capture(timerSession)
+            if !timerSession.hasSharedAuthority { ActiveSessionSync.shared.capture(timerSession) }
             TimerSurfaces.shared.reconcile(timerSession)
             NotificationManager.shared.reconcile(
                 enabled: defaults.bool(forKey: "notificationsEnabled"),
@@ -313,6 +316,36 @@ final class CalendarCoordinator {
             // Only retryPendingSave can proceed while a completion is waiting to be saved.
         } else if timerSession.pendingCompletion != nil {
             return .rejected(.pendingCompletion)
+        }
+
+        if let sharedFocus, sharedFocus.enabled {
+            let action: SharedFocusCommand.Action?
+            switch command {
+            case .pause: action = .pause
+            case .resume: action = .resume
+            case .extendByFiveMinutes: action = .addFive
+            case .shortenByFiveMinutes: action = .removeFive
+            case .finishEarlyAndKeep: action = .finish
+            case .abandonAndReset: action = .abandon
+            case .toggle where timerSession.hasStarted:
+                action = timerSession.isRunning ? .pause : .resume
+            case .retryPendingSave:
+                Task { await sharedFocus.synchronize() }
+                return .rejected(.pendingCompletion)
+            case .startFocus, .toggle:
+                action = nil
+            case .setFocusDuration:
+                guard !timerSession.hasStarted else { return .rejected(.notApplicable) }
+                action = nil
+            default:
+                return .rejected(.notApplicable)
+            }
+            if let action {
+                try sharedFocus.enqueue(action, id: context.commandID.flatMap(UUID.init(uuidString:)) ?? UUID())
+                recordCommandIfPresent(context.commandID)
+                // The command is queued, not yet executed. UI state follows the confirmed receipt.
+                return .failed(sharedFocus.status)
+            }
         }
 
         switch command {
@@ -696,7 +729,13 @@ final class CalendarCoordinator {
             try WorkspaceStore.capturePreparation(id: prepared.sessionID, title: prepared.taskTitle,
                                                   in: resolvedContext, defaults: defaults, now: now)
         }
-        activatePreparedFocus(prepared, focusDuration: focusMinutes, breakDuration: breakMinutes, now: now)
+        if let sharedFocus, sharedFocus.enabled {
+            let detail = try resolvedContext.map { try WorkspaceStore.detail(prepared.sessionID, in: $0) }
+            try sharedFocus.start(id: prepared.sessionID, title: prepared.taskTitle,
+                                  minutes: focusMinutes, detail: detail, organization: prepared.organization, commandID: UUID())
+        } else {
+            activatePreparedFocus(prepared, focusDuration: focusMinutes, breakDuration: breakMinutes, now: now)
+        }
         defaults.removeObject(forKey: "focusPreparationNote.v1")
         defaults.removeObject(forKey: "selectedFocusActivityID.v1")
         return prepared.sessionID
@@ -708,6 +747,16 @@ final class CalendarCoordinator {
         breakDuration: Int? = nil,
         now: Date = .now
     ) {
+        if let sharedFocus, sharedFocus.enabled {
+            do {
+                if timerSession.hasStarted {
+                    try sharedFocus.enqueue(timerSession.isRunning ? .pause : .resume)
+                } else {
+                    _ = try startFocus(fallbackTitle: taskName, focusDuration: focusDuration, breakDuration: breakDuration)
+                }
+            } catch { appMessage = error.localizedDescription }
+            return
+        }
         guard timerSession.pendingCompletion == nil else { return }
         let focusMinutes = focusDuration ?? (defaults.object(forKey: "focusMinutes") == nil ? 25 : defaults.integer(forKey: "focusMinutes"))
         let breakMinutes = breakDuration ?? (defaults.object(forKey: "breakMinutes") == nil ? 5 : defaults.integer(forKey: "breakMinutes"))

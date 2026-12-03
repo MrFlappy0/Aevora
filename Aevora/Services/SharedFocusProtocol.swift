@@ -18,6 +18,7 @@ nonisolated struct SharedFocusState: Codable, Equatable, Sendable {
     var accumulatedSeconds: Double = 0
     var completedAt: Date?
     var acceptedCommandIDs: [UUID] = []
+    var organization: SessionOrganizationSnapshot?
     var detail: WorkspaceArchive.Detail?
 
     var terminal: Bool { phase == .completed || phase == .abandoned }
@@ -30,6 +31,7 @@ nonisolated struct SharedFocusState: Codable, Equatable, Sendable {
               accumulatedSeconds.isFinite, (0...6_000_000).contains(accumulatedSeconds),
               acceptedCommandIDs.count <= 128, Set(acceptedCommandIDs).count == acceptedCommandIDs.count,
               detail.map({ $0.id == id && $0.notes.utf8.count <= 32_768 }) ?? true else { throw SharedFocusError.invalid }
+        guard organization.map({ $0.sessionID == id && TitleValidation.isValidArchiveOptional($0.projectName) }) ?? true else { throw SharedFocusError.invalid }
         if phase == .focusing {
             guard let deadline, let segmentStartedAt, deadline >= segmentStartedAt,
                   (0...4_102_444_800).contains(deadline.timeIntervalSince1970),
@@ -47,7 +49,7 @@ nonisolated struct SharedFocusState: Codable, Equatable, Sendable {
 
     static func start(id: UUID = UUID(), originID: UUID, device: String, title: String,
                       minutes: Int, commandID: UUID, serverNow: Date,
-                      detail: WorkspaceArchive.Detail? = nil) throws -> Self {
+                      detail: WorkspaceArchive.Detail? = nil, organization: SessionOrganizationSnapshot? = nil) throws -> Self {
         guard (1...180).contains(minutes) else { throw SharedFocusError.invalid }
         let title = try TitleValidation.validateRequired(title).get()
         var state = Self(id: id, originID: originID, originDevice: device, title: title,
@@ -55,6 +57,7 @@ nonisolated struct SharedFocusState: Codable, Equatable, Sendable {
                          deadline: serverNow.addingTimeInterval(Double(minutes * 60)),
                          segmentStartedAt: serverNow, acceptedCommandIDs: [commandID], detail: detail)
         state.detail?.id = id
+        state.organization = organization
         try state.validate()
         return state
     }
