@@ -501,7 +501,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### RELEASE-001 — Préparer le candidat distribuable sans le publier
 
-- Statut : En cours — préflight local audité et `WidgetBackground` résolu via Option A (03/12/2026 : configuration Xcode `2.0 (4)`, déploiement `27.2`, parité app/extension, entitlements, `PrivacyInfo.xcprivacy`, exclusion Debug Release, `ExportOptions-TestFlight.plist`, `0` warning Release ; reste intégration des 16 actifs widget indexés sur accord propriétaire, campagne `R1`–`R7` et contrôles serveur Apple).
+- Statut : En cours — gel fonctionnel local acté (`WidgetBackground` résolu via Option A dans `054a389`, 16 actifs widget intégrés dans `f8e4963` ; configuration Xcode `2.0 (4)`, déploiement `27.2`, parité app/extension/actifs, entitlements, `PrivacyInfo.xcprivacy`, exclusion Debug Release, `ExportOptions-TestFlight.plist`, `0` warning ; restent fusion `main`, campagne `R1`–`R7` et contrôles serveur Apple).
 - Priorité : P1. Plateforme : Toutes.
 - Objectif / contexte : Distinguer preuve de build et archive installable ; aucun canal public certifié actuellement.
 - Dépendances : POLISH-002, TEST-006, TEST-003. Fichiers concernés : Configuration en revue ; PrivacyInfo ; LOCAL_DEVELOPMENT ; métadonnées/captures (symboles exacts à relire au début du lot).
