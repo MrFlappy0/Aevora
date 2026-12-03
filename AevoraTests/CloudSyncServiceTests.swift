@@ -100,6 +100,18 @@ private actor ControlledCloudTransport: CloudArchiveTransporting {
 
 @Suite @MainActor
 struct CloudSyncServiceTests {
+    @Test
+    func testHostHasNoLiveCloudTransport() throws {
+        let suite = "Aevora.CloudTests.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        #expect(CloudSyncService.configuredIdentifier == nil)
+        let archive = CloudSyncService(defaults: defaults)
+        let projection = ActiveSessionSync(defaults: defaults, identifier: CloudSyncService.configuredIdentifier)
+        #expect(!archive.isAvailable)
+        #expect(!projection.isAvailable)
+    }
+
     @Test(arguments: [CKError.Code.badContainer, .permissionFailure, .missingEntitlement, .invalidArguments])
     func configurationErrorsPreserveTheirDiagnostic(code: CKError.Code) async throws {
         let error = CKError(code)

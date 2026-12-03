@@ -42,6 +42,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		B10C10D00000000000000001 /* Aevora-Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = "Aevora-Debug.xcconfig"; path = "Configuration/Aevora-Debug.xcconfig"; sourceTree = SOURCE_ROOT; };
 		120A1A99EE039A717FC77169 /* Configuration */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Configuration; sourceTree = "<group>"; };
 		2AF963A636F0EB829C39F730 /* PROJECT_CONTEXT.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = PROJECT_CONTEXT.md; sourceTree = "<group>"; };
 		3918CD6832A8657773A5258B /* Package.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Package.swift; sourceTree = "<group>"; };
@@ -130,6 +131,7 @@
 		DC76E9F0C0006E8F919E0C51 = {
 			isa = PBXGroup;
 			children = (
+				B10C10D00000000000000001 /* Aevora-Debug.xcconfig */,
 				C53B2DC5DCA1D152FD2DD73E /* Aevora */,
 				5FFD219C33DBE5F45F930F18 /* AevoraWidgets */,
 				FDE27960F432239541ED4F90 /* AevoraTests */,
@@ -435,11 +437,12 @@
 		};
 		6358F94B1F53014C08E8B25F /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = B10C10D00000000000000001 /* Aevora-Debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = Configuration/Aevora.entitlements;
-				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "Configuration/Aevora-macOS.entitlements";
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "$(AEVORA_MACOS_ENTITLEMENTS)";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 10;

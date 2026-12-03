@@ -61,3 +61,7 @@ Ce déploiement copie les types, champs et index, **pas les enregistrements Deve
 L’export en lecture seule avec `cktool` avait échoué localement (aucun jeton de gestion disponible dans le trousseau/session CLI). Aucun déploiement CloudKit n’a été effectué par l’agent : le déploiement initial en Production a été réalisé manuellement et confirmé visuellement par le propriétaire le **3 décembre 2026**. Tout futur déploiement de schéma Production reste soumis à une autorisation explicite conformément à `AGENTS.md`.
 
 Référence Apple : [Deploying an iCloud Container’s Schema](https://developer.apple.com/documentation/cloudkit/deploying-an-icloud-container-s-schema).
+
+## Distinction CI macOS / CloudKit Production — 3 décembre 2026
+
+Le hotfix `CI-003` concerne le lancement des produits de tests macOS signés ad hoc dans Xcode Cloud, pas le schéma ni les données serveur. Les trois droits iCloud sont absents seulement de la sélection Debug de cette action Cloud ; les droits normaux macOS/iOS et les archives Release restent configurés comme auparavant. Les transports injectés sont testés ; les validations isolées Debug ne créent pas de transport réel. Aucun déploiement, accès de validation au transport Production ni modification serveur n’a été réalisé. Preuves et limites : [VALIDATION.md](VALIDATION.md), `CI-003`.

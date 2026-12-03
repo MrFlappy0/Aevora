@@ -12,3 +12,6 @@ xcuserdata/
 
 # Local visual reviews and temporary validation artifacts
 /scratch/
+
+# Ephemeral Xcode Cloud test-action settings (never used by Release)
+/Configuration/Aevora-CloudTests.generated.xcconfig

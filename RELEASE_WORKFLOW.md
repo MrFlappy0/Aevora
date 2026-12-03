@@ -1,5 +1,11 @@
 # Aevora — Git, versionnement et livraison
 
+## Point courant — hotfix build 10 (`CI-003`, 3 décembre 2026)
+
+Le dépôt est désormais en **3.0 (10)** ; `testflight-3.0-b10` pointe historiquement vers `5a2eb26610f31baf7d0e1d9ae99e0fbbd8feb4ae` (objet tag `8e1d7bbc5143e69bb6c2f9cddd65549675122dad`). Les chiffres `2.0 (4)` et préparatifs ci-dessous sont historiques. Le run 10 a échoué au lancement des tests Mac ; correctif et preuves dans `VALIDATION.md` (`CI-003`). Un push ordinaire de ce hotfix ne crée aucun tag et ne déclenche pas le workflow selon les conditions serveur confirmées par le propriétaire.
+
+**Proposition uniquement pour 3.0 (11)** : relire Next Build Number Cloud, maxima effectivement reçus ASC iOS/macOS et tags ; appliquer la formule ci-dessous, sans supposer que 11 est encore libre. Achever/relire les validations locales, en particulier la séquence ad hoc dans un terminal non restreint. Obtenir l’autorisation explicite du jalon, du numéro retenu et du canal interne `Testeur Interne`. Ensuite seulement préparer les huit valeurs, préflight `--dry-run --build <N> 3.0`, puis procédure de release autorisée. Exiger les tests iPhone/iPad/Mac Required To Pass, archives App Store Connect, inspection des signatures/profils/droits des archives, traitement ASC et installation iOS/macOS. Ne jamais déplacer `testflight-3.0-b10`. Aucun compteur, tag, lancement Cloud ni livraison modifiés par le hotfix.
+
 Source de vérité permanente, **30 novembre 2026** (mise à jour préparation locale Phase 13 le **2 décembre 2026**, puis fusion `main` et vérifications serveur propriétaire le **3 décembre 2026**). Remplace les anciennes consignes d’auto-livraison à chaque changement majeur. Development et Milestone autorisent commits/push ordinaires après validation et contrôle des conséquences. **Release/TestFlight exige une autorisation explicite du jalon et du canal.** App Store et CloudKit Production exigent chacun leur propre autorisation. Aucun envoi TestFlight, aucun changement de version effectif ni aucun tag exécutés lors de cette préparation.
 
 ## Infrastructure existante et niveau de preuve

@@ -1,0 +1,4 @@
+// Normal Debug builds retain the signed macOS capabilities.
+AEVORA_MACOS_ENTITLEMENTS = Configuration/Aevora-macOS.entitlements
+// Generated only for the macOS Xcode Cloud build-for-testing action.
+#include? "Aevora-CloudTests.generated.xcconfig"

@@ -1,5 +1,78 @@
 # Carnet de validation
 
+## CI-003 — Hotfix lancement macOS Xcode Cloud build 10, 3 décembre 2026
+
+### Périmètre et cause
+
+Référence : `main` / `5a2eb26610f31baf7d0e1d9ae99e0fbbd8feb4ae`, **3.0 (10)**. Arbre initial et index propres. Objet du tag historique : `8e1d7bbc5143e69bb6c2f9cddd65549675122dad`, cible déréférencée : SHA de référence. Aucun changement fonctionnel, version, droit de production, schéma CloudKit, serveur, release ou distribution.
+
+Artefacts effectivement disponibles et inspectés : `~/Downloads/Xcode Cloud Artifacts/Aevora-2f4a4761-0d41-4494-bcdb-e80847932cdd/598e1b62-6380-4996-944e-277671615f89/fe587a55-b3ff-4d81-bfef-ae980a80f4ce/` ; quatre logs et `Aevora Build 10 Test Products for Aevora.xctestproducts`. Aucun xcresult Cloud trouvé dans ce téléchargement. SHA-256 des logs :
+
+| Fichier | SHA-256 |
+| --- | --- |
+| ci_post_clone.log | `4b2754d76a8704c8eb3fd4db73cb962f2cd7e2bf87408bb100f62128c3524bd4` |
+| resolve_package_dependencies.log | `9f8767f0b603f6431993f781cb1c9266992e2764066ef73c80b09ab4b6a2be28` |
+| xcodebuild-build-for-testing.log | `40125197f7d334abd2e9e05ebd584eae8cddde8bfca3573e52d069f86ce83165` |
+| xcodebuild-test-without-building.log | `2ff7f06c26254403480ef40c2b91a3da9be56fe76170f57003ca9941535a4ae1` |
+
+- Build Cloud : commande ligne 2 (`build-for-testing`, `-testProductsPath`, `CODE_SIGN_IDENTITY=-`, `AD_HOC_CODE_SIGNING_ALLOWED=YES`) ; ligne 2242 `TEST BUILD SUCCEEDED`.
+- Test Cloud : `IDELaunchErrorDomain 20`, `RBSRequestErrorDomain 5`, `NSPOSIXErrorDomain 163`, `Launchd job spawn failed` ; lignes 384/568 échec des deux UI tests à `AevoraUITests.swift:43`, avant leurs assertions ; ligne 590 hôte unitaire non lancé. Ligne 577 collecte logarchive `OSLogErrorDomain 13` : diagnostic secondaire après les refus de lancement, sans preuve de causalité.
+- Signature effective du produit Cloud : `codesign -dv` = `Signature=adhoc`, aucun TeamIdentifier ni `Contents/embedded.provisionprofile`. `codesign -d --entitlements - --xml` confirme les trois droits iCloud + droits Sandbox/App Groups/fichiers/calendrier/réseau, ainsi que les droits d’instrumentation XCTest ajoutés par Xcode.
+- `lipo -archs` = **arm64**. `arm64e` figure dans les destinations/rapport de lancement distant (ligne 8, `launchSession_targetArch`). Le binaire identique lance après modification des seuls droits : aucune preuve de cause architecturale, aucune modification ARCHS/EXCLUDED_ARCHS.
+
+**Cause confirmée localement sur l’artefact Cloud exact** : lancement direct en hôte isolé (`XCTestConfigurationFilePath` fictif, donc pas d’ouverture de données personnelles) → sortie `-9`. Journal unifié `amfid`, 12:43:24.915 et 12:46:04.346 : `AppleMobileFileIntegrityError -424`, « The file is adhoc signed but contains restricted entitlements ». Copie temporaire via `ditto`, mêmes entitlements embarqués sauf les trois iCloud, re-signature ad hoc → processus vivant après 6 s, arrêté volontairement. Sandbox/App Groups et architecture inchangés. Une première comparaison sur les produits locaux normalement signés puis re-signés ad hoc donne le même résultat. Cette preuve confirme le mécanisme de rejet, sans constituer un nouveau run Cloud corrigé.
+
+Références Apple consultées via web et DocumentationSearch : [réponse DTS](https://developer.apple.com/forums/thread/724812), [TN3125, Entitlements on macOS](https://developer.apple.com/documentation/technotes/tn3125-inside-code-signing-provisioning-profiles#Entitlements-on-macOS), [variables Cloud](https://developer.apple.com/documentation/xcode/environment-variable-reference), [actions Cloud](https://developer.apple.com/documentation/xcode/configuring-your-xcode-cloud-workflows-actions). Variables officielles : `CI_XCODE_CLOUD=TRUE`, `CI_PRODUCT_PLATFORM=macOS`, `CI_XCODEBUILD_ACTION=build-for-testing`. Les phases build/test Cloud sont séparées, et le code source n’est pas disponible lors de `test-without-building` ; la sélection doit donc intervenir avant compilation, sans dépendance de source à l’exécution des tests.
+
+### Correction et frontière de sécurité
+
+- `Configuration/Aevora-Debug.xcconfig` : défaut vers le fichier macOS normal ; inclusion facultative de `Aevora-CloudTests.generated.xcconfig`.
+- `ci_scripts/ci_post_clone.sh` : garde de parité existante conservée ; suppression d’une sélection périmée ; génération seulement lorsque les **trois** variables correspondent exactement. Aucun droit/version/projet modifié par le script.
+- `project.pbxproj` : seule configuration **Debug de l’app**, base xcconfig et indirection `CODE_SIGN_ENTITLEMENTS[sdk=macosx*]`. Release n’inclut pas cette base et conserve son chemin explicite ; iOS conserve son chemin existant. Référence Navigator ajoutée sans phase de build ni ressource.
+- `Configuration/Aevora-macOS-CloudTests.entitlements` : copie des droits normaux moins exactement les trois clés ci-dessous. Extension inchangée : elle ne réclame pas iCloud.
+- `CloudSyncService.configuredIdentifier`, sous `#if DEBUG` : nil pour hôte XCTest et validation isolée existante, ce qui empêche aussi `ActiveSessionSync.shared` de créer un CKContainer réel. Les transports injectés explicitement dans les tests restent disponibles ; aucun comportement Release modifié.
+- `CloudSyncServiceTests.testHostHasNoLiveCloudTransport` : régression avec defaults jetables pour archive/projection. `scripts/test-cloud-test-configuration.py` vérifie 30 contextes, purge de sélection périmée, différence exacte des droits et indépendance Release. Fichier généré ignoré par Git, absent en fin de validation.
+
+| Droits | Tests macOS Cloud Debug | Release normale macOS |
+| --- | --- | --- |
+| `com.apple.developer.icloud-container-environment` | Absent | `Development` à la construction locale signée ; export App Store Connect prévu `Production`, inchangé |
+| `com.apple.developer.icloud-container-identifiers` | Absent | `iCloud.com.theonoel.Aevora` |
+| `com.apple.developer.icloud-services` | Absent | `CloudKit` |
+| App Sandbox | true | true |
+| App Groups | `group.com.theonoel.Aevora` | identique |
+| Calendar / Network Client / User Selected Files read-write | conservés | conservés |
+| Signature | ad hoc imposée par Cloud | automatique, équipe `C5W2TS5D3V` ; aucune modification |
+| Extension | droits existants Sandbox + même App Group | inchangés |
+
+### Exécutions locales et limites
+
+Poste : Xcode **27.2 (27B52)**, macOS **27.2.1 (26B131)**, arm64. Artefacts locaux dans `/private/tmp/aevora-b10-*` et journaux Xcode sous `/var/folders/nn/d8b6264x38l1tx7x8bnghnhr0000gn/T/ActionArtifacts/62216D9F-EC71-47B7-87DE-E4BCF4DA624A/` (non versionnés, conservation temporaire).
+
+| Validation exécutée | Résultat et portée |
+| --- | --- |
+| Reproduction ad hoc avant/après | Produit Cloud exact : `-9` + `amfid -424` avant, vivant 6 s après retrait des trois droits. Nouveau code local compilé sans provisionnement puis signé ad hoc séparément : vivant 6 s en hôte isolé. Ce dernier protocole réduit ne remplace pas la séquence Cloud exacte. |
+| Commande build-for-testing ad hoc exacte | Échec local avant ET après : Xcode local exige certificat/profil pour app et widget ; y compris avec `-testProductsPath`, variables Cloud, variantes Manual/équipe vide ou CODE_SIGNING_REQUIRED=NO. Cloud avait réussi la compilation : différence de provisionnement de l’environnement local, pas un succès de reproduction de la phase exacte. |
+| build-for-testing macOS signé normalement | Succès avant et après correction (`aevora-b10-signed-build.log`, `aevora-b10-signed-after-build.log`). |
+| build-for-testing sans provisionnement + signature ad hoc séparée | `TEST BUILD SUCCEEDED`, signature manuelle des seuls produits temporaires et sonde de lancement réussie ; `aevora-b10-after-unsigned.log`. |
+| test-without-building macOS CLI, avant/après | Échec d’infrastructure locale `Pseudo Terminal Setup Error`, ErrorCode 7, Errno 1 (Operation not permitted), aussi avec produits normalement signés. Les suites ne sont donc pas déclarées réussies par cette voie. Résultats `aevora-b10-adhoc-before.xcresult`, `aevora-b10-adhoc-after.xcresult`, `aevora-b10-signed-tests.xcresult`. |
+| Xcode RunAllTests avant correction | macOS : 238/238 tests individuels, 321 feuilles réussies, 0 échec/ignoré/runtime warning ; résultat `12-40-33`. |
+| Xcode RunAllTests après, droits Cloud sélectionnés mais signature locale Development | macOS : **239/239** individuels, **322** feuilles, 0 échec/ignoré/runtime warning ; résultat `12-44-06`. Le test supplémentaire est celui de l’isolation Cloud. Les quatre entrées iOS-only « No result » du catalogue outil ne sont pas des tests macOS ignorés : le résumé xcresult fait autorité. |
+| UI macOS sous droits Cloud | Les deux scénarios terminent : `testPendingCompletionSaveErrorAndRetryRecovery` **16,95 s** ; `testPrepareStartPauseResumeFinishKeepTrashAndRestoreWorkflow` **28,87 s**. Aucune suppression, aucun contournement d’assertion. Signature Development locale, pas une exécution ad hoc Cloud. |
+| iPhone 18 Pro, iOS 27.2, via Xcode | **239 réussis / 240**, **1 ignoré iPad-only**, 0 échec/runtime warning ; **322 feuilles réussies + 1 ignorée**, UI 2/2 ; résultat `12-45-20`. La tentative CLI indépendante est bloquée par le même problème de pseudo-terminal, pas assimilée à la réussite Xcode. |
+| iPad Pro 13-inch (M5), iOS 27.2, via Xcode | **240/240** individuels, **323** feuilles réussies, 0 échec/ignoré, UI 2/2 ; résultat `12-48-06`. **2 Runtime Warnings** « Invalid frame dimension (negative or non-finite). » dans le scénario UI, déjà documentés avant ce lot (Phase 12, pilote XCTest après clavier). Aucun warning unitaire ni nouveau warning de compilation. |
+| macOS normal final, droits normaux et signature automatique | **239/239** individuels, **322** feuilles, UI **2/2**, 0 échec/ignoré/runtime warning ; `12-51-44`, source finale avec defaults jetables du test ajouté. Résumé lu dans le bundle finalisé `/Users/theo/Library/Developer/Xcode/DerivedData/Aevora-dscioynmtwjtkoejgcibtqfbmgxy/Logs/Test/Test-Aevora-2026.12.03_12-51-44-+0100.xcresult` : la copie outil était encore en Staging et son catalogue affichait un compte périmé. Le résultat xcresult finalisé fait autorité. |
+| SwiftPM complet | `swift test --package-path Aevora --disable-sandbox` : **146/146, 20 suites**, 0 échec ; relancé après correction (**1,147 s**). |
+| Release macOS & iOS | Deux `BUILD SUCCEEDED`, `codesign --verify --deep --strict` réussi. App et extension **3.0 (10)** sur les deux plateformes, droits normaux confirmés, même App Group, **0 warning** dans les deux logs. Ce sont des builds Release signés Development locaux, pas des archives App Store Connect ni une validation Distribution. |
+| Exclusion des outils de test dans les produits Release | `strings` app ET extension macOS/iOS : aucun `AEVORA_ISOLATED_`, `AEVORA_FAIL_SAVE`, `DesignLab`. Le garde ajouté est exclu par `#if DEBUG`. Pas de fichier Cloud généré dans les bundles. |
+| Parité / contrôles CI | 30/30 contextes, comparaison exacte droits test/production et structure Release ; `sh -n`, snapshots/tokens identiques, droits de production inchangés depuis HEAD, `git diff --check` propre ; références des six documents existants vérifiées avec XcodeGlob ; `GetBuildLog(warning)` et Issue Navigator finaux : **0**. |
+
+**Non acquis :** exécution corrigée Xcode Cloud, séquence ad hoc complète dans un terminal permettant les pseudo-terminaux, archives Distribution/transport CloudKit réel. Ne pas remplacer ces preuves par le build vert, les sondes de 6 s ou les suites Development. Rejouer la séquence exacte dans un environnement local non restreint puis, après autorisation de release, contrôler le run Cloud réel et les archives signées.
+
+Procédure locale proposée (pas une nouvelle exécution réussie) : dans un checkout temporaire propre, exporter les trois variables Cloud ci-dessus, exécuter `ci_scripts/ci_post_clone.sh`, puis la commande `build-for-testing` exacte de la ligne 2 du log (adapter les chemins `/Volumes/workspace`), et `test-without-building` sur les produits obtenus. Inspecter `codesign -dv`, `--entitlements - --xml`, profil éventuel et `lipo -archs` avant lancement. Pour un build normal, relancer le script sans ces variables pour purger le fichier généré ; Release reste indépendante même si ce fichier existe.
+
+Pour **3.0 (11)** : proposition conditionnelle dans [RELEASE_WORKFLOW.md](RELEASE_WORKFLOW.md). Vérifier compteurs Cloud et ASC iOS/macOS, ne pas supposer 11 disponible ; autorisation explicite du numéro et du canal avant tout bump/tag/run/distribution. Le hotfix n’autorise aucune de ces actions.
+
+
 ## Phase 13 — Préparation release Aevora 3.0 & fusion sécurisée (`RELEASE-001`, `CI-001`, `CI-002`, `VERSION-001`, 3 décembre 2026)
 
 Périmètre : suite de la préparation locale `RELEASE-001`/`CI-002`, fusion fast-forward sécurisée de `transform/quiet-sophistication` (`ebd009cdb6fd80de0d4add05f0c3c7636272736d`) vers `main` (branche de transformation conservée), intégration documentaire des vérifications serveur visuelles effectuées par le propriétaire le **3 décembre 2026** et réconciliation `VERSION-001` (`3.0 (10)` / `testflight-3.0-b10`). Version locale **`2.0 (4)`** strictement conservée, aucun incrément de build, aucun tag `testflight-*`, aucune exécution réelle du script de release, aucune distribution TestFlight/App Store et **aucune validation revendiquée des recettes physiques `R1`–`R7`**.

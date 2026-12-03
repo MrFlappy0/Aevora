@@ -180,6 +180,17 @@ final class CloudSyncService {
 
     static let shared = CloudSyncService()
     static var configuredIdentifier: String? {
+        #if DEBUG
+        // Isolated UI validation and unit-test hosts must never create a live CKContainer.
+        let environment = ProcessInfo.processInfo.environment
+        if environment["XCTestConfigurationFilePath"] != nil
+            || environment["XCTestBundlePath"] != nil
+            || NSClassFromString("XCTestCase") != nil
+            || !(environment["AEVORA_ISOLATED_VALIDATION_DIR"] ?? "").isEmpty
+            || !(environment["AEVORA_ISOLATED_DEFAULTS_SUITE"] ?? "").isEmpty {
+            return nil
+        }
+        #endif
         guard TimerSurfaceSnapshot.sharedStorageAvailable,
               let value = Bundle.main.object(forInfoDictionaryKey: "AevoraCloudContainerIdentifier") as? String,
               value.hasPrefix("iCloud."), !value.contains("placeholder") else { return nil }

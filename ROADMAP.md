@@ -78,6 +78,13 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 - Critères d’acceptation : Tous workflows/conditions inspectés ; absence distribution branche/PR confirmée ; filtre testflight- recommandé au lieu Any Tag ; tests Required To Pass et post-action/groupe vérifiés ; aucun deuxième pipeline.
 - Validation : Inspection Xcode/ASC datée, capture ou confirmation propriétaire ; test de non-distribution seulement après accord si configuration ambiguë.
 
+### CI-003 — Hotfix lancement des tests macOS Cloud, build 10
+
+- Statut : Implémenté, validation locale ciblée ; nouveau run Cloud restant, aucune livraison autorisée par ce lot.
+- Cause : produit Cloud ad hoc + droits iCloud restreints sans profil ; reproduction A/B et `amfid -424` sur l’artefact exact.
+- Correction : droits macOS Cloud dédiés, sélection limitée à Debug/macOS/build-for-testing via variables officielles ; isolation des transports CloudKit réels dans les hôtes Debug. Sandbox/App Groups et droits Release conservés.
+- Preuves et limites : [VALIDATION.md](VALIDATION.md), `CI-003`. Version 3.0 (10), tag `testflight-3.0-b10` intacts. Réconcilier compteurs Apple puis obtenir une autorisation explicite avant un éventuel 3.0 (11).
+
 ### VERSION-001 — Vérifier les compteurs local, Cloud et Apple
 
 - Statut : En cours — compteurs relevés visuellement par le propriétaire le 03/12/2026 (`2.0 (4)` local, dernier tag `testflight-2.0-b4`, ASC iOS `2.0 (9)`, macOS aucun build spécifique disponible, `Next Build Number = 10` représentant le prochain numéro attribué) ; cible arrêtée **`3.0 (10)`** (`testflight-3.0-b10`) et formule `RELEASE_WORKFLOW.md` réconciliée sans modifier les compteurs Apple ni `project.pbxproj` ; vérification du `CI_BUILD_NUMBER` réellement embarqué dans l’archive Xcode Cloud restante lors de la release autorisée. Priorité : P1. Plateforme : macOS/iOS, infrastructure partagée.

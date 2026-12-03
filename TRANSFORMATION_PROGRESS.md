@@ -1,5 +1,15 @@
 # Transformation Aevora — point de reprise
 
+## Hotfix Xcode Cloud build 10 — 3 décembre 2026 (`CI-003`)
+
+Version effective **3.0 (10)**, référence `5a2eb26610f31baf7d0e1d9ae99e0fbbd8feb4ae`, tag historique `testflight-3.0-b10` conservé. Le premier run Cloud a échoué au lancement macOS, avant les assertions UI ; les mentions antérieures « premier run restant » décrivent la préparation historique.
+
+Cause reproduite sur les Test Products téléchargés : signature ad hoc sans profil + trois droits iCloud restreints ; `amfid` retourne `AppleMobileFileIntegrityError -424`. Sur une copie du même binaire, retirer uniquement ces droits permet le lancement, Sandbox/App Groups conservés. Correction : sélection d’un fichier de droits spécifique via xcconfig **Debug uniquement**, généré par `ci_post_clone.sh` seulement sous `CI_XCODE_CLOUD=TRUE`, `CI_PRODUCT_PLATFORM=macOS`, `CI_XCODEBUILD_ACTION=build-for-testing`. Release et les quatre fichiers de droits normaux restent intacts. Les hôtes de tests/validations isolées Debug n’initialisent plus de transport CloudKit réel via `configuredIdentifier` ; transports injectés maintenus.
+
+Validations exécutées : Mac avec droits de test **239/239** (UI 2/2), iPhone **239 réussis + 1 iPad-only ignoré**, iPad **240/240**, SwiftPM **146/146** ; Release macOS/iOS signées Development **0 warning de compilation**, app/extension **3.0 (10)**, droits normaux et marqueurs Debug absents vérifiés. Deux warnings runtime UI iPad déjà documentés avant ce lot restent observés.
+
+Preuves, résultats et limites dans [VALIDATION.md](VALIDATION.md), section `CI-003`. **Correction non encore validée dans Xcode Cloud** : aucun nouveau run, tag, bump, upload, distribution ni changement serveur. La séquence CLI locale reste limitée par le provisionnement ad hoc local et l’accès aux pseudo-terminaux ; les réussites Xcode ne la remplacent pas. Gel fonctionnel maintenu.
+
 ## Phase 13 — Préparation release Aevora 3.0 & fusion sécurisée vers `main` (`RELEASE-001`, `CI-001`, `CI-002`, `VERSION-001`), 3 décembre 2026
 
 - **Fusion fast-forward sécurisée `transform/quiet-sophistication` (`ebd009cdb6fd80de0d4add05f0c3c7636272736d`) → `main`** (branche de transformation conservée, version locale **`2.0 (4)`** inchangée, aucune nouvelle fonctionnalité, aucun bump effectif, aucun tag, aucune distribution TestFlight/App Store).
