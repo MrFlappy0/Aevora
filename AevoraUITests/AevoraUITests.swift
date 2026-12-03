@@ -219,6 +219,45 @@ final class AevoraUITests: XCTestCase {
         #endif
     }
 
+    #if os(iOS)
+    @MainActor
+    private func openSessionMenu(_ title: String, in app: XCUIApplication) {
+        let list = app.collectionViews.firstMatch
+        let cell = app.cells.containing(.staticText, identifier: title).firstMatch
+        let menu = cell.buttons["Modifier"].firstMatch
+
+        // A floating tab accessory can cover a List row even when XCTest reports
+        // its menu as hittable. Reveal the row before asking XCTest to tap it.
+        for _ in 0..<5 {
+            let accessoryCommands = ["Commencer la pause", "Suspendre", "Reprendre"]
+                .map { app.buttons[$0].firstMatch }
+                .filter { $0.exists }
+            let covered = menu.exists && (
+                accessoryCommands.contains { $0.frame.intersects(menu.frame) }
+                || app.tabBars.allElementsBoundByIndex.contains { $0.frame.intersects(menu.frame) }
+            )
+            if menu.exists && menu.isHittable && !covered {
+                menu.tap()
+                XCTAssertTrue(
+                    app.buttons["Commencer la pause"].firstMatch.exists,
+                    "Ouvrir le menu d’une session ne doit pas démarrer la pause"
+                )
+                return
+            }
+            guard list.exists else { break }
+            list.swipeUp()
+        }
+        let hierarchy = XCTAttachment(string: app.debugDescription)
+        hierarchy.name = "Session menu accessibility hierarchy"
+        hierarchy.lifetime = .keepAlways
+        add(hierarchy)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        XCTFail("Menu de la session inaccessible après défilement : \(title)")
+    }
+    #endif
+
     @MainActor
     func testPrepareStartPauseResumeFinishKeepTrashAndRestoreWorkflow() throws {
         let app = try launchIsolatedApp()
@@ -257,7 +296,7 @@ final class AevoraUITests: XCTestCase {
         clickOrTap(trashMenu)
         tapButton(["Déplacer dans la corbeille"], in: app)
         #else
-        tapButton(["Modifier"], in: app)
+        openSessionMenu(taskTitle, in: app)
         let trashMenu = app.buttons["Déplacer dans la corbeille"].firstMatch
         XCTAssertTrue(trashMenu.waitForExistence(timeout: 5))
         clickOrTap(trashMenu)
@@ -282,7 +321,7 @@ final class AevoraUITests: XCTestCase {
         XCTAssertTrue(restoreItem.waitForExistence(timeout: 5))
         clickOrTap(restoreItem)
         #else
-        tapButton(["Modifier"], in: app)
+        openSessionMenu(taskTitle, in: app)
         let restoreItem = app.buttons["Restaurer"].firstMatch
         XCTAssertTrue(restoreItem.waitForExistence(timeout: 5))
         clickOrTap(restoreItem)

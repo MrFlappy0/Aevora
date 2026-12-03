@@ -1,5 +1,15 @@
 # Transformation Aevora — point de reprise
 
+## Hotfix Xcode Cloud build 11 — 3 décembre 2026
+
+Mandat ciblé, **3.0 (11)** et tags `testflight-3.0-b10/b11` conservés, correctif des droits macOS Cloud intact. Les résultats Cloud rapportés par le propriétaire montrent sept destinations iPhone/iPad réussies, le SE en échec et six warnings ; artefacts Cloud absents du Bureau.
+
+Échec reproduit sur **iPhone SE 3e génération / iOS 27.2 / 375 × 667 pt**, source release : `AevoraUITests.swift:287`, attente de Restaurer. Menu Modifier recouvert par l’accessoire de pause ; `isHittable` accepté par XCTest mais tap reçu par Commencer la pause. Contre-épreuve manuelle : défilement, menu et restauration fonctionnent, pause toujours prête. Correction **du test UI uniquement** : cellule ciblée par titre, défilement si recouvrement, assertion de non-démarrage de la pause ; aucune assertion retirée ni délai ajouté. Focus fixe/adaptatif et toute production inchangés.
+
+Trois répétitions indépendantes des deux tests SE : **6/6 réussies** ; suite SE complète **239 réussis + 1 iPad-only ignoré préexistant**, zéro échec/warning runtime (322 feuilles réussies, 3 cas macOS non disponibles). Deux UI iPhone 18 Pro **2/2**, iPad Pro 13 pouces M5 **2/2** (deux warnings runtime persistants). SwiftPM **146/146**, contrôles CI/Release **30/30**, parité et sept langues (**886 clés**) OK. Release macOS/iOS signées **3.0 (11)** réussies, sans warning de compilation, vérification codesign stricte réussie.
+
+Les warnings iPad reproduits sont émis **dans le processus Aevora** par **SwiftUI.InputAccessoryBar** lors du retrait du champ focalisé au démarrage : pile LLDB de 132 frames capturée à `13:37:18.303762`, aucun calcul de dimension Aevora. L’ancienne attribution « exclusivement driver XCTest » est corrigée : composant clavier Apple, relayé par XCTest. Les **six occurrences Cloud restent à rapprocher individuellement** sur leurs XCResult/diagnostics complets absents. Détails et pièces locales : [VALIDATION.md](VALIDATION.md), section hotfix build 11. Aucun bump, tag, déclenchement Cloud, déploiement CloudKit ni distribution autorisé/exécuté par ce lot.
+
 ## Release corrective 3.0 (11) — 3 décembre 2026
 
 Autorisation explicite du propriétaire : distribution TestFlight **interne** et Next Build Number Xcode Cloud **11** vérifié par lui. Départ propre/synchronisé sur `34622d38c77a0198dcb10e90b45bae2b205c56eb`. Les **30/30** contrôles CI/Release et le préflight `--dry-run --build 11 3.0` réussissent. La limite locale ad hoc persiste : sonde `os.openpty()` → `Errno 1 Operation not permitted`, sans nouvelle investigation ni nouvelle validation ad hoc revendiquée.

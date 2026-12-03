@@ -78,6 +78,14 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 - Critères d’acceptation : Tous workflows/conditions inspectés ; absence distribution branche/PR confirmée ; filtre testflight- recommandé au lieu Any Tag ; tests Required To Pass et post-action/groupe vérifiés ; aucun deuxième pipeline.
 - Validation : Inspection Xcode/ASC datée, capture ou confirmation propriétaire ; test de non-distribution seulement après accord si configuration ambiguë.
 
+### CI-004 — Hotfix matrice Xcode Cloud build 11
+
+- Statut : correction XCUIAutomation et non-régression locale validées ; six warnings Cloud restant à rapprocher individuellement (artefacts absents).
+- SE iOS 27.2, 375 × 667 : échec local ligne 287 à la restauration ; menu recouvert par accessoire de pause, tap erroné malgré isHittable. Défilement manuel et restauration réussis.
+- Correction limitée au test : menu de la cellule identifiée par titre, défilement si recouvrement et garde de non-démarrage de pause. Production/Fixed Focus Layout inchangés. Trois répétitions UI : 6/6.
+- Warnings iPad reproduits : pile LLDB interne Apple `SwiftUI.InputAccessoryBar` au retrait du champ focalisé, aucun calcul de dimension Aevora ; ancien diagnostic « driver XCTest » corrigé.
+- Preuves : [VALIDATION.md](VALIDATION.md), hotfix build 11. Version 3.0 (11), entitlements et tags conservés ; aucun build 12/Cloud/TestFlight. XCResult Cloud et piles des six occurrences nécessaires avant de clôturer le diagnostic.
+
 ### CI-003 — Hotfix lancement des tests macOS Cloud, build 10
 
 - Statut : Implémenté, validation locale ciblée ; nouveau run Cloud restant, aucune livraison autorisée par ce lot.
