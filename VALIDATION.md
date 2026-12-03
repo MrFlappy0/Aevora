@@ -1,5 +1,17 @@
 # Carnet de validation
 
+## Transformation 3.1 — lot A initial, 3 décembre 2026
+
+Code : durées recommandées, −5 local, préparation libre après fin, identité du thème. Pas de modification de schéma/persistance format 4, signature, version 3.0 (12), CI ou transport CloudKit.
+
+- `swift test --disable-sandbox --scratch-path /private/tmp/aevora-validation/build --filter SessionPreparationTests` : **18 tests / 2 suites réussis**, 0 échec, journal `/private/tmp/aevora31-focus-tests.log`.
+- BuildProject iOS : **réussi**, 13,797 s, 0 erreur ; journal `BuildProject-Log-20261203-203245.txt` sous ActionArtifacts/670E00EF-6548-4014-9011-7A1B6D615BD0. Les tests Xcode suivants recompilent les dernières modifications.
+- RunSomeTests sur **iPad Pro 13-inch (M5), simulateur iOS** : **135 réussis / 136 résultats**, 0 échec, 1 non exécuté (`miniWindowFrameRecoveryClampsOffscreenAndDisconnectedDisplays`, condition macOS préexistante). Suites SessionPreparation, FocusCommand, FocusCommandCoordinator, AppSceneCoordinator, FocusPresentation, Localization, MacFocusSurface. Nouveaux cas −5 running/suspendu, restauration, borne 300 s, refus zéro/expiration, conservation du temps actif, rejets replay/génération, frontière de présentation coarse, titre après sauvegarde/pause/préparation. Rapport `/var/folders/nn/d8b6264x38l1tx7x8bnghnhr0000gn/T/ActionArtifacts/670E00EF-6548-4014-9011-7A1B6D615BD0/RunSomeTests/114BB8CA-5AA0-4FEE-A7B3-4C1AC11FB8F5.txt` ; console `test-console-log-2026-12-03T20-35-21+01-00.txt` dans le même dossier.
+- Parité des tokens app/extension et snapshots vérifiée par comparaison ; `git diff --check` propre. Sept langues contrôlées par LocalizationTests.
+
+**Limites** : aucune nouvelle recette physique, capture native, preuve graphique, test UI de thème, validation Mac/iPhone, Release signée ni CloudKit Production. Les deux tests de titre et de commande exécutent des environnements contrôlés ; ne prouvent pas les parcours réels. R1–R7 restent ouverts. Le titre libre du menu est nettoyé au retour prêt ; recette multi-fenêtres encore nécessaire.
+
+
 ## Release 3.0 (12) — exécution autorisée, 3 décembre 2026
 
 Confirmation directe du propriétaire : build 11 Xcode Cloud **Build iOS/macOS, Test macOS et Archive iOS/macOS réussis** ; seul échec Test iOS sur iPhone SE, corrigé et testé localement. Le correctif de lancement macOS `CI-003` est donc **validé dans Xcode Cloud sur le build 11**, selon cette confirmation humaine (pas une lecture API). **Next Build Number = 12** confirmé ; autorisation explicite TestFlight interne reçue.

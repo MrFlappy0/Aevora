@@ -174,6 +174,12 @@ final class AppSceneCoordinator {
         taskName = title
     }
 
+    func resetCompletedFreePreparationIfReady() {
+        guard timerSession.state == .ready, timerSession.pendingCompletion == nil,
+              timerSession.lastCompletion != nil, selectedTaskID.isEmpty else { return }
+        taskName = ""
+    }
+
     func syncTaskDraftFromActiveSession() {
         if timerSession.sessionID != nil {
             taskName = timerSession.sessionTitle
@@ -182,9 +188,9 @@ final class AppSceneCoordinator {
             } else {
                 selectedTaskID = ""
             }
-        } else if taskName.isEmpty, let completed = timerSession.lastCompletion {
-            taskName = completed.title
         }
+        // A saved completion remains available in history/recent suggestions.
+        // It must never silently become a new free preparation.
     }
 
     /// Resolve a persisted selection before showing an idle draft after relaunch.
@@ -610,6 +616,13 @@ final class AppSceneCoordinator {
         )
     }
 
+    func removeFiveMinutes(in modelContext: ModelContext) {
+        _ = try? calendarCoordinator.execute(
+            .shortenByFiveMinutes(updateCalendar: calendarEnabled),
+            in: modelContext
+        )
+    }
+
     func retryPendingSave(in modelContext: ModelContext) {
         calendarCoordinator.appMessage = nil
         _ = try? calendarCoordinator.execute(.retryPendingSave, in: modelContext)
@@ -643,7 +656,7 @@ final class AppSceneCoordinator {
             taskName = task.title
         } else {
             if !selectedTaskID.isEmpty { selectedTaskID = "" }
-            taskName = timerSession.lastCompletion?.title ?? taskName
+            taskName = ""
         }
     }
 

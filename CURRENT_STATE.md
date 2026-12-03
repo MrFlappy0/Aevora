@@ -1,5 +1,17 @@
 # Aevora — état actuel
 
+## Transformation 3.1 — lot A initial, 3 décembre 2026
+
+Branche `enhance/aevora-3.1`, créée depuis main propre. Mandat utilisateur complet actif, sans fusion main, bump, tag, publication ni déploiement CloudKit. Sources retrouvées : `/Users/theo/Downloads/Aevora_enhance_v10_visuel/enhance_v10.md` et `/Users/theo/Downloads/aevora_enhance_designs/` ; chemin Bureau demandé absent. Cahier lu, planche V01 inspectée. Dernier prompt prioritaire : pilotage partagé complet et une seule direction d’accueil.
+
+- ENH-008 : recommandations 20/30/60/90 ; clé et valeurs personnalisées existantes conservées, éditeur existant réutilisé.
+- ENH-009 : commande locale `shortenByFiveMinutes`, refus à <=300 s, segments actifs intacts, persistance/échéance/mise à jour Calendrier par le circuit existant. Focus, Mini développé et menu Mac ; frontière observable sans observation structurelle chaque seconde. Transport distant non implémenté.
+- BUG-007 : suppression des deux copies implicites du titre terminé ; préparation libre neutre après repos, titre conservé pendant pause et erreur. Tests contrôlés réussis ; recette réelle multiplateforme restante.
+- BUG-005 : branche conditionnelle du modificateur de thème remplacée par une structure stable, parité app/extension maintenue. Cause structurelle corrigée ; preuve UI de changement de thème restante.
+- Preuves : SwiftPM SessionPreparationTests 18 tests / 2 suites réussis ; Xcode ciblé iPad Pro 13 pouces M5 : 135 réussis, 0 échec, 1 cas macOS non exécuté. BuildProject iOS réussi. Détails et chemins : VALIDATION.
+- Restent : finition/recette lot A (géométrie SE/AX5, thème réel, commandes autres surfaces), B modèles/migrations/profils/notes/édition, C protocole session unique et sync complète, D Calendrier, E Bilan/hebdomadaire/heatmap, F réglages/accueil/guide, G galerie et validation globale. ENH-001–007/010–020, BUG-001–004/006/008 non résolus par ce lot ; KEEP-001 conservé. R1–R7 ouverts. BUG-004 : description de reproduction demandée au propriétaire.
+
+
 ## Release 3.0 (12) — exécution autorisée, 3 décembre 2026
 
 Confirmation directe du propriétaire : build 11 Xcode Cloud **Build iOS/macOS, Test macOS et Archive iOS/macOS réussis** ; seul échec Test iOS sur iPhone SE, corrigé et testé localement. Le correctif de lancement macOS `CI-003` est donc **validé dans Xcode Cloud sur le build 11**, selon cette confirmation humaine (pas une lecture API). **Next Build Number = 12** confirmé ; autorisation explicite TestFlight interne reçue.

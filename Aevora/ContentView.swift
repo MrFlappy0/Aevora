@@ -89,6 +89,7 @@ struct ContentView: View {
             onSelectProfile: { sceneCoordinator.selectProfile($0, in: modelContext) },
             onOpenSettings: { sceneCoordinator.selectedRoute = .settings },
             onAddTime: { sceneCoordinator.addFiveMinutes(in: modelContext) },
+            onRemoveTime: { sceneCoordinator.removeFiveMinutes(in: modelContext) },
             onOpenTasks: { sceneCoordinator.selectedRoute = .tasks },
             onSelectTask: { sceneCoordinator.prepareTask($0, in: modelContext) },
             liveTimer: timerSession
@@ -345,6 +346,7 @@ struct ContentView: View {
             }
             .onChange(of: timerSession.state) { _, newState in
                 if newState == .ready {
+                    sceneCoordinator.resetCompletedFreePreparationIfReady()
                     sceneCoordinator.applyFocusFilterProfileIfReady(in: modelContext)
                 }
             }

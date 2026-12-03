@@ -200,7 +200,7 @@ nonisolated struct FocusPresentation: Equatable, Sendable {
         }
         let placeholderSeconds: Int
         if session.deadline != nil {
-            placeholderSeconds = session.isWithinExtendWindow ? 60 : 180 * 60
+            placeholderSeconds = session.isWithinExtendWindow ? (session.isWithinShortenWindow ? 600 : 60) : 180 * 60
         } else {
             placeholderSeconds = 60
         }
@@ -261,6 +261,11 @@ nonisolated struct FocusPresentation: Equatable, Sendable {
     var canExtendByFiveMinutes: Bool {
         isActiveInterval && !isBreak && !isPendingCompletionSave && !isAwaitingFinalization
             && displayedSeconds > 0 && displayedSeconds <= 175 * 60
+    }
+
+    var canShortenByFiveMinutes: Bool {
+        isActiveInterval && !isBreak && !isPendingCompletionSave && !isAwaitingFinalization
+            && displayedSeconds > 300
     }
 
     var canAbandonOrFinish: Bool {

@@ -183,6 +183,19 @@ struct FocusPresentationTests {
         #expect(pendingSave.hasActiveLocalWork)
     }
 
+    @Test func coarsePresentationTracksShorteningBoundaryWithoutTickReads() throws {
+        let suite = "ShortenPresentation.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let start = Date.now
+        let timer = TimerSessionModel(defaults: defaults, now: start)
+        timer.startOrPause(focusMinutes: 10, breakMinutes: 5, taskTitle: "", calendarIdentifier: "", now: start)
+        #expect(FocusPresentation.coarse(session: timer, focusMinutes: 10, breakMinutes: 5, now: start).canShortenByFiveMinutes)
+        _ = timer.advance(to: start.addingTimeInterval(300), focusMinutes: 10, breakMinutes: 5)
+        #expect(!FocusPresentation.coarse(session: timer, focusMinutes: 10, breakMinutes: 5, now: start.addingTimeInterval(300)).canShortenByFiveMinutes)
+        #expect(timer.pendingCompletion == nil)
+    }
+
     @Test func coarseAndLivePresentationMatchSemanticsAndExtendWindowBoundary() throws {
         let defaults = try #require(UserDefaults(suiteName: "FocusPresentationLiveCoarse.\(UUID().uuidString)"))
         let now = Date(timeIntervalSince1970: 1_750_000_000)
@@ -322,6 +335,35 @@ struct AppSceneCoordinatorTests {
         let suiteName = "AppSceneCoordinatorTests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         return (defaults, suiteName)
+    }
+
+    @Test func completedFreeTitleClearsOnlyWhenPreparingAfterBreak() throws {
+        let (defaults, suiteName) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let container = try makeContainer()
+        let start = Date.now
+        let timer = TimerSessionModel(defaults: defaults)
+        let coordinator = CalendarCoordinator(timerSession: timer, defaults: defaults, publishesSurfaces: false)
+        let scene = AppSceneCoordinator(notificationManager: NotificationManager(), calendarCoordinator: coordinator, defaults: defaults)
+        scene.updateDraftTaskTitle("Compta")
+        timer.startOrPause(focusMinutes: 1, breakMinutes: 5, taskTitle: "Compta", calendarIdentifier: "", now: start)
+        _ = timer.advance(to: start.addingTimeInterval(60), focusMinutes: 1, breakMinutes: 5)
+        scene.resetCompletedFreePreparationIfReady()
+        #expect(scene.taskName == "Compta")
+        #expect(timer.pendingCompletion?.title == "Compta")
+        let completed = try #require(timer.pendingCompletion)
+        _ = timer.acknowledgeCompletion(id: completed.id)
+        scene.syncTaskDraftFromActiveSession()
+        #expect(scene.taskName == "Compta")
+        scene.prepareNewFocusAfterBreak(in: container.mainContext)
+        #expect(timer.state == .ready)
+        #expect(scene.taskName.isEmpty)
+        #expect(timer.lastCompletion?.title == "Compta")
+        scene.syncTaskDraftFromActiveSession()
+        #expect(scene.taskName.isEmpty)
+        scene.updateDraftTaskTitle("Autre activité")
+        scene.syncTaskDraftFromActiveSession()
+        #expect(scene.taskName == "Autre activité")
     }
 
     private func makeContainer() throws -> ModelContainer {

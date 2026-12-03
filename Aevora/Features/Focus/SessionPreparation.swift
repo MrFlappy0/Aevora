@@ -115,7 +115,7 @@ enum TimerPreferences {
 }
 
 nonisolated enum DurationPresets {
-    static let defaultValue = "25,45,60,90"
+    static let defaultValue = "20,30,60,90"
 
     static func parse(_ value: String) -> [Int]? {
         let parts = value.split(separator: ",", omittingEmptySubsequences: false)
@@ -127,7 +127,7 @@ nonisolated enum DurationPresets {
     }
 
     static func read(_ value: String) -> [Int] {
-        parse(value) ?? [25, 45, 60, 90]
+        parse(value) ?? [20, 30, 60, 90]
     }
 }
 

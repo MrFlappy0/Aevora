@@ -340,16 +340,9 @@ private struct AevoraSceneThemeModifier: ViewModifier {
             contrast: contrast,
             reduceTransparency: reduceTransparency
         )
-        Group {
-            if let explicitScheme {
-                content
-                    .preferredColorScheme(explicitScheme)
-                    .environment(\.colorScheme, explicitScheme)
-            } else {
-                content
-                    .preferredColorScheme(nil)
-            }
-        }
+        content
+            .preferredColorScheme(explicitScheme)
+            .environment(\.colorScheme, resolvedScheme)
         .environment(\.aevoraPalette, palette)
         .tint(palette.identityAccent)
     }

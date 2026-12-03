@@ -54,6 +54,7 @@ struct FocusScreen: View {
     let onSelectProfile: (FocusProfile) -> Void
     let onOpenSettings: () -> Void
     var onAddTime: () -> Void = {}
+    var onRemoveTime: () -> Void = {}
     var onOpenTasks: () -> Void = {}
     var onSelectTask: ((FocusTask) -> Void)? = nil
     var liveTimer: TimerSessionModel? = nil
@@ -1340,6 +1341,9 @@ struct FocusScreen: View {
         VStack(spacing: AevoraSpacing.sm) {
             if !isBreak {
                 metaLayout {
+                    if includeExtendButton {
+                        shortenControlButton(minHeight: AevoraPlatformMetrics.minControlHeight)
+                    }
                     if !isImmersed, let deadline, isRunning {
                         deadlineBadge(deadline)
                     }
@@ -2007,6 +2011,7 @@ struct FocusScreen: View {
             VStack(spacing: AevoraSpacing.sm) {
                 primaryControlButton(fullWidth: fullWidth)
                 if includeExtendButton {
+                    shortenControlButton(minHeight: secondaryHeight)
                     extendControlButton(minHeight: secondaryHeight)
                 }
                 if presentation.canAbandonOrFinish {
@@ -2018,6 +2023,7 @@ struct FocusScreen: View {
                 HStack(spacing: AevoraSpacing.sm) {
                     primaryControlButton(fullWidth: false)
                     if includeExtendButton {
+                        shortenControlButton(minHeight: secondaryHeight)
                         extendControlButton(minHeight: secondaryHeight)
                     }
                     if presentation.canAbandonOrFinish {
@@ -2029,6 +2035,7 @@ struct FocusScreen: View {
                     if includeExtendButton || presentation.canAbandonOrFinish {
                         HStack(spacing: AevoraSpacing.sm) {
                             if includeExtendButton {
+                                shortenControlButton(minHeight: secondaryHeight)
                                 extendControlButton(minHeight: secondaryHeight)
                             }
                             if presentation.canAbandonOrFinish {
@@ -2060,6 +2067,16 @@ struct FocusScreen: View {
                 .foregroundStyle(palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    private func shortenControlButton(minHeight: CGFloat) -> some View {
+        Button("−5 min") {
+            commandHapticTick += 1
+            onRemoveTime()
+        }
+        .buttonStyle(AevoraSecondaryButtonStyle(minHeight: minHeight))
+        .disabled(!presentation.canShortenByFiveMinutes)
+        .accessibilityLabel("Retirer 5 minutes")
     }
 
     private func extendControlButton(minHeight: CGFloat) -> some View {

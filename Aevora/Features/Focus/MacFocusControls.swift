@@ -153,6 +153,10 @@ struct MacFocusControls: View {
                         ? AnyLayout(VStackLayout(spacing: 8))
                         : AnyLayout(HStackLayout(spacing: 8))
                     secondaryLayout {
+                        if presentation.canShortenByFiveMinutes {
+                            Button("−5 min") { execute(.shortenByFiveMinutes(), expected: expected) }
+                                .buttonStyle(MacSecondaryControlButtonStyle(fullWidth: dynamicTypeSize.isAccessibilitySize))
+                        }
                         if presentation.canExtendByFiveMinutes {
                             Button("+5 min") { execute(.extendByFiveMinutes(), expected: expected) }
                                 .buttonStyle(MacSecondaryControlButtonStyle(fullWidth: !presentation.canAbandonOrFinish || dynamicTypeSize.isAccessibilitySize))

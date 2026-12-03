@@ -9,6 +9,58 @@ import Testing
 @Suite
 @MainActor
 struct SessionPreparationTests {
+    @Test func shorteningPreservesMeasuredTimeAndRestoresPausedRemainder() throws {
+        let suite = "ShortenFocus.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let start = Date(timeIntervalSince1970: 100_000)
+        let model = TimerSessionModel(defaults: defaults, now: start)
+        let id = model.startOrPause(focusMinutes: 20, breakMinutes: 5, taskTitle: "Keep",
+                                   calendarIdentifier: "", now: start)
+        model.setCalendarEventIdentifier("event")
+        #expect(model.removeFiveMinutes(at: start.addingTimeInterval(120)))
+        #expect(model.deadline == start.addingTimeInterval(900))
+        #expect(model.pendingCalendarUpdates.last?.endDate == model.deadline)
+        #expect(model.interruptionMinutes(at: start.addingTimeInterval(120)) == 2)
+        model.startOrPause(focusMinutes: 20, breakMinutes: 5, taskTitle: "", calendarIdentifier: "",
+                           now: start.addingTimeInterval(180))
+        #expect(model.removeFiveMinutes(at: start.addingTimeInterval(3_600)))
+        #expect(model.remainingSeconds == 420)
+        #expect(model.accumulatedFocusSeconds == 180)
+        #expect(model.sessionID == id)
+        #expect(model.sessionTitle == "Keep")
+        let restored = TimerSessionModel(defaults: defaults, now: start.addingTimeInterval(3_600))
+        #expect(restored.state == .focusPaused)
+        #expect(restored.remainingSeconds == 420)
+        #expect(restored.removeFiveMinutes(at: start.addingTimeInterval(3_600), updateCalendar: false))
+        #expect(restored.remainingSeconds == 120)
+        #expect(!restored.removeFiveMinutes(at: start.addingTimeInterval(3_600)))
+        #expect(restored.interruptionMinutes(at: start.addingTimeInterval(3_600)) == 3)
+    }
+
+    @Test func shorteningRejectsFiveMinuteBoundaryAndDoesNotComplete() throws {
+        let suite = "ShortenBoundary.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let start = Date(timeIntervalSince1970: 100_000)
+        let model = TimerSessionModel(defaults: defaults, now: start)
+        #expect(!model.removeFiveMinutes(at: start))
+        model.startOrPause(focusMinutes: 10, breakMinutes: 5, taskTitle: "", calendarIdentifier: "", now: start)
+        #expect(!model.removeFiveMinutes(at: start.addingTimeInterval(300)))
+        #expect(!model.removeFiveMinutes(at: start.addingTimeInterval(601)))
+        #expect(model.pendingCompletion == nil)
+        #expect(model.deadline == start.addingTimeInterval(600))
+        #expect(model.removeFiveMinutes(at: start.addingTimeInterval(299)))
+        #expect(model.remainingSeconds == 1)
+        #expect(model.pendingCompletion == nil)
+    }
+
+    @Test func recommendedPresetsKeepPreviouslyStoredOrder() {
+        #expect(DurationPresets.read(DurationPresets.defaultValue) == [20, 30, 60, 90])
+        #expect(DurationPresets.read("25,45,60,90") == [25, 45, 60, 90])
+        #expect(DurationPresets.read("17,42") == [17, 42])
+    }
+
     @Test func profilesPreserveIdentityAndRejectInvalidStoredValues() throws {
         var profiles = FocusProfile.defaults
         profiles[0].name = "Lecture du soir"
@@ -251,7 +303,7 @@ struct SessionPreparationTests {
         for value in ["", "0", "181", "25,25", "25,", "abc", "1,2,3,4,5,6,7,8,9"] {
             #expect(DurationPresets.parse(value) == nil)
         }
-        #expect(DurationPresets.read("invalid") == [25, 45, 60, 90])
+        #expect(DurationPresets.read("invalid") == [20, 30, 60, 90])
     }
 
 }

@@ -32,6 +32,13 @@ enum MacTimerActions {
         _ = try? coordinator.execute(.extendByFiveMinutes(), in: container.mainContext)
     }
 
+    static func removeFiveMinutes() {
+        guard let container = AppPersistence.shared.container else { return }
+        let coordinator = CalendarCoordinator.shared
+        coordinator.configureRuntime(container: container)
+        _ = try? coordinator.execute(.shortenByFiveMinutes(), in: container.mainContext)
+    }
+
     static func retryPendingSave() {
         guard let container = AppPersistence.shared.container else { return }
         let coordinator = CalendarCoordinator.shared
@@ -77,6 +84,9 @@ struct MacTimerCommands: Commands {
             }
             .keyboardShortcut(.return, modifiers: [.command, .shift])
             .disabled(!isStorageAvailable)
+
+            Button("Retirer 5 minutes", systemImage: "minus") { MacTimerActions.removeFiveMinutes() }
+                .disabled(!isStorageAvailable || !presentation.canShortenByFiveMinutes)
 
             Button("Ajouter 5 minutes", systemImage: "plus") { MacTimerActions.addFiveMinutes() }
                 .keyboardShortcut("5", modifiers: [.command, .option])
@@ -285,6 +295,11 @@ struct MenuTimerView: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                 let rounded = ceil(height)
                 if abs(contentHeight - rounded) > 0.5 { contentHeight = rounded }
+            }
+        }
+        .onChange(of: timer.state) { _, state in
+            if state == .ready, timer.pendingCompletion == nil, timer.lastCompletion != nil, draft.taskID == nil {
+                draft.title = ""
             }
         }
         .frame(width: 348)

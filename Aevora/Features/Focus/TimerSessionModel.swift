@@ -117,6 +117,7 @@ enum TimerAdvanceResult {
 @Observable
 @MainActor
 final class TimerSessionModel {
+    private(set) var isWithinShortenWindow = false
     private(set) var state: TimerState = .ready
     private(set) var remainingSeconds = 25 * 60
     private(set) var deadline: Date?
@@ -172,6 +173,9 @@ final class TimerSessionModel {
         } else {
             eligible = false
         }
+        let canShorten = pendingCompletion == nil && (state == .focusing || state == .focusPaused)
+            && ((state.isRunning ? deadline.map { max(0, Int(ceil($0.timeIntervalSince(now)))) } : nil) ?? remainingSeconds) > 300
+        if isWithinShortenWindow != canShorten { isWithinShortenWindow = canShorten }
         if isWithinExtendWindow != eligible {
             isWithinExtendWindow = eligible
         }
@@ -337,6 +341,26 @@ final class TimerSessionModel {
         guard remaining > 0, remaining <= 175 * 60 else { return false }
         remainingSeconds = remaining + 300
         if let deadline { self.deadline = deadline.addingTimeInterval(300) }
+        transitionGeneration &+= 1
+        updateExtendWindow(at: now)
+        if updateCalendar, let identifier = calendarEventIdentifier {
+            recordCalendarUpdate(identifier: identifier,
+                                 endDate: self.deadline ?? now.addingTimeInterval(Double(remainingSeconds)))
+        } else {
+            persistSnapshot()
+        }
+        return true
+    }
+
+    /// Shortens only the remaining interval; measured active segments stay intact.
+    /// Keep a strictly positive remainder so adjustment never completes a session.
+    @discardableResult
+    func removeFiveMinutes(at now: Date = .now, updateCalendar: Bool = true) -> Bool {
+        guard pendingCompletion == nil, state == .focusing || state == .focusPaused else { return false }
+        let remaining = deadline.map { max(0, Int(ceil($0.timeIntervalSince(now)))) } ?? remainingSeconds
+        guard remaining > 300 else { return false }
+        remainingSeconds = remaining - 300
+        if let deadline { self.deadline = deadline.addingTimeInterval(-300) }
         transitionGeneration &+= 1
         updateExtendWindow(at: now)
         if updateCalendar, let identifier = calendarEventIdentifier {

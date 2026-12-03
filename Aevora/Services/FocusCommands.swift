@@ -17,6 +17,7 @@ nonisolated enum FocusCommand: Equatable, Sendable {
         breakDuration: Int? = nil
     )
     case extendByFiveMinutes(updateCalendar: Bool? = nil)
+    case shortenByFiveMinutes(updateCalendar: Bool? = nil)
     case finishEarlyAndKeep(breakDuration: Int? = nil)
     case abandonAndReset(focusDuration: Int? = nil, breakDuration: Int? = nil)
     case startRecommendedBreak(

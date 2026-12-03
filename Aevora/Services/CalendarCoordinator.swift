@@ -413,6 +413,17 @@ final class CalendarCoordinator {
             recordCommandIfPresent(context.commandID)
             return .executed(sessionID: timerSession.sessionID, generation: timerSession.transitionGeneration)
 
+        case .shortenByFiveMinutes(let updateCalendar):
+            let shouldUpdateCalendar = updateCalendar ?? defaults.bool(forKey: "calendarEnabled")
+            guard timerSession.removeFiveMinutes(at: context.now, updateCalendar: shouldUpdateCalendar) else {
+                return .rejected(.notApplicable)
+            }
+            if shouldUpdateCalendar, !timerSession.pendingCalendarUpdates.isEmpty {
+                Task { await self.processPendingCalendarUpdates() }
+            }
+            recordCommandIfPresent(context.commandID)
+            return .executed(sessionID: timerSession.sessionID, generation: timerSession.transitionGeneration)
+
         case .finishEarlyAndKeep(let breakDuration):
             let resolvedBreak = breakDuration ?? currentBreakMinutes()
             guard let completed = timerSession.finishFocusEarly(at: context.now, breakMinutes: resolvedBreak) else {

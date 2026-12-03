@@ -10,6 +10,27 @@ import Testing
 @Suite
 @MainActor
 struct FocusCommandTests {
+    #if !SWIFT_PACKAGE
+    @Test func shortenCommandRejectsReplayAndStaleGeneration() throws {
+        let suite = "ShortenCommand.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let timer = TimerSessionModel(defaults: defaults)
+        let coordinator = CalendarCoordinator(timerSession: timer, defaults: defaults, publishesSurfaces: false)
+        let start = Date.now
+        timer.startOrPause(focusMinutes: 20, breakMinutes: 5, taskTitle: "Work", calendarIdentifier: "", now: start)
+        let context = FocusCommandContext(commandID: "shorten-once", expectedSessionID: timer.sessionID,
+                                          expectedGeneration: timer.transitionGeneration, now: start)
+        #expect(try coordinator.execute(.shortenByFiveMinutes(updateCalendar: false), context: context).didExecute)
+        #expect(timer.deadline == start.addingTimeInterval(900))
+        #expect(!(try coordinator.execute(.shortenByFiveMinutes(updateCalendar: false), context: context).didExecute))
+        let stale = FocusCommandContext(commandID: "stale", expectedSessionID: timer.sessionID,
+                                        expectedGeneration: context.expectedGeneration, now: start)
+        #expect(!(try coordinator.execute(.shortenByFiveMinutes(updateCalendar: false), context: stale).didExecute))
+        #expect(timer.deadline == start.addingTimeInterval(900))
+    }
+    #endif
+
     @Test func commandLedgerDeduplicatesAndBoundsHistory() throws {
         let suiteName = "FocusCommandLedgerTests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
