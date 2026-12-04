@@ -3160,6 +3160,8 @@ private struct HistoryTitleEditor: View {
                 CalendarSessionPanel(session: session) {
                     guard let id = session.sessionID,
                           let current = try? WorkspaceStore.detail(id, in: modelContext) else { return }
+                    detail.id = id
+                    originalDetail?.id = id
                     detail.calendarState = current.calendarState
                     detail.calendarReference = current.calendarReference
                     originalDetail?.calendarState = current.calendarState
