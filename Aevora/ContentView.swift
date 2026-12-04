@@ -24,6 +24,7 @@ struct ContentView: View {
 
     let notificationManager: NotificationManager
     let calendarCoordinator: CalendarCoordinator
+    @State private var showsWelcome = false
     @State private var sceneCoordinator: AppSceneCoordinator
     #if os(macOS)
     @Environment(\.openSettings) private var openSettings
@@ -126,7 +127,7 @@ struct ContentView: View {
             calendarManager: calendarManager,
             notificationsEnabled: $notificationsEnabled,
             notificationManager: notificationManager,
-            canRestoreData: { currentPresentation.canRestoreBackup }
+            canRestoreData: { currentPresentation.canRestoreBackup && calendarCoordinator.sharedDataIsIdle }
         )
     }
 
@@ -141,9 +142,7 @@ struct ContentView: View {
                 Label("Concentration", systemImage: "timer").tag(AppRoute.focus)
                 Label("Tâches", systemImage: "checklist").tag(AppRoute.tasks)
                 Label("Historique", systemImage: "clock").tag(AppRoute.history)
-                Section {
-                    SettingsLink { Label("Réglages", systemImage: "gearshape") }
-                }
+                SettingsLink { Label("Réglages", systemImage: "gearshape") }
             }
             .listStyle(.sidebar)
             .navigationTitle("Aevora")
@@ -271,11 +270,13 @@ struct ContentView: View {
                 }
                 Button("Continuer", role: .cancel) {}
             } message: {
-                Text(
+                if calendarCoordinator.sharedFocus?.enabled == true {
+                    Text("Le temps continue jusqu’à la confirmation iCloud. Conserver enregistre les segments actifs ; abandonner ne conserve aucune concentration.")
+                } else { Text(
                     timerSession.isBreak
                         ? "Cette pause ne crée aucune entrée dans l’historique."
                         : "\(timerSession.interruptionMinutes() ?? 1) min seront enregistrées. Abandonner ne conserve aucune entrée et remet le cycle à zéro. Le temps est figé pendant ce choix."
-                )
+                ) }
             }
             .sheet(isPresented: $sceneCoordinator.showBreakRecommendation, onDismiss: {
                 if timerSession.shouldRecommendBreak() { timerSession.deferBreakRecommendation() }
@@ -290,7 +291,12 @@ struct ContentView: View {
                     }
                 )
             }
-            .task { await sceneCoordinator.handleInitialAppearance(modelContext: modelContext) }
+            .sheet(isPresented: $showsWelcome) { WelcomeExperience() }
+            .task {
+                await sceneCoordinator.handleInitialAppearance(modelContext: modelContext)
+                showsWelcome = calendarCoordinator.defaults.string(forKey: "welcome31.status") == "pending"
+                    && !timerSession.hasStarted && timerSession.pendingCompletion == nil
+            }
             .task(id: timerSession.recommendationDeferredUntil) {
                 guard let due = timerSession.recommendationDeferredUntil else { return }
                 do {

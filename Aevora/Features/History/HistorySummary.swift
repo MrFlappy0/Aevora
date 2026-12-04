@@ -773,3 +773,50 @@ extension HistoryExport {
         return lines.joined(separator: "\n")
     }
 }
+
+/// Local calendar week; current week compares the same calendar-day prefix, including today.
+@MainActor
+struct HistoryWeeklyReview {
+    let interval: DateInterval
+    let comparisonInterval: DateInterval
+    let sessions: [PomodoroSession]
+    let days: [HistoryDaySummary]
+    let minutes: Int
+    let previousMinutes: Int
+    let activeDays: Int
+    let leadingActivity: String?
+    let leadingStartHour: Int?
+
+    init(sessions source: [PomodoroSession], details: [UUID: WorkspaceArchive.Detail],
+         reference: Date, now: Date, calendar: Calendar) {
+        let week = calendar.dateInterval(of: .weekOfYear, for: reference)
+            ?? DateInterval(start: calendar.startOfDay(for: reference), duration: 0)
+        let currentWeek = calendar.isDate(reference, equalTo: now, toGranularity: .weekOfYear)
+        let prefixEnd = currentWeek ? min(week.end, calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? week.end) : week.end
+        interval = DateInterval(start: week.start, end: prefixEnd)
+        let previousStart = calendar.date(byAdding: .weekOfYear, value: -1, to: week.start) ?? week.start
+        let dayCount = calendar.dateComponents([.day], from: week.start, to: prefixEnd).day ?? 0
+        let previousInterval = DateInterval(start: previousStart,
+            end: calendar.date(byAdding: .day, value: dayCount, to: previousStart) ?? previousStart)
+        comparisonInterval = previousInterval
+        sessions = source.filter { $0.startedAt >= week.start && $0.startedAt < prefixEnd }
+        days = HistoryDaySummary.days(sessions: sessions, interval: interval, calendar: calendar, component: .day)
+        minutes = sessions.reduce(0) { $0 + $1.durationMinutes }
+        previousMinutes = source.filter { $0.startedAt >= previousInterval.start && $0.startedAt < previousInterval.end }
+            .reduce(0) { $0 + $1.durationMinutes }
+        activeDays = Set(sessions.map { calendar.startOfDay(for: $0.startedAt) }).count
+        var activities: [String: Int] = [:], hours: [Int: Int] = [:]
+        for session in sessions {
+            let detail = session.sessionID.flatMap { details[$0] }
+            let name = detail?.activityName.isEmpty == false ? detail?.activityName : detail?.categoryName
+            if let name, !name.isEmpty { activities[name, default: 0] += session.durationMinutes }
+            hours[calendar.component(.hour, from: session.startedAt) / 2 * 2, default: 0] += session.durationMinutes
+        }
+        leadingActivity = activities.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }.first?.key
+        leadingStartHour = hours.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }.first?.key
+    }
+
+    var percentageChange: Double? {
+        previousMinutes > 0 ? Double(minutes - previousMinutes) / Double(previousMinutes) : nil
+    }
+}

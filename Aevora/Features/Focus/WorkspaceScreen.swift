@@ -166,13 +166,14 @@ struct SessionContextEditor: View {
     @State private var loadFailed = false
     @State private var originalSharedRevision: Int64?
     @State private var originalDetail: WorkspaceArchive.Detail?
+    @State private var queuedDetail: WorkspaceArchive.Detail?
     @State private var error: String?
 
     var body: some View {
         NavigationStack {
             Form {
                 Section("Notes") {
-                    TextEditor(text: $notes).frame(minHeight: 140)
+                    TextEditor(text: $notes).frame(minHeight: 140).disabled(queuedDetail != nil)
                     Text("Privées. Jamais affichées sur les widgets ou l’écran verrouillé.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
@@ -188,6 +189,10 @@ struct SessionContextEditor: View {
                             Text(selected.name).tag(Optional(selected.id))
                         }
                     }
+                    .disabled(queuedDetail != nil)
+                }
+                if queuedDetail != nil, let shared = CalendarCoordinator.shared.sharedFocus {
+                    SharedFocusStatusView(controller: shared)
                 }
                 if let error { Text(error).foregroundStyle(.red) }
             }
@@ -195,7 +200,7 @@ struct SessionContextEditor: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Enregistrer") { save() }.disabled(loadFailed || notes.utf8.count > 32_768)
+                    Button("Enregistrer") { save() }.disabled(loadFailed || queuedDetail != nil || notes.utf8.count > 32_768)
                 }
             }
             .onAppear {
@@ -210,6 +215,24 @@ struct SessionContextEditor: View {
                         notes = detail.notes; activityID = detail.activityID; originalDetail = detail
                     } else { notes = preparationNote; activityID = UUID(uuidString: selectedActivity) }
                 } catch { self.error = error.localizedDescription; loadFailed = true }
+            }
+            .onChange(of: CalendarCoordinator.shared.sharedFocus?.pending) { _, pending in
+                guard pending == false, let queuedDetail,
+                      let state = CalendarCoordinator.shared.sharedFocus?.state else { return }
+                if state.id == queuedDetail.id, state.detail?.notes == queuedDetail.notes,
+                   state.detail?.activityID == queuedDetail.activityID,
+                   state.detail?.categoryID == queuedDetail.categoryID {
+                    dismiss()
+                } else {
+                    self.queuedDetail = nil
+                    if state.id == queuedDetail.id {
+                        originalSharedRevision = state.revision
+                        originalDetail = state.detail
+                    } else {
+                        loadFailed = true
+                    }
+                    error = String(localized: "La session a changé sur un autre appareil. Actualisez avant de renouveler votre commande.")
+                }
             }
         }
         .frame(minWidth: 300, minHeight: 360)
@@ -231,7 +254,7 @@ struct SessionContextEditor: View {
                         detail.categoryName = categories.first { $0.id == selected?.categoryID }?.name ?? ""
                     }
                     try shared.updateDetail(detail, expectedRevision: revision)
-                    dismiss()
+                    queuedDetail = detail
                     return
                 }
                 let isolated = ModelContext(context.container)

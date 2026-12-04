@@ -2,7 +2,9 @@
 
 ## 3.1 — continuation du 4 décembre
 
-Démarrages partagés retournent un état en attente et conservent le UUID de commande ; brouillon de notes/activité conservé jusqu'au reçu, sans effacer un brouillon modifié entre-temps. Raccourcis annoncent l'attente. Accueil ne préactive plus iCloud ni Calendrier et sa réouverture repart de la première étape. Traductions partielles en cours : 159 nouvelles clés par langue avant cette passe. Reste : compléter les six traductions cibles, relire et valider les écrans et parcours, ainsi que CloudKit/EventKit sur appareils. Détail de la vérification d'intégrité dans VALIDATION.
+Démarrages partagés retournent un état en attente et conservent le UUID de commande ; brouillon de notes/activité conservé jusqu'au reçu, sans effacer un brouillon modifié entre-temps. Raccourcis et commandes Mac annoncent l'attente. Les mutations d'archive attendent la lecture d'un état partagé inactif, y compris pendant une commande en attente. Accueil ne préactive plus iCloud ni Calendrier et sa réouverture repart de la première étape. Traductions partielles en cours : 159 nouvelles clés par langue avant cette passe. Reste : compléter les six traductions cibles, relire et valider les écrans et parcours, ainsi que CloudKit/EventKit sur appareils. Détail de la vérification d'intégrité dans VALIDATION.
+
+L'éditeur de contexte partagé reste ouvert jusqu'à confirmation et conserve sa saisie en cas de conflit. État de commande affiché aussi en immersion et dans le menu Mac. La garde d'archive repose sur la dernière lecture confirmée : concurrence réelle entre appareils et transport restent à éprouver, aucune garantie matérielle revendiquée.
 
 ## 3.1 — reprise du 4 décembre, lot interrompu toujours en cours
 

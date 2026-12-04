@@ -62,6 +62,7 @@ struct HistoryScreen: View {
     @AppStorage("dailyFocusGoalMinutes") private var dailyGoalMinutes = 0
     @AppStorage("weeklyFocusGoalMinutes") private var weeklyGoalMinutes = 0
     @AppStorage("restWeekdays.v1") private var restWeekdaysRaw = ""
+    @State private var showsWeeklyReview = false
     @State private var reportPreviewText: String?
     @Environment(\.aevoraPalette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -130,6 +131,10 @@ struct HistoryScreen: View {
                 }
             }
             ToolbarItem {
+                Button("Synthèse hebdomadaire", systemImage: "calendar") { showsWeeklyReview = true }
+                    .disabled(showTrash)
+            }
+            ToolbarItem {
                 Button(showTrash ? "Voir l’historique" : "Corbeille", systemImage: showTrash ? "clock" : "trash") {
                     showTrash.toggle(); selectedDay = nil; chartSelection = nil; period = .all; projectFilter = ""
                 }
@@ -146,6 +151,7 @@ struct HistoryScreen: View {
         .alert("Modification impossible", isPresented: Binding(get: { operationError != nil }, set: { if !$0 { operationError = nil } })) {
             Button("OK", role: .cancel) { operationError = nil }
         } message: { Text(operationError ?? "") }
+        .sheet(isPresented: $showsWeeklyReview) { WeeklyReviewScreen(searchQuery: searchText, projectFilter: projectFilter) }
         .sheet(item: $editingSession) { session in
             HistoryTitleEditor(session: session)
         }

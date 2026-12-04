@@ -615,6 +615,10 @@ struct FocusScreen: View {
                             activeMetaRow(includeExtendButton: false)
                         }
                         controls(fullWidth: !isWide, includeExtendButton: isIntervalStarted && !hasPendingCompletion && !isBreak)
+                        if !showsContextPanel, let shared = CalendarCoordinator.shared.sharedFocus,
+                           shared.enabled, shared.pending || shared.message != nil {
+                            SharedFocusStatusView(controller: shared)
+                        }
                         if showsImmersedStage {
                             Spacer(minLength: 0)
                             Text("Échap pour quitter l’immersion")
@@ -1229,6 +1233,10 @@ struct FocusScreen: View {
                         if showsActiveMetaRow { activeMetaRow(includeExtendButton: pinsControls) }
                         if !pinsControls {
                             controls(fullWidth: false, includeExtendButton: showsInlineExtend)
+                        }
+                        if (isImmersed || !hasContextContent), let shared = CalendarCoordinator.shared.sharedFocus,
+                           shared.enabled, shared.pending || shared.message != nil {
+                            SharedFocusStatusView(controller: shared)
                         }
                         Spacer(minLength: 0)
                         if isImmersed && !pinsControls {

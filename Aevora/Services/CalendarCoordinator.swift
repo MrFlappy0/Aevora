@@ -52,6 +52,14 @@ final class CalendarCoordinator {
     private var saveContext: (ModelContext) throws -> Void
     private var commandLedger: FocusCommandLedger
 
+    /// Archive mutation must wait until shared authority has confirmed an idle state.
+    var sharedDataIsIdle: Bool {
+        guard timerSession.hasSharedAuthority else { return true }
+        guard let sharedFocus, sharedFocus.enabled, sharedFocus.checkedAt != nil,
+              !sharedFocus.pending, !sharedFocus.busy, sharedFocus.message == nil else { return false }
+        return sharedFocus.state?.terminal != false
+    }
+
     init(
         timerSession: TimerSessionModel? = nil,
         calendarManager: CalendarManager? = nil,

@@ -77,6 +77,9 @@ struct MacFocusControls: View {
         let expected = FocusSurfaceConfirmation(timer: timer)
         VStack(alignment: .leading, spacing: AevoraSpacing.xs) {
             if let error { AevoraErrorBanner(message: error) }
+            if let shared = coordinator.sharedFocus, shared.enabled, shared.pending || shared.message != nil {
+                SharedFocusStatusView(controller: shared)
+            }
             if presentation.isPendingCompletionSave {
                 AevoraErrorBanner(
                     message: coordinator.appMessage ?? String(

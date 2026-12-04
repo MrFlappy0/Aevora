@@ -17,7 +17,7 @@ let package = Package(
                       "Features/Focus/DurationDial.swift", "Features/Focus/WorkspaceScreen.swift", "Features/Focus/ActivitySuggestionsView.swift",
                       "Features/Focus/FocusScreen.swift", "Features/Focus/TaskQueueScreen.swift", "Features/Focus/MenuTimerView.swift", "Features/Focus/SessionPreparationViews.swift",
                       "DesignSystem", "DesignLab",
-                      "Features/History/HistoryScreen.swift", "Features/History/CalendarSessionPanel.swift", "Features/History/SessionRecordedDetails.swift", "Features/Settings", "Services/CalendarManager.swift", "Services/CalendarCoordinator.swift"],
+                      "Features/History/HistoryScreen.swift", "Features/History/CalendarSessionPanel.swift", "Features/History/SessionRecordedDetails.swift", "Features/History/WeeklyReviewScreen.swift", "Features/Settings", "Services/CalendarManager.swift", "Services/CalendarCoordinator.swift"],
             sources: ["Services/ActiveSessionProjection.swift", "Services/SharedFocusProtocol.swift", "Services/AppPersistence.swift", "Features/Focus/SessionPreparation.swift", "Features/Focus/TimerSessionModel.swift",
                       "Models/PomodoroSession.swift", "Models/OrganizationModels.swift", "Models/WorkspaceModels.swift", "Services/SessionHistoryStore.swift",
                       "Services/LocalBackup.swift", "Services/PortablePreferences.swift", "Services/TimerRuntime.swift", "Services/FocusLaunchRequest.swift", "Services/FocusContinuity.swift", "Services/CloudMerge.swift",

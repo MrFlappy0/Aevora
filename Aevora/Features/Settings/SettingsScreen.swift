@@ -61,6 +61,7 @@ struct SettingsScreen: View {
     @AppStorage("showFocusTips") private var showFocusTips = true
     @AppStorage("onboardingGuideDismissed.v1") private var onboardingGuideDismissed = false
     @State private var showOnboardingGuide = false
+    @State private var showsWelcome = false
     @AppStorage("showDurationPresets") private var showDurationPresets = true
     @AppStorage("historyDisplayLimit") private var historyDisplayLimit = 30
     @AppStorage("historyDefaultPeriod") private var historyDefaultPeriod = "Tout"
@@ -93,9 +94,18 @@ struct SettingsScreen: View {
             #if os(macOS)
             NavigationSplitView {
                 List(selection: $selectedCategory) {
-                    ForEach(filteredCategories) { category in
-                        Label(category.titleKey, systemImage: category.symbol)
-                            .tag(category)
+                    ForEach(SettingsGroup.allCases) { group in
+                        let categories = filteredCategories.filter { $0.group == group }
+                        if !categories.isEmpty {
+                            Section(group.titleKey) {
+                                ForEach(categories) { category in
+                                    settingsLabel(category.titleKey, subtitle: subtitle(for: category),
+                                        symbol: category.symbol, tint: tint(for: category),
+                                        highlightSubtitle: category == .icloud && cloudSync.syncState.hasAttention)
+                                        .tag(category)
+                                }
+                            }
+                        }
                     }
                 }
                 .navigationTitle("Réglages")
@@ -106,7 +116,14 @@ struct SettingsScreen: View {
                     destination(for: selectedCategory)
                         .navigationTitle(selectedCategory.titleKey)
                         .formStyle(.grouped)
+                } else {
+                    ContentUnavailableView("Aucun réglage trouvé", systemImage: "magnifyingglass",
+                        description: Text("Essayez un autre terme de recherche."))
                 }
+            }
+            .onChange(of: filteredCategories.map(\.id)) { _, ids in
+                if let selectedCategory, !ids.contains(selectedCategory) { self.selectedCategory = ids.first }
+                else if selectedCategory == nil { selectedCategory = ids.first }
             }
             .frame(minWidth: 680, minHeight: 480)
             #else
@@ -123,6 +140,7 @@ struct SettingsScreen: View {
         .onChange(of: spotlightIndexingEnabled) { _, enabled in
             syncSpotlight(enabled: enabled)
         }
+        .sheet(isPresented: $showsWelcome) { WelcomeExperience() }
         .sheet(isPresented: $showOnboardingGuide) {
             OnboardingGuideView(
                 isDismissedOnHome: onboardingGuideDismissed,
@@ -191,11 +209,15 @@ struct SettingsScreen: View {
             .searchable(text: $searchText, prompt: "Rechercher un réglage")
             .navigationSplitViewColumnWidth(min: 280, ideal: 320, max: 370)
         } detail: {
-            let activeCategory = selectedCategory ?? filteredCategories.first ?? .timer
-            destination(for: activeCategory)
-                .navigationTitle(activeCategory.titleKey)
-                .navigationBarTitleDisplayMode(.inline)
-                .formStyle(.grouped)
+            if let activeCategory = selectedCategory ?? filteredCategories.first {
+                destination(for: activeCategory)
+                    .navigationTitle(activeCategory.titleKey)
+                    .navigationBarTitleDisplayMode(.inline)
+                    .formStyle(.grouped)
+            } else {
+                ContentUnavailableView("Aucun réglage trouvé", systemImage: "magnifyingglass",
+                    description: Text("Essayez un autre terme de recherche."))
+            }
         }
         .navigationSplitViewStyle(.balanced)
         .onChange(of: filteredCategories.map(\.id)) { _, ids in
@@ -744,6 +766,10 @@ struct SettingsScreen: View {
     private var helpSettings: some View {
         Form {
             Section("Accueil guidé") {
+                Button("Personnaliser mon accueil", systemImage: "person.crop.circle") {
+                    UserDefaults.standard.set(0, forKey: "welcome31.step")
+                    showsWelcome = true
+                }
                 Button("Ouvrir le guide d’accueil", systemImage: "sparkles") {
                     showOnboardingGuide = true
                 }
@@ -775,26 +801,9 @@ struct SettingsScreen: View {
                 Text("Tes sessions, tâches et projets restent enregistrés localement et accessibles hors ligne, même si iCloud est désactivé ou indisponible.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
-            Section("1. Préparer") {
-                Text("Choisis une durée ou applique un profil, nomme ta tâche puis touche Démarrer. Tu peux aussi préparer une tâche depuis la file, avec un projet et une estimation. Un profil préféré reste un choix explicite.")
-            }
-            Section("2. Se concentrer") {
-                Text("Suspendre fige le temps. Reprendre conserve la même session. +5 min ajoute du temps restant, jusqu’à 180 minutes, sans compter les suspensions.")
-            }
-            Section("3. Terminer") {
-                Text("Terminer et conserver enregistre les minutes réellement concentrées, arrondies à la minute supérieure. Abandonner ne crée aucune entrée et remet le cycle à zéro.")
-            }
-            Section("Pause et bilan") {
-                Text("Après l’enregistrement, commence la pause, prépare la même tâche ou choisis la suivante dans ta file. Termine les tâches manuellement quand leur travail est achevé. Plus tard reporte la recommandation de 15 minutes sans effacer ta progression.")
-            }
             Section("Autorisations système") {
-                Text("Calendrier et notifications sont facultatifs. En cas de refus, ouvre les réglages système puis reviens dans l’app. Sur Mac : Confidentialité et sécurité → Calendriers, ou Notifications → Aevora.")
                 systemSettingsButton
-                Text("Sans App Group signé, le widget ouvre l’app mais ne partage pas le minuteur. iCloud reste facultatif et se configure séparément.")
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
-            Section("Confidentialité et limites en cas d’arrêt forcé") {
-                Text("Les titres de tâches sont masqués par défaut sur l’écran verrouillé, Dynamic Island, les widgets et la projection iCloud. Si l’app est quittée de force, les mises à jour système, alertes et l’enregistrement automatique attendent sa réouverture.")
+                Text("Le guide explique les limites système, les sauvegardes et les commandes partagées. Aucune démonstration ne modifie votre session.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
@@ -921,6 +930,7 @@ struct MacSettingsRoot: View {
             canRestoreData: {
                 FocusPresentation(session: CalendarCoordinator.shared.timerSession,
                                   focusMinutes: focusMinutes, breakMinutes: breakMinutes).canRestoreBackup
+                    && CalendarCoordinator.shared.sharedDataIsIdle
             }
         )
     }

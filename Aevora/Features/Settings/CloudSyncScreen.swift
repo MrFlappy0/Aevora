@@ -57,6 +57,11 @@ struct CloudSyncScreen: View {
 
     var body: some View {
         Form {
+            Section {
+                Text("Votre espace, partout.").font(.title2.weight(.semibold))
+                Text("Synchronisation privée. Choix indépendants. Données locales préservées.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
             ActiveSessionSharingSection()
             Section("Synchronisation facultative") {
                 Toggle("Synchroniser avec iCloud", isOn: Binding(get: { sync.isEnabled }, set: { sync.setEnabled($0) }))
@@ -145,7 +150,7 @@ struct CloudSyncScreen: View {
                 LabeledContent("Projets", value: projects.count.formatted())
                 Text("Historique, corbeille, organisation, notes, profils, favoris et préférences portables. Les autorisations, les choix de confidentialité et les réglages propres à l’appareil restent locaux.")
                     .font(.footnote).foregroundStyle(.secondary)
-                Text("L’archive iCloud synchronise tes données au repos (mise en pause pendant un intervalle) ; le partage de session active ci-dessus reste une projection distante en lecture seule, sans titre de tâche.")
+                Text("L’archive synchronise les données au repos. Le mode session commune confirme séparément les commandes et partage le titre ainsi que les notes dans votre compte privé. Les anciens appareils restent en consultation seule.")
                     .font(.footnote).foregroundStyle(.secondary)
                 Text("Lorsque l’app s’exécute, les modifications sont envoyées automatiquement et une vérification a lieu chaque minute. Hors ligne, elles restent locales et sont réessayées.")
                     .font(.footnote).foregroundStyle(.secondary)
@@ -156,8 +161,9 @@ struct CloudSyncScreen: View {
                     .font(.footnote).foregroundStyle(.secondary)
                 NavigationLink("Sauvegarder avant synchronisation") {
                     BackupScreen(canRestoreData: {
-                        let timer = CalendarCoordinator.shared.timerSession
-                        return timer.state == .ready && timer.pendingCompletion == nil
+                        let coordinator = CalendarCoordinator.shared
+                        let timer = coordinator.timerSession
+                        return coordinator.sharedDataIsIdle && timer.state == .ready && timer.pendingCompletion == nil
                     })
                 }
             }

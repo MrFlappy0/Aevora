@@ -11,6 +11,17 @@ import Testing
 @MainActor
 struct FocusCommandTests {
     #if !SWIFT_PACKAGE
+    @Test func archiveMutationWaitsForSharedAuthorityToLoad() throws {
+        let suite = "SharedArchiveGuard.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let timer = TimerSessionModel(defaults: defaults)
+        let coordinator = CalendarCoordinator(timerSession: timer, defaults: defaults, publishesSurfaces: false)
+        #expect(coordinator.sharedDataIsIdle)
+        defaults.set(true, forKey: SharedFocusController.authorityKey)
+        #expect(!coordinator.sharedDataIsIdle)
+    }
+
     @Test func shortenCommandRejectsReplayAndStaleGeneration() throws {
         let suite = "ShortenCommand.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: suite))

@@ -226,8 +226,9 @@ final class CloudSyncService {
     init(defaults: UserDefaults = .standard, identifier: String? = nil,
          transport: (any CloudArchiveTransporting)? = nil, baselineURL: URL? = nil,
          canApplyArchive: @escaping @MainActor () -> Bool = {
-             let timer = CalendarCoordinator.shared.timerSession
-             return timer.pendingCompletion == nil && (timer.state == .ready || timer.state == .breakReady)
+             let coordinator = CalendarCoordinator.shared
+             let timer = coordinator.timerSession
+             return coordinator.sharedDataIsIdle && timer.pendingCompletion == nil && (timer.state == .ready || timer.state == .breakReady)
          }) {
         self.defaults = defaults
         let resolvedIdentifier = identifier ?? Self.configuredIdentifier

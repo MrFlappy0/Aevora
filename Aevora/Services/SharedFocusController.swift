@@ -245,7 +245,9 @@ final class SharedFocusController {
         } catch SharedFocusError.accountChanged {
             message = String(localized: "Compte iCloud modifié. La session et sa commande sont conservées pour le compte d’origine.")
         } catch {
-            message = String(localized: "Confirmation iCloud indisponible. La commande reste conservée ; réessayez à la reconnexion.")
+            message = pending
+                ? String(localized: "Confirmation iCloud indisponible. La commande reste conservée ; réessayez à la reconnexion.")
+                : String(localized: "La lecture iCloud sera reprise sans modifier les données locales.")
         }
     }
 

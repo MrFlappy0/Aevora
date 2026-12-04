@@ -41,6 +41,9 @@ import SwiftData
 
     init() {
         guard !Self.isTestHost else { return }
+        if !Self.isIsolatedValidation {
+            WelcomePolicy.prepare(in: .standard, storeURL: ModelConfiguration(cloudKitDatabase: .none).url)
+        }
         #if os(macOS)
         let activeDefaults = Self.isolatedDefaults ?? .standard
         TimerPreferences.migrateAutoStart(in: activeDefaults)
