@@ -6,6 +6,8 @@ Démarrages partagés retournent un état en attente et conservent le UUID de co
 
 L'éditeur de contexte partagé reste ouvert jusqu'à confirmation et conserve sa saisie en cas de conflit. État de commande affiché aussi en immersion et dans le menu Mac. La garde d'archive repose sur la dernière lecture confirmée : concurrence réelle entre appareils et transport restent à éprouver, aucune garantie matérielle revendiquée.
 
+Calendrier : les anciennes sessions sans UUID peuvent maintenant préparer explicitement une identité persistante pour le parcours de vérification et d'ajout. L'interface rappelle qu'un événement historique peut déjà exister ; aucun ajout automatique n'est déduit de l'absence de correspondance.
+
 ## 3.1 — reprise du 4 décembre, lot interrompu toujours en cours
 
 Branche `enhance/aevora-3.1`, HEAD `e68effa` ; les commits `19d1c05` et `e68effa` suivent le SHA de référence. L'index et l'arbre contiennent les travaux interrompus de Sol (historique hebdomadaire, accueil, guide, réglages, traductions, raccordement et édition partagée) : ils restent à relire et terminer, sans les écraser. BuildProject de cet état réussi. Correction ajoutée : un éditeur ouvert sur une session partagée refuse désormais de retomber sur une écriture locale si la continuité est désactivée pendant l'édition. Six tests ciblés du protocole réussis, dont révision, rejeu et données invalides des notes. Détails dans VALIDATION.

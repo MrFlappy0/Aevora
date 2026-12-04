@@ -1743,6 +1743,7 @@ Reçu Git de reprise : `8b0e619` puis `00910af0b8c838cc466194080cc5dda7297d8e1a`
 
 - Suite au changement sensible de conservation du brouillon partagé : `SharedFocusControllerTests` 4/4 réussis, `Test-Aevora-2026.12.04_12-31-41-+0100.xcresult`. Transport simulé ; aucun essai CloudKit réel.
 - Garde des archives au chargement de l'autorité partagée : test ciblé 1/1 réussi, `Test-Aevora-2026.12.04_12-36-11-+0100.xcresult` ; transport réel non testé.
+- Diagnostics Xcode sans erreur dans l'éditeur de contexte, Focus, Réglages, coordinateur et panneau Calendrier ; ils ne constituent ni un test fonctionnel ni une validation visuelle.
 
 - Sur `enhance/aevora-3.1`, HEAD `e68effa` avec modifications locales de Sol : BuildProject réussi (4,878 s), avant la correction ciblée de l'éditeur.
 - Après correction : `SharedFocusProtocolTests` via Xcode, 6/6 réussis, dont nouveau test d'édition de détail (rejeu, conflit et taille invalide), `Test-Aevora-2026.12.04_12-26-51-+0100.xcresult`. La compilation accompagnant ce test a réussi. Aucun réseau CloudKit ni appareil physique testé.

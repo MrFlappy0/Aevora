@@ -1,6 +1,8 @@
 import SwiftUI
+import SwiftData
 
 struct CalendarSessionPanel: View {
+    @Environment(\.modelContext) private var context
     let session: PomodoroSession
     var onChanged: () -> Void = {}
     @State private var selectedCalendar = UserDefaults.standard.string(forKey: "selectedCalendarIdentifier") ?? ""
@@ -57,6 +59,26 @@ struct CalendarSessionPanel: View {
             } message: {
                 Text("Un événement déplacé peut ne plus être retrouvé. Vérifiez Calendrier avant de confirmer cet ajout explicite.")
             }
+        } else if session.sessionID == nil, coordinator.historyCalendar != nil {
+            Section("Calendrier Apple") {
+                Text("Vérifiez Calendrier avant tout ajout : les anciennes sessions peuvent déjà avoir un événement.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                Button("Préparer la vérification Calendrier") { prepareLegacySession() }
+            }
+        }
+    }
+
+    private func prepareLegacySession() {
+        guard session.sessionID == nil else { return }
+        var metadata: SessionOrganization?
+        do {
+            metadata = try OrganizationStore.metadata(for: session, in: context)
+            try context.save()
+            onChanged()
+        } catch {
+            if let metadata { context.delete(metadata) }
+            session.sessionID = nil
+            coordinator.appMessage = error.localizedDescription
         }
     }
 }
