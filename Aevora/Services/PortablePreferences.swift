@@ -4,7 +4,7 @@ import Foundation
 /// window geometry, hardware settings and active/preparation state never enter this archive.
 nonisolated enum PortablePreferences {
     static let keys = [
-        "focusMinutes", "breakMinutes", "appearanceMode", "dailyFocusGoalMinutes", "weeklyFocusGoalMinutes",
+        "focusMinutes", "breakMinutes", "appearanceMode", "dailyFocusGoalMinutes", "weeklyFocusGoalMinutes", "restWeekdays.v1",
         "cyclesEnabled", "sessionsBeforeLongBreak", "longBreakMinutes", "autoStartBreak", "autoStartFocus",
         "immersionAutomatically", "focusProfiles.v1", "preferredFocusProfileID.v1", "pinnedFocusTasks.v1",
         "focusDurationPresets.v1", "showDurationPresets", "historyDefaultPeriod", "historyDisplayLimit"
@@ -45,7 +45,7 @@ nonisolated enum PortablePreferences {
             case "longBreakMinutes": valid = (value as? Int).map { (1...60).contains($0) } ?? false
             case "historyDisplayLimit": valid = (value as? Int).map { (0...100_000).contains($0) } ?? false
             case "focusDurationPresets.v1": valid = (value as? String).flatMap(DurationPresets.parse) != nil
-            case "preferredFocusProfileID.v1", "historyDefaultPeriod": valid = (value as? String).map { $0.utf8.count <= 1024 } ?? false
+            case "preferredFocusProfileID.v1", "historyDefaultPeriod", "restWeekdays.v1": valid = (value as? String).map { $0.utf8.count <= 1024 } ?? false
             case "focusProfiles.v1":
                 if let payload = value as? Data {
                     if payload.isEmpty { valid = true }

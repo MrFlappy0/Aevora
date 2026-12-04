@@ -83,6 +83,7 @@ struct WorkspaceMigrationTests {
         local.set(false, forKey: "activeSessionSharingEnabled"); remote.set(true, forKey: "activeSessionSharingEnabled")
         local.set("20,30,60,90", forKey: "focusDurationPresets.v1")
         remote.set("17,42", forKey: "focusDurationPresets.v1")
+        remote.set("1,7", forKey: "restWeekdays.v1")
         remote.set(try JSONEncoder().encode([FocusProfile(id: "custom", name: "Study", focusMinutes: 47, breakMinutes: 7)]),
                    forKey: "focusProfiles.v1")
         let values = try PortablePreferences.snapshot(remote)
@@ -91,6 +92,7 @@ struct WorkspaceMigrationTests {
         #expect(local.bool(forKey: "calendarEnabled") == false)
         #expect(local.bool(forKey: "activeSessionSharingEnabled") == false)
         #expect(local.string(forKey: "focusDurationPresets.v1") == "17,42")
+        #expect(local.string(forKey: "restWeekdays.v1") == "1,7")
         #expect(FocusProfile.read(local.data(forKey: "focusProfiles.v1") ?? Data()).first?.focusMinutes == 47)
         let store = try container()
         var base = try BackupStore.snapshot(in: store.mainContext, defaults: local)

@@ -8,6 +8,8 @@ L'éditeur de contexte partagé reste ouvert jusqu'à confirmation et conserve s
 
 Calendrier : les anciennes sessions sans UUID peuvent maintenant préparer explicitement une identité persistante pour le parcours de vérification et d'ajout. L'interface rappelle qu'un événement historique peut déjà exister ; aucun ajout automatique n'est déduit de l'absence de correspondance.
 
+Les jours de repos de l'objectif hebdomadaire rejoignent les préférences portables. Les anciens clients qui ne connaissent pas cette clé peuvent refuser l'archive V2 ; ne pas contourner leur validation ni écraser leur archive. Localisation toujours partielle, notamment variantes plurielles ; reprendre via les outils de catalogue.
+
 ## 3.1 — reprise du 4 décembre, lot interrompu toujours en cours
 
 Branche `enhance/aevora-3.1`, HEAD `e68effa` ; les commits `19d1c05` et `e68effa` suivent le SHA de référence. L'index et l'arbre contiennent les travaux interrompus de Sol (historique hebdomadaire, accueil, guide, réglages, traductions, raccordement et édition partagée) : ils restent à relire et terminer, sans les écraser. BuildProject de cet état réussi. Correction ajoutée : un éditeur ouvert sur une session partagée refuse désormais de retomber sur une écriture locale si la continuité est désactivée pendant l'édition. Six tests ciblés du protocole réussis, dont révision, rejeu et données invalides des notes. Détails dans VALIDATION.

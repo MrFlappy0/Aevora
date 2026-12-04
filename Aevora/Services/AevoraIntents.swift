@@ -130,6 +130,10 @@ struct FocusStatusIntent: AppIntent {
                 coordinator.configureRuntime(container: container)
                 coordinator.runtime?.process()
             }
+            if let shared = coordinator.sharedFocus, shared.enabled,
+               shared.pending || shared.message != nil {
+                return shared.status
+            }
             let timer = coordinator.timerSession
             if timer.pendingCompletion != nil {
                 return String(localized: "Enregistrement en attente")
