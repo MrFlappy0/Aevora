@@ -51,6 +51,29 @@ struct SharedFocusProtocolTests {
         #expect(winner.phase == .paused)
     }
 
+    @Test func detailUpdatesAreRevisionCheckedAndIdempotent() throws {
+        let initial = try state()
+        var detail = WorkspaceArchive.Detail(id: initial.id)
+        detail.notes = "Private note"
+        detail.activityName = "Reading"
+        let update = SharedFocusCommand(id: UUID(), sessionID: initial.id,
+                                        expectedRevision: initial.revision, action: .updateDetail, detail: detail)
+        let updated = try initial.applying(update, serverNow: start.addingTimeInterval(10))
+        #expect(updated.detail?.notes == "Private note")
+        #expect(updated.detail?.activityName == "Reading")
+        #expect(updated.deadline == initial.deadline)
+        #expect(try updated.applying(update, serverNow: start.addingTimeInterval(11)) == updated)
+        #expect(throws: SharedFocusError.conflict) {
+            try updated.applying(command(.pause, initial), serverNow: start.addingTimeInterval(11))
+        }
+        detail.notes = String(repeating: "a", count: 32_769)
+        let invalid = SharedFocusCommand(id: UUID(), sessionID: updated.id,
+                                         expectedRevision: updated.revision, action: .updateDetail, detail: detail)
+        #expect(throws: SharedFocusError.invalid) {
+            try updated.applying(invalid, serverNow: start.addingTimeInterval(12))
+        }
+    }
+
     @Test func boundsCannotCompleteAccidentallyOrReviveExpiredSession() throws {
         let initial = try state(minutes: 10)
         #expect(throws: SharedFocusError.notApplicable) {

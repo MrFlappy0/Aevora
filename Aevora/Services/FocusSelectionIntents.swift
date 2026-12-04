@@ -140,7 +140,7 @@ struct FocusTaskQuery: EntityStringQuery {
         }
 
         switch outcome {
-        case .executed:
+        case .executed, .queued:
             break
         case .rejected(.duplicateCommand):
             return outcome
@@ -171,9 +171,10 @@ struct StartProfileFocusIntent: AppIntent {
     static var allowedExecutionTargets: IntentExecutionTargets { .main }
     @Parameter(title: "Profil") var profile: FocusProfileEntity
     static var parameterSummary: some ParameterSummary { Summary("Se concentrer avec \(\.$profile)") }
-    func perform() async throws -> some IntentResult {
-        try await FocusSelectionCommands.start(profileID: profile.id, taskID: nil)
-        return .result()
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let outcome = try await FocusSelectionCommands.start(profileID: profile.id, taskID: nil)
+        if case .queued = outcome { return .result(dialog: "Commande en attente de confirmation iCloud") }
+        return .result(dialog: "Commande reçue. Consultez Aevora pour son état.")
     }
 }
 
@@ -184,9 +185,10 @@ struct StartTaskFocusIntent: AppIntent {
     @Parameter(title: "Tâche") var task: FocusTaskEntity
     @Parameter(title: "Profil") var profile: FocusProfileEntity?
     static var parameterSummary: some ParameterSummary { Summary("Se concentrer sur \(\.$task)") { \.$profile } }
-    func perform() async throws -> some IntentResult {
-        try await FocusSelectionCommands.start(profileID: profile?.id, taskID: task.id)
-        return .result()
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let outcome = try await FocusSelectionCommands.start(profileID: profile?.id, taskID: task.id)
+        if case .queued = outcome { return .result(dialog: "Commande en attente de confirmation iCloud") }
+        return .result(dialog: "Commande reçue. Consultez Aevora pour son état.")
     }
 }
 
@@ -226,9 +228,10 @@ struct StartProjectFocusIntent: AppIntent {
     @Parameter(title: "Projet") var project: FocusProjectEntity
     @Parameter(title: "Profil") var profile: FocusProfileEntity?
     static var parameterSummary: some ParameterSummary { Summary("Se concentrer sur \(\.$project)") { \.$profile } }
-    func perform() async throws -> some IntentResult {
-        try await FocusSelectionCommands.start(profileID: profile?.id, taskID: nil, projectID: project.id)
-        return .result()
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let outcome = try await FocusSelectionCommands.start(profileID: profile?.id, taskID: nil, projectID: project.id)
+        if case .queued = outcome { return .result(dialog: "Commande en attente de confirmation iCloud") }
+        return .result(dialog: "Commande reçue. Consultez Aevora pour son état.")
     }
 }
 

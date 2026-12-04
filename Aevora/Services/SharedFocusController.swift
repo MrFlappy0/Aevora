@@ -133,6 +133,16 @@ final class SharedFocusController {
         if automaticallyPolls { Task { await synchronize() } }
     }
 
+    func updateDetail(_ detail: WorkspaceArchive.Detail, expectedRevision: Int64) throws {
+        guard !busy, enabled, !pending, let state, !state.terminal, !state.isBreak,
+              state.id == detail.id, state.revision == expectedRevision else { throw SharedFocusError.conflict }
+        var next = journal
+        next.pending = Pending(command: .init(id: UUID(), sessionID: state.id,
+            expectedRevision: expectedRevision, action: .updateDetail, detail: detail))
+        try persist(next)
+        if automaticallyPolls { Task { await synchronize() } }
+    }
+
     func start(id: UUID, title: String, minutes: Int, detail: WorkspaceArchive.Detail?, organization: SessionOrganizationSnapshot?, plan: SharedFocusPlan? = nil, commandID: UUID) throws {
         guard enabled, !pending, !busy, checkedAt != nil, state?.terminal != false,
               journal.account != nil else { throw SharedFocusError.unavailable }
@@ -149,6 +159,7 @@ final class SharedFocusController {
         busy = true
         defer { busy = false }
         do {
+            let submitted = journal.pending
             let account = try await transport.account()
             guard journal.account == nil || journal.account == account else { throw SharedFocusError.accountChanged }
             if journal.account == nil {
@@ -185,8 +196,12 @@ final class SharedFocusController {
                 try materialize(state)
                 if !state.terminal, !state.isBreak {
                     let id = state.id
-                    if try context.fetch(FetchDescriptor<SessionDetail>(predicate: #Predicate { $0.id == id })).isEmpty {
-                        try WorkspaceStore.stage(state.detail ?? .init(id: id), in: context)
+                    var canonical = state.detail ?? .init(id: id)
+                    let existing = try WorkspaceStore.detail(id, in: context)
+                    canonical.calendarState = existing.calendarState; canonical.calendarReference = existing.calendarReference
+                    let missing = try context.fetch(FetchDescriptor<SessionDetail>(predicate: #Predicate { $0.id == id })).isEmpty
+                    if canonical != existing || missing {
+                        try WorkspaceStore.stage(canonical, in: context)
                         try context.save()
                     }
                 }
@@ -195,6 +210,17 @@ final class SharedFocusController {
             next.pending = nil; next.state = receipt.state
             next.changeToken = try token.map { try NSKeyedArchiver.archivedData(withRootObject: $0, requiringSecureCoding: true) }
             try persist(next)
+            if let submitted, submitted.title != nil, let state = receipt.state,
+               state.id == submitted.command.sessionID,
+               state.acceptedCommandIDs.contains(submitted.command.id) {
+                let detail = submitted.detail
+                if (defaults.string(forKey: "focusPreparationNote.v1") ?? "") == (detail?.notes ?? "") {
+                    defaults.removeObject(forKey: "focusPreparationNote.v1")
+                }
+                if (defaults.string(forKey: "selectedFocusActivityID.v1") ?? "") == (detail?.activityID?.uuidString ?? "") {
+                    defaults.removeObject(forKey: "selectedFocusActivityID.v1")
+                }
+            }
             checkedAt = .now; message = nil; rejectedCommand = false
             if let state = receipt.state {
                 if presentedState != state || forceClock {
@@ -262,8 +288,9 @@ final class SharedFocusController {
                     context.insert(SessionOrganization(sessionID: id, taskID: organization.taskID,
                         projectID: organization.projectID, projectName: organization.projectName))
                 }
-                if let detail = state.detail,
-                   try context.fetch(FetchDescriptor<SessionDetail>(predicate: #Predicate { $0.id == id })).isEmpty {
+                if var detail = state.detail {
+                    let existing = try WorkspaceStore.detail(id, in: context)
+                    detail.calendarState = existing.calendarState; detail.calendarReference = existing.calendarReference
                     try WorkspaceStore.stage(detail, in: context)
                 }
                 try context.save()

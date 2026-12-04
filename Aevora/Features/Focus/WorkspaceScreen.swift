@@ -164,6 +164,7 @@ struct SessionContextEditor: View {
     @State private var capturedID: UUID?
     @State private var loaded = false
     @State private var loadFailed = false
+    @State private var originalSharedRevision: Int64?
     @State private var originalDetail: WorkspaceArchive.Detail?
     @State private var error: String?
 
@@ -202,7 +203,10 @@ struct SessionContextEditor: View {
                 loaded = true; capturedID = sessionID
                 do {
                     if let sessionID {
-                        let detail = try WorkspaceStore.detail(sessionID, in: context)
+                        let shared = CalendarCoordinator.shared.sharedFocus
+                        let state = shared?.enabled == true && shared?.state?.id == sessionID ? shared?.state : nil
+                        let detail = try state?.detail ?? WorkspaceStore.detail(sessionID, in: context)
+                        originalSharedRevision = state?.revision
                         notes = detail.notes; activityID = detail.activityID; originalDetail = detail
                     } else { notes = preparationNote; activityID = UUID(uuidString: selectedActivity) }
                 } catch { self.error = error.localizedDescription; loadFailed = true }
@@ -214,6 +218,22 @@ struct SessionContextEditor: View {
     private func save() {
         do {
             if let capturedID {
+                if let revision = originalSharedRevision {
+                    guard let shared = CalendarCoordinator.shared.sharedFocus, shared.enabled else {
+                        throw SharedFocusError.conflict
+                    }
+                    var detail = originalDetail ?? .init(id: capturedID)
+                    detail.notes = notes
+                    if activityID != detail.activityID {
+                        let selected = activities.first { $0.id == activityID }
+                        detail.activityID = activityID; detail.activityName = selected?.name ?? ""
+                        detail.categoryID = selected?.categoryID
+                        detail.categoryName = categories.first { $0.id == selected?.categoryID }?.name ?? ""
+                    }
+                    try shared.updateDetail(detail, expectedRevision: revision)
+                    dismiss()
+                    return
+                }
                 let isolated = ModelContext(context.container)
                 isolated.autosaveEnabled = false
                 var detail = try WorkspaceStore.detail(capturedID, in: isolated)

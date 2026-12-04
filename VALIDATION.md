@@ -1739,3 +1739,10 @@ Après la dernière modification : BuildProject iOS 4,178 s, macOS 4,992 s ; 210
 La phase 05 reste En cours : pas de recette clavier/VoiceOver/multifenêtre réelle, captures interactives et matrice complète restantes, pas de mesure CPU/RSS/énergie nouvelle ni validation matérielle/serveur. Galerie et ZIP Bureau actualisés, intégrité vérifiée ; aucune distribution/version/tag.
 
 Reçu Git de reprise : `8b0e619` puis `00910af0b8c838cc466194080cc5dda7297d8e1a` poussés sur origin/transform/quiet-sophistication ; SHA serveur confirmé, arbre propre après lot fonctionnel. Galerie Bureau actualisée avec inspecteur et 3 previews natives ; archive exacte `Aevora 3.0 — Phase 05 Review.zip`, test ZIP et 66 empreintes SHA256 vérifiés. Scratch/PNG/ZIP hors index. Aucun tag/main/distribution. Accès Xcode des six documents actifs confirmé avec XcodeGlob.
+# Reprise 3.1 — 4 décembre 2026
+
+- Suite au changement sensible de conservation du brouillon partagé : `SharedFocusControllerTests` 4/4 réussis, `Test-Aevora-2026.12.04_12-31-41-+0100.xcresult`. Transport simulé ; aucun essai CloudKit réel.
+
+- Sur `enhance/aevora-3.1`, HEAD `e68effa` avec modifications locales de Sol : BuildProject réussi (4,878 s), avant la correction ciblée de l'éditeur.
+- Après correction : `SharedFocusProtocolTests` via Xcode, 6/6 réussis, dont nouveau test d'édition de détail (rejeu, conflit et taille invalide), `Test-Aevora-2026.12.04_12-26-51-+0100.xcresult`. La compilation accompagnant ce test a réussi. Aucun réseau CloudKit ni appareil physique testé.
+- `SharedFocusControllerTests` et `HistorySummaryTests` : 27/27 réussis, `Test-Aevora-2026.12.04_12-27-16-+0100.xcresult` ; transport simulé et calculs, sans validation visuelle ou matérielle.

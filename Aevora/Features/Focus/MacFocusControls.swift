@@ -225,7 +225,7 @@ struct MacFocusControls: View {
         do {
             let outcome = try coordinator.execute(command, context: expected.context(), in: modelContext)
             switch outcome {
-            case .executed: error = nil
+            case .executed, .queued: error = nil
             case .failed(let message): error = message
             case .rejected:
                 error = String(

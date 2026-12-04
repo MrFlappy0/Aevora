@@ -491,7 +491,7 @@ struct MiniTimerView: View {
             }
             let outcome = try coordinator.execute(command, context: expected.context(), in: modelContext)
             switch outcome {
-            case .executed: inlineError = nil
+            case .executed, .queued: inlineError = nil
             case .failed(let message): inlineError = message
             case .rejected:
                 inlineError = String(

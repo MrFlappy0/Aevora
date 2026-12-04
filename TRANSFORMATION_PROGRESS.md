@@ -1,5 +1,15 @@
 # Transformation Aevora — point de reprise
 
+## 3.1 — continuation du 4 décembre
+
+Démarrages partagés retournent un état en attente et conservent le UUID de commande ; brouillon de notes/activité conservé jusqu'au reçu, sans effacer un brouillon modifié entre-temps. Raccourcis annoncent l'attente. Accueil ne préactive plus iCloud ni Calendrier et sa réouverture repart de la première étape. Traductions partielles en cours : 159 nouvelles clés par langue avant cette passe. Reste : compléter les six traductions cibles, relire et valider les écrans et parcours, ainsi que CloudKit/EventKit sur appareils. Détail de la vérification d'intégrité dans VALIDATION.
+
+## 3.1 — reprise du 4 décembre, lot interrompu toujours en cours
+
+Branche `enhance/aevora-3.1`, HEAD `e68effa` ; les commits `19d1c05` et `e68effa` suivent le SHA de référence. L'index et l'arbre contiennent les travaux interrompus de Sol (historique hebdomadaire, accueil, guide, réglages, traductions, raccordement et édition partagée) : ils restent à relire et terminer, sans les écraser. BuildProject de cet état réussi. Correction ajoutée : un éditeur ouvert sur une session partagée refuse désormais de retomber sur une écriture locale si la continuité est désactivée pendant l'édition. Six tests ciblés du protocole réussis, dont révision, rejeu et données invalides des notes. Détails dans VALIDATION.
+
+Prochaine action : vérifier les changements non commités, notamment confirmation et erreurs des commandes en attente, historique hebdomadaire, accueil/réglages et couverture des sept langues ; terminer les exigences Enhance et les validations finales. Le transport CloudKit réel, EventKit matériel et contrôle bidirectionnel entre appareils ne sont pas validés. Aucun commit ni push de ce lot, aucune mutation production.
+
 ## 3.1 — cycles partagés et Calendrier, 3 décembre 2026 22:16
 
 Plan partagé capturé au départ, pauses prêtes/longues, reprise et enchaînement après reçu conservé ; identités de successeurs déterminées par le prédécesseur, aucun rattrapage rétroactif. Calendrier : service raccordé aux transitions confirmées et reçus historiques, réservation CAS privée par session/installateur, statut durable avant EventKit, notes privées exclues. Détail Historique : choix du calendrier, ajout volontaire, contrôle de présence, réinsertion explicitement confirmée après absence ; catégories/activités/notes/statut dans les lignes. Corrections historiques ne réécrivent pas les événements ; dates/durées originales utilisées pour l’ajout. Consentements existants conservés.

@@ -576,8 +576,9 @@ final class AppSceneCoordinator {
     func requestInterruption(in modelContext: ModelContext) {
         guard timerSession.pendingCompletion == nil else { return }
         let wasRunning = timerSession.isRunning
-        resumeAfterInterruption = wasRunning
-        if wasRunning {
+        let shared = calendarCoordinator.sharedFocus?.enabled == true
+        resumeAfterInterruption = wasRunning && !shared
+        if wasRunning && !shared {
             _ = try? calendarCoordinator.execute(.pause, in: modelContext)
         }
         guard timerSession.pendingCompletion == nil else {

@@ -33,7 +33,9 @@ nonisolated struct SharedFocusState: Codable, Equatable, Sendable {
               (0...4_102_444_800).contains(startedAt.timeIntervalSince1970), (0...10_800).contains(remainingSeconds),
               accumulatedSeconds.isFinite, (0...6_000_000).contains(accumulatedSeconds),
               acceptedCommandIDs.count <= 128, Set(acceptedCommandIDs).count == acceptedCommandIDs.count,
-              detail.map({ $0.id == id && $0.notes.utf8.count <= 32_768 }) ?? true else { throw SharedFocusError.invalid }
+              detail.map({ $0.id == id && $0.notes.utf8.count <= 32_768
+                  && TitleValidation.isValidArchiveOptional($0.categoryName)
+                  && TitleValidation.isValidArchiveOptional($0.activityName) }) ?? true else { throw SharedFocusError.invalid }
         try plan?.validate()
         guard organization.map({ $0.sessionID == id && TitleValidation.isValidArchiveOptional($0.projectName) }) ?? true else { throw SharedFocusError.invalid }
         if phase == .focusing {
@@ -126,6 +128,13 @@ nonisolated struct SharedFocusState: Codable, Equatable, Sendable {
                 }
                 result.remainingSeconds = liveRemaining + delta
                 if let deadline { result.deadline = deadline.addingTimeInterval(Double(delta)) }
+            case .updateDetail:
+                guard !isBreak, let detail = command.detail, detail.id == id else { throw SharedFocusError.invalid }
+                var updated = result.detail ?? .init(id: id)
+                updated.notes = detail.notes
+                updated.activityID = detail.activityID; updated.activityName = detail.activityName
+                updated.categoryID = detail.categoryID; updated.categoryName = detail.categoryName
+                result.detail = updated
             case .prepareFocus:
                 guard isBreak, phase == .prepared else { throw SharedFocusError.notApplicable }
                 result.plan?.autoStartFocus = false
@@ -151,11 +160,12 @@ nonisolated struct SharedFocusState: Codable, Equatable, Sendable {
 }
 
 nonisolated struct SharedFocusCommand: Codable, Equatable, Sendable {
-    enum Action: String, Codable, Sendable { case pause, resume, addFive, removeFive, finish, abandon, reconcile, prepareFocus }
+    enum Action: String, Codable, Sendable { case pause, resume, addFive, removeFive, finish, abandon, reconcile, prepareFocus, updateDetail }
     let id: UUID
     let sessionID: UUID
     let expectedRevision: Int64
     let action: Action
+    var detail: WorkspaceArchive.Detail?
 }
 
 nonisolated enum SharedFocusError: Error, Equatable, Sendable {

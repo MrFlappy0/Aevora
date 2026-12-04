@@ -45,6 +45,30 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
         try ModelContainer(for: Schema(PomodoroSchemaV3.models), configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
     }
 
+    @Test func sharedStartPreservesNewerDraftUntilConfirmation() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let storage = try container()
+        let transport = SharedFocusTestTransport()
+        let controller = SharedFocusController(timer: TimerSessionModel(defaults: defaults), context: storage.mainContext,
+            defaults: defaults, transport: transport, storageURL: url, automaticallyPolls: false)
+        controller.setEnabled(true)
+        await controller.synchronize()
+        let id = UUID(), activityID = UUID()
+        var detail = WorkspaceArchive.Detail(id: id)
+        detail.notes = "First draft"; detail.activityID = activityID
+        defaults.set(detail.notes, forKey: "focusPreparationNote.v1")
+        defaults.set(activityID.uuidString, forKey: "selectedFocusActivityID.v1")
+        try controller.start(id: id, title: "Shared", minutes: 25, detail: detail, organization: nil, commandID: UUID())
+        #expect(defaults.string(forKey: "focusPreparationNote.v1") == "First draft")
+        defaults.set("Newer draft", forKey: "focusPreparationNote.v1")
+        await controller.synchronize()
+        #expect(defaults.string(forKey: "focusPreparationNote.v1") == "Newer draft")
+        #expect(defaults.string(forKey: "selectedFocusActivityID.v1") == nil)
+    }
+
     @Test func lostCompletionReplyRestartsAndSavesExactlyOnce() async throws {
         let suite = "shared-focus-test-" + UUID().uuidString
         let defaults = try #require(UserDefaults(suiteName: suite))

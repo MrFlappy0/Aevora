@@ -72,6 +72,7 @@ nonisolated enum FocusCommandRejection: Equatable, Sendable {
 
 nonisolated enum FocusCommandOutcome: Equatable, Sendable {
     case executed(sessionID: UUID?, generation: UInt64)
+    case queued
     case rejected(FocusCommandRejection)
     case failed(String?)
 

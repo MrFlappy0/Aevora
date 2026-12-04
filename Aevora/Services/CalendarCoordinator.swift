@@ -361,7 +361,7 @@ final class CalendarCoordinator {
                 try sharedFocus.enqueue(action, id: context.commandID.flatMap(UUID.init(uuidString:)) ?? UUID())
                 recordCommandIfPresent(context.commandID)
                 // The command is queued, not yet executed. UI state follows the confirmed receipt.
-                return .failed(sharedFocus.status)
+                return .queued
             }
         }
 
@@ -403,12 +403,14 @@ final class CalendarCoordinator {
                 breakDuration: breakDuration,
                 in: contextOverride,
                 save: save,
-                now: context.now
+                now: context.now,
+                commandID: context.commandID.flatMap(UUID.init(uuidString:))
             ) else {
                 return .rejected(.notApplicable)
             }
             TimerSurfaceSnapshot.clearBreakIntervalID(in: defaults)
             recordCommandIfPresent(context.commandID)
+            if sharedFocus?.enabled == true { return .queued }
             return .executed(sessionID: sessionID, generation: timerSession.transitionGeneration)
 
         case .pause:
@@ -436,11 +438,13 @@ final class CalendarCoordinator {
                     breakDuration: breakDuration,
                     in: contextOverride,
                     save: save,
-                    now: context.now
+                    now: context.now,
+                    commandID: context.commandID.flatMap(UUID.init(uuidString:))
                 ) else {
                     return .rejected(.notApplicable)
                 }
                 recordCommandIfPresent(context.commandID)
+                if sharedFocus?.enabled == true { return .queued }
                 return .executed(sessionID: sessionID, generation: timerSession.transitionGeneration)
             }
             toggleTimer(
@@ -699,7 +703,8 @@ final class CalendarCoordinator {
         breakDuration: Int? = nil,
         in context: ModelContext? = nil,
         save: ((ModelContext) throws -> Void)? = nil,
-        now: Date = .now
+        now: Date = .now,
+        commandID: UUID? = nil
     ) throws -> UUID? {
         guard timerSession.pendingCompletion == nil else { return nil }
         let resolvedContext = context ?? modelContext
@@ -764,12 +769,14 @@ final class CalendarCoordinator {
                 plan.progress = previousPlan.progress
             }
             try sharedFocus.start(id: prepared.sessionID, title: prepared.taskTitle,
-                                  minutes: focusMinutes, detail: detail, organization: prepared.organization, plan: plan, commandID: UUID())
+                                  minutes: focusMinutes, detail: detail, organization: prepared.organization, plan: plan, commandID: commandID ?? UUID())
         } else {
             activatePreparedFocus(prepared, focusDuration: focusMinutes, breakDuration: breakMinutes, now: now)
         }
-        defaults.removeObject(forKey: "focusPreparationNote.v1")
-        defaults.removeObject(forKey: "selectedFocusActivityID.v1")
+        if sharedFocus?.enabled != true {
+            defaults.removeObject(forKey: "focusPreparationNote.v1")
+            defaults.removeObject(forKey: "selectedFocusActivityID.v1")
+        }
         return prepared.sessionID
     }
 

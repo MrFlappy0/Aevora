@@ -73,11 +73,13 @@ struct StartFocusIntent: AppIntent {
         Summary("Se concentrer pendant \(\.$minutes) minutes") { \.$task }
     }
 
-    func perform() async throws -> some IntentResult {
+    func perform() async throws -> some IntentResult & ProvidesDialog {
         let outcome = try await AevoraCommands.execute(.start, minutes: minutes, title: task)
         switch outcome {
+        case .queued:
+            return .result(dialog: "Commande en attente de confirmation iCloud")
         case .executed, .rejected(.duplicateCommand):
-            return .result()
+            return .result(dialog: "Commande reçue. Consultez Aevora pour son état.")
         case .rejected, .failed:
             throw FocusIntentError.timerBusy
         }
@@ -89,12 +91,14 @@ struct PauseFocusIntent: AppIntent {
     static var supportedModes: IntentModes { .foreground }
     static var allowedExecutionTargets: IntentExecutionTargets { .main }
 
-    func perform() async throws -> some IntentResult {
+    func perform() async throws -> some IntentResult & ProvidesDialog {
         let outcome = try await AevoraCommands.execute(.pause)
-        if case .rejected(.pendingCompletion) = outcome {
-            throw FocusIntentError.timerBusy
+        switch outcome {
+        case .queued: return .result(dialog: "Commande en attente de confirmation iCloud")
+        case .executed: return .result(dialog: "Minuteur suspendu.")
+        case .rejected(.duplicateCommand): return .result(dialog: "Commande reçue. Consultez Aevora pour son état.")
+        case .rejected, .failed: throw FocusIntentError.timerBusy
         }
-        return .result()
     }
 }
 
@@ -103,12 +107,14 @@ struct ResumeFocusIntent: AppIntent {
     static var supportedModes: IntentModes { .foreground }
     static var allowedExecutionTargets: IntentExecutionTargets { .main }
 
-    func perform() async throws -> some IntentResult {
+    func perform() async throws -> some IntentResult & ProvidesDialog {
         let outcome = try await AevoraCommands.execute(.resume)
-        if case .rejected(.pendingCompletion) = outcome {
-            throw FocusIntentError.timerBusy
+        switch outcome {
+        case .queued: return .result(dialog: "Commande en attente de confirmation iCloud")
+        case .executed: return .result(dialog: "Minuteur repris.")
+        case .rejected(.duplicateCommand): return .result(dialog: "Commande reçue. Consultez Aevora pour son état.")
+        case .rejected, .failed: throw FocusIntentError.timerBusy
         }
-        return .result()
     }
 }
 
