@@ -1745,6 +1745,7 @@ Reçu Git de reprise : `8b0e619` puis `00910af0b8c838cc466194080cc5dda7297d8e1a`
 - Garde des archives au chargement de l'autorité partagée : test ciblé 1/1 réussi, `Test-Aevora-2026.12.04_12-36-11-+0100.xcresult` ; transport réel non testé.
 - Diagnostics Xcode sans erreur dans l'éditeur de contexte, Focus, Réglages, coordinateur et panneau Calendrier ; ils ne constituent ni un test fonctionnel ni une validation visuelle.
 - Préférences portables : test ciblé de fusion et conservation des opt-outs 1/1 réussi avec jours de repos, `Test-Aevora-2026.12.04_12-44-13-+0100.xcresult`.
+- Calendrier historique : test ciblé 1/1 (session ancienne, vérification préalable, deux demandes explicites et une seule insertion simulée), `Test-Aevora-2026.12.04_12-46-06-+0100.xcresult`. EventKit physique non testé.
 
 - Sur `enhance/aevora-3.1`, HEAD `e68effa` avec modifications locales de Sol : BuildProject réussi (4,878 s), avant la correction ciblée de l'éditeur.
 - Après correction : `SharedFocusProtocolTests` via Xcode, 6/6 réussis, dont nouveau test d'édition de détail (rejeu, conflit et taille invalide), `Test-Aevora-2026.12.04_12-26-51-+0100.xcresult`. La compilation accompagnant ce test a réussi. Aucun réseau CloudKit ni appareil physique testé.

@@ -635,6 +635,27 @@ struct CalendarResilienceTests {
         return (storage, provider, try #require(UserDefaults(suiteName: suite)), suite)
     }
 
+    @Test func legacySessionRequiresPresenceCheckBeforeExplicitAddition() async throws {
+        let (storage, provider, defaults, suite) = try fixtures()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let session = PomodoroSession(title: "Legacy", startedAt: .now, durationMinutes: 10)
+        storage.mainContext.insert(session)
+        _ = try OrganizationStore.metadata(for: session, in: storage.mainContext)
+        try storage.mainContext.save()
+        let id = try #require(session.sessionID)
+        let service = CalendarHistoryService(manager: CalendarManager(storeProvider: provider), context: storage.mainContext,
+                                             defaults: defaults, allowsCloud: false)
+        #expect(service.status(id) == .uncertain)
+        await service.add(session, calendarIdentifier: "target")
+        #expect(provider.createdPayloads.isEmpty)
+        try service.check(session)
+        #expect(service.status(id) == .missing)
+        await service.add(session, calendarIdentifier: "target", allowMissing: true)
+        await service.add(session, calendarIdentifier: "target", allowMissing: true)
+        #expect(provider.createdPayloads.count == 1)
+        #expect(session.sessionID == id)
+    }
+
     @Test func repeatedRetroactiveAddAndPresenceCheckDoNotReinsertMissingEvent() async throws {
         let (storage, provider, defaults, suite) = try fixtures()
         defer { defaults.removePersistentDomain(forName: suite) }
