@@ -1,5 +1,9 @@
 # Aevora — Git, versionnement et livraison
 
+## Préparation 3.1
+
+Canal autorisé pour cette mission : **Testeur Interne**, workflow existant **Default**. La cible est 3.1 et le build 13 reste souhaité sous réserve des compteurs App Store Connect iOS/macOS et Xcode Cloud. La procédure 3.0 ci-dessous est historique. En 3.1, valider la continuité d’archive sur comptes mixtes ou la procédure de transition, puis appliquer le mécanisme de confirmation du script. Si le tag ne déclenche aucun run, vérifier le SHA et l’absence de run équivalent avant de lancer manuellement Default depuis la révision de release.
+
 ## Release 3.0 (12) — exécution autorisée, 3 décembre 2026
 
 Confirmation directe du propriétaire : build 11 Xcode Cloud **Build iOS/macOS, Test macOS et Archive iOS/macOS réussis** ; seul échec Test iOS sur iPhone SE, corrigé et testé localement. Le correctif de lancement macOS `CI-003` est donc **validé dans Xcode Cloud sur le build 11**, selon cette confirmation humaine (pas une lecture API). **Next Build Number = 12** confirmé ; autorisation explicite TestFlight interne reçue.

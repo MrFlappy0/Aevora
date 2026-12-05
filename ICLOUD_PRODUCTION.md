@@ -1,5 +1,13 @@
 # Débloquer iCloud sur les installations distribuées
 
+## 3.1 — vérification locale du contrat Production
+
+Le code 3.1 réutilise la base privée, `PomodoroArchive` (champs `archive` et `formatVersion`, enregistrement `pomodoro.organization.v1`) et `AevoraActiveSession.payload`. La zone privée `AevoraSharedFocus-v2` est une instance de zone créée à l’exécution. Le code V2 adresse les enregistrements par identité et ne requiert aucun type, champ ou index supplémentaire. Les entitlements Release app gardent CloudKit et l’App Group. L’extension conserve son App Group. La présence effective des droits dans un produit signé reste à contrôler.
+
+**Compatibilité de données distincte du schéma.** La 3.1 lit V1 et V2. La 3.0 refuse V2 à la lecture du même record, avant fusion et écriture. Vérifier un scénario mixte sur compte de test et décider d’une transition coordonnée ou d’un contrat de coexistence avant distribution. Ne pas rétrograder le JSON ni écraser l’archive Production pour rétablir les clients anciens.
+
+La confirmation Production du 3 décembre ci-dessous reste historique. Aucun changement de schéma n’a été effectué pendant la clôture 3.1.
+
 ## Cause confirmée le 29 novembre 2026
 
 La capture de l’installation iPhone, avec la même panne signalée sur Mac, indique :

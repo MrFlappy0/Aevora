@@ -41,7 +41,7 @@ Sauvegardes historiques Mac : `/Users/theo/Library/Application Support/AevoraMig
 
 ## Cloud et systèmes réels
 
-Recettes et critères : VALIDATION et TEST-003/004/005 dans ROADMAP. Archive PomodoroArchive/record pomodoro.organization.v1 ; projection distincte : ACTIVE_SESSION_PROTOCOL. Ne pas étendre profils/préférences/cloud avant recette signée. ICLOUD_PRODUCTION est conservé tel quel ; son état historique n’annule pas le témoignage utilisateur ultérieur, qui ne remplace pas les recettes.
+Recettes et critères : VALIDATION et TEST-003/004/005 dans ROADMAP. Archive PomodoroArchive/record pomodoro.organization.v1 ; archive V2 et protocole Shared Focus distinct. Voir ACTIVE_SESSION_PROTOCOL et ICLOUD_PRODUCTION pour les frontières 3.0/3.1 et les recettes restantes.
 
 ## Git, versionnement et livraison
 

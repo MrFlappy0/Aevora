@@ -1,5 +1,19 @@
 # Carnet de validation
 
+## 3.1 — clôture et contrôles de livraison du 5 décembre 2026
+
+- SwiftPM : 165 tests et 22 suites réussis sur le code fonctionnel de `10ee92a`. Parité app/widget et jetons de design contrôlés. Le test de configuration CI vérifie 30 contextes et les droits Release.
+- Release locale (version projet 3.0 (12)) : builds signés iOS générique et macOS réussis avec le trousseau du poste, après refus d’accès aux identités et profils depuis le shell restreint. `codesign --verify --deep --strict` valide les deux produits. CloudKit Development et App Group présents dans l’app, App Group présent dans les extensions, sandbox/réseau/Calendrier présents côté app Mac. Les produits locaux ne certifient pas les droits de l’archive Cloud de distribution.
+- Le dry-run pour 3.1 (13) valide la parité, les 7 langues (1 061 clés), les 8 configurations signées du projet et l’absence du tag local et distant. Le contrôle Git bloque sur la branche Enhance et le lot en cours dans l’arbre. Le numéro 13 est disponible côté tags Git. Les compteurs Apple, le workflow et la disponibilité TestFlight n’ont pas pu être relus faute de session App Store Connect. L’export du schéma Production en lecture seule demande un jeton de gestion disponible dans la session.
+- La lecture comparée des contrats confirme que 3.0 rejette V2 avant fusion et écriture sur le record d’archive commun. La 3.1 lit V1. Garder la distribution en attente d’une transition validée pour les comptes mixtes. Le transport V2 réel, EventKit, la migration sur données personnelles, VoiceOver interactif, les permissions et l’énergie sur appareils restent ouverts.
+- Documentation : liens relatifs vérifiés. Cinq rendus contrôlés inspectés et optimisés, sans données personnelles ou notes privées visibles. README et changelog ouverts depuis le navigateur Xcode. La capture Continuité disponible montre la projection V1 en lecture seule et a été écartée. Aucune capture widget récente de provenance retenue.
+
+### Avant installation sur des appareils personnels
+
+1. Terminer l’intervalle sur chaque appareil et attendre que l’historique soit enregistré. Exporter une archive JSON de chaque appareil concerné et conserver une copie datée hors de l’app. Contrôler que chaque fichier est lisible. Le CSV sert de repère de vérification, le JSON sert à la restauration.
+2. Sur Mac, quitter Aevora après l’export et conserver aussi une sauvegarde système du stockage local, surtout si les profils ou préférences de la version installée sortent du périmètre de son JSON. Conserver les anciennes installations et sauvegardes.
+3. Vérifier d’abord la migration et l’échange 3.0/3.1 sur des données de test. Pour une transition coordonnée, mettre à jour les appareils avant d’autoriser la première écriture V2 sur le compte personnel. Comparer les totaux, quelques sessions, la corbeille et les profils. En cas d’écart, garder les archives et suspendre la synchronisation sur les appareils concernés avant toute restauration ou résolution de conflit.
+
 ## 3.1 — consentement, surfaces et ergonomie
 
 iPhone SE simulé : parcours Focus et corbeille réussi, 5 tests TimerSurfaceTests réussis. Mac : ouverture des Réglages, masquage et réouverture de la sidebar native par clic, test UI réussi. Parité des snapshots app/widget et sept langues contrôlées pour la recommandation ajoutée. Preuves réutilisées pour le guide, les rendus widgets, les migrations et le CSV privé. Aucune campagne complète, mesure énergétique ni opération de livraison.

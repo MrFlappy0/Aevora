@@ -52,11 +52,11 @@ Toute évolution de ces contrats doit être explicite et prévoir la migration n
 ## Stockage, organisation et archives
 
 - `AppPersistence` : erreur récupérable et réessai sans suppression ; hôte de tests AevoraApp isolé des services et données personnelles.
-- `OrganizationModels` : schémas V1/V2, migration additive, PomodoroSession inchangé ; préserver données, identités et plan de migration, tester depuis le stockage historique avant modification.
+- `OrganizationModels` : schémas V1/V2/V3, migrations additives, PomodoroSession inchangé ; préserver données, identités et plan de migration, tester depuis le stockage historique avant modification.
 - Tâches/projets facultatifs ; estimations 1–999 sessions, jamais assimilées au temps mesuré. Attribution figée au départ par OrganizationStore.capture (UI, enchaînement ou Intent) ; renommages sans réécriture des sessions passées.
 - Corrections titre/projet sans changement de durée, date, identité ni événement Calendrier. Corbeille sans expiration automatique, exclue des statistiques, objectifs, CSV et suggestions.
-- `LocalBackup`/`BackupStore` : JSON v1, validation format/identités/liens/tailles avant mutation, prévisualisation ajouts/identiques/conflits, choix global local/importé, préférences facultatives ; fusion par identité dans une transaction isolée, sans effacement des éléments locaux absents.
-- Archive <=20 Mo : historique/corbeille, tâches/projets et sept préférences (focus/pause, apparence, objectif, deux démarrages automatiques, immersion). Exclure minuteur actif, permissions, événements Calendrier, profils et épingles ; périmètre explicite dans l’interface.
+- `LocalBackup`/`BackupStore` : JSON V2 avec lecture V1, validation format/identités/liens/tailles avant mutation, prévisualisation ajouts/identiques/conflits, choix global local/importé, préférences facultatives ; fusion par identité dans une transaction isolée, sans effacement des éléments locaux absents.
+- Archive <=20 Mo : historique/corbeille, organisation, notes et préférences portables explicites (dont profils et épingles si préférences incluses). Exclure minuteur actif, permissions, opt-out locaux et événements Calendrier ; périmètre explicite dans l’interface.
 - Annulation d’import seulement pendant la même ouverture et si les données sauvegardées sont inchangées. Fusion/annulation interdites pendant un intervalle ; relire l’état partagé au clic, y compris entre fenêtres.
 - NotificationTone : PCM originaux générés localement dans Library/Sounds ; son historique et mode silencieux conservés. Aperçu distinct sans remplacer la notification du minuteur ; respecter autorisations et réglages système.
 
@@ -74,7 +74,7 @@ Toute évolution de ces contrats doit être explicite et prévoir la migration n
 ## CloudMerge / CloudSyncService
 
 - Archive CloudKit privée facultative, fusion à trois versions par identité, conflits explicites avant choix global local/iCloud ; relire si données modifiées. Aucun accès CloudKit sans configuration signée ; ne pas présenter une ancienne préférence comme une capacité active.
-- Historique/corbeille/tâches/projets uniquement ; préférences, profils, minuteur et attribution active exclus. SwiftData reste local, sans migration CloudKit implicite ; transfert de session interdit sans protocole explicite évitant deux moteurs concurrents.
+- Archive V2 : historique, corbeille, organisation, notes et préférences autorisées par PortablePreferences. SwiftData reste local. La 3.0 refuse une archive V2 publiée sur la même identité CloudKit. Shared Focus utilise une zone et une autorité canonique distinctes, avec commandes versionnées et reçus durables. Voir ACTIVE_SESSION_PROTOCOL.
 - Sauvegarde serveur conditionnée au change tag, contrôle des éditions locales pendant l’envoi, référence locale atomique ; changement de compte/conteneur désactive la sync et exige réactivation.
 - Archive entière <=20 Mo ; vérification par minute tant que l’app s’exécute et au premier plan, sans garantie après arrêt forcé. Réessais sans suppression du local ; absence d’un élément ne signifie jamais suppression. Restauration bloquée pendant un intervalle.
 

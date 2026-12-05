@@ -1,33 +1,21 @@
 # Aevora — Master Roadmap
 
-## Transformation 3.1 — Enhance V10 (mandat du 3 décembre 2026)
+## Transformation 3.1 — Enhance V10
 
-Le prompt actif autorise l’implémentation complète sur `enhance/aevora-3.1` et remplace les anciennes restrictions de phase/lecture seule/périmètre cloud. Aucune fusion main, version, livraison ou mutation CloudKit Production. Sources et reprise : TRANSFORMATION_PROGRESS. Les statuts ci-dessous ne valent pas recette physique.
+État au 5 décembre 2026. La matrice s’appuie sur les lots observés et les décisions conservées dans [TRANSFORMATION_PROGRESS.md](TRANSFORMATION_PROGRESS.md). Les preuves exécutées sont dans [VALIDATION.md](VALIDATION.md).
 
 | Exigences | Lot / état |
 | --- | --- |
-| ENH-001/002/003 | C : session unique et commandes CloudKit, à implémenter après analyse du moteur/protocole existant ; projection v1 conservée pour l’instant |
-| ENH-004/018 | C/F : environnement portable complet, migrations et opt-out, à implémenter |
-| ENH-005/020 | D/F : consentement Calendrier, statuts et ajout rétroactif, à implémenter |
-| ENH-006/007/011 | F : réglages natifs et alignements, à implémenter |
-| ENH-008 | Implémenté : recommandations 20/30/60/90 et personnalisation existante préservée ; recette iPad partielle réussie |
-| ENH-009 | Implémenté localement : −5 moteur/commande/Focus/Mini développé/menu ; transport partagé restant C |
-| ENH-010 | Recommandations et présentation implémentées/testées Mac+SE ; anciens IDs/profils enregistrés conservés, sync restante C |
-| ENH-012/016 | E : Bilan et semaine, à implémenter ; correction ponctuelle heatmap BUG-008 en validation |
-| ENH-013/015 | F : accueil signature trois scènes et guide distinct, à implémenter ; une seule direction selon prompt prioritaire |
-| ENH-014 | B : catégories/activités/quota facultatif et migration, à implémenter |
-| ENH-017/019 | B/D : édition complète et notes, sauvegardes/export/sync, à implémenter |
-| BUG-001/002 | Incidents serveur/installation à caractériser ; aucune nouvelle release autorisée |
-| BUG-003 | Parcours Focus/titre/heatmap SE vérifiés ; ergonomie exhaustive et physique restantes, correctif test Cloud préservé |
-| BUG-004 | Description/reproduction Mac demandée au propriétaire ; non résolu |
-| BUG-005 | Structure de thème corrigée, navigation conservée en recette iPad ; autres plateformes restantes |
-| BUG-006 | Sidebar Settings Mac : à reproduire et corriger |
-| BUG-007 | Préparation libre corrigée ; contre-épreuve SE puis retest réel simulateur réussi (historique unique conservé), matrice complète restante |
-| BUG-008 | En-tête et ouverture temporelle corrigés ; tests et recette SE réussis, AX5/autres plateformes à compléter |
-| KEEP-001 | Design widgets conservé |
+| ENH-001–004/018 | Session partagée, commandes, données portables et consentements raccordés. Compatibilité d’archive 3.0/3.1 et transport réel ouverts. |
+| ENH-005/020 | Calendrier recommandé sur consentement, état durable et ajout rétroactif raccordés. EventKit physique ouvert. |
+| ENH-006–011 | Réglages, durées rapides, −5 minutes et profils intégrés. Bouton de sidebar Mac vérifié en test UI. |
+| ENH-012–017/019 | Bilan, objectifs, catégories, activités, accueil, guide, historique modifiable et notes intégrés. Recettes physiques et interactives ouvertes. |
+| BUG-001/002 | Suivi de distribution et installation dans le workflow de release. |
+| BUG-003/005–008 | Correctifs ciblés compacts, apparence, sidebar, préparation et calendrier annuel. Périmètres vérifiés dans VALIDATION. |
+| BUG-004 | Non reproduit. Poursuivre sur description et étapes exploitables. |
+| KEEP-001 | Architecture et présentation WidgetKit conservées, commandes obsolètes rejetées. |
 
-Ordre de reprise : sécuriser A/BUG-008, puis B → C → D → E → F → G. Réutiliser SwiftData V1/V2, LocalBackup/CloudMerge, FocusCommand et TimerRuntime ; aucune évolution de schéma sans migration testée. Les recettes R1–R7 restent ouvertes.
-
+La distribution interne reste conditionnée à la décision de compatibilité, aux vérifications Production en lecture seule et au préflight signé. Recettes R1–R7 ouvertes.
 
 30 novembre 2026 · **Quiet Sophistication — Minimaliste en surface. Sophistiquée en profondeur.**
 

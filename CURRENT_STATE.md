@@ -1,5 +1,11 @@
 # Aevora — état actuel
 
+## 3.1 — état de livraison au 5 décembre 2026
+
+La branche Enhance porte le produit candidat 3.1. Le projet reste configuré en 3.0 (12) jusqu’à confirmation des compteurs Apple et des prérequis. La 3.0 (12) est la référence de distribution fournie par le propriétaire.
+
+**Livraison interne suspendue.** Une 3.1 ayant publié son archive V2 sur `pomodoro.organization.v1` interrompt la synchronisation des clients 3.0 du compte. Leur lecture échoue avant mutation locale. Le schéma CloudKit est réutilisé côté code, et la recette Production actuelle reste ouverte. Voir [ICLOUD_PRODUCTION](ICLOUD_PRODUCTION.md).
+
 ## 3.1 — clôture fonctionnelle ciblée
 
 L’accueil recommande explicitement iCloud et Calendrier avec consentements indépendants. Widgets et activités en direct signalent l’indisponibilité du pont et le refus d’une commande obsolète. La sidebar des réglages Mac masque et restaure la navigation en test UI.

@@ -1,13 +1,16 @@
-# C-01 / C-07 — Projection de session active, protocole v1
+# Session active partagée — protocole V2 et compatibilité V1
 
-## Évolution 3.1 — fondation V2 implémentée, activation non raccordée
+## Contrat actif en 3.1
 
-La cible utilisateur est désormais le pilotage partagé ; les sections V1 ci-dessous décrivent uniquement la compatibilité existante. `SharedFocusState` est un contrat privé distinct, validé, à identité/révision unique ; les commandes portent UUID, session et révision attendue. Un conflit de révision exige une nouvelle lecture et un nouveau choix, jamais un rebase automatique. Temps actif issu des segments serveur, suspensions exclues. Une commande ancienne ne cible jamais une autre session.
+`SharedFocusController` raccorde l’autorité CloudKit à `CalendarCoordinator.execute` et à `TimerRuntime`. Une installation active explicitement le pilotage partagé. Les appareils participants utilisent le même compte iCloud. Le départ prend l’autorité canonique puis les commandes start, pause, reprise, ajustement et fin portent un UUID et une révision attendue. Une révision obsolète exige une nouvelle lecture et un nouveau choix. Le journal durable associé au compte permet de réessayer après une réponse perdue. En mode partagé, une vue hors ligne ne peut confirmer une mutation ou enregistrer une deuxième fin locale.
 
-`SharedFocusCloudStore` utilise la base privée et une zone **AevoraSharedFocus-v2** isolée des lecteurs V1, avec le type existant **AevoraActiveSession**, champ Bytes payload. `current` est conditionnel au change tag ; état terminal et `finished-UUID` sont enregistrés atomiquement avec ifServerRecordUnchanged. Le reçu durable survit au départ suivant ; un réessai reconnu retourne sa confirmation sans modifier la nouvelle session. Un nonce par installation échantillonne modificationDate serveur avec borne RTT ; horloges murales des appareils non utilisées par le réducteur. Pas de changement de schéma Production ni de transport exécuté ici.
+`SharedFocusCloudStore` utilise la base privée et la zone **AevoraSharedFocus-v2**. Le type **AevoraActiveSession** et le champ Bytes `payload` sont réutilisés pour l’état canonique, les reçus et les réservations. Les écritures conditionnelles au change tag protègent la révision. L’état terminal et son reçu sont écrits atomiquement. La matérialisation locale est idempotente et Calendrier dispose d’une réservation distincte. L’état canonique porte les segments actifs, le cycle et la recommandation de pause. Le format 4 du minuteur local et les snapshots publics app/widget gardent leurs contrats propres.
 
-**À raccorder avant disponibilité** : outbox durable/scopée au compte, contrôleur unique et fraîcheur, autorité externe persistée empêchant toute finalisation locale concurrente, import idempotent des fins, cycles, claim Calendrier, surfaces et Intents. Aucun contrôle distant disponible actuellement, aucun délai de livraison garanti. Les anciens clients restent en V1 et ne deviennent jamais propriétaires d’une session V2 par lecture ; plusieurs départs hors ligne/anciens clients exigent une résolution explicite. Preuves contrôlées seulement dans VALIDATION.
+Un état en attente ou périmé reste explicite. La reconnexion et le retour au premier plan déclenchent la réconciliation. Aucun délai de propagation n’est garanti. Les anciens clients restent sur V1 et ne prennent pas l’autorité sur V2. Des minuteurs locaux ou anciens peuvent donc coexister avec une session V2 sans fusion automatique. Les preuves actuelles sont issues de transports simulés. [Validation](VALIDATION.md)
 
+## Historique — projection V1 en lecture seule
+
+Les sections suivantes décrivent le contrat historique utilisé par la 3.0. Leur restriction aux projections en lecture seule est obsolète pour le pilotage V2.
 
 Décision du 30 novembre 2026. Incrément **lecture seule**, autorisé par la demande utilisateur. C-08 (commandes) et C-09 (transfert) restent hors périmètre : ce protocole ne prouve aucune exclusivité globale des démarrages. Il préserve l’exclusivité du moteur **par session**. Deux appareils peuvent démarrer deux sessions indépendantes ; aucune élection ni fusion de durées ne les transforme silencieusement en une session commune.
 

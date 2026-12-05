@@ -1,5 +1,9 @@
 # Transformation Aevora — point de reprise
 
+## 3.1 — clôture fonctionnelle et passage en recette
+
+Les lots Focus, organisation, continuité, Calendrier, bilan, réglages et guide sont raccordés. Le point de départ inclut `10ee92a`, avec recommandations de consentement et refus explicite des commandes indisponibles. Le README et le changelog couvrent le produit candidat. La recette matérielle et la décision sur la coexistence des archives 3.0/3.1 restent ouvertes. Le cahier Enhance V10 mentionné dans les traces historiques n’a pas été retrouvé au chemin indiqué lors de cette clôture. La revue repose sur la matrice et les décisions consignées.
+
 ## 3.1 — derniers contrôles avant préparation TestFlight
 
 Corbeille testée sur iPhone SE simulé et sidebar Réglages testée au clic sur Mac. Catalogue et widgets préservés, pont Intent corrigé. La 3.1 lit l’archive V1. La 3.0 refuse une archive V2 avant toute réécriture et reste hors des commandes partagées V2. Recettes CloudKit, EventKit, intégrations Apple et endurance sur appareils toujours ouvertes.

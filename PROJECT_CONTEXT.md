@@ -1,6 +1,6 @@
 # PROJECT_CONTEXT — index opérationnel Codex
 
-Architecture 3.1 en cours : stockage local V3 = V2 inchangé + FocusCategory/FocusActivity/SessionDetail privé. Métadonnées de session liées par UUID, sans modification de PomodoroSession ni du snapshot minuteur format 4. LocalBackup V2 ajoute WorkspaceArchive (notes, organisation, préférences portables) ; décodage V1 conservé, clients 3.0 refusent V2. PortablePreferences est une allowlist ; CloudMerge fusionne les nouvelles identités et chaque préférence. Pas de migration SwiftData CloudKit implicite, de nouveau type CloudKit ou de déploiement Production.
+Architecture de la candidate 3.1 : stockage local V3 = V2 inchangé + FocusCategory/FocusActivity/SessionDetail privé. Métadonnées de session liées par UUID, sans modification de PomodoroSession ni du snapshot minuteur format 4. LocalBackup V2 ajoute WorkspaceArchive (notes, organisation, préférences portables) ; décodage V1 conservé, clients 3.0 refusent V2. PortablePreferences est une allowlist ; CloudMerge fusionne les nouvelles identités et chaque préférence. Pas de migration SwiftData CloudKit implicite, de nouveau type CloudKit ou de déploiement Production.
 
 
 ## 1. Project Snapshot
@@ -49,7 +49,7 @@ Dépendances conditionnelles : uniquement si le comportement touché les travers
 | Requêtes et agrégats | HistoryScreen possède ses @Query ; HistorySummary/HistoryProjectSummary calculent à partir des données enregistrées |
 | Calendrier / notifications | CalendarManager : accès EventKit ; coordinateur : opérations et reprise. NotificationManager : autorisation et planification sérielle |
 | Archives et cloud | LocalBackup/BackupStore : contrat, validation, fusion/application. CloudSyncService : transport privé et référence locale ; CloudMerge : fusion à trois versions |
-| Projection de session distante | `ActiveSessionSync` : outbox/révisions/compte et CloudKit privé distinct ; `ActiveSessionProjection` + `RemoteSessionInbox` : contrat public validé ; `RemoteSessionView` : lecture seule. Voir ACTIVE_SESSION_PROTOCOL.md |
+| Projection V1 historique | `ActiveSessionSync` : outbox/révisions/compte et CloudKit privé distinct ; `ActiveSessionProjection` + `RemoteSessionInbox` : contrat public validé ; `RemoteSessionView` : lecture seule. Voir ACTIVE_SESSION_PROTOCOL.md |
 | Surfaces système | TimerSurfaces publie une projection ; snapshots/widgets ne sont pas propriétaires du moteur |
 
 ## 4. Critical Dependency Map
@@ -147,7 +147,7 @@ flowchart TD
 
 Core : transitions/temps/identités ; Models : schémas et attribution ; Services : effets et transport ; Shared Presentation : permissions de commande et libellés dérivés, sans second état métier ; Shared Components/Design System : tokens, cadran et composants sémantiques. macOS : sélection, sidebar/toolbar/inspecteurs, menu autonome, fenêtres et clavier. iOS : onglets, accessoire, gestes et safe areas. iPadOS : colonnes refluant selon largeur de fenêtre, pointeur et clavier ; aucun test par modèle d’appareil pour déterminer le layout.
 
-La façade de commandes doit d’abord sécuriser l’attribution et les réessais, puis supprimer la duplication des parcours ; ne pas simplement rebaptiser CalendarCoordinator. TimerSessionModel garde sa responsabilité cohérente et son snapshot compatible. SwiftData reste dans son isolation ; un traitement hors MainActor reçoit des valeurs copiées et applique un résultat seulement si sa génération est encore courante. Aucune commande distante ni migration de contrat autorisée par ce diagramme.
+La façade de commandes doit d’abord sécuriser l’attribution et les réessais, puis supprimer la duplication des parcours ; ne pas simplement rebaptiser CalendarCoordinator. TimerSessionModel garde sa responsabilité cohérente et son snapshot compatible. SwiftData reste dans son isolation ; un traitement hors MainActor reçoit des valeurs copiées et applique un résultat seulement si sa génération est encore courante. Ce diagramme décrit la base historique. En 3.1, la façade route également les commandes autorisées vers SharedFocusController et son journal durable.
 
 Suites ajoutées à l’index existant : CloudSyncServiceTests, ActiveSessionProjectionTests, ActiveSessionSyncTests, SpotlightIndexerTests, LocalizationTests, FocusCommandTests, FocusPresentationTests, TitleValidationTests. Transports contrôlés et ressources seulement ; aucune certification des services Apple.
 
