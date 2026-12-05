@@ -1,5 +1,9 @@
 # Carnet de validation
 
+## 3.1 — tests ciblés de continuité
+
+Xcode Mac : 27 tests réussis, suites SharedFocusController, SharedFocusProtocol et CloudSyncService. Transport simulé : restauration contre départ distant dans les deux ordres, libération après reprise, seuil de 90 minutes, rejeu, révision concurrente et report de 15 minutes. SwiftPM : 7 tests du protocole réussis après ajout du cas de pause depuis l’état prêt. Build iOS simulateur réussi. Aucune campagne globale ni opération CloudKit Production.
+
 ## 3.1 — campagne du 5 décembre
 
 - SwiftPM 164 tests / 22 suites réussis. Sur Mac, suite initiale interrompue au suivi Calendrier, puis 266 sur 267 après correction. L’unique échec résiduel concernait la lecture des octets SQLite quand le WAL se consolidait à la fermeture de la fixture. Après stabilisation, les 9 tests de la suite concernée, dont V1→V2, passent. Les 4 tests ciblés Continuity passent également, dont le rejeu sous transport simulé.

@@ -533,7 +533,19 @@ final class CloudSyncService {
                         applied.organization.append(.init(sessionID: entry.sessionID, taskID: entry.taskID,
                                                          projectID: entry.projectID, projectName: entry.projectName, deletedAt: entry.deletedAt))
                     }
-                    try BackupStore.apply(applied, container: container, defaults: defaults, preferences: false, portablePreferences: true)
+                    if self === Self.shared {
+                        try await CalendarCoordinator.shared.withArchiveReservation {
+                            guard generation == revision, isEnabled, !Task.isCancelled,
+                                  try BackupStore.snapshot(in: ModelContext(container)) == verifySnapshot else {
+                                throw SharedFocusError.conflict
+                            }
+                            try BackupStore.apply(applied, container: container, defaults: defaults,
+                                                  preferences: false, portablePreferences: true)
+                        }
+                    } else {
+                        try BackupStore.apply(applied, container: container, defaults: defaults,
+                                              preferences: false, portablePreferences: true)
+                    }
                     let spotlightEnabled = defaults.bool(forKey: "spotlightIndexingEnabled")
                     let profilesData = defaults.data(forKey: "focusProfiles.v1") ?? Data()
                     await SpotlightIndexer.sync(

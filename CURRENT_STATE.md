@@ -1,5 +1,9 @@
 # Aevora — état actuel
 
+## 3.1 — concurrence et recommandations partagées
+
+Le mode partagé réserve la session canonique avant une fusion, une annulation ou l’application locale d’une archive iCloud. Le journal conserve la réservation jusqu’à libération confirmée. Le seuil de 90 minutes, le report de 15 minutes et le choix de pause sont portés par l’état canonique. La recette matérielle et la vérification du cahier Enhance V10 restent ouvertes.
+
 ## 3.1 — état vérifié le 5 décembre 2026
 
 Les lots Enhance existants couvrent l’organisation, les notes et corrections historiques, l’archive portable, les commandes partagées, Calendrier, le bilan hebdomadaire, les objectifs, les réglages, l’accueil et le guide. Le rejeu d’un reçu ancien conserve l’historique sans remplacer la nouvelle session au cadran. Le suivi Calendrier utilise l’identité de la concentration sauvegardée. L’accueil anime l’arrivée du cadran selon Réduire les animations et offre un retour entre étapes. Les cinq catalogues couvrent les sept langues. Recettes matérielles et recommandation de pause partagée ouvertes. Preuves dans VALIDATION.

@@ -645,10 +645,15 @@ final class AppSceneCoordinator {
             ),
             in: modelContext
         )) ?? .rejected(.notApplicable)
-        guard outcome.didExecute else {
+        guard outcome.didExecute || outcome == .queued else {
             calendarCoordinator.appMessage = String(localized: "Une session est déjà en cours. Termine-la avant de démarrer cette pause.")
             return
         }
+    }
+
+    func deferBreakRecommendation(in modelContext: ModelContext) {
+        _ = try? calendarCoordinator.execute(.deferBreakRecommendation, in: modelContext)
+        showBreakRecommendation = false
     }
 
     func prepareNewFocusAfterBreak(in modelContext: ModelContext) {

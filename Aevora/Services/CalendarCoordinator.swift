@@ -60,6 +60,24 @@ final class CalendarCoordinator {
         return sharedFocus.state?.terminal != false
     }
 
+    func withArchiveReservation(_ operation: () throws -> Void) async throws {
+        guard (timerSession.state == .ready || timerSession.state == .breakReady),
+              timerSession.pendingCompletion == nil else {
+            throw SharedFocusError.notApplicable
+        }
+        if timerSession.hasSharedAuthority {
+            guard let sharedFocus else { throw SharedFocusError.unavailable }
+            try await sharedFocus.withArchiveReservation {
+                guard !timerSession.hasStarted, timerSession.pendingCompletion == nil else {
+                    throw SharedFocusError.notApplicable
+                }
+                try operation()
+            }
+        } else {
+            try operation()
+        }
+    }
+
     init(
         timerSession: TimerSessionModel? = nil,
         calendarManager: CalendarManager? = nil,
@@ -352,6 +370,10 @@ final class CalendarCoordinator {
             case .abandonAndReset: action = .abandon
             case .prepareFocusAfterBreak:
                 action = .prepareFocus
+            case .startRecommendedBreak(let minutes, _, _) where minutes == 10 || minutes == 15:
+                action = minutes == 10 ? .recommendedBreak10 : .recommendedBreak15
+            case .deferBreakRecommendation:
+                action = .deferRecommendation
             case .toggle where timerSession.hasStarted:
                 action = timerSession.isRunning ? .pause : .resume
             case .retryPendingSave:
@@ -514,6 +536,10 @@ final class CalendarCoordinator {
             }
             recordCommandIfPresent(context.commandID)
             return .executed(sessionID: nil, generation: timerSession.transitionGeneration)
+
+        case .deferBreakRecommendation:
+            timerSession.deferBreakRecommendation(at: context.now)
+            return .executed(sessionID: timerSession.sessionID, generation: timerSession.transitionGeneration)
 
         case .startRecommendedBreak(let minutes, let addToCalendar, let calendarIdentifier):
             guard timerSession.startRecommendedBreak(minutes: minutes, now: context.now) else {

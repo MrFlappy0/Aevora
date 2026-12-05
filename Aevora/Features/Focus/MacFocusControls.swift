@@ -176,7 +176,8 @@ struct MacFocusControls: View {
                     }
                     .buttonStyle(MacSecondaryControlButtonStyle(fullWidth: true))
                 }
-                if !compact, timer.shouldRecommendBreak(at: recommendationDate), !presentation.isPendingCompletionSave {
+                if !compact, timer.shouldRecommendBreak(at: recommendationDate), !presentation.isPendingCompletionSave,
+                   coordinator.sharedFocus?.pending != true {
                     let breakChoicesLayout = dynamicTypeSize.isAccessibilitySize
                         ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
                         : AnyLayout(HStackLayout(spacing: 6))
@@ -192,7 +193,7 @@ struct MacFocusControls: View {
                             if !dynamicTypeSize.isAccessibilitySize {
                                 Spacer()
                             }
-                            Button("Plus tard") { timer.deferBreakRecommendation() }
+                            Button("Plus tard") { execute(.deferBreakRecommendation, expected: expected) }
                                 .font(.caption)
                                 .foregroundStyle(palette.textSecondary)
                                 .buttonStyle(.plain)
@@ -216,8 +217,8 @@ struct MacFocusControls: View {
         }
         .onChange(of: draft) { _, _ in error = nil }
         .onAppear { recommendationDate = .now }
-        .task(id: timer.recommendationDeferredUntil) {
-            guard let due = timer.recommendationDeferredUntil else { return }
+        .task(id: timer.displayedRecommendationDeferredUntil) {
+            guard let due = timer.displayedRecommendationDeferredUntil else { return }
             do { try await Task.sleep(for: .seconds(max(0, due.timeIntervalSinceNow))) }
             catch { return }
             recommendationDate = .now

@@ -1,5 +1,11 @@
 # Transformation Aevora — point de reprise
 
+## 3.1 — derniers correctifs de continuité
+
+Réservation CAS sur le même enregistrement que le démarrage distant, y compris au premier démarrage. La transaction locale vérifie de nouveau le stockage après acquisition. Si le propriétaire perd la connexion ou quitte l’app, rouvrir Aevora sur cet appareil avec le compte d’origine pour libérer la réservation, sans rejouer la restauration.
+
+Recommandation partagée après 90 minutes conservées, report durable côté serveur, choix 10/15 min idempotent par reçu. À valider physiquement avec la même version sur chaque appareil. BUG-004 reste sans scénario reproductible dans le dépôt. V10 introuvable dans les emplacements accessibles et la Corbeille est inaccessible. La matrice ROADMAP reste une source secondaire.
+
 ## 3.1 — reprise du 5 décembre
 
 Rejeu Continuity corrigé et testé avec une nouvelle session déjà démarrée ailleurs. Suivi Calendrier ciblé sur le reçu sauvegardé, fixture SQLite stabilisée sans retirer le contrôle des octets. Accueil animé et retour entre étapes, barre latérale native sur Mac, sept langues renseignées. Les changements préexistants ont été préservés, dont le déplacement de référence xcconfig dans le projet.

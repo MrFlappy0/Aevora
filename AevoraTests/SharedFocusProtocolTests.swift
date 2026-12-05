@@ -126,4 +126,44 @@ struct SharedFocusProtocolTests {
         #expect(skipped.plan?.progress == 0)
     }
 
+    @Test func recommendationCountsCompletionOnceAndDefersAcrossDevices() throws {
+        let plan = SharedFocusPlan(focusMinutes: 45, breakMinutes: 5, longBreakMinutes: 15,
+                                   sessionsBeforeLongBreak: 4, cyclesEnabled: false,
+                                   autoStartBreak: false, autoStartFocus: false)
+        let first = try SharedFocusState.start(originID: UUID(), device: "iPhone", title: "Work", minutes: 45,
+                                               commandID: UUID(), serverNow: start, plan: plan)
+        let firstEnd = start.addingTimeInterval(45 * 60)
+        let finish = command(.reconcile, first)
+        let saved = try first.applying(finish, serverNow: firstEnd)
+        #expect(saved.recommendationMinutes == 45)
+        #expect(try saved.applying(finish, serverNow: firstEnd) == saved)
+        let second = try SharedFocusState.start(originID: UUID(), device: "Mac", title: "Work", minutes: 45,
+                                                commandID: UUID(), serverNow: firstEnd, plan: plan, previous: saved)
+        let due = firstEnd.addingTimeInterval(45 * 60)
+        let completed = try second.applying(command(.reconcile, second), serverNow: due)
+        let restPlan = try #require(completed.plan?.successor())
+        let rest = try SharedFocusState.start(originID: UUID(), device: "iPad", title: "Work", minutes: 5,
+                                              commandID: UUID(), serverNow: due, plan: restPlan,
+                                              prepared: true, previous: completed)
+        #expect(rest.recommendsBreak(at: due))
+        let deferCommand = command(.deferRecommendation, rest)
+        let deferred = try rest.applying(deferCommand, serverNow: due)
+        let restored = try SharedFocusState.decode(JSONEncoder().encode(deferred))
+        #expect(!restored.recommendsBreak(at: due.addingTimeInterval(899)))
+        #expect(try restored.applying(deferCommand, serverNow: due.addingTimeInterval(30)) == restored)
+        let later = due.addingTimeInterval(900)
+        #expect(restored.recommendsBreak(at: later))
+        #expect(throws: SharedFocusError.conflict) {
+            try restored.applying(command(.recommendedBreak10, rest), serverNow: later)
+        }
+        let chosen = try restored.applying(command(.recommendedBreak15, restored), serverNow: later)
+        #expect(chosen.phase == .focusing && chosen.isBreak)
+        #expect(chosen.remainingSeconds == 900 && chosen.recommendationMinutes == 0)
+        #expect(chosen.recommendationDeferredUntil == nil && chosen.completionMinutes == nil)
+        let skipped = try restored.applying(command(.prepareFocus, restored), serverNow: due.addingTimeInterval(60))
+        let readyChoice = command(.recommendedBreak10, skipped)
+        let readyBreak = try skipped.applying(readyChoice, serverNow: later)
+        #expect(readyBreak.id == readyChoice.id && readyBreak.id != skipped.id)
+        #expect(readyBreak.remainingSeconds == 600 && readyBreak.completionMinutes == nil)
+    }
 }

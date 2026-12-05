@@ -25,6 +25,8 @@ final class SharedFocusController {
         var state: SharedFocusState?
         var pending: Pending?
         var changeToken: Data?
+        var archiveReservation: UUID?
+        var archiveReservationConfirmed: Bool?
     }
 
     static let authorityKey = "sharedFocusAuthority.v2"
@@ -58,7 +60,7 @@ final class SharedFocusController {
     var protectedSessionIDs: Set<UUID> { Set([state?.id, journal.pending?.command.sessionID].compactMap { $0 }) }
     var available: Bool { transport != nil }
     var canResolveConflict: Bool { rejectedCommand }
-    var pending: Bool { journal.pending != nil }
+    var pending: Bool { journal.pending != nil || journal.archiveReservation != nil }
     var state: SharedFocusState? { journal.state }
     var status: String {
         if let message { return message }
@@ -124,8 +126,47 @@ final class SharedFocusController {
         }
     }
 
+    /// Keep a durable, non-expiring reservation until the synchronous local transaction has ended.
+    /// A process that restarts only releases its previous reservation; it never replays the mutation.
+    func withArchiveReservation(_ operation: () throws -> Void) async throws {
+        guard enabled, !pending, !busy, let transport, let account = journal.account else {
+            throw SharedFocusError.unavailable
+        }
+        busy = true
+        defer { busy = false }
+        let id = UUID()
+        var next = journal
+        next.archiveReservation = id
+        try persist(next)
+        do {
+            try await transport.reserveArchive(id: id, account: account)
+        } catch let error as SharedFocusError where error == .conflict || error == .notApplicable {
+            next.archiveReservation = nil
+            try persist(next)
+            throw error
+        }
+        next.archiveReservationConfirmed = true
+        try persist(next)
+        let result = Result {
+            try Task.checkCancellation()
+            try operation()
+        }
+        // Keep the journal token if release cannot be confirmed. Polling retries the release.
+        do {
+            try await transport.releaseArchive(id: id, account: account)
+            next.archiveReservation = nil
+            next.archiveReservationConfirmed = nil
+            try persist(next)
+        } catch {
+            checkedAt = nil
+        }
+        try result.get()
+    }
+
     func enqueue(_ action: SharedFocusCommand.Action, id: UUID = UUID()) throws {
-        guard !busy, enabled, !pending, let state, !state.terminal else { throw SharedFocusError.notApplicable }
+        guard !busy, enabled, !pending, let state, !state.terminal || action.isRecommendation else {
+            throw SharedFocusError.notApplicable
+        }
         var next = journal
         next.pending = Pending(command: .init(id: id, sessionID: state.id,
                                               expectedRevision: state.revision, action: action))
@@ -164,6 +205,21 @@ final class SharedFocusController {
             guard journal.account == nil || journal.account == account else { throw SharedFocusError.accountChanged }
             if journal.account == nil {
                 var next = journal; next.account = account; try persist(next)
+            }
+            if let id = journal.archiveReservation {
+                if journal.archiveReservationConfirmed != true {
+                    // Resolve an ambiguous acquisition with the same CAS identity before releasing it.
+                    do {
+                        try await transport.reserveArchive(id: id, account: account)
+                    } catch let error as SharedFocusError where error == .conflict || error == .notApplicable {
+                        // Another canonical write won. The old acquisition cannot commit over that change tag.
+                    }
+                }
+                try await transport.releaseArchive(id: id, account: account)
+                var next = journal
+                next.archiveReservation = nil
+                next.archiveReservationConfirmed = nil
+                try persist(next)
             }
             let acknowledgement: SharedFocusCloudStore.Receipt
             if let pending = journal.pending {

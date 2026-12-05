@@ -279,15 +279,16 @@ struct ContentView: View {
                 ) }
             }
             .sheet(isPresented: $sceneCoordinator.showBreakRecommendation, onDismiss: {
-                if timerSession.shouldRecommendBreak() { timerSession.deferBreakRecommendation() }
+                if timerSession.shouldRecommendBreak(), calendarCoordinator.sharedFocus?.pending != true {
+                    sceneCoordinator.deferBreakRecommendation(in: modelContext)
+                }
             }) {
                 BreakRecommendationScreen(
                     onChoose: { minutes in
                         sceneCoordinator.startRecommendedBreak(minutes: minutes, in: modelContext)
                     },
                     onDismiss: {
-                        sceneCoordinator.showBreakRecommendation = false
-                        timerSession.deferBreakRecommendation()
+                        sceneCoordinator.deferBreakRecommendation(in: modelContext)
                     }
                 )
             }
@@ -297,12 +298,17 @@ struct ContentView: View {
                 showsWelcome = calendarCoordinator.defaults.string(forKey: "welcome31.status") == "pending"
                     && !timerSession.hasStarted && timerSession.pendingCompletion == nil
             }
-            .task(id: timerSession.recommendationDeferredUntil) {
-                guard let due = timerSession.recommendationDeferredUntil else { return }
+            .task(id: timerSession.displayedRecommendationDeferredUntil) {
+                guard let due = timerSession.displayedRecommendationDeferredUntil else { return }
                 do {
                     try await Task.sleep(for: .seconds(max(0, due.timeIntervalSinceNow)))
                     if timerSession.shouldRecommendBreak() { sceneCoordinator.showBreakRecommendation = true }
                 } catch {}
+            }
+            .onChange(of: timerSession.shouldRecommendBreak()) { _, available in
+                if timerSession.hasSharedAuthority {
+                    sceneCoordinator.showBreakRecommendation = available && calendarCoordinator.sharedFocus?.pending != true
+                }
             }
             #if os(iOS)
             .sensoryFeedback(.success, trigger: timerSession.lastCompletion?.id) { _, newValue in

@@ -22,9 +22,18 @@ nonisolated struct SharedFocusState: Codable, Equatable, Sendable {
     var nextID: UUID?
     var organization: SessionOrganizationSnapshot?
     var detail: WorkspaceArchive.Detail?
+    var recommendationMinutes: Int?
+    var recommendationDeferredUntil: Date?
+    var recommendedBreakMinutes: Int?
 
     var isBreak: Bool { plan?.isBreak == true }
     var terminal: Bool { phase == .completed || phase == .abandoned }
+
+    func recommendsBreak(at serverNow: Date) -> Bool {
+        plan?.cyclesEnabled != true && (recommendationMinutes ?? 0) >= 90
+            && (terminal || (isBreak && phase == .prepared))
+            && (recommendationDeferredUntil.map { $0 <= serverNow } ?? true)
+    }
 
     func validate() throws {
         guard version == 2, revision > 0, revision < Int64.max,
@@ -32,6 +41,9 @@ nonisolated struct SharedFocusState: Codable, Equatable, Sendable {
               TitleValidation.isValidArchiveRequired(title),
               (0...4_102_444_800).contains(startedAt.timeIntervalSince1970), (0...10_800).contains(remainingSeconds),
               accumulatedSeconds.isFinite, (0...6_000_000).contains(accumulatedSeconds),
+              (0...90).contains(recommendationMinutes ?? 0),
+              recommendationDeferredUntil.map({ (0...4_102_444_800).contains($0.timeIntervalSince1970) }) ?? true,
+              recommendedBreakMinutes.map({ isBreak && [10, 15].contains($0) }) ?? true,
               acceptedCommandIDs.count <= 128, Set(acceptedCommandIDs).count == acceptedCommandIDs.count,
               detail.map({ $0.id == id && $0.notes.utf8.count <= 32_768
                   && TitleValidation.isValidArchiveOptional($0.categoryName)
@@ -55,7 +67,8 @@ nonisolated struct SharedFocusState: Codable, Equatable, Sendable {
 
     static func start(id: UUID = UUID(), originID: UUID, device: String, title: String,
                       minutes: Int, commandID: UUID, serverNow: Date,
-                      detail: WorkspaceArchive.Detail? = nil, organization: SessionOrganizationSnapshot? = nil, plan: SharedFocusPlan? = nil, prepared: Bool = false) throws -> Self {
+                      detail: WorkspaceArchive.Detail? = nil, organization: SessionOrganizationSnapshot? = nil,
+                      plan: SharedFocusPlan? = nil, prepared: Bool = false, previous: Self? = nil) throws -> Self {
         guard (1...180).contains(minutes) else { throw SharedFocusError.invalid }
         let title = try TitleValidation.validateRequired(title).get()
         var state = Self(id: id, originID: originID, originDevice: device, title: title,
@@ -65,6 +78,8 @@ nonisolated struct SharedFocusState: Codable, Equatable, Sendable {
         state.detail?.id = id
         state.organization = organization
         state.plan = plan; state.nextID = UUID()
+        state.recommendationMinutes = previous?.recommendationMinutes
+        state.recommendationDeferredUntil = previous?.recommendationDeferredUntil
         if prepared { state.phase = .prepared; state.deadline = nil; state.segmentStartedAt = nil }
         try state.validate()
         return state
@@ -99,8 +114,12 @@ nonisolated struct SharedFocusState: Codable, Equatable, Sendable {
         guard command.sessionID == id else { throw SharedFocusError.staleSession }
         if acceptedCommandIDs.contains(command.id) { return self }
         guard command.expectedRevision == revision else { throw SharedFocusError.conflict }
-        guard !terminal, (0...4_102_444_800).contains(serverNow.timeIntervalSince1970), serverNow >= startedAt,
+        guard (0...4_102_444_800).contains(serverNow.timeIntervalSince1970), serverNow >= startedAt,
               segmentStartedAt.map({ serverNow >= $0 }) ?? true else { throw SharedFocusError.staleCommand }
+        if command.action.isRecommendation {
+            return try applyingRecommendation(command, serverNow: serverNow)
+        }
+        guard !terminal else { throw SharedFocusError.staleCommand }
         var result = self
         let liveRemaining = remaining(at: serverNow)
         // A late pause/adjustment cannot resurrect a finished interval.
@@ -148,19 +167,65 @@ nonisolated struct SharedFocusState: Codable, Equatable, Sendable {
                 result.accumulatedSeconds = focusedSeconds(at: serverNow)
                 result.phase = .abandoned; result.completedAt = serverNow
                 result.remainingSeconds = 0; result.deadline = nil; result.segmentStartedAt = nil
-            case .reconcile:
+            case .reconcile, .deferRecommendation, .recommendedBreak10, .recommendedBreak15:
                 throw SharedFocusError.notApplicable
             }
         }
         result.revision += 1
+        if let minutes = result.completionMinutes {
+            result.recommendationMinutes = min(90, (recommendationMinutes ?? 0) + minutes)
+        }
         result.acceptedCommandIDs = Array((acceptedCommandIDs + [command.id]).suffix(128))
+        try result.validate()
+        return result
+    }
+
+    private func applyingRecommendation(_ command: SharedFocusCommand, serverNow: Date) throws -> Self {
+        guard recommendsBreak(at: serverNow) else { throw SharedFocusError.notApplicable }
+        var result = self
+        if command.action == .deferRecommendation {
+            result.recommendationDeferredUntil = serverNow.addingTimeInterval(15 * 60)
+        } else {
+            let minutes = command.action == .recommendedBreak10 ? 10 : 15
+            if terminal {
+                var breakPlan = plan
+                breakPlan?.isBreak = true
+                guard let breakPlan else { throw SharedFocusError.notApplicable }
+                let attribution = organization.map {
+                    SessionOrganizationSnapshot(sessionID: command.id, taskID: $0.taskID, projectID: $0.projectID, projectName: $0.projectName)
+                }
+                result = try Self.start(id: command.id, originID: originID, device: originDevice, title: title,
+                                        minutes: minutes, commandID: command.id, serverNow: serverNow,
+                                        detail: detail, organization: attribution, plan: breakPlan, previous: self)
+            } else {
+                result.phase = .focusing
+                result.startedAt = serverNow
+                result.segmentStartedAt = serverNow
+                result.remainingSeconds = minutes * 60
+                result.deadline = serverNow.addingTimeInterval(Double(minutes * 60))
+            }
+            result.recommendedBreakMinutes = minutes
+            result.recommendationMinutes = 0
+            result.recommendationDeferredUntil = nil
+        }
+        if result.id == id {
+            result.revision += 1
+            result.acceptedCommandIDs = Array((acceptedCommandIDs + [command.id]).suffix(128))
+        }
         try result.validate()
         return result
     }
 }
 
 nonisolated struct SharedFocusCommand: Codable, Equatable, Sendable {
-    enum Action: String, Codable, Sendable { case pause, resume, addFive, removeFive, finish, abandon, reconcile, prepareFocus, updateDetail }
+    enum Action: String, Codable, Sendable {
+        case pause, resume, addFive, removeFive, finish, abandon, reconcile, prepareFocus, updateDetail
+        case deferRecommendation, recommendedBreak10, recommendedBreak15
+
+        var isRecommendation: Bool {
+            self == .deferRecommendation || self == .recommendedBreak10 || self == .recommendedBreak15
+        }
+    }
     let id: UUID
     let sessionID: UUID
     let expectedRevision: Int64

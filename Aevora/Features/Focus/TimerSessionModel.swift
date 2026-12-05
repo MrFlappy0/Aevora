@@ -138,6 +138,12 @@ final class TimerSessionModel {
     private(set) var completedFocusCount = 0
     private(set) var lastCompletion: CompletedFocusInterval?
     private(set) var recommendationDeferredUntil: Date?
+    private var sharedRecommendationEligible = false
+    private var sharedRecommendationDeferredUntil: Date?
+
+    var displayedRecommendationDeferredUntil: Date? {
+        hasSharedAuthority ? sharedRecommendationDeferredUntil : recommendationDeferredUntil
+    }
     private(set) var currentBreakTotalSeconds: Int?
     private(set) var activeAttributionTarget: FocusAttributionTarget?
     private(set) var transitionGeneration: UInt64 = 0
@@ -239,7 +245,14 @@ final class TimerSessionModel {
         else if shared.isBreak {
             state = shared.phase == .prepared ? .breakReady : (shared.phase == .paused ? .breakPaused : .takingBreak)
         } else { state = shared.phase == .paused || shared.phase == .prepared ? .focusPaused : .focusing }
-        currentBreakTotalSeconds = shared.isBreak ? (shared.plan?.duration ?? 5) * 60 : nil
+        currentBreakTotalSeconds = shared.isBreak ? (shared.recommendedBreakMinutes ?? shared.plan?.duration ?? 5) * 60 : nil
+        sharedRecommendationEligible = (shared.recommendationMinutes ?? 0) >= 90
+            && shared.plan?.cyclesEnabled != true
+            && ((shared.terminal && (shared.phase != .completed || shared.plan?.successor() == nil))
+                || (shared.isBreak && shared.phase == .prepared))
+        sharedRecommendationDeferredUntil = shared.recommendationDeferredUntil.map {
+            localNow.addingTimeInterval($0.timeIntervalSince(serverNow))
+        }
         sessionID = shared.terminal ? nil : shared.id
         sessionTitle = shared.title
         sessionStartedAt = shared.startedAt
@@ -413,12 +426,16 @@ final class TimerSessionModel {
     }
 
     func shouldRecommendBreak(at now: Date = .now) -> Bool {
-        cycle == nil && focusMinutesSinceBreak >= 90 && pendingCompletion == nil
+        if hasSharedAuthority {
+            return sharedRecommendationEligible && (sharedRecommendationDeferredUntil.map { $0 <= now } ?? true)
+        }
+        return cycle == nil && focusMinutesSinceBreak >= 90 && pendingCompletion == nil
             && (state == .ready || state == .breakReady)
             && (recommendationDeferredUntil.map { $0 <= now } ?? true)
     }
 
     func deferBreakRecommendation(at now: Date = .now) {
+        guard !hasSharedAuthority else { return }
         recommendationDeferredUntil = now.addingTimeInterval(15 * 60)
         persistSnapshot()
     }

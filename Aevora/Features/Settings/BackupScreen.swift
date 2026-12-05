@@ -224,7 +224,12 @@ struct BackupScreen: View {
                     message = String(localized: "Les données locales ont changé. Vérifie la prévisualisation actualisée puis confirme à nouveau.")
                     return
                 }
-                try BackupStore.apply(merged, container: context.container, preferences: shouldIncludePreferences)
+                try await CalendarCoordinator.shared.withArchiveReservation {
+                    guard try BackupStore.snapshot(in: ModelContext(context.container)) == current else {
+                        throw SharedFocusError.conflict
+                    }
+                    try BackupStore.apply(merged, container: context.container, preferences: shouldIncludePreferences)
+                }
                 await SpotlightIndexer.sync(
                     enabled: spotlightIndexingEnabled,
                     profilesData: storedProfiles,
@@ -255,7 +260,12 @@ struct BackupScreen: View {
                     message = String(localized: "L’annulation est refusée : des données ont changé depuis la fusion. Tes changements sont conservés.")
                     return
                 }
-                try BackupStore.apply(before, container: context.container, preferences: true, removeAbsent: true)
+                try await CalendarCoordinator.shared.withArchiveReservation {
+                    guard try BackupStore.snapshot(in: ModelContext(context.container)) == after else {
+                        throw SharedFocusError.conflict
+                    }
+                    try BackupStore.apply(before, container: context.container, preferences: true, removeAbsent: true)
+                }
                 await SpotlightIndexer.sync(
                     enabled: spotlightIndexingEnabled,
                     profilesData: storedProfiles,

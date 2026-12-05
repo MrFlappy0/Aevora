@@ -25,6 +25,7 @@ nonisolated enum FocusCommand: Equatable, Sendable {
         addToCalendar: Bool? = nil,
         calendarIdentifier: String? = nil
     )
+    case deferBreakRecommendation
     case retryPendingSave
 }
 

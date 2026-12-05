@@ -11,10 +11,25 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
     var loseNextReply = false
     var scope = "account"
     var now = Date(timeIntervalSince1970: 100_000)
+    var reservation: UUID?
+    var failRelease = false
     func account() -> String { scope }
     func changeAccount() { scope = "other" }
     func loseReply() { loseNextReply = true }
     func elapse(_ seconds: Double) { now += seconds }
+    func setReleaseFailure(_ value: Bool) { failRelease = value }
+
+    func reserveArchive(id: UUID, account: String) throws {
+        guard current?.terminal != false, reservation == nil || reservation == id else {
+            throw SharedFocusError.conflict
+        }
+        reservation = id
+    }
+
+    func releaseArchive(id: UUID, account: String) throws {
+        guard !failRelease else { throw SharedFocusError.unavailable }
+        if reservation == id { reservation = nil }
+    }
     private func receipt() -> SharedFocusCloudStore.Receipt {
         .init(state: current, serverNow: now, receivedUptime: ProcessInfo.processInfo.systemUptime, uncertainty: 0)
     }
@@ -22,10 +37,12 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
     func start(id: UUID, device: String, title: String, minutes: Int, commandID: UUID,
                expected: SharedFocusState?, detail: WorkspaceArchive.Detail?,
                organization: SessionOrganizationSnapshot?, plan: SharedFocusPlan?, prepared: Bool, account: String) throws -> SharedFocusCloudStore.Receipt {
+        guard reservation == nil else { throw SharedFocusError.conflict }
         if current?.id == id, current?.acceptedCommandIDs.contains(commandID) == true { return receipt() }
         guard expected == current, current?.terminal != false else { throw SharedFocusError.conflict }
         current = try .start(id: id, originID: UUID(), device: device, title: title, minutes: minutes,
-                             commandID: commandID, serverNow: now, detail: detail, organization: organization, plan: plan, prepared: prepared)
+                             commandID: commandID, serverNow: now, detail: detail, organization: organization,
+                             plan: plan, prepared: prepared, previous: current)
         return receipt()
     }
     func send(_ command: SharedFocusCommand, account: String) throws -> SharedFocusCloudStore.Receipt {
@@ -48,6 +65,43 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
 @MainActor struct SharedFocusControllerTests {
     private func container() throws -> ModelContainer {
         try ModelContainer(for: Schema(PomodoroSchemaV3.models), configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+    }
+
+    @Test func archiveAndRemoteStartAreMutuallyExclusiveAcrossLostReleaseAndRestart() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let transport = SharedFocusTestTransport()
+        let storage = try container()
+        let controller = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: false)
+        controller.setEnabled(true)
+        await controller.synchronize()
+        await transport.setReleaseFailure(true)
+        var writes = 0
+        try await controller.withArchiveReservation { writes += 1 }
+        #expect(controller.pending)
+        await #expect(throws: SharedFocusError.conflict) {
+            _ = try await transport.start(id: UUID(), device: "iPhone", title: "Work", minutes: 25,
+                commandID: UUID(), expected: nil, detail: nil, organization: nil, plan: nil,
+                prepared: false, account: "account")
+        }
+        let restored = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: false)
+        await transport.setReleaseFailure(false)
+        await restored.synchronize()
+        #expect(!restored.pending)
+        #expect(writes == 1)
+        _ = try await transport.start(id: UUID(), device: "iPhone", title: "Work", minutes: 25,
+            commandID: UUID(), expected: nil, detail: nil, organization: nil, plan: nil,
+            prepared: false, account: "account")
+        await #expect(throws: SharedFocusError.conflict) {
+            try await restored.withArchiveReservation { writes += 1 }
+        }
+        #expect(writes == 1)
     }
 
     @Test func sharedStartPreservesNewerDraftUntilConfirmation() async throws {

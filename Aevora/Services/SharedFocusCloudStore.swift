@@ -12,9 +12,16 @@ nonisolated protocol SharedFocusTransporting: Sendable {
                organization: SessionOrganizationSnapshot?, plan: SharedFocusPlan?, prepared: Bool, account: String) async throws -> SharedFocusCloudStore.Receipt
     func changes(account: String, since token: CKServerChangeToken?) async throws
         -> (completed: [SharedFocusState], token: CKServerChangeToken?, more: Bool)
+    func reserveArchive(id: UUID, account: String) async throws
+    func releaseArchive(id: UUID, account: String) async throws
 }
 
 actor SharedFocusCloudStore: SharedFocusTransporting {
+    private struct ArchiveReservation: Codable {
+        let archiveReservation: UUID
+        let state: SharedFocusState
+    }
+
     struct Receipt: Sendable {
         let state: SharedFocusState?
         let serverNow: Date
@@ -63,6 +70,56 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
         catch let error as CKError where error.code == .unknownItem { return nil }
     }
 
+    private func reserveWrite(_ record: CKRecord, payload: Data, account: String) async throws {
+        record["payload"] = payload as CKRecordValue
+        try await confirm(account)
+        do {
+            let result = try await container.privateCloudDatabase.modifyRecords(
+                saving: [record], deleting: [], savePolicy: .ifServerRecordUnchanged, atomically: true)
+            guard let saved = result.saveResults[record.recordID] else { throw SharedFocusError.invalid }
+            _ = try saved.get()
+        } catch let error as CKError where error.code == .serverRecordChanged {
+            throw SharedFocusError.conflict
+        }
+        try await confirm(account)
+    }
+
+    func reserveArchive(id: UUID, account: String) async throws {
+        try await prepare(account)
+        let current = try await record("current")
+        let state: SharedFocusState
+        if let current {
+            guard let data = current["payload"] as? Data else { throw SharedFocusError.invalid }
+            if let reservation = try? JSONDecoder().decode(ArchiveReservation.self, from: data) {
+                guard reservation.archiveReservation == id else { throw SharedFocusError.conflict }
+                try await confirm(account)
+                return
+            }
+            state = try SharedFocusState.decode(data)
+            guard state.terminal else { throw SharedFocusError.notApplicable }
+        } else {
+            // A valid idle marker lets older clients read the canonical record after release.
+            let epoch = Date(timeIntervalSince1970: 0)
+            state = SharedFocusState(id: id, originID: ownerID, originDevice: "Mac", title: "Aevora",
+                                     startedAt: epoch, phase: .abandoned, remainingSeconds: 0, completedAt: epoch)
+        }
+        let canonical = current ?? CKRecord(recordType: "AevoraActiveSession",
+                                           recordID: .init(recordName: "current", zoneID: zoneID))
+        // The reservation deliberately has no top-level session fields. Older writers fail closed.
+        let payload = try JSONEncoder().encode(ArchiveReservation(archiveReservation: id, state: state))
+        try await reserveWrite(canonical, payload: payload, account: account)
+    }
+
+    func releaseArchive(id: UUID, account: String) async throws {
+        try await prepare(account)
+        guard let canonical = try await record("current"),
+              let data = canonical["payload"] as? Data,
+              let reservation = try? JSONDecoder().decode(ArchiveReservation.self, from: data),
+              reservation.archiveReservation == id else { return }
+        try reservation.state.validate()
+        try await reserveWrite(canonical, payload: JSONEncoder().encode(reservation.state), account: account)
+    }
+
     /// A nonce write samples CloudKit modificationDate, avoiding trust in Date.now on either device.
     /// No command is applied if the round trip is too uncertain. A foreground resume must force a new sample.
     private func serverClock(account: String, force: Bool) async throws -> (Date, TimeInterval, TimeInterval) {
@@ -105,6 +162,14 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
     /// Never retries by rebasing a command onto a newer revision.
     func send(_ command: SharedFocusCommand, account: String) async throws -> Receipt {
         try await prepare(account)
+        if command.action.isRecommendation,
+           let receipt = try await record("recommendation-" + command.id.uuidString) {
+            guard let data = receipt["payload"] as? Data,
+                  try JSONDecoder().decode(SharedFocusCommand.self, from: data) == command else {
+                throw SharedFocusError.conflict
+            }
+            return try await fetch(account: account)
+        }
         guard let canonical = try await record("current"), let payload = canonical["payload"] as? Data else {
             throw SharedFocusError.staleSession
         }
@@ -120,7 +185,8 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
         }
         let next = try current.applying(command, serverNow: sample.0)
         if next != current {
-            try await persist(next, canonical: canonical, account: account)
+            try await persist(next, canonical: canonical, account: account,
+                              recommendation: command.action.isRecommendation ? command : nil)
         }
         try await confirm(account)
         return Receipt(state: next, serverNow: sample.0, receivedUptime: sample.1, uncertainty: sample.2)
@@ -142,7 +208,9 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
         guard current == expected, current?.terminal != false else { throw SharedFocusError.conflict }
         let sample = try await serverClock(account: account, force: true)
         let state = try SharedFocusState.start(id: id, originID: ownerID, device: device, title: title,
-                                               minutes: minutes, commandID: commandID, serverNow: sample.0, detail: detail, organization: organization, plan: plan, prepared: prepared)
+                                               minutes: minutes, commandID: commandID, serverNow: sample.0,
+                                               detail: detail, organization: organization, plan: plan,
+                                               prepared: prepared, previous: current)
         let value = canonical ?? CKRecord(recordType: "AevoraActiveSession",
                                           recordID: .init(recordName: "current", zoneID: zoneID))
         try await persist(state, canonical: value, account: account)
@@ -185,13 +253,19 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
         return Receipt(state: state, serverNow: sample.0, receivedUptime: sample.1, uncertainty: sample.2, historical: true)
     }
 
-    private func persist(_ state: SharedFocusState, canonical: CKRecord, account: String) async throws {
+    private func persist(_ state: SharedFocusState, canonical: CKRecord, account: String,
+                         recommendation: SharedFocusCommand? = nil) async throws {
         try state.validate()
         let payload = try JSONEncoder().encode(state)
         guard payload.count <= 131_072 else { throw SharedFocusError.invalid }
         canonical["payload"] = payload as CKRecordValue
         var records = [canonical]
-        if state.terminal {
+        if let recommendation {
+            let receipt = CKRecord(recordType: "AevoraActiveSession",
+                                  recordID: .init(recordName: "recommendation-" + recommendation.id.uuidString, zoneID: zoneID))
+            receipt["payload"] = try JSONEncoder().encode(recommendation) as CKRecordValue
+            records.append(receipt)
+        } else if state.terminal {
             // Completion survives a later session replacing "current", including a client crash after commit.
             let name = "finished-" + state.id.uuidString
             if let existing = try await record(name) {
