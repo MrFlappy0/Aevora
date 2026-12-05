@@ -361,6 +361,7 @@ final class CalendarCoordinator {
 
         if let sharedFocus, sharedFocus.enabled {
             let action: SharedFocusCommand.Action?
+            var sharedDuration: Int?
             switch command {
             case .pause: action = .pause
             case .resume: action = .resume
@@ -381,6 +382,9 @@ final class CalendarCoordinator {
                 return .rejected(.pendingCompletion)
             case .startFocus, .toggle:
                 action = nil
+            case .setFocusDuration(let minutes, _) where timerSession.state == .focusPaused:
+                action = .setPausedFocusDuration
+                sharedDuration = min(max(minutes, 1), 180)
             case .setFocusDuration:
                 guard !timerSession.hasStarted else { return .rejected(.notApplicable) }
                 action = nil
@@ -388,7 +392,8 @@ final class CalendarCoordinator {
                 return .rejected(.notApplicable)
             }
             if let action {
-                try sharedFocus.enqueue(action, id: context.commandID.flatMap(UUID.init(uuidString:)) ?? UUID())
+                try sharedFocus.enqueue(action, id: context.commandID.flatMap(UUID.init(uuidString:)) ?? UUID(),
+                                        minutes: sharedDuration)
                 recordCommandIfPresent(context.commandID)
                 // The command is queued, not yet executed. UI state follows the confirmed receipt.
                 return .queued

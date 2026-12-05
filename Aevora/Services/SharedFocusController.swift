@@ -163,13 +163,13 @@ final class SharedFocusController {
         try result.get()
     }
 
-    func enqueue(_ action: SharedFocusCommand.Action, id: UUID = UUID()) throws {
+    func enqueue(_ action: SharedFocusCommand.Action, id: UUID = UUID(), minutes: Int? = nil) throws {
         guard !busy, enabled, !pending, let state, !state.terminal || action.isRecommendation else {
             throw SharedFocusError.notApplicable
         }
         var next = journal
         next.pending = Pending(command: .init(id: id, sessionID: state.id,
-                                              expectedRevision: state.revision, action: action))
+                                              expectedRevision: state.revision, action: action, minutes: minutes))
         try persist(next) // Must precede any network operation or local transition.
         if automaticallyPolls { Task { await synchronize() } }
     }

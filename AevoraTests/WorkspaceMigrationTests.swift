@@ -65,6 +65,10 @@ struct WorkspaceMigrationTests {
         let destination = try container()
         try BackupStore.apply(archive, container: destination, preferences: false)
         #expect(try WorkspaceStore.detail(id, in: destination.mainContext).notes == "A\n=SUM(1,2) 🧠")
+        let sessions = try destination.mainContext.fetch(FetchDescriptor<PomodoroSession>())
+        let csv = HistoryExport.csv(sessions: sessions)
+        #expect(csv.hasPrefix("identifiant,titre,debut,duree_minutes,projet\r\n"))
+        #expect(!csv.contains("SUM(1,2)"))
         let base = CloudMerge.prepare(archive)
         var remote = base
         remote.workspace?.details[0].notes = "Remote"

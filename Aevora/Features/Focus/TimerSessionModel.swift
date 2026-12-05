@@ -256,7 +256,9 @@ final class TimerSessionModel {
         sessionID = shared.terminal ? nil : shared.id
         sessionTitle = shared.title
         sessionStartedAt = shared.startedAt
-        remainingSeconds = shared.remaining(at: serverNow)
+        remainingSeconds = shared.terminal
+            ? Self.clampedMinutes(defaults.object(forKey: "focusMinutes") as? Int ?? 25) * 60
+            : shared.remaining(at: serverNow)
         deadline = shared.deadline.map { localNow.addingTimeInterval($0.timeIntervalSince(serverNow)) }
         activeSegmentStartedAt = nil
         accumulatedFocusSeconds = shared.focusedSeconds(at: serverNow)
@@ -441,14 +443,14 @@ final class TimerSessionModel {
     }
 
     func setFocusDuration(_ minutes: Int) {
-        guard !hasSharedAuthority else { return }
         guard state == .ready || state == .focusPaused else { return }
+        guard !hasSharedAuthority || state == .ready else { return }
         let seconds = Self.clampedMinutes(minutes) * 60
         guard seconds != remainingSeconds else { return }
         remainingSeconds = seconds
         transitionGeneration &+= 1
         updateExtendWindow()
-        persistSnapshot()
+        if hasSharedAuthority { onTransition?() } else { persistSnapshot() }
     }
 
     func setCalendarEventIdentifier(_ identifier: String?) {

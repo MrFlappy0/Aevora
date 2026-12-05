@@ -196,47 +196,68 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
         #expect(timer.pendingCompletion == nil)
         #expect(try storage.mainContext.fetchCount(FetchDescriptor<PomodoroSession>()) == 0)
     }
-    @Test func twoDevicesUseOneIdentityAndRejectConcurrentAdjustment() async throws {
+    @Test func threeDevicesConvergeDespiteStaleCommandsAndLostReply() async throws {
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-        let suiteA = UUID().uuidString, suiteB = UUID().uuidString
-        let defaultsA = try #require(UserDefaults(suiteName: suiteA))
-        let defaultsB = try #require(UserDefaults(suiteName: suiteB))
+        let names = ["iPhone", "Mac", "iPad"]
+        let suites = names.map { _ in UUID().uuidString }
+        let defaults = try suites.map { try #require(UserDefaults(suiteName: $0)) }
         defer {
-            defaultsA.removePersistentDomain(forName: suiteA); defaultsB.removePersistentDomain(forName: suiteB)
+            for (store, suite) in zip(defaults, suites) { store.removePersistentDomain(forName: suite) }
             try? FileManager.default.removeItem(at: root)
         }
-        let storageA = try container(), storageB = try container()
         let transport = SharedFocusTestTransport()
-        let timerA = TimerSessionModel(defaults: defaultsA), timerB = TimerSessionModel(defaults: defaultsB)
-        let a = SharedFocusController(timer: timerA, context: storageA.mainContext, defaults: defaultsA,
-            transport: transport, storageURL: root.appending(path: "a.json"), automaticallyPolls: false)
-        let b = SharedFocusController(timer: timerB, context: storageB.mainContext, defaults: defaultsB,
-            transport: transport, storageURL: root.appending(path: "b.json"), automaticallyPolls: false)
-        a.setEnabled(true); b.setEnabled(true)
-        await a.synchronize(); await b.synchronize()
+        let stores = try names.map { _ in try container() }
+        let timers = defaults.map { TimerSessionModel(defaults: $0) }
+        let devices = names.indices.map { index in
+            SharedFocusController(timer: timers[index], context: stores[index].mainContext, defaults: defaults[index],
+                transport: transport, storageURL: root.appending(path: names[index] + ".json"), automaticallyPolls: false)
+        }
+        let phone = devices[0], mac = devices[1], pad = devices[2]
+        for device in devices { device.setEnabled(true); await device.synchronize() }
+
         let id = UUID()
-        try a.start(id: id, title: "Shared", minutes: 25, detail: nil, organization: nil, commandID: UUID())
-        await a.synchronize(); await b.synchronize()
-        #expect(timerA.sessionID == timerB.sessionID)
+        try phone.start(id: id, title: "Shared", minutes: 25, detail: nil, organization: nil, commandID: UUID())
+        for device in devices { await device.synchronize() }
+        #expect(timers.allSatisfy { $0.sessionID == id })
+
         await transport.elapse(61)
-        try a.enqueue(.pause); await a.synchronize(); await b.synchronize()
-        #expect(timerB.state == .focusPaused)
-        try b.enqueue(.addFive); try a.enqueue(.removeFive)
-        await b.synchronize(); await a.synchronize()
-        #expect(a.canResolveConflict)
-        #expect(a.pending)
-        await a.resolveConflict()
-        #expect(!a.pending)
-        #expect(timerA.remainingSeconds == timerB.remainingSeconds)
+        try mac.enqueue(.pause)
+        await mac.synchronize()
+        await pad.synchronize()
+        #expect(timers[2].state == .focusPaused)
+        try phone.enqueue(.addFive)
+        try pad.enqueue(.setPausedFocusDuration, minutes: 20)
+        await pad.synchronize()
+        await phone.synchronize()
+        #expect(phone.canResolveConflict && phone.pending)
+        await phone.resolveConflict()
+        #expect(!phone.pending && timers[0].remainingSeconds == 1_200)
+        #expect(pad.state?.accumulatedSeconds == 61)
+
         await transport.elapse(600)
-        try b.enqueue(.resume); await b.synchronize(); await a.synchronize()
+        try pad.enqueue(.resume)
+        await pad.synchronize()
+        try pad.enqueue(.removeFive)
+        await pad.synchronize()
+        #expect(pad.state?.remainingSeconds == 900)
+        try pad.enqueue(.addFive)
+        await pad.synchronize()
+        #expect(pad.state?.remainingSeconds == 1_200)
+
         await transport.elapse(60)
-        try a.enqueue(.finish); await a.synchronize(); await b.synchronize()
-        let historyA = try storageA.mainContext.fetch(FetchDescriptor<PomodoroSession>())
-        let historyB = try storageB.mainContext.fetch(FetchDescriptor<PomodoroSession>())
-        #expect(historyA.count == 1 && historyB.count == 1)
-        #expect(historyA.first?.sessionID == id && historyB.first?.sessionID == id)
-        #expect(historyA.first?.durationMinutes == 3 && historyB.first?.durationMinutes == 3)
+        await mac.synchronize()
+        await transport.loseReply()
+        try mac.enqueue(.finish)
+        await mac.synchronize()
+        #expect(mac.pending && timers[1].state == .focusing)
+        for device in devices { await device.synchronize(); await device.synchronize() }
+        #expect(devices.allSatisfy { !$0.pending })
+        #expect(timers.allSatisfy { $0.state == .ready && $0.remainingSeconds == 1_500 })
+        for store in stores {
+            let history = try store.mainContext.fetch(FetchDescriptor<PomodoroSession>())
+            #expect(history.count == 1)
+            #expect(history.first?.sessionID == id && history.first?.durationMinutes == 3)
+        }
     }
 
 }

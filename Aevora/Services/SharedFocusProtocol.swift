@@ -147,6 +147,10 @@ nonisolated struct SharedFocusState: Codable, Equatable, Sendable {
                 }
                 result.remainingSeconds = liveRemaining + delta
                 if let deadline { result.deadline = deadline.addingTimeInterval(Double(delta)) }
+            case .setPausedFocusDuration:
+                guard phase == .paused, !isBreak, let minutes = command.minutes,
+                      (1...180).contains(minutes) else { throw SharedFocusError.notApplicable }
+                result.remainingSeconds = minutes * 60
             case .updateDetail:
                 guard !isBreak, let detail = command.detail, detail.id == id else { throw SharedFocusError.invalid }
                 var updated = result.detail ?? .init(id: id)
@@ -221,6 +225,7 @@ nonisolated struct SharedFocusCommand: Codable, Equatable, Sendable {
     enum Action: String, Codable, Sendable {
         case pause, resume, addFive, removeFive, finish, abandon, reconcile, prepareFocus, updateDetail
         case deferRecommendation, recommendedBreak10, recommendedBreak15
+        case setPausedFocusDuration
 
         var isRecommendation: Bool {
             self == .deferRecommendation || self == .recommendedBreak10 || self == .recommendedBreak15
@@ -231,6 +236,7 @@ nonisolated struct SharedFocusCommand: Codable, Equatable, Sendable {
     let expectedRevision: Int64
     let action: Action
     var detail: WorkspaceArchive.Detail?
+    var minutes: Int?
 }
 
 nonisolated enum SharedFocusError: Error, Equatable, Sendable {
