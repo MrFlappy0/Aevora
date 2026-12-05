@@ -1,5 +1,11 @@
 # Carnet de validation
 
+## 3.1 — campagne du 5 décembre
+
+- SwiftPM 164 tests / 22 suites réussis. Sur Mac, suite initiale interrompue au suivi Calendrier, puis 266 sur 267 après correction. L’unique échec résiduel concernait la lecture des octets SQLite quand le WAL se consolidait à la fermeture de la fixture. Après stabilisation, les 9 tests de la suite concernée, dont V1→V2, passent. Les 4 tests ciblés Continuity passent également, dont le rejeu sous transport simulé.
+- iPhone 18 Pro simulé, 268 tests Xcode / 33 suites réussis, dont migration V2→V3, fusion d’archive et commandes partagées simulées. iPad Pro 13 pouces (M5) simulé, 16 tests de localisation réussis sur le catalogue final. Builds Debug Mac et iOS réussis.
+- Cinq catalogues, 1 060 clés au total, aucune localisation cible manquante. Les arguments de formatage directs concordent dans le catalogue principal. Les variantes héritées conservent leurs états de traduction. Rendus contrôlés inspectés pour Focus, Réglages et Bilan. Six rendus iPhone et iPad exportés hors Git dans `/tmp/Aevora-3.1-rendus`. Aucune recette physique, preuve CloudKit Production ou revue interactive complète.
+
 ## 3.1 — cycles partagés et Calendrier, 3 décembre 2026 22:16
 
 Plan partagé capturé au départ, pauses prêtes/longues, reprise et enchaînement après reçu conservé ; identités de successeurs déterminées par le prédécesseur, aucun rattrapage rétroactif. Calendrier : service raccordé aux transitions confirmées et reçus historiques, réservation CAS privée par session/installateur, statut durable avant EventKit, notes privées exclues. Détail Historique : choix du calendrier, ajout volontaire, contrôle de présence, réinsertion explicitement confirmée après absence ; catégories/activités/notes/statut dans les lignes. Corrections historiques ne réécrivent pas les événements ; dates/durées originales utilisées pour l’ajout. Consentements existants conservés.

@@ -1,5 +1,11 @@
 # Transformation Aevora — point de reprise
 
+## 3.1 — reprise du 5 décembre
+
+Rejeu Continuity corrigé et testé avec une nouvelle session déjà démarrée ailleurs. Suivi Calendrier ciblé sur le reçu sauvegardé, fixture SQLite stabilisée sans retirer le contrôle des octets. Accueil animé et retour entre étapes, barre latérale native sur Mac, sept langues renseignées. Les changements préexistants ont été préservés, dont le déplacement de référence xcconfig dans le projet.
+
+Restent : autorité partagée du compteur 90 min et du report, concurrence entre restauration d’archive et départ distant, recettes CloudKit/EventKit sur appareils, anomalie Mac BUG-004 à reproduire et revue d’accessibilité interactive. `enhance_v10.md` absent du chemin historique, maquettes disponibles dans Téléchargements. Le bridge Xcode est installé mais ses outils ne sont pas exposés dans ce chat. Aucune action de livraison ni mutation Production.
+
 ## 3.1 — continuation du 4 décembre
 
 Démarrages partagés retournent un état en attente et conservent le UUID de commande ; brouillon de notes/activité conservé jusqu'au reçu, sans effacer un brouillon modifié entre-temps. Raccourcis et commandes Mac annoncent l'attente. Les mutations d'archive attendent la lecture d'un état partagé inactif, y compris pendant une commande en attente. Accueil ne préactive plus iCloud ni Calendrier et sa réouverture repart de la première étape. Traductions partielles en cours : 159 nouvelles clés par langue avant cette passe. Reste : compléter les six traductions cibles, relire et valider les écrans et parcours, ainsi que CloudKit/EventKit sur appareils. Détail de la vérification d'intégrité dans VALIDATION.
@@ -9,6 +15,8 @@ L'éditeur de contexte partagé reste ouvert jusqu'à confirmation et conserve s
 Calendrier : les anciennes sessions sans UUID peuvent maintenant préparer explicitement une identité persistante pour le parcours de vérification et d'ajout. L'interface rappelle qu'un événement historique peut déjà exister ; aucun ajout automatique n'est déduit de l'absence de correspondance.
 
 Les jours de repos de l'objectif hebdomadaire rejoignent les préférences portables. Les anciens clients qui ne connaissent pas cette clé peuvent refuser l'archive V2 ; ne pas contourner leur validation ni écraser leur archive. Localisation toujours partielle, notamment variantes plurielles ; reprendre via les outils de catalogue.
+
+Point métier encore ouvert : le compteur local de recommandation des 90 minutes n'est pas alimenté par les reçus de concentration partagée ; le choix de pause recommandée n'est pas raccordé à l'autorité partagée. Concevoir une comptabilisation durable et idempotente et une décision synchronisée avant de revendiquer la parité complète du minuteur.
 
 ## 3.1 — reprise du 4 décembre, lot interrompu toujours en cours
 

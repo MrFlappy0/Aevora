@@ -16,12 +16,14 @@ import SwiftData
 struct WelcomeExperience: View {
     @Environment(\.aevoraPalette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dismiss) private var dismiss
     @AppStorage("welcome31.step") private var step = 0
     @AppStorage("welcome31.status") private var status = "pending"
     @AppStorage("welcome31.usage") private var usage = ""
     @AppStorage("calendarEnabled") private var calendarEnabled = false
     @State private var demoMinutes = 25
+    @State private var dialRevealed = false
     private var coordinator: CalendarCoordinator { .shared }
 
     var body: some View {
@@ -32,6 +34,10 @@ struct WelcomeExperience: View {
                     if step == 0 {
                         DurationDial(minutes: $demoMinutes, displayedSeconds: demoMinutes * 60,
                                      isAdjustable: true, isBreak: false)
+                            .scaleEffect(reduceMotion || dialRevealed ? 1 : 0.88)
+                            .opacity(reduceMotion || dialRevealed ? 1 : 0.35)
+                            .animation(AevoraMotion.stateTransition(reduceMotion: reduceMotion), value: dialRevealed)
+                            .onAppear { dialRevealed = true }
                             .frame(height: dynamicTypeSize.isAccessibilitySize ? 180 : 290)
                             .frame(maxWidth: 310).frame(maxWidth: .infinity)
                         Text("Votre temps.\nÀ votre rythme.").font(.largeTitle.weight(.semibold))
@@ -102,7 +108,16 @@ struct WelcomeExperience: View {
                 }
                 .padding(20).frame(maxWidth: 580).frame(maxWidth: .infinity).background(palette.canvas)
             }
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Passer") { finish("skipped") } } }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    if step > 0 {
+                        Button("Précédent", systemImage: "chevron.backward") { step -= 1 }
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Passer") { finish("skipped") }
+                }
+            }
         }
         #if os(macOS)
         .frame(minWidth: 500, minHeight: 620)

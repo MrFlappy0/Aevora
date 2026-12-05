@@ -179,11 +179,12 @@ struct Phase11ResilienceAndEnduranceTests {
         let explicitID = UUID()
 
         // Step 1: Write legacy V1 store containing both nil sessionID (V1 launch era) and UUID sessionID.
+        var fixture: ModelContainer? = try ModelContainer(
+            for: Schema(versionedSchema: PomodoroSchemaV1.self),
+            configurations: ModelConfiguration(url: storeURL, cloudKitDatabase: .none)
+        )
         do {
-            let v1Container = try ModelContainer(
-                for: Schema(versionedSchema: PomodoroSchemaV1.self),
-                configurations: ModelConfiguration(url: storeURL, cloudKitDatabase: .none)
-            )
+            let v1Container = try #require(fixture)
             let legacy1 = PomodoroSession(title: "Session V1 sans ID", startedAt: Date(timeIntervalSince1970: 1_700_000_000), durationMinutes: 25, sessionID: nil)
             let legacy2 = PomodoroSession(title: "Session V1 avec ID", startedAt: Date(timeIntervalSince1970: 1_700_003_600), durationMinutes: 45, sessionID: explicitID)
             v1Container.mainContext.insert(legacy1)
@@ -210,6 +211,9 @@ struct Phase11ResilienceAndEnduranceTests {
         #expect(persistence.errorMessage != nil)
         #expect(try Data(contentsOf: storeURL) == bytesBeforeFailure)
 
+        // Keep SQLite open through the byte check so closing it cannot checkpoint the WAL between reads.
+        withExtendedLifetime(fixture) {}
+        fixture = nil
         persistence.load()
         let v2Container = try #require(persistence.container)
         #expect(persistence.errorMessage == nil)

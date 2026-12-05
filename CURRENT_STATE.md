@@ -1,5 +1,9 @@
 # Aevora — état actuel
 
+## 3.1 — état vérifié le 5 décembre 2026
+
+Les lots Enhance existants couvrent l’organisation, les notes et corrections historiques, l’archive portable, les commandes partagées, Calendrier, le bilan hebdomadaire, les objectifs, les réglages, l’accueil et le guide. Le rejeu d’un reçu ancien conserve l’historique sans remplacer la nouvelle session au cadran. Le suivi Calendrier utilise l’identité de la concentration sauvegardée. L’accueil anime l’arrivée du cadran selon Réduire les animations et offre un retour entre étapes. Les cinq catalogues couvrent les sept langues. Recettes matérielles et recommandation de pause partagée ouvertes. Preuves dans VALIDATION.
+
 ## 3.1 — cycles partagés et Calendrier, 3 décembre 2026 22:16
 
 Plan partagé capturé au départ, pauses prêtes/longues, reprise et enchaînement après reçu conservé ; identités de successeurs déterminées par le prédécesseur, aucun rattrapage rétroactif. Calendrier : service raccordé aux transitions confirmées et reçus historiques, réservation CAS privée par session/installateur, statut durable avant EventKit, notes privées exclues. Détail Historique : choix du calendrier, ajout volontaire, contrôle de présence, réinsertion explicitement confirmée après absence ; catégories/activités/notes/statut dans les lignes. Corrections historiques ne réécrivent pas les événements ; dates/durées originales utilisées pour l’ajout. Consentements existants conservés.

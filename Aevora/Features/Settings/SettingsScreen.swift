@@ -108,13 +108,14 @@ struct SettingsScreen: View {
                         }
                     }
                 }
+                .listStyle(.sidebar)
                 .navigationTitle("Réglages")
                 .searchable(text: $searchText, prompt: "Rechercher un réglage")
                 .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 280)
             } detail: {
-                if let selectedCategory {
-                    destination(for: selectedCategory)
-                        .navigationTitle(selectedCategory.titleKey)
+                if let activeCategory = selectedCategory ?? filteredCategories.first {
+                    destination(for: activeCategory)
+                        .navigationTitle(activeCategory.titleKey)
                         .formStyle(.grouped)
                 } else {
                     ContentUnavailableView("Aucun réglage trouvé", systemImage: "magnifyingglass",
