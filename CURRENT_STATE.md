@@ -4,7 +4,7 @@
 
 La branche Enhance porte le produit candidat 3.1. Le projet reste configuré en 3.0 (12) jusqu’à confirmation des compteurs Apple et des prérequis. La 3.0 (12) est la référence de distribution fournie par le propriétaire.
 
-**Livraison interne suspendue.** Une 3.1 ayant publié son archive V2 sur `pomodoro.organization.v1` interrompt la synchronisation des clients 3.0 du compte. Leur lecture échoue avant mutation locale. Le schéma CloudKit est réutilisé côté code, et la recette Production actuelle reste ouverte. Voir [ICLOUD_PRODUCTION](ICLOUD_PRODUCTION.md).
+La conversion d’une archive iCloud V1 existante attend désormais une confirmation explicite en Réglages. Après conversion, les appareils 3.0 gardent leurs changements locaux jusqu’à leur mise à jour. La console Production confirme les champs attendus. App Store Connect affiche 3.0 (12) pour iOS/macOS et le prochain numéro Xcode Cloud est 13 au contrôle Safari. Voir [ICLOUD_PRODUCTION](ICLOUD_PRODUCTION.md).
 
 ## 3.1 — clôture fonctionnelle ciblée
 

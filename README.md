@@ -36,7 +36,7 @@ Aevora helps you plan a study block, concentrate on a work task, or build a pers
 
 In 3.1, participating devices on the same iCloud account can show and control one logical session when Shared Focus is enabled on each device. Start on one device, pause or resume on another, adjust the remaining time or end the session. The app confirms each change against the shared revision. A stale action requires a refresh and a new choice, and a pending action can remain unconfirmed while offline. Confirmed finishes carry a stable identity so a retry can recover a lost response without duplicating history. Local-only focus remains available when Shared Focus is disabled.
 
-Version 3.0 uses an independent read-only projection and cannot issue 3.1 commands. It also refuses the V2 archive written by 3.1, so a mixed-version fleet cannot keep archive sync working across both versions after that write. Production transport between physical devices remains to be verified. [Shared Focus protocol](ACTIVE_SESSION_PROTOCOL.md) · [CloudKit compatibility](ICLOUD_PRODUCTION.md)
+Version 3.0 uses an independent read-only projection. For an existing V1 archive, 3.1 keeps edits on the device until you choose **Upgrade iCloud Archive** in Settings. Update your devices before confirming. After conversion, a device still on 3.0 keeps working locally and can merge its edits after updating, while same-item conflicts remain subject to review. Production transport between physical devices remains to be verified. [Shared Focus protocol](ACTIVE_SESSION_PROTOCOL.md) · [CloudKit compatibility](ICLOUD_PRODUCTION.md)
 
 ## Data and privacy
 

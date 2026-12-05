@@ -2,7 +2,7 @@
 
 ## Préparation 3.1
 
-Canal autorisé pour cette mission : **Testeur Interne**, workflow existant **Default**. La cible est 3.1 et le build 13 reste souhaité sous réserve des compteurs App Store Connect iOS/macOS et Xcode Cloud. La procédure 3.0 ci-dessous est historique. En 3.1, valider la continuité d’archive sur comptes mixtes ou la procédure de transition, puis appliquer le mécanisme de confirmation du script. Si le tag ne déclenche aucun run, vérifier le SHA et l’absence de run équivalent avant de lancer manuellement Default depuis la révision de release.
+Canal autorisé pour cette mission : **Testeur Interne**, workflow existant **Default**. La cible est 3.1 (13). Contrôle Safari du 5 décembre 2026 : TestFlight iOS et macOS affichent 3.0 (12), Next Build Number 13, Default actif, déclencheur testflight-*, démarrage manuel main, Build/Test/Archive iOS et macOS, Test Required to Pass, post-actions internes Testeur Interne. La procédure 3.0 ci-dessous est historique. En 3.1, valider la continuité d’archive sur comptes mixtes ou la procédure de transition, puis appliquer le mécanisme de confirmation du script. Si le tag ne déclenche aucun run, vérifier le SHA et l’absence de run équivalent avant de lancer manuellement Default depuis la révision de release.
 
 ## Release 3.0 (12) — exécution autorisée, 3 décembre 2026
 

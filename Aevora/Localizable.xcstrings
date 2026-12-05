@@ -1,6 +1,98 @@
 {
   "sourceLanguage" : "fr",
   "strings" : {
+    "Mets tes appareils à jour avant de convertir l’archive. Aevora 3.0 ne pourra plus la synchroniser. Les modifications locales seront fusionnées après la mise à jour." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualisiere deine Geräte, bevor du das Archiv aktualisierst. Aevora 3.0 kann es danach nicht mehr synchronisieren. Lokale Änderungen werden nach dem Geräteupdate zusammengeführt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update your devices before upgrading the archive. Aevora 3.0 will no longer sync it. Local edits will be merged after each device is updated."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualiza tus dispositivos antes de convertir el archivo. Aevora 3.0 ya no podrá sincronizarlo. Los cambios locales se combinarán después de actualizar cada dispositivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mets tes appareils à jour avant de convertir l’archive. Aevora 3.0 ne pourra plus la synchroniser. Les modifications locales seront fusionnées après la mise à jour."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Werk je apparaten bij voordat je het archief upgradet. Aevora 3.0 kan het daarna niet meer synchroniseren. Lokale wijzigingen worden samengevoegd nadat elk apparaat is bijgewerkt."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hãy cập nhật các thiết bị trước khi nâng cấp bản lưu trữ. Aevora 3.0 sẽ không thể đồng bộ bản lưu trữ này nữa. Các thay đổi cục bộ sẽ được hợp nhất sau khi từng thiết bị được cập nhật."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先更新设备，再升级归档。Aevora 3.0 将无法再同步该归档。每台设备更新后，本地更改将被合并。"
+          }
+        }
+      }
+    },
+    "Mettre à niveau l’archive iCloud" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud-Archiv aktualisieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upgrade iCloud Archive"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizar el archivo de iCloud"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre à niveau l’archive iCloud"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud-archief upgraden"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nâng cấp bản lưu trữ iCloud"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "升级 iCloud 归档"
+          }
+        }
+      }
+    },
     "" : {
       "extractionState" : "stale",
       "localizations" : {

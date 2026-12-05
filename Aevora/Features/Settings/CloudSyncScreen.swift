@@ -32,7 +32,7 @@ struct CloudSyncScreen: View {
         case .disabled, .unavailable: "icloud.slash"
         case .syncing: "arrow.triangle.2.circlepath.icloud"
         case .pausedForTimer: "pause.circle"
-        case .waitingForAccount, .accountChanged, .quotaExceeded, .conflict, .error: "exclamationmark.icloud"
+        case .waitingForAccount, .accountChanged, .quotaExceeded, .conflict, .archiveUpgradeRequired, .error: "exclamationmark.icloud"
         case .offline: "wifi.slash"
         case .pending, .rateLimited: "icloud"
         case .synced: "checkmark.icloud"
@@ -43,7 +43,7 @@ struct CloudSyncScreen: View {
         switch sync.syncState {
         case .synced: palette.statusText(for: .recovery)
         case .syncing, .pending: palette.statusText(for: .focus)
-        case .waitingForAccount, .quotaExceeded, .conflict, .accountChanged, .error: palette.statusText(for: .attention)
+        case .waitingForAccount, .quotaExceeded, .conflict, .accountChanged, .archiveUpgradeRequired, .error: palette.statusText(for: .attention)
         case .disabled, .unavailable, .pausedForTimer, .offline, .rateLimited: palette.textSecondary
         }
     }
@@ -94,10 +94,17 @@ struct CloudSyncScreen: View {
                                    value: lastSyncedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(locale)))
                 }
 
-                Button(sync.syncState.hasAttention ? "Réessayer" : "Synchroniser maintenant") {
-                    Task { await sync.synchronize() }
+                if sync.syncState == .archiveUpgradeRequired {
+                    Button("Mettre à niveau l’archive iCloud") {
+                        Task { await sync.approveArchiveUpgrade() }
+                    }
+                    .disabled(sync.isSyncing)
+                } else {
+                    Button(sync.syncState.hasAttention ? "Réessayer" : "Synchroniser maintenant") {
+                        Task { await sync.synchronize() }
+                    }
+                    .disabled(!sync.isEnabled || sync.isSyncing || !sync.conflicts.isEmpty)
                 }
-                .disabled(!sync.isEnabled || sync.isSyncing || !sync.conflicts.isEmpty)
 
                 if needsSystemSettings {
                     Button("Ouvrir les réglages système") {

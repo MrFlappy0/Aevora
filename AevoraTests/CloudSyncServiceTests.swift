@@ -144,6 +144,66 @@ struct CloudSyncServiceTests {
                                        immersionAutomatically: false))
     }
 
+    @Test func legacyUpgradeWaitsForConsentAndMergesLateOfflineEdits() async throws {
+        let suite = "Aevora.CloudTests.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: directory) }
+        let baseline = directory.appendingPathComponent("baseline.json")
+        let schema = Schema(versionedSchema: PomodoroSchemaV3.self)
+        let store = try ModelContainer(for: schema,
+                                       configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+        let local = FocusProject(name: "3.1 local")
+        store.mainContext.insert(local)
+        try store.mainContext.save()
+        defaults.set(40, forKey: "focusMinutes")
+
+        let initial = emptyArchive()
+        let transport = ControlledCloudTransport(remote: initial)
+        let service = CloudSyncService(defaults: defaults, identifier: "iCloud.test", transport: transport,
+                                       baselineURL: baseline, canApplyArchive: { true })
+        service.configure(container: store)
+        defaults.set(true, forKey: "cloudSyncEnabled.v1")
+        await service.synchronize()
+        #expect(service.syncState == .archiveUpgradeRequired)
+        #expect(await transport.remote == initial)
+        #expect(await transport.uploads == 0)
+
+        // The last 3.0 write wins the race against the first 3.1 conversion.
+        let legacyID = UUID()
+        var lastLegacy = initial
+        lastLegacy.projects = [.init(id: legacyID, name: "3.0 reconnecté")]
+        await transport.setServerRecordChangeRace(updatedRemote: lastLegacy)
+        await service.approveArchiveUpgrade()
+        let upgraded = try #require(await transport.remote)
+        #expect(upgraded.formatVersion == 2)
+        #expect(Set(upgraded.projects.map(\.id)) == [local.id, legacyID])
+        #expect(upgraded.workspace?.portablePreferences?["focusMinutes"] != nil)
+
+        // Another device updates after editing a copy of the old archive offline.
+        let offlineStore = try ModelContainer(for: schema,
+                                              configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+        let offlineProject = FocusProject(id: legacyID, name: "3.0 modifié hors ligne")
+        offlineStore.mainContext.insert(offlineProject)
+        try offlineStore.mainContext.save()
+        let offlineBaseline = directory.appendingPathComponent("offline.json")
+        try lastLegacy.encoded().write(to: offlineBaseline, options: .atomic)
+        let offlineSuite = suite + ".offline"
+        let offlineDefaults = try #require(UserDefaults(suiteName: offlineSuite))
+        defer { offlineDefaults.removePersistentDomain(forName: offlineSuite) }
+        offlineDefaults.set(true, forKey: "cloudSyncEnabled.v1")
+        let offline = CloudSyncService(defaults: offlineDefaults, identifier: "iCloud.test", transport: transport,
+                                       baselineURL: offlineBaseline, canApplyArchive: { true })
+        offline.configure(container: offlineStore)
+        await offline.synchronize()
+        let merged = try #require(await transport.remote)
+        #expect(merged.formatVersion == 2)
+        #expect(merged.workspace == upgraded.workspace)
+        #expect(merged.projects.count == 2)
+        #expect(merged.projects.first { $0.id == legacyID }?.name == "3.0 modifié hors ligne")
+        #expect(merged.projects.contains { $0.id == local.id })
+    }
+
     @Test func unchangedPollingDoesNotUploadOrRewriteTheBaseline() async throws {
         let suite = "Aevora.CloudTests.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: suite))

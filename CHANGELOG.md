@@ -16,7 +16,7 @@
 
 ### Known limitations
 
-- 3.0 archive sync stops when it encounters a 3.1 V2 archive on the same CloudKit record. Local data remains available. 3.0 does not participate in the Shared Focus command protocol.
+- An existing iCloud archive upgrades to V2 only after confirmation in Settings. Devices still on 3.0 keep their edits locally after conversion and can merge them after updating. Shared Focus requires 3.1.
 - Real CloudKit and EventKit, personal-data migration, interactive VoiceOver and device permissions remain to be verified. BUG-004 remains without a reproducible case.
 
 ## 3.0 (12)

@@ -1,5 +1,11 @@
 # Carnet de validation
 
+## 3.1 — transition d’archive iCloud
+
+- macOS, suite Xcode CloudSyncService ciblée : 16 tests réussis. Fixture SwiftData V3 avec V1 existante, conversion bloquée avant accord, écriture 3.0 concurrente, puis appareil mis à niveau après édition hors ligne. La V2 conserve les préférences et deux identités uniques. Le transport est simulé.
+- Safari authentifié : schéma Development et Production relevant les champs/types/index d’archive et session, rôles Production consultés en lecture seule. La zone privée V2 est créée à la demande par l’app. TestFlight iOS et macOS affichent 3.0 (12), Default a réussi le build 12, Next Build Number 13. Configuration Default contrôlée : déclencheur testflight-*, manuel main, Build/Test/Archive iOS et macOS, tests obligatoires, groupe Testeur Interne.
+- Les recettes réelles de coexistence, CloudKit, EventKit, migration utilisateur et accessibilité interactive restent à exécuter. Consulter les instructions de sauvegarde ci-dessous avant une installation personnelle.
+
 ## 3.1 — clôture et contrôles de livraison du 5 décembre 2026
 
 - SwiftPM : 165 tests et 22 suites réussis sur le code fonctionnel de `10ee92a`. Parité app/widget et jetons de design contrôlés. Le test de configuration CI vérifie 30 contextes et les droits Release.

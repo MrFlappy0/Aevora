@@ -57,7 +57,7 @@ actor CloudArchiveTransport: CloudArchiveTransporting {
     func fetch() async throws -> LocalBackup? {
         do {
             let value = try await container.privateCloudDatabase.record(for: recordID)
-            record = value
+            record = nil
             guard let asset = value["archive"] as? CKAsset, let url = asset.fileURL else {
                 throw CloudTransportError.invalidArchive(String(localized: "Archive iCloud incomplète."))
             }
@@ -65,7 +65,9 @@ actor CloudArchiveTransport: CloudArchiveTransporting {
             guard size <= 20_000_000 else {
                 throw CloudTransportError.invalidArchive(String(localized: "Archive iCloud trop volumineuse."))
             }
-            return try LocalBackup.decode(Data(contentsOf: url))
+            let archive = try LocalBackup.decode(Data(contentsOf: url))
+            record = value
+            return archive
         } catch let error as CKError where error.code == .unknownItem {
             record = nil
             return nil
@@ -81,19 +83,16 @@ actor CloudArchiveTransport: CloudArchiveTransporting {
         let value = record ?? CKRecord(recordType: "PomodoroArchive", recordID: recordID)
         value["archive"] = CKAsset(fileURL: url)
         value["formatVersion"] = archive.formatVersion as CKRecordValue
-        // save uses the fetched record's change tag: concurrent writes fail cleanly rather than overwriting.
+        // A legacy or concurrent writer can win before the cutover. Retry against its new revision.
         do {
-            record = try await container.privateCloudDatabase.save(value)
-        } catch let error as CKError {
-            if error.code == .serverRecordChanged {
-                if let serverRecord = error.userInfo[CKRecordChangedErrorServerRecordKey] as? CKRecord {
-                    record = serverRecord
-                } else {
-                    record = nil
-                }
-            } else if error.code == .unknownItem {
-                record = nil
+            let result = try await container.privateCloudDatabase.modifyRecords(
+                saving: [value], deleting: [], savePolicy: .ifServerRecordUnchanged, atomically: false)
+            guard let saved = result.saveResults[value.recordID] else {
+                throw CloudTransportError.serverRecordChanged
             }
+            record = try saved.get()
+        } catch let error as CKError {
+            record = nil
             throw Self.mapCKError(error)
         }
     }
@@ -130,12 +129,13 @@ final class CloudSyncService {
         case rateLimited(retryAt: Date)
         case conflict(count: Int)
         case accountChanged
+        case archiveUpgradeRequired
         case error(String)
         case synced(Date)
 
         var hasAttention: Bool {
             switch self {
-            case .waitingForAccount, .quotaExceeded, .conflict, .accountChanged, .error:
+            case .waitingForAccount, .quotaExceeded, .conflict, .accountChanged, .archiveUpgradeRequired, .error:
                 true
             case .disabled, .unavailable, .pending, .syncing, .pausedForTimer, .offline, .rateLimited, .synced:
                 false
@@ -166,6 +166,8 @@ final class CloudSyncService {
                 String(localized: "\(count) conflits à résoudre")
             case .accountChanged:
                 String(localized: "Compte iCloud modifié")
+            case .archiveUpgradeRequired:
+                String(localized: "Mettre à niveau l’archive iCloud")
             case .error:
                 String(localized: "Erreur de synchronisation")
             case .synced(let date):
@@ -219,6 +221,7 @@ final class CloudSyncService {
     private var nextAutoAttemptAt: Date = .distantPast
 
     private static let enabledKey = "cloudSyncEnabled.v1"
+    private static let archiveUpgradeOwnerKey = "cloudSyncArchiveUpgradeOwner.v1"
     private static let ownerKey = "cloudSyncOwner.v1"
     private static let legacyBaselineKey = "cloudSyncBaseline.v1"
     private static let lastSyncedAtKey = "cloudSyncLastSyncedAt.v1"
@@ -367,7 +370,12 @@ final class CloudSyncService {
         await synchronize(preferRemote: preferRemote, source: .manual)
     }
 
-    func synchronize(preferRemote: Bool? = nil, source: SyncTrigger) async {
+    func approveArchiveUpgrade() async {
+        guard syncState == .archiveUpgradeRequired else { return }
+        await synchronize(source: .manual, approveUpgrade: true)
+    }
+
+    func synchronize(preferRemote: Bool? = nil, source: SyncTrigger, approveUpgrade: Bool = false) async {
         guard isEnabled, !isSyncing, let transport, let container,
               conflicts.isEmpty || preferRemote != nil else { return }
         if source != .manual && Date.now < nextAutoAttemptAt {
@@ -386,12 +394,14 @@ final class CloudSyncService {
         syncState = .syncing
         defer { isSyncing = false }
         let generation = revision
+        let approvedOwner = approveUpgrade ? defaults.string(forKey: Self.ownerKey) : nil
         do {
             let owner = (identifier ?? "") + ":" + (try await transport.owner())
             guard generation == revision && isEnabled && !Task.isCancelled else { return }
             if let previousOwner = defaults.string(forKey: Self.ownerKey), previousOwner != owner {
                 setEnabled(false)
                 defaults.removeObject(forKey: Self.legacyBaselineKey)
+                defaults.removeObject(forKey: Self.archiveUpgradeOwnerKey)
                 defaults.removeObject(forKey: Self.lastSyncedAtKey)
                 lastSyncedAt = nil
                 try? FileManager.default.removeItem(at: baselineURL)
@@ -413,7 +423,16 @@ final class CloudSyncService {
                     return
                 }
 
-                let localSnapshot = try BackupStore.snapshot(in: ModelContext(container))
+                let localSnapshot = try BackupStore.snapshot(in: ModelContext(container), defaults: defaults)
+                if remote?.formatVersion == 1, localSnapshot.formatVersion == 2,
+                   defaults.string(forKey: Self.archiveUpgradeOwnerKey) != owner {
+                    guard approvedOwner == owner else {
+                        syncState = .archiveUpgradeRequired
+                        status = String(localized: "Mets tes appareils à jour avant de convertir l’archive. Aevora 3.0 ne pourra plus la synchroniser. Les modifications locales seront fusionnées après la mise à jour.")
+                        return
+                    }
+                    defaults.set(owner, forKey: Self.archiveUpgradeOwnerKey)
+                }
                 let previousReviewedLocal = reviewedLocal
                 let previousReviewedRemote = reviewedRemote
                 let resolution = preferRemote
@@ -441,7 +460,7 @@ final class CloudSyncService {
                             return PreparedSyncStep(outcome: .ready(local: local, baseline: baseline, merged: merged, needsUpload: merged != remote))
                         }
                     } else {
-                        return PreparedSyncStep(outcome: .ready(local: local, baseline: baseline, merged: local, needsUpload: false))
+                        return PreparedSyncStep(outcome: .ready(local: local, baseline: baseline, merged: local, needsUpload: true))
                     }
                 }.value
 
@@ -496,7 +515,7 @@ final class CloudSyncService {
                     return
                 }
                 // A disk edit during upload must survive; retry with a fresh three-way comparison.
-                let verifySnapshot = try BackupStore.snapshot(in: ModelContext(container))
+                let verifySnapshot = try BackupStore.snapshot(in: ModelContext(container), defaults: defaults)
                 let verification = await Task.detached(priority: .utility) { () -> (unchanged: Bool, needsApply: Bool, needsBaselineWrite: Bool, completedIDs: Set<UUID>) in
                     let currentPrepared = CloudMerge.prepare(verifySnapshot)
                     guard currentPrepared == local else {
@@ -536,7 +555,7 @@ final class CloudSyncService {
                     if self === Self.shared {
                         try await CalendarCoordinator.shared.withArchiveReservation {
                             guard generation == revision, isEnabled, !Task.isCancelled,
-                                  try BackupStore.snapshot(in: ModelContext(container)) == verifySnapshot else {
+                                  try BackupStore.snapshot(in: ModelContext(container), defaults: defaults) == verifySnapshot else {
                                 throw SharedFocusError.conflict
                             }
                             try BackupStore.apply(applied, container: container, defaults: defaults,
