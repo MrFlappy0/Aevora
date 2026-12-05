@@ -223,12 +223,24 @@ final class AevoraUITests: XCTestCase {
     @MainActor
     private func openSessionMenu(_ title: String, in app: XCUIApplication) {
         let list = app.collectionViews.firstMatch
-        let cell = app.cells.containing(.staticText, identifier: title).firstMatch
-        let menu = cell.buttons["Modifier"].firstMatch
+        let isSessionMenu = NSPredicate(format: "identifier BEGINSWITH %@", "history.session.actions.")
 
         // A floating tab accessory can cover a List row even when XCTest reports
         // its menu as hittable. Reveal the row before asking XCTest to tap it.
         for _ in 0..<5 {
+            let cell = app.cells.containing(.staticText, identifier: title).firstMatch
+            let rowMenu = cell.descendants(matching: .any).matching(isSessionMenu).firstMatch
+            let menus = app.descendants(matching: .any).matching(isSessionMenu)
+            // The isolated fixture has one session. iPad can briefly reparent its cell during navigation.
+            let menu: XCUIElement
+            let identifier = rowMenu.exists ? rowMenu.identifier : ""
+            if !identifier.isEmpty {
+                menu = menus.matching(NSPredicate(format: "identifier == %@", identifier)).firstMatch
+            } else if menus.count == 1 {
+                menu = menus.firstMatch
+            } else {
+                menu = app.buttons["Actions"].firstMatch
+            }
             let accessoryCommands = ["Commencer la pause", "Suspendre", "Reprendre"]
                 .map { app.buttons[$0].firstMatch }
                 .filter { $0.exists }

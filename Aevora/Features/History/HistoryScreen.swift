@@ -478,7 +478,8 @@ struct HistoryScreen: View {
                                     .frame(minWidth: 44, minHeight: 44)
                                     .contentShape(Rectangle())
                             }
-                            .accessibilityLabel("Modifier")
+                            .accessibilityLabel("Actions")
+                            .accessibilityIdentifier("history.session.actions.\(session.sessionID?.uuidString ?? "legacy")")
                         }
                         .swipeActions(allowsFullSwipe: false) {
                             if showTrash {

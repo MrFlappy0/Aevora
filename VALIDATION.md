@@ -1,5 +1,10 @@
 # Carnet de validation
 
+## 3.1 — validation ciblée depuis 1e2454f
+
+- Mac : 25 tests Xcode ciblés (Continuité, Calendrier et migrations), puis 2 parcours UI isolés réussis. iPhone sim : 16 tests de localisation et 2 parcours UI réussis avant le changement du sélecteur de menu. iPad sim : 2 tests de disposition et de saisie réussis avec les produits réutilisés. Le scénario corbeille repasse sur iPad et iPhone avec le sélecteur d’accessibilité corrigé. Le retest iPhone seul a réutilisé le binaire après l’arrêt du runner groupé.
+- SwiftPM : 36 tests ciblés réussis. Le JSON V2 préserve une note multiligne, y compris un contenu ressemblant à une formule, et le CSV exclut cette note. La validation Continuité utilise un transport simulé. Réutilisés : preuves existantes de fusion cloud, de recommandation et de rendus clair/sombre et Dynamic Type. Aucune opération sur les données personnelles ou CloudKit Production.
+
 ## 3.1 — tests ciblés de continuité
 
 Xcode Mac : 27 tests réussis, suites SharedFocusController, SharedFocusProtocol et CloudSyncService. Transport simulé : restauration contre départ distant dans les deux ordres, libération après reprise, seuil de 90 minutes, rejeu, révision concurrente et report de 15 minutes. SwiftPM : 7 tests du protocole réussis après ajout du cas de pause depuis l’état prêt. Build iOS simulateur réussi. Aucune campagne globale ni opération CloudKit Production.

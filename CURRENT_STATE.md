@@ -1,5 +1,9 @@
 # Aevora — état actuel
 
+## 3.1 — validation ciblée de bout en bout
+
+Le cadran d’une concentration partagée en pause soumet le nouveau temps restant à l’autorité iCloud en conservant le temps déjà concentré. Le cadran prêt retrouve la durée locale. Le CSV historique exclut les notes privées, que l’archive JSON V2 conserve.
+
 ## 3.1 — concurrence et recommandations partagées
 
 Le mode partagé réserve la session canonique avant une fusion, une annulation ou l’application locale d’une archive iCloud. Le journal conserve la réservation jusqu’à libération confirmée. Le seuil de 90 minutes, le report de 15 minutes et le choix de pause sont portés par l’état canonique. La recette matérielle et la vérification du cahier Enhance V10 restent ouvertes.

@@ -1,5 +1,9 @@
 # Transformation Aevora — point de reprise
 
+## 3.1 — validation autonome depuis 1e2454f
+
+Trois contrôleurs isolés couvrent le départ, les commandes distantes, le changement de durée en pause, les révisions concurrentes et la sauvegarde unique après perte du reçu. Le parcours UI Mac n’a pas révélé de panne sur préparation, fin, réessai ou corbeille. BUG-004 reste sans description permettant de conclure. L’iPhone physique contient déjà Aevora 3.0 (12), sans iPad physique associé. Le cahier V10 et les validations réelles CloudKit/EventKit restent ouverts.
+
 ## 3.1 — derniers correctifs de continuité
 
 Réservation CAS sur le même enregistrement que le démarrage distant, y compris au premier démarrage. La transaction locale vérifie de nouveau le stockage après acquisition. Si le propriétaire perd la connexion ou quitte l’app, rouvrir Aevora sur cet appareil avec le compte d’origine pour libérer la réservation, sans rejouer la restauration.
