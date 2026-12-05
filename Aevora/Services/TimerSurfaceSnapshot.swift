@@ -102,6 +102,11 @@ nonisolated struct AevoraActivityAttributes: ActivityAttributes {
 @MainActor
 enum TimerSurfaceLiveActivityBridge {
     static var performHandler: (@MainActor @Sendable (_ action: String, _ intervalID: String, _ commandID: String?, _ expectedState: String?) async throws -> Void)?
+
+    static func perform(_ action: String, _ intervalID: String, _ commandID: String?, _ expectedState: String?) async throws {
+        guard let performHandler else { throw CocoaError(.featureUnsupported) }
+        try await performHandler(action, intervalID, commandID, expectedState)
+    }
 }
 
 struct LiveActivityTimerIntent: LiveActivityIntent {
@@ -137,9 +142,7 @@ struct LiveActivityTimerIntent: LiveActivityIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        if let handler = await MainActor.run(body: { TimerSurfaceLiveActivityBridge.performHandler }) {
-            try await handler(action, intervalID, commandID, expectedState)
-        }
+        try await TimerSurfaceLiveActivityBridge.perform(action, intervalID, commandID, expectedState)
         return .result()
     }
 }
@@ -172,9 +175,7 @@ struct FocusControlToggleIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        if let handler = await MainActor.run(body: { TimerSurfaceLiveActivityBridge.performHandler }) {
-            try await handler("toggleControl", intervalID ?? "", commandID, expectedState)
-        }
+        try await TimerSurfaceLiveActivityBridge.perform("toggleControl", intervalID ?? "", commandID, expectedState)
         return .result()
     }
 }

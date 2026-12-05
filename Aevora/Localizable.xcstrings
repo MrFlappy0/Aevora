@@ -30840,6 +30840,46 @@
         }
       }
     },
+    "Nous recommandons iCloud pour retrouver vos données et Calendrier pour garder une trace de vos sessions." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wir empfehlen iCloud für den Zugriff auf deine Daten und den Kalender zum Festhalten deiner Sitzungen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We recommend iCloud to keep your data available and Calendar to log your sessions."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recomendamos iCloud para tener tus datos disponibles y Calendario para registrar tus sesiones."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We raden iCloud aan om je gegevens beschikbaar te houden en Agenda om je sessies vast te leggen."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bạn nên bật iCloud để truy cập dữ liệu trên các thiết bị và bật Lịch để ghi lại các phiên."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建议启用 iCloud 以便访问数据，并启用日历来记录会话。"
+          }
+        }
+      }
+    },
     "Nouvelle activité" : {
       "localizations" : {
         "de" : {

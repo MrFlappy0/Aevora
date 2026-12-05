@@ -4,6 +4,29 @@ final class AevoraUITests: XCTestCase {
     private var isolatedDirName: String?
     private var isolatedDefaultsSuite: String?
 
+    #if os(macOS)
+    @MainActor
+    func testSettingsSidebarButtonHidesAndRestoresNavigation() throws {
+        let app = try launchIsolatedApp()
+        app.typeKey(",", modifierFlags: .command)
+        let settings = app.windows.firstMatch
+        let sidebar = settings.outlines.firstMatch
+        let show = settings.toolbars.buttons["Afficher la barre latérale"].firstMatch
+        let hide = settings.toolbars.buttons["Masquer la barre latérale"].firstMatch
+        if show.exists { show.click() }
+        XCTAssertTrue(sidebar.waitForExistence(timeout: 5))
+        XCTAssertTrue(settings.staticTexts["Profils de session"].exists)
+        XCTAssertTrue(hide.waitForExistence(timeout: 5))
+        hide.click()
+        let hidden = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in !sidebar.exists || !sidebar.isHittable }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [hidden], timeout: 5), .completed)
+        XCTAssertTrue(show.waitForExistence(timeout: 5))
+        show.click()
+        XCTAssertTrue(sidebar.waitForExistence(timeout: 5))
+        XCTAssertTrue(sidebar.isHittable)
+    }
+    #endif
+
     override func setUpWithError() throws {
         continueAfterFailure = false
         let token = UUID().uuidString

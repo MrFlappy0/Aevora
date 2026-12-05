@@ -68,6 +68,10 @@ struct WelcomeExperience: View {
                         Text("Un seul rythme.\nTous vos appareils.").font(.largeTitle.weight(.semibold))
                         Text("Des choix indépendants, modifiables à tout moment. Aevora reste utilisable localement.")
                             .foregroundStyle(.secondary)
+                        if status == "pending" {
+                            Text("Nous recommandons iCloud pour retrouver vos données et Calendrier pour garder une trace de vos sessions.")
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
                         Toggle(isOn: Binding(get: { CloudSyncService.shared.isEnabled }, set: { CloudSyncService.shared.setEnabled($0) })) {
                             Label("Historique et préférences iCloud", systemImage: "icloud")
                         }.disabled(!CloudSyncService.shared.isAvailable)

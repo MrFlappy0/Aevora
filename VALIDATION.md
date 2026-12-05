@@ -1,5 +1,9 @@
 # Carnet de validation
 
+## 3.1 — consentement, surfaces et ergonomie
+
+iPhone SE simulé : parcours Focus et corbeille réussi, 5 tests TimerSurfaceTests réussis. Mac : ouverture des Réglages, masquage et réouverture de la sidebar native par clic, test UI réussi. Parité des snapshots app/widget et sept langues contrôlées pour la recommandation ajoutée. Preuves réutilisées pour le guide, les rendus widgets, les migrations et le CSV privé. Aucune campagne complète, mesure énergétique ni opération de livraison.
+
 ## 3.1 — validation ciblée depuis 1e2454f
 
 - Mac : 25 tests Xcode ciblés (Continuité, Calendrier et migrations), puis 2 parcours UI isolés réussis. iPhone sim : 16 tests de localisation et 2 parcours UI réussis avant le changement du sélecteur de menu. iPad sim : 2 tests de disposition et de saisie réussis avec les produits réutilisés. Le scénario corbeille repasse sur iPad et iPhone avec le sélecteur d’accessibilité corrigé. Le retest iPhone seul a réutilisé le binaire après l’arrêt du runner groupé.

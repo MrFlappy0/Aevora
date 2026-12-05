@@ -75,8 +75,10 @@ import SwiftData
             switch outcome {
             case .rejected(.pendingCompletion), .failed:
                 throw FocusIntentError.timerBusy
-            default:
+            case .executed, .queued, .rejected(.duplicateCommand):
                 break
+            case .rejected:
+                throw FocusIntentError.staleSurface
             }
         }
         #endif

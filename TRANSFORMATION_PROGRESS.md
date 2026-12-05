@@ -1,5 +1,9 @@
 # Transformation Aevora — point de reprise
 
+## 3.1 — derniers contrôles avant préparation TestFlight
+
+Corbeille testée sur iPhone SE simulé et sidebar Réglages testée au clic sur Mac. Catalogue et widgets préservés, pont Intent corrigé. La 3.1 lit l’archive V1. La 3.0 refuse une archive V2 avant toute réécriture et reste hors des commandes partagées V2. Recettes CloudKit, EventKit, intégrations Apple et endurance sur appareils toujours ouvertes.
+
 ## 3.1 — validation autonome depuis 1e2454f
 
 Trois contrôleurs isolés couvrent le départ, les commandes distantes, le changement de durée en pause, les révisions concurrentes et la sauvegarde unique après perte du reçu. Le parcours UI Mac n’a pas révélé de panne sur préparation, fin, réessai ou corbeille. BUG-004 reste sans description permettant de conclure. L’iPhone physique contient déjà Aevora 3.0 (12), sans iPad physique associé. Le cahier V10 et les validations réelles CloudKit/EventKit restent ouverts.

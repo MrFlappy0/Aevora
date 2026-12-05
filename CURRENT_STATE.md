@@ -1,5 +1,9 @@
 # Aevora — état actuel
 
+## 3.1 — clôture fonctionnelle ciblée
+
+L’accueil recommande explicitement iCloud et Calendrier avec consentements indépendants. Widgets et activités en direct signalent l’indisponibilité du pont et le refus d’une commande obsolète. La sidebar des réglages Mac masque et restaure la navigation en test UI.
+
 ## 3.1 — validation ciblée de bout en bout
 
 Le cadran d’une concentration partagée en pause soumet le nouveau temps restant à l’autorité iCloud en conservant le temps déjà concentré. Le cadran prêt retrouve la durée locale. Le CSV historique exclut les notes privées, que l’archive JSON V2 conserve.
