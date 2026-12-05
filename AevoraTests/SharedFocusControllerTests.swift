@@ -30,6 +30,11 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
     }
     func send(_ command: SharedFocusCommand, account: String) throws -> SharedFocusCloudStore.Receipt {
         guard let state = current else { throw SharedFocusError.staleSession }
+        if state.id != command.sessionID,
+           let finished = receipts.first(where: { $0.id == command.sessionID && $0.acceptedCommandIDs.contains(command.id) }) {
+            return .init(state: finished, serverNow: now, receivedUptime: ProcessInfo.processInfo.systemUptime,
+                         uncertainty: 0, historical: true)
+        }
         current = try state.applying(command, serverNow: now)
         if let current, current.terminal, !receipts.contains(where: { $0.id == current.id }) { receipts.append(current) }
         if loseNextReply { loseNextReply = false; throw SharedFocusError.unavailable }
@@ -99,14 +104,21 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
         let restored = SharedFocusController(timer: restoredTimer, context: storage.mainContext, defaults: defaults,
             transport: transport, storageURL: url, automaticallyPolls: false)
         #expect(restored.pending)
+        let successorID = UUID()
+        let completed = await transport.current
+        _ = try await transport.start(id: successorID, device: "iPad", title: "Next", minutes: 25,
+                                      commandID: UUID(), expected: completed, detail: nil, organization: nil,
+                                      plan: nil, prepared: false, account: "account")
         await restored.synchronize()
+        #expect(restored.state?.id == successorID)
+        #expect(restoredTimer.sessionID == successorID)
         await restored.synchronize()
         let sessions = try storage.mainContext.fetch(FetchDescriptor<PomodoroSession>())
         #expect(sessions.count == 1)
         #expect(sessions.first?.sessionID == id)
         #expect(sessions.first?.durationMinutes == 2)
         #expect(!restored.pending)
-        #expect(restoredTimer.state == .ready)
+        #expect(restoredTimer.state == .focusing)
     }
 
     @Test func accountChangeRetainsCommandAndCannotStartLocalTimer() async throws {

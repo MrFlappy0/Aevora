@@ -9,7 +9,7 @@ final class TimerRuntime {
     private let startInterval: (String) -> Void
     private let publish: () -> Void
     private let reportError: (String?) -> Void
-    private let didComplete: () -> Void
+    private let didComplete: (CompletedFocusInterval) -> Void
     private var ticking: Task<Void, Never>?
     private var transition: Task<Void, Never>?
     private var started = false
@@ -19,7 +19,7 @@ final class TimerRuntime {
          save: @escaping (CompletedFocusInterval) throws -> Void,
          startInterval: @escaping (String) -> Void, publish: @escaping () -> Void = {},
          reportError: @escaping (String?) -> Void = { _ in },
-         didComplete: @escaping () -> Void = {}) {
+         didComplete: @escaping (CompletedFocusInterval) -> Void = { _ in }) {
         self.timer = timer
         self.defaults = defaults
         self.save = save
@@ -72,7 +72,7 @@ final class TimerRuntime {
         _ = timer.acknowledgeCompletion(id: completed.id)
         reportError(nil)
         if timer.shouldAutomaticallyStartCurrentInterval { startInterval(completed.title) }
-        didComplete()
+        didComplete(completed)
     }
 
     private func finishPendingIfNeeded() {

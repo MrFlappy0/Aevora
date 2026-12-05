@@ -20,6 +20,11 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
         let serverNow: Date
         let receivedUptime: TimeInterval
         let uncertainty: TimeInterval
+        var historical = false
+
+        var estimatedServerNow: Date {
+            serverNow.addingTimeInterval(max(0, ProcessInfo.processInfo.systemUptime - receivedUptime))
+        }
     }
 
     private let container: CKContainer
@@ -177,7 +182,7 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
         guard state.acceptedCommandIDs.contains(commandID) else { return nil }
         let sample = try await serverClock(account: account, force: false)
         try await confirm(account)
-        return Receipt(state: state, serverNow: sample.0, receivedUptime: sample.1, uncertainty: sample.2)
+        return Receipt(state: state, serverNow: sample.0, receivedUptime: sample.1, uncertainty: sample.2, historical: true)
     }
 
     private func persist(_ state: SharedFocusState, canonical: CKRecord, account: String) async throws {

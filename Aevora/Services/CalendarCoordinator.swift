@@ -136,15 +136,15 @@ final class CalendarCoordinator {
                 deadline: timerSession.deadline, isBreak: timerSession.isBreak)
         }, reportError: { [weak self] message in
             if let message { self?.appMessage = message }
-        }, didComplete: { [weak self] in
+        }, didComplete: { [weak self, weak container] completed in
             guard let self else { return }
             if publishesSurfaces {
                 CloudSyncService.shared.scheduleSync()
             }
-            Task {
+            Task { [weak self, weak container] in
+                guard let self, let container else { return }
                 await self.processPendingCalendarFinalizations()
-                if let id = self.timerSession.lastCompletion?.id,
-                   let session = try? context.fetch(FetchDescriptor<PomodoroSession>(predicate: #Predicate { $0.sessionID == id })).first {
+                if let session = try? SessionHistoryStore.session(id: completed.id, in: container.mainContext) {
                     try? self.historyCalendar?.check(session)
                 }
             }

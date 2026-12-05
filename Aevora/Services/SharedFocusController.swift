@@ -165,7 +165,7 @@ final class SharedFocusController {
             if journal.account == nil {
                 var next = journal; next.account = account; try persist(next)
             }
-            let receipt: SharedFocusCloudStore.Receipt
+            let acknowledgement: SharedFocusCloudStore.Receipt
             if let pending = journal.pending {
                 if let title = pending.title, let minutes = pending.minutes {
                     #if os(macOS)
@@ -173,14 +173,22 @@ final class SharedFocusController {
                     #else
                     let device = UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
                     #endif
-                    receipt = try await transport.start(id: pending.command.sessionID, device: device,
+                    acknowledgement = try await transport.start(id: pending.command.sessionID, device: device,
                         title: title, minutes: minutes, commandID: pending.command.id,
                         expected: pending.expected, detail: pending.detail, organization: pending.organization, plan: pending.plan, prepared: pending.prepared ?? false, account: account)
                 } else {
-                    receipt = try await transport.send(pending.command, account: account)
+                    acknowledgement = try await transport.send(pending.command, account: account)
                 }
             } else {
+                acknowledgement = try await transport.fetch(account: account, resampleClock: forceClock)
+            }
+            let receipt: SharedFocusCloudStore.Receipt
+            if acknowledgement.historical, let completed = acknowledgement.state {
+                try materialize(completed)
+                confirmed(completed)
                 receipt = try await transport.fetch(account: account, resampleClock: forceClock)
+            } else {
+                receipt = acknowledgement
             }
             // Save completed receipts before advancing the cursor or clearing the durable command.
             var token = try journal.changeToken.flatMap {
@@ -210,7 +218,7 @@ final class SharedFocusController {
             next.pending = nil; next.state = receipt.state
             next.changeToken = try token.map { try NSKeyedArchiver.archivedData(withRootObject: $0, requiringSecureCoding: true) }
             try persist(next)
-            if let submitted, submitted.title != nil, let state = receipt.state,
+            if let submitted, submitted.title != nil, let state = acknowledgement.state,
                state.id == submitted.command.sessionID,
                state.acceptedCommandIDs.contains(submitted.command.id) {
                 let detail = submitted.detail
@@ -223,15 +231,16 @@ final class SharedFocusController {
             }
             checkedAt = .now; message = nil; rejectedCommand = false
             if let state = receipt.state {
+                let serverNow = receipt.estimatedServerNow
                 if presentedState != state || forceClock {
-                    timer.applyShared(state, serverNow: receipt.serverNow)
+                    timer.applyShared(state, serverNow: serverNow)
                     presentedState = state
                 }
                 confirmed(state)
                 if state.phase == .completed, let nextPlan = state.plan?.successor(), let nextID = state.nextID {
                     Task { try? self.queueSuccessor(of: state, id: nextID, plan: nextPlan) }
                 }
-                if state.phase == .focusing, state.remaining(at: receipt.serverNow) == 0 {
+                if state.phase == .focusing, state.remaining(at: serverNow) == 0 {
                     Task { try? self.enqueue(.reconcile) }
                 }
             }
