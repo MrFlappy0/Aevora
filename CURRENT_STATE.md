@@ -1,5 +1,9 @@
 # Aevora — état actuel
 
+## TestFlight 3.1 — reprise après le build 13
+
+Le build 13 a réussi les compilations et archives iOS/macOS et les tests macOS. Les deux échecs iOS (iPad 10e génération et iPad mini 6) ont bloqué les post-actions internes. Le test ouvre désormais la corbeille et le retour depuis la barre d’outils ou son menu Plus, selon la largeur. 3.0 (12) reste la dernière distribution interne confirmée.
+
 ## 3.1 — état de livraison au 5 décembre 2026
 
 La branche Enhance porte le produit candidat 3.1. Le projet reste configuré en 3.0 (12) jusqu’à confirmation des compteurs Apple et des prérequis. La 3.0 (12) est la référence de distribution fournie par le propriétaire.

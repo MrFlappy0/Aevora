@@ -1,5 +1,10 @@
 # Carnet de validation
 
+## 3.1 (13) — résultat Xcode Cloud
+
+Le tag `testflight-3.1-b13` a déclenché automatiquement Default sur `c5596d25c2d43677320db77552f45c224a867ce7`. Les builds et archives iOS/macOS et les tests macOS ont réussi. Test iOS : **271/273**, avec deux échecs du parcours Historique sur iPad (10e génération) et iPad mini (6e génération), iOS 27.2. L’action Corbeille était absente des boutons directs de la barre d’outils, qui présentait Plus. Les deux post-actions internes ont été ignorées. Le 6 décembre, le parcours ciblé corrigé a réussi localement sur les deux modèles iPad exacts et sur iPhone SE. Le test ouvre le menu Plus lorsque l’action n’est pas directement accessible, puis vérifie la suppression et la restauration. Dry-run, builds locaux signés Development et 165 tests SwiftPM obligatoires avaient réussi.
+
+
 ## 3.1 — transition d’archive iCloud
 
 - macOS, suite Xcode CloudSyncService ciblée : 16 tests réussis. Fixture SwiftData V3 avec V1 existante, conversion bloquée avant accord, écriture 3.0 concurrente, puis appareil mis à niveau après édition hors ligne. La V2 conserve les préférences et deux identités uniques. Le transport est simulé.
