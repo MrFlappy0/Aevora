@@ -1,5 +1,9 @@
 # Aevora — état actuel
 
+## Version 3.2 (16) — push source uniquement
+
+Le propriétaire prend en charge Xcode Cloud et demande uniquement de pousser la version. Les huit configurations passent de 3.1 (14) à 3.2 (16), sans modification de signature ni de droits. Aucun script de release exécuté, aucun tag créé ni lancement manuel Cloud. Les validations du code candidat restent décrites dans VALIDATION ; résultat Cloud et disponibilité TestFlight à confirmer après le lancement du propriétaire.
+
 ## 3.2 (16) — candidat validé, push main en attente
 
 Tests iPad 10 et mini 6 : 2/2 UI chacun. Builds Release Mac/iOS et vérifications strictes des signatures réussis (produits Development, pas distribution). Candidat fonctionnel `429ade6` poussé sur codex/aevora-3.2. Le build 16 n'est pas déclenché : la revue automatique exige une autorisation explicite du push main, demandée au propriétaire. Aucun bump/tag ni modification de main. Après accord : avancer main en fast-forward, pousser, refaire le préflight puis exécuter une seule fois la release 3.2 (16). Preuves détaillées et réserves CloudKit/EventKit dans VALIDATION.

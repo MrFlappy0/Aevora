@@ -1,5 +1,9 @@
 # Transformation Aevora — point de reprise
 
+## Version poussée pour lancement Cloud par le propriétaire
+
+Instruction finale : pousser uniquement 3.2 (16), sans déclencher Xcode Cloud. Bump des huit configurations, validations ciblées de cohérence ; ne pas créer testflight-3.2-b16 ni exécuter release-testflight.sh. Les preuves fonctionnelles précédentes sont conservées. Suivi Cloud à reprendre après lancement du propriétaire.
+
 ## Prêt pour le passage main — 3.2 (16)
 
 Validation complémentaire terminée : iPhone physique, iPhone simulé, UI Mac et deux anciens iPad en échec, builds Release signés Mac/iOS. Branche candidate poussée à 429ade6. Revue automatique bloque spécifiquement le push de main en attendant son autorisation explicite ; aucun contournement ni déclenchement partiel. Prochaine action : accord main, puis fast-forward/push/préflight/release 3.2 (16) une seule fois et suivi Cloud. La validation réseau multi-appareils et EventKit réel restent ouvertes.

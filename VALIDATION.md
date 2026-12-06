@@ -1,5 +1,9 @@
 # Carnet de validation
 
+## Bump source 3.2 (16) — sans déclenchement Cloud
+
+Accord explicite du push main reçu, puis consigne finale du propriétaire : il gère Xcode Cloud, pousser uniquement la version. Huit MARKETING_VERSION 3.1 → 3.2 et huit CURRENT_PROJECT_VERSION 14 → 16 ; signature, droits et code fonctionnel inchangés. Contrôles de compte, plutil, parité et diff effectués avant commit. Tests métier/UI/physiques et builds Release du même code candidat ci-dessous ; pas de nouvelle compilation ni distribution revendiquée pour ce bump. Aucun tag, aucun lancement manuel ou script de release. L'ancien worktree main temporaire est absent/prunable ; son registre n'est pas effacé et les autres worktrees sont préservés.
+
 ## Complément final avant déclenchement 3.2 (16)
 
 ### iPad

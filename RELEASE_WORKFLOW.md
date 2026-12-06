@@ -1,5 +1,9 @@
 # Aevora — Git, versionnement et livraison
 
+## Consigne finale 3.2 (16) — push source uniquement
+
+Le propriétaire confirme le push main, puis reprend lui-même le lancement Xcode Cloud. Pousser les sources configurées en 3.2 (16) sans tag testflight ni appel au script de release ; ne pas démarrer Default manuellement. L'autorisation précédente de déclenchement automatisé est remplacée par cette consigne. Next Build Number 16 a été vérifié ; résultats du run à relever après le lancement du propriétaire.
+
 ## Livraison 3.2 (16) — autorisée le 6 décembre 2026
 
 Demande explicite : valider, pousser puis build 16 version 3.2. Canal existant Testeur Interne, workflow Default. Contrôle Safari direct après connexion du propriétaire : build Cloud 15 réussi, Next Build Number 16 ; Default actif, dernière modification 3 décembre 11:47. Main distant f1e303e intégré au candidat, preuves dans VALIDATION. Exécuter le préflight depuis main propre/synchronisé puis une seule fois `./scripts/release-testflight.sh --build 16 3.2 --confirm testflight-3.2-b16`. Aucun autre incrément automatique ; vérifier déclenchement/révision et résultat Cloud séparément. Pas de publication App Store ou déploiement CloudKit Production.
