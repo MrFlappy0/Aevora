@@ -1,5 +1,9 @@
 # Aevora — Master Roadmap
 
+## Préparation 3.2
+
+Les retours du 6 décembre et les critères de recette sont regroupés dans le [cahier des correctifs 3.2](AEVORA_3_2_FIXES.md). Les causes et solutions restent à vérifier sur la version concernée.
+
 ## Transformation 3.1 — Enhance V10
 
 État au 5 décembre 2026. La matrice s’appuie sur les lots observés et les décisions conservées dans [TRANSFORMATION_PROGRESS.md](TRANSFORMATION_PROGRESS.md). Les preuves exécutées sont dans [VALIDATION.md](VALIDATION.md).

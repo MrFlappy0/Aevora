@@ -1,5 +1,9 @@
 # Carnet de validation
 
+## Cahier 3.2 et présentation publique — 6 décembre 2026
+
+Les signalements et leurs critères de recette sont consignés dans [le cahier 3.2](AEVORA_3_2_FIXES.md). Aperçu du site vérifié sur ordinateur avec les captures produit et la navigation. Les visuels App Store sont des exports anglais de l’interface actuelle. Le référencement du cahier figure dans le projet Xcode. Ce lot documentaire et visuel ne modifie aucun comportement de l’app. Les scénarios iCloud, Calendrier et trackpad restent à reproduire.
+
 ## Rangement du dépôt — 6 décembre 2026
 
 Contrôle documentaire : liens relatifs modifiés vérifiés, fichier projet parsé, contrôles structurels montrant que seuls les deux groupes de navigation Xcode changent. La revue Phase 06 a été ouverte depuis le nouveau groupe Archives dans Xcode. Le ZIP Development 1.0 (1) reste récupérable à son commit d’origine et son SHA-256 est consigné dans Delivery. Aucun changement de code ni résultat de build ou de test revendiqué.

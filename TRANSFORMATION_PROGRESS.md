@@ -1,5 +1,9 @@
 # Transformation Aevora — point de reprise
 
+## Préparation 3.2
+
+Les retours du 6 décembre et les critères de recette sont regroupés dans le [cahier des correctifs 3.2](AEVORA_3_2_FIXES.md). Les causes et solutions restent à vérifier sur la version concernée.
+
 ## Rangement du dépôt
 
 Lot documentaire indépendant de la transformation 3.1. Les anciennes revues sont regroupées dans `Archives/`, y compris dans le navigateur Xcode. La procédure de récupération de l’archive Development 1.0 (1) est conservée dans [Delivery](Delivery/README.md).

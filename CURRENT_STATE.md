@@ -1,5 +1,9 @@
 # Aevora — état actuel
 
+## Préparation 3.2
+
+Les retours du 6 décembre et les critères de recette sont regroupés dans le [cahier des correctifs 3.2](AEVORA_3_2_FIXES.md). Les causes et solutions restent à vérifier sur la version concernée.
+
 ## Rangement du dépôt
 
 Les audits, revues datées et prompts d’icône sont regroupés dans `Archives/`. Les documents actifs et les ressources du produit restent à leur emplacement. Le ZIP Development 1.0 (1) est retiré de la branche courante et reste récupérable depuis Git. Voir [Delivery](Delivery/README.md).
