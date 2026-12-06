@@ -216,6 +216,7 @@ struct iPhoneProductionRenderingTests {
             try await render(HistoryScreen(), name: "controlled-history-overview-\(mode)", dark: dark)
             try await render(HistoryScreen(initiallyShowsSessions: true), name: "controlled-history-sessions-\(mode)", dark: dark)
             try await render(settingsView, name: "controlled-settings-\(mode)", dark: dark)
+            try await render(settingsView, name: "controlled-settings-english-\(mode)", dark: dark, language: "en")
             try await render(
                 TaskWorkspaceInspector(
                     task: primaryTask,

@@ -15,3 +15,6 @@ xcuserdata/
 
 # Ephemeral Xcode Cloud test-action settings (never used by Release)
 /Configuration/Aevora-CloudTests.generated.xcconfig
+
+# Local Codex / Antigravity session handoff
+HANDOFF.md

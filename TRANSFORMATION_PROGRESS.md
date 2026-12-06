@@ -1,5 +1,17 @@
 # Transformation Aevora — point de reprise
 
+## Finalisation du lot restant — 6 décembre 2026
+
+Reprise effective du kit/passation non poussés et raffinement local du site. Sources HTTP identifiées sur port distinct pour exclure un rendu étranger/cache ; accueil desktop/mobile et assistance petite largeur inspectés. ZIP du site actualisé. Recettes matérielles bloquées à l'initialisation CoreDevice, sans résultat de synchronisation inventé. Prochaine étape : appareils accessibles, puis revue de l'URL publique confirmée.
+
+## Revue site anglais, kit App Store et passation — 6 décembre 2026
+
+Le site anglais local a été relu statiquement (index, assistance, confidentialité, CSS et liens). Sa vérification visuelle en ligne reste à reprendre depuis un navigateur disposant du réseau et de l’URL GitHub Pages confirmée. Aucune promesse iCloud n’a été élargie avant validation CloudKit réelle.
+
+Les textes anglais App Store (What’s New, App Review et FAQ) décrivent maintenant les changements 3.2 éprouvés sans promettre de latence matérielle. La capture iPhone Settings utilise le rendu anglais du code courant ; galleries EN et ZIP anglais/complet actualisés. Aevora reste en pré-livraison ; aucun upload ni release.
+
+Création locale de `AGENTS.md` compact (55 lignes), symlink `GEMINI.md -> AGENTS.md` et `HANDOFF.md` conforme au modèle ; `HANDOFF.md` est ignoré par Git comme demandé. La racine n’a pas de `package.json` : la stack observée est Swift/SwiftUI/Xcode avec harness SwiftPM sans dépendance.
+
 ## Sauvegarde complète du workspace — 6 décembre 2026
 
 Demande explicite : inclure les éléments préexistants jusque-là préservés hors des lots iCloud/ergonomie. Site statique, deux dossiers de préparation App Store, trois ZIP et réordonnancement de référence Xcode inclus dans le lot de sauvegarde. Aucun fichier supprimé ni contenu de livraison réécrit. Le site et les dossiers contiennent des champs de préparation : leur versionnement ne signifie pas soumission ou publication validée. Les recettes matérielles précédentes restent ouvertes.

@@ -62,4 +62,4 @@ Keywords
 pomodoro,timer,focus,study,tasks,deep work,time tracker,breaks,goals,productivity
 
 What's New — use only when the field is available
-Aevora 3.1 adds control of a shared session across compatible devices, private notes, activities and categories, a weekly review, and a −5 minute control. Existing iCloud archives upgrade after confirmation in Settings.
+Aevora 3.2 refines History and Settings, clarifies Calendar session links, and verifies linked events automatically when Calendar access is available.

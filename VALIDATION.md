@@ -1,5 +1,28 @@
 # Carnet de validation
 
+## Finalisation du lot local — 6 décembre 2026
+
+### Site
+
+Revue HTTP locale des sources courantes : accueil ordinateur et mobile 390 px, accueil/assistance 320 px. Fond des captures adouci, ombres réduites, cibles tactiles navigation/FAQ de 44 px ; passage en colonne étendu à 900 px après observation d'un titre trop étroit à 721 px. URL de feuille de style versionnée contre le cache. ZIP GitHub Pages régénéré à la racine, avec .nojekyll. Le premier port 8765 affichait un autre site et ses captures sont écartées ; revue des sources sur 18743. Aucune revue publique ni publication revendiquée.
+
+### Appareils et iCloud
+
+`xcrun devicectl list devices` échoue : CoreDeviceService ne s'initialise pas dans cet environnement. Aucune recette physique iCloud/APNs/Calendrier ni geste macOS validée ; activation par défaut différée. Les tests de rendu iPhone précédents restent la preuve du seul ajout de fixture anglaise, sans nouveau build applicatif dans ce lot.
+
+### Kit et Git
+
+Intégrité des ZIP App Store EN/complet contrôlée à nouveau ; changements textuels et fixture de rendu relus. Lot de développement sans modification de version, signature, tag ou distribution. Vérification finale des liens et ZIP et diff avant commit/push.
+
+## Revue du site et du kit anglais, passation — 6 décembre 2026
+
+- Site : vérification statique des liens locaux depuis toutes les pages HTML de `website/` et des deux kits, aucune cible manquante. Les ressources d’images/styles et points d’entrée de navigation existent ; le CSS prévoit la mise en colonne mobile à 720 px, le support/layout sur petite largeur et le retour à plusieurs colonnes sur desktop. Pas de rendu visuel mobile/desktop : le navigateur de revue refuse `file://` et les hôtes GitHub ne sont pas accessibles depuis l’environnement. Ce constat ne vaut pas revue finale du site public.
+- iPhone 18 Pro simulé, iOS 27.2 : `iPhoneProductionRenderingTests/productionLayoutsRenderWithIsolatedFixtures()` réussi, 40,134 s (`/private/tmp/aevora-review-ios-final.log`, résultat `/private/tmp/aevora-review-ios-final.xcresult`). Rendu anglais clair/sombre ajouté pour Settings et inspecté ; capture marketing construite à partir du rendu sombre 1206×2622.
+- Captures anglaises Settings remplacées dans `Delivery/App Store/Visuals/iPhone/03-settings.jpg` et `Delivery/App Store 2/Visuels/EN/iPhone/03-settings.jpg`. Le champ marketing `What’s New` fait 150 caractères. Aide anglaise décrit commandes iCloud en attente/confirmées et la vérification Calendrier sans écriture implicite. Les textes iCloud du site n’ont pas été actualisés avant la recette réelle entre appareils.
+- Archives EN et complète régénérées ; intégrité `zipfile.testzip()` sans erreur, respectivement 25 et 64 entrées. Empreinte SHA256 de la capture EN identique aux fichiers source et à leurs entrées ZIP ; la capture FR du kit bilingue reste inchangée. Aucun envoi App Store.
+- Initialisation de passation : `AGENTS.md` = 55 lignes ; protocole obligatoire présent ; `GEMINI.md` est un symlink vers `AGENTS.md` ; `HANDOFF.md` correspond au modèle et est ignoré par `.gitignore`. `AGENTS.md` reste référencé dans le groupe racine de `Aevora.xcodeproj`; le volatile `HANDOFF.md` n’y est pas référencé. `package.json` absent ; stack Swift/SwiftUI/Xcode et harness SwiftPM vérifiés dans le dépôt.
+- `git diff --check` propre. Les liens source ont été vérifiés statiquement ; pas de build de l’app entière, de publication du site, d’installation, de tag ou de release.
+
 ## Sauvegarde complète demandée — 6 décembre 2026
 
 Lot de fichiers préexistants explicitement autorisé par « Push toutes les change » : `website/`, `Delivery/App Store/`, `Delivery/App Store 2/`, `Aevora - dossier App Store.zip`, `Aevora - dossier App Store EN.zip`, `Aevora - site GitHub Pages.zip` et réordonnancement d’une PBXFileReference inchangée sur le fond. Les commits applicatifs `fcc73c0` et `7da534e` étaient déjà poussés avant ce lot.

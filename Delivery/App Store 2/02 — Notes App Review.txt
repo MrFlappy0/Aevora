@@ -4,7 +4,7 @@ Aevora is a focus timer and session journal for iPhone, iPad, and Mac. The core 
 
 To review the core workflow, complete or skip setup, choose a duration in Focus, start a session, pause and resume it, then end it and keep the result. In History > Sessions, open the saved entry and try moving it to Trash and restoring it. The −5 minute control is available when more than five minutes remain.
 
-iCloud sync and Shared Focus are optional. To review Shared Focus, enable it on two compatible devices signed in to the same iCloud account and start a focus session. If the account contains a legacy archive, the archive migration has an explicit confirmation in Settings. Calendar logging and notifications require their respective system permissions and may be declined. The app can be reviewed offline using its local features.
+iCloud sync and Shared Focus are optional. To review Shared Focus, enable it on two compatible devices signed in to the same iCloud account and start a focus session. Shared Focus commands show whether confirmation is pending or complete; offline commands remain pending. Calendar logging and notifications require their respective system permissions and may be declined. When Calendar access is already available, History checks whether a session's linked event still exists; this check does not create or modify events. The app can be reviewed offline using its local features.
 
 App Review contact (private field)
 First name: [to complete]

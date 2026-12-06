@@ -1,5 +1,15 @@
 # Aevora — état actuel
 
+## Finalisation locale — 6 décembre 2026
+
+Kit anglais et passation relus pour sauvegarde sur codex/aevora-3.2. Site : ajustements visuels locaux (fond, ombres, cibles tactiles, adaptation tablette) et ZIP synchronisé ; revue locale distincte d'une publication. Accès appareils bloqué par CoreDeviceService : iCloud réel, Calendrier et gestes Mac restent à recetter. Aucune activation par défaut ni livraison.
+
+## Revue du site et du kit anglais — 6 décembre 2026
+
+Revue des sources du site et de ses pages d’assistance/confidentialité : navigation et ressources relatives présentes ; le texte iCloud reste prudent sur l’option d’activation, l’attente hors ligne et la confirmation de Shared Focus. Il n’a pas été modifié, car la recette CloudKit réelle entre appareils 3.2 reste ouverte. Le rendu mobile/ordinateur du site public n’a pas pu être inspecté : URL publique non résolue par cet environnement et navigateur de revue refusant l’accès `file://`.
+
+Kit anglais : champs What’s New/App Review et FAQ alignés sur les réglages, vérification Calendrier automatique et états de commande confirmée/en attente. Capture iPhone Settings refaite depuis le rendu contrôlé 3.2 et remplacée dans les deux galeries anglaises ; archives EN et complète régénérées. Pas de soumission App Store.
+
 ## Sauvegarde des éléments de livraison — 6 décembre 2026
 
 À la demande explicite du propriétaire de pousser tous les changements : versionnement du site statique `website/`, des dossiers App Store FR/EN et des trois ZIP associés, ainsi que du réordonnancement préexistant d’une référence Xcode. Aucun changement de code applicatif, version, droit ou signature dans ce lot. Contrôles de liens, intégrité des ZIP et référence projet dans VALIDATION ; aucune publication App Store ou release déclenchée par commande.

@@ -1,6 +1,6 @@
 :root {
   color-scheme: light;
-  --paper: #f5f7fb;
+  --paper: #f8f9fc;
   --surface: #fff;
   --ink: #101c34;
   --muted: #465974;
@@ -44,11 +44,11 @@ p { color: var(--muted); text-wrap: pretty }
 .button.secondary { border: 1px solid #cad7e9; color: var(--ink); background: #ffffff9e }
 .button.secondary:hover { border-color: #8cadd6; background: white }
 
-.product-stage { isolation: isolate; overflow: hidden; position: relative; min-height: 445px; aspect-ratio: 1.13; border-radius: 30px; background: radial-gradient(ellipse at 29% 27%, #d7edff 5%, #95bbfa 44%, #315dc2 92%); border: 1px solid #b1c9f1 }
-.orbit { position: absolute; inset: -34%; transform: rotate(-20deg); background: repeating-radial-gradient(ellipse closest-side, #ffffff00 0 20px, #ffffff42 21px 22px, #ffffff00 23px 42px); opacity: .52 }
+.product-stage { isolation: isolate; overflow: hidden; position: relative; min-height: 445px; aspect-ratio: 1.13; border-radius: 30px; background: linear-gradient(145deg, #edf3fd, #dce8fa); border: 1px solid #d5e0f0 }
+.orbit { position: absolute; inset: -34%; transform: rotate(-20deg); background: repeating-radial-gradient(ellipse closest-side, #ffffff00 0 20px, #ffffff42 21px 22px, #ffffff00 23px 42px); opacity: .16 }
 .mac-shot, .phone-shot { position: absolute; outline: 1px solid #0b295435; background: white }
-.mac-shot { left: 7%; top: 12%; width: 79%; border: 5px solid #172337; border-radius: 15px; box-shadow: 0 28px 50px #102f7180 }
-.phone-shot { right: 7%; bottom: 8%; width: 31%; border: 5px solid #172337; border-radius: 21px; box-shadow: 0 18px 34px #102f71a0 }
+.mac-shot { left: 7%; top: 12%; width: 79%; border: 5px solid #172337; border-radius: 15px; box-shadow: 0 20px 45px #102f7126 }
+.phone-shot { right: 7%; bottom: 8%; width: 31%; border: 5px solid #172337; border-radius: 21px; box-shadow: 0 16px 32px #102f7133 }
 .feature-section { padding-bottom: 86px }
 .section-intro { max-width: 750px; margin-bottom: 27px }
 .section-intro p { margin-top: 16px; font-size: 1.12rem }
@@ -100,7 +100,7 @@ details p { padding: 9px 0 0 16px }
   .hero { padding-block: 52px 63px; gap: 26px }
   .product-stage { min-height: 320px }
 }
-@media (max-width: 720px) {
+@media (max-width: 900px) {
   .shell { width: calc(100% - 38px) }
   .header-inner { min-height: 66px; gap: 10px }
   nav { gap: 12px }
@@ -120,4 +120,10 @@ details p { padding: 9px 0 0 16px }
 @media (max-width: 355px) {
   .header-inner { flex-wrap: wrap; padding-block: 10px }
   h1 { font-size: 3.8rem }
+}
+
+/* Comfortable navigation targets on touch screens. */
+@media (pointer: coarse) {
+  nav a { display: inline-flex; align-items: center; min-height: 44px }
+  summary { min-height: 44px; align-content: center }
 }
