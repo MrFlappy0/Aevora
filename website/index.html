@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Set a focus timer, organize work by project and see where your time goes. Aevora for iPhone, iPad and Mac.">
-  <meta name="theme-color" content="#f5f7fb">
+  <meta name="theme-color" content="#0a1120">
   <meta property="og:title" content="Aevora — Focus timer for iPhone, iPad and Mac">
   <meta property="og:description" content="Set a focus timer, organize work by project and see where your time goes. Aevora for iPhone, iPad and Mac.">
   <title>Aevora — Focus timer for iPhone, iPad and Mac</title>
   <link rel="icon" href="assets/icon.png" type="image/png">
   <link rel="stylesheet" href="assets/site.css">
 </head>
-<body>
+<body class="home">
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header"><div class="shell header-inner">
     <a class="brand" href="index.html"><img src="assets/icon.png" width="32" height="32" alt=""><span>Aevora</span></a>
@@ -22,9 +22,9 @@
       <div class="shell hero-inner">
         <div class="hero-copy">
           <p class="platform">iPhone · iPad · Mac</p>
-          <h1>One thing<br>at a time.</h1>
-          <p class="lead">A focus timer for the work in front of you, and a journal for the time you put into it.</p>
-          <div class="actions"><a class="button primary" href="#getting-started">See how it works <span aria-hidden="true">↓</span></a><a class="button secondary" href="support.html">Get support</a></div>
+          <h1>Make time<br>for what matters.</h1>
+          <p class="lead">Aevora pairs a precise focus timer with a workspace and a private record of the time you spend.</p>
+          <div class="actions"><a class="button primary" href="#getting-started">Start with Focus <span aria-hidden="true">↓</span></a><a class="button secondary" href="#features">Explore the app</a></div>
         </div>
         <div class="product-stage">
           <img class="mac-shot" src="assets/focus-mac.jpg" width="1450" height="934" alt="The Aevora focus timer on Mac with session controls" fetchpriority="high">
@@ -34,14 +34,29 @@
     </section>
 
     <section class="feature-section shell" id="features">
-      <div class="section-intro"><h2>Plan, focus, review.</h2><p>Set a timer for a single task or organize a whole week of work.</p></div>
-      <div class="feature-grid">
-        <article class="feature feature-timer"><h3>Set your own pace.</h3><p>Choose a duration on the 300° dial, use a quick preset or apply a saved profile. Pause, resume or adjust the remaining time by −5 or +5 minutes.</p></article>
-        <article class="feature feature-sync"><h3>Pick up on another device.</h3><p>With optional iCloud sync, keep your data across devices. Shared Focus lets compatible devices on the same iCloud account control a shared session when enabled.</p></article>
-        <article class="feature feature-media"><div><h3>Give each session a place.</h3><p>Link it to a task, project or activity. Add a private note to remember what you were working on.</p></div><img src="assets/tasks-ipad.jpg" alt="Aevora task list grouped by project on iPad" loading="lazy"></article>
-        <article class="feature feature-media"><div><h3>See where your time went.</h3><p>Review your sessions, follow daily and weekly goals, and find patterns in charts and the annual calendar.</p></div><img src="assets/history-mac.jpg" alt="Aevora history with a weekly focus chart and annual calendar" loading="lazy"></article>
-      </div>
+      <div class="section-intro"><h2>From the first minute to the bigger picture.</h2><p>Plan the work, give it your attention, and see what you made time for.</p></div>
+      <article class="showcase">
+        <div class="showcase-copy"><p class="eyebrow">Focus timer</p><h3>Work at your own pace.</h3><p>Set the duration on the 300° dial, choose a quick preset, or reuse a saved profile. Pause, resume, or adjust the remaining time by −5 or +5 minutes.</p><p>Set up focus and break cycles for longer stretches of work.</p></div>
+        <div class="showcase-media focus-media"><img src="assets/focus-iphone.jpg" width="483" height="1050" alt="The iPhone focus timer with session time and five-minute adjustment controls" loading="lazy"></div>
+      </article>
+      <article class="showcase reverse">
+        <div class="showcase-copy"><p class="eyebrow">Tasks and projects</p><h3>Know what you’re sitting down to do.</h3><p>Group tasks by project and link a focus session to the work it belongs to. Give a session a title or leave yourself a private note to pick up the thread later.</p></div>
+        <div class="showcase-media"><img src="assets/tasks-ipad.jpg" alt="Aevora tasks and projects on iPad" loading="lazy"></div>
+      </article>
+      <article class="showcase">
+        <div class="showcase-copy"><p class="eyebrow">History and goals</p><h3>See where your time went.</h3><p>Review sessions, correct their details, and follow your daily and weekly goals. Charts and an annual calendar show patterns that are hard to see one day at a time.</p></div>
+        <div class="showcase-media"><img src="assets/history-mac.jpg" alt="Aevora’s weekly focus chart and annual calendar on Mac" loading="lazy"></div>
+      </article>
     </section>
+
+    <section class="continuity" id="icloud"><div class="shell continuity-inner">
+      <div><p class="eyebrow">iCloud and Shared Focus</p><h2>One session across your devices.</h2><p>Start on your Mac and pause from your iPhone. Compatible devices signed in to the same iCloud account can control the session when Shared Focus is enabled.</p></div>
+      <div class="continuity-details">
+        <div><h3>Shared timer</h3><p>Remote updates can take a few seconds. A command is confirmed once Aevora receives the updated state from iCloud.</p></div>
+        <div><h3>History and preferences</h3><p>Optional iCloud sync carries saved sessions, organization and supported settings between devices. Changes can take longer to appear, especially after working offline.</p></div>
+        <a href="support.html#sync-delay">Troubleshoot a sync delay <span aria-hidden="true">→</span></a>
+      </div>
+    </div></section>
 
     <section class="how" id="getting-started"><div class="shell how-inner">
       <div><h2>Start your first session.</h2><p>Open Focus and choose what you want to work on.</p></div>
@@ -52,6 +67,14 @@
       </ol>
     </div></section>
 
+    <section class="shell everyday" aria-labelledby="everyday-title">
+      <div class="section-intro"><h2 id="everyday-title">Fits into your day.</h2></div>
+      <div class="everyday-grid">
+        <article><h3>At a glance</h3><p>Check your timer from widgets and, on supported iPhones, from a Live Activity or the Dynamic Island.</p></article>
+        <article><h3>On your Mac</h3><p>Keep focus controls nearby with the menu bar and Mini Player while you work in another app.</p></article>
+        <article><h3>On your calendar</h3><p>Choose whether to add completed sessions to Apple Calendar. Aevora uses the access you grant in system settings.</p></article>
+      </div>
+    </section>
     <section class="shell closing"><div><h2>Your data stays in your hands.</h2><p>Use Aevora offline, choose whether to enable iCloud and Calendar, and export a CSV or JSON backup.</p></div><a class="button secondary" href="privacy.html">Read the privacy policy <span aria-hidden="true">↗</span></a></section>
   </main>
   <footer class="site-footer"><div class="shell footer-inner">
