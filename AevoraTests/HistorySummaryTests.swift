@@ -463,6 +463,21 @@ struct HistorySummaryTests {
         #expect(report.contains("50 min"))
     }
 
+    @Test func csvNeutralizesLeadingLineBreaksInTitlesAndProjects() {
+        for lineBreak in ["\r\n", "\n", "\r"] {
+            let record = HistoryExport.Record(
+                id: nil,
+                title: lineBreak + "Préparation",
+                startedAt: Date(timeIntervalSince1970: 0),
+                minutes: 25,
+                project: lineBreak + "Projet"
+            )
+
+            let csv = HistoryExport.csv(records: [record])
+            #expect(csv.hasSuffix("\"\",\"'\(lineBreak)Préparation\",\"1970-01-01T00:00:00Z\",\"25\",\"'\(lineBreak)Projet\""))
+        }
+    }
+
     @Test func csvEncodingMatchesFoundationISO8601ByteForByteAcrossEdgeCases() {
         let dates: [Date] = [
             Date(timeIntervalSince1970: 0),

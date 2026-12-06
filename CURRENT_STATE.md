@@ -1,5 +1,9 @@
 # Aevora — état actuel
 
+## 3.2 — premier lot de développement
+
+L’export CSV de l’historique neutralise les retours à la ligne en tête de titre ou de projet, y compris les paires CRLF. Les champs gardent leur contenu et leur échappement CSV. Le lot part de `b0c6da4` sur `codex/aevora-3.2`. Voir [VALIDATION](VALIDATION.md) pour les résultats.
+
 ## TestFlight 3.1 — reprise après le build 13
 
 Le build 13 a réussi les compilations et archives iOS/macOS et les tests macOS. Les deux échecs iOS (iPad 10e génération et iPad mini 6) ont bloqué les post-actions internes. Le test ouvre désormais la corbeille et le retour depuis la barre d’outils ou son menu Plus, selon la largeur. 3.0 (12) reste la dernière distribution interne confirmée.

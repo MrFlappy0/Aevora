@@ -1,5 +1,9 @@
 # Transformation Aevora — point de reprise
 
+## 3.2 — démarrage le 6 décembre 2026
+
+Premier lot retenu pour sa portée ciblée : fiabilisation de l’export CSV de l’historique et régression dédiée aux préfixes CRLF, LF et CR dans les titres et les projets. La roadmap du dépôt ne définit pas encore de périmètre propre à la 3.2. Branche de développement `codex/aevora-3.2`, issue du dernier correctif 3.1 `b0c6da4`.
+
 ## TestFlight 3.1 — reprise après le build 13
 
 Le build 13 a réussi les compilations et archives iOS/macOS et les tests macOS. Les deux échecs iOS (iPad 10e génération et iPad mini 6) ont bloqué les post-actions internes. Le test ouvre désormais la corbeille et le retour depuis la barre d’outils ou son menu Plus, selon la largeur. 3.0 (12) reste la dernière distribution interne confirmée.

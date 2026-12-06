@@ -191,7 +191,7 @@ enum HistoryExport {
         @inline(__always)
         func appendQuotedString(_ value: String) {
             bytes.append(quote)
-            if let first = value.first, "=+-@\t\r".contains(first) {
+            if let first = value.unicodeScalars.first, "=+-@\t\r\n".unicodeScalars.contains(first) {
                 bytes.append(apostrophe)
             }
             if value.utf8.contains(quote) {

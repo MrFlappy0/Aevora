@@ -1,5 +1,12 @@
 # Carnet de validation
 
+## 3.2 — export CSV de l’historique, 6 décembre 2026
+
+- SwiftPM : 166 tests réussis, 22 suites. Le test ajouté vérifie la neutralisation de CRLF, LF et CR dans les titres et les projets avec comparaison du contenu exporté.
+- Xcode 27.2, My Mac (macOS 27.2.1) : compilation et 24 tests `HistorySummaryTests` réussis, dont un cas avec deux variantes. Résultat `Test-Aevora-2026.12.06_19-23-37-+0100.xcresult`.
+- Xcode 27.2, iPhone 18 Pro simulé (iOS 27.2) : compilation et 24 tests `HistorySummaryTests` réussis. Résultat `Test-Aevora-2026.12.06_19-23-57-+0100.xcresult`.
+- `git diff --check` et parité des snapshots app/widget vérifiés. Périmètre logiciel : export sur données de test, sans ouverture dans un tableur ni essai sur iPhone physique.
+
 ## 3.1 (13) — résultat Xcode Cloud
 
 Le tag `testflight-3.1-b13` a déclenché automatiquement Default sur `c5596d25c2d43677320db77552f45c224a867ce7`. Les builds et archives iOS/macOS et les tests macOS ont réussi. Test iOS : **271/273**, avec deux échecs du parcours Historique sur iPad (10e génération) et iPad mini (6e génération), iOS 27.2. L’action Corbeille était absente des boutons directs de la barre d’outils, qui présentait Plus. Les deux post-actions internes ont été ignorées. Le 6 décembre, le parcours ciblé corrigé a réussi localement sur les deux modèles iPad exacts et sur iPhone SE. Le test ouvre le menu Plus lorsque l’action n’est pas directement accessible, puis vérifie la suppression et la restauration. Dry-run, builds locaux signés Development et 165 tests SwiftPM obligatoires avaient réussi.
