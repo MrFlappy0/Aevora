@@ -10,7 +10,7 @@ struct LocalizationTests {
     func mobileInteractionAndPaginationLabelsAreAvailable(language: String) throws {
         let path = try #require(Bundle.main.path(forResource: language, ofType: "lproj"))
         let bundle = try #require(Bundle(path: path))
-        for key in ["Retour tactile des interactions", "Afficher plus", "Nouvelle fenêtre", "État confirmé par iCloud"] {
+        for key in ["Retour tactile des interactions", "Afficher plus", "Nouvelle fenêtre", "État confirmé par iCloud", "État iCloud", "Aucune synchronisation réussie", "Autorisation Calendrier requise", "Accès Calendrier refusé", "Calendrier indisponible sur cet appareil", "Peut être ajoutée à Calendrier", "Aucun calendrier modifiable", "Aucun lien Calendrier enregistré", "Mettre à jour l’événement", "Confirmer la mise à jour Calendrier"] {
             let value = bundle.localizedString(forKey: key, value: "MISSING", table: "Localizable")
             #expect(value != "MISSING" && !value.isEmpty)
             if language != "fr" { #expect(value != key) }

@@ -6,6 +6,46 @@ final class AevoraUITests: XCTestCase {
 
     #if os(macOS)
     @MainActor
+    func testSettingsRowMatchesNavigationAndOpensNativeSettings() throws {
+        let app = try launchIsolatedApp()
+        let show = app.toolbars.buttons["Afficher la barre latérale"].firstMatch
+        if show.exists { show.click() }
+        let outline = app.outlines.firstMatch
+        let labels = ["Concentration", "Tâches", "Historique", "Réglages"].map { outline.staticTexts[$0].firstMatch }
+        for label in labels { XCTAssertTrue(label.waitForExistence(timeout: 5)) }
+        for label in labels.dropFirst() {
+            XCTAssertEqual(label.frame.minX, labels[0].frame.minX, accuracy: 2)
+        }
+        labels[3].click()
+        XCTAssertTrue(app.staticTexts["Profils de session"].firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testHistoryDateSelectionRequiresClickAndSurvivesHover() throws {
+        let app = try launchIsolatedApp()
+        try enterTaskTitle("Trackpad regression", in: app)
+        tapButton(["Démarrer"], in: app)
+        XCTAssertTrue(app.buttons["Suspendre"].firstMatch.waitForExistence(timeout: 5))
+        tapButton(["Terminer ou abandonner", "Terminer"], in: app)
+        tapButton(["Terminer et conserver"], in: app)
+        openHistorySessions(in: app)
+        tapButton(["Bilan"], in: app)
+        tapButton(["Cette semaine"], in: app)
+        let chart = app.descendants(matching: .any).matching(identifier: "history.activityChart").firstMatch
+        XCTAssertTrue(chart.waitForExistence(timeout: 5))
+        chart.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.5)).click()
+        let selected = app.buttons["history.selectedDay"].firstMatch
+        XCTAssertTrue(selected.waitForExistence(timeout: 5))
+        let chosenDate = selected.label
+        chart.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).hover()
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.05)).hover()
+        XCTAssertEqual(selected.label, chosenDate)
+        chart.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.5)).click()
+        let changed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in selected.label != chosenDate }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 5), .completed)
+    }
+
+    @MainActor
     func testSettingsSidebarButtonHidesAndRestoresNavigation() throws {
         let app = try launchIsolatedApp()
         app.typeKey(",", modifierFlags: .command)

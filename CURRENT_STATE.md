@@ -1,5 +1,13 @@
 # Aevora — état actuel
 
+## 3.2 — application et ergonomie, 6 décembre 2026
+
+Historique macOS : sélection du graphique au clic, sans modification de date au survol. Réglages utilise la même ligne native sélectionnable que Focus/Tâches/Historique et ouvre toujours la scène Settings. Sidebar des réglages élargie, intitulés multilignes, icônes de navigation/états natives et contraste sombre explicite. iCloud présente d’abord l’état, la dernière réussite (ou son absence) et l’action utile ; le résumé suit la langue de la vue.
+
+Calendrier : vérification automatique des sessions visibles à l’apparition, au retour au premier plan et aux changements EventKit, uniquement avec accès déjà accordé, sans insertion ni nouvelle demande de permission. Pas de sauvegarde automatique d’un brouillon préexistant. Les autorisations refusées/indisponibles, l’ajout possible et les liens historiques absents sont distingués. Actions accessibles dans l’inspecteur ; mise à jour d’un événement existant uniquement après confirmation explicite, sans changer l’historique.
+
+Preuves et limites dans VALIDATION : tests métier, rendus contrôlés et recettes interactives séparés. Les tests UI Mac sont bloqués par le mode d’automatisation système ; le contrôle CUA a également expiré. Les tests iCloud simulés ne clôturent pas la recette réseau réelle entre appareils ni son activation par défaut.
+
 ## 3.2 — continuité iCloud unifiée, 6 décembre 2026
 
 Le client utilise exclusivement `SharedFocusController` pour la session commune. L’ancien transport de projection V1, son lecteur et son réglage ont été retirés ; aucune zone serveur ni donnée utilisateur n’a été supprimée. Le décodage des anciennes sauvegardes reste disponible pour la récupération. Le consentement V1 ne devient pas automatiquement un consentement au pilotage partagé.

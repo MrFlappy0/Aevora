@@ -48,6 +48,9 @@ struct ActiveSessionSharingSection: View {
                 Text("La session est vérifiée pendant l’exécution de l’app et à son retour au premier plan. Après un arrêt forcé, ouvrez Aevora pour réconcilier la fin.")
                     .font(.footnote).foregroundStyle(.secondary)
                 if shared.enabled { SharedFocusStatusView(controller: shared) }
+            } else {
+                Text("iCloud indisponible")
+                    .foregroundStyle(.secondary)
             }
         }
     }

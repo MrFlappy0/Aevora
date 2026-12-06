@@ -142,7 +142,7 @@ struct ContentView: View {
                 Label("Concentration", systemImage: "timer").tag(AppRoute.focus)
                 Label("Tâches", systemImage: "checklist").tag(AppRoute.tasks)
                 Label("Historique", systemImage: "clock").tag(AppRoute.history)
-                SettingsLink { Label("Réglages", systemImage: "gearshape") }
+                Label("Réglages", systemImage: "gearshape").tag(AppRoute.settings)
             }
             .listStyle(.sidebar)
             .navigationTitle("Aevora")

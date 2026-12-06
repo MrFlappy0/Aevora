@@ -1,5 +1,43 @@
 # Carnet de validation
 
+## 3.2 — ergonomie et vérification Calendrier automatique, 6 décembre 2026
+
+### Vérification iCloud
+
+Non-régression des suites CloudSyncService et SharedFocusController incluse dans les passes ci-dessous : conflits, édition locale pendant envoi, changement de compte, réessais, réponses perdues, import différé pendant intervalle, déduplication et convergence simulée. Résumé d’état adapté à la locale de la vue ; état/date/action priorisés dans CloudSyncScreen, conflits remontés avant les réglages, aucun bouton de synchronisation immédiate pendant un intervalle bloquant. CloudSyncScreen accepte un service injecté pour les rendus isolés. **Aucune nouvelle preuve de transport CloudKit/APNs entre appareils réels**, aucun nouveau défaut activé et aucune déclaration de perfection. ICLOUD-032-03/04 restent ouverts.
+
+### Historique macOS
+
+Les deux graphiques à sélection de date utilisent `SpatialTapGesture` via `chartGesture` uniquement sur Mac ; le survol par défaut de Swift Charts ne change plus la sélection. Gestes iOS, boutons de périodes, date pickers et heatmap conservés. Référence API vérifiée : [Apple WWDC23, Swift Charts](https://developer.apple.com/videos/play/wwdc2023/10037/) documente le survol comme geste de sélection Mac par défaut. Test UI ajouté : clic sur une date, survol ailleurs sans changement, second clic volontaire. **Pas de recette interactive réussie** : le runner macOS expire en activant le mode d’automatisation avant tout cas UI.
+
+### Alignement Settings
+
+Luna a remplacé SettingsLink par la même ligne Label native taguée que les autres routes dans ContentView. L’ouverture de la scène native et le retour à la route précédente restent gérés par le onChange existant ; ⌘, est conservé. Test UI ajouté pour géométrie des quatre entrées et ouverture de Settings. Son runner a échoué avant exécution : aucune mesure de géométrie interactive revendiquée. Tests AppSceneCoordinator exécutés.
+
+### Icônes et contrastes
+
+Direction : SF Symbols contour, poids régulier et colonne stable ; timer/checklist/clock/gearshape pour la navigation, symboles sémantiques pour services et états avec texte associé. Le test de rendu vérifie par NSImage l’existence de 14 symboles utilisés. Les tests DesignSystem vérifient les seuils WCAG des textes/badges/actions dans les variantes existantes. Premier rendu sombre : titres de sidebar noirs par héritage ; correction explicite avec palette.textPrimary puis nouveau rendu inspecté, titres/groupes lisibles. Ce contrôle n’est pas une revue VoiceOver ni une mesure pixel exhaustive des états système.
+
+### Réglages
+
+Sidebar Mac 240/280/360 pt, icône de 20 pt sans badge décoratif, texte multilignes avec priorité de mise en page. Groupes conservés, ordre clarifié (iCloud prioritaire parmi les intégrations). Quatre rendus contrôlés de vues de production : Settings anglais clair et allemand sombre à 720×840 pt, iCloud anglais clair/sombre à 500×840 pt, échelle 2. Titres, nouvelle hiérarchie et état/date/action inspectés ; rendus après correction dans `/private/tmp/aevora-ergonomics-reviewed-images/`. La série finale comporte aussi le fallback explicite du service partagé indisponible. Ce sont des rendus AppKit hors écran, pas des captures d’un parcours utilisateur.
+
+### Calendrier — « Needs verification » automatique
+
+Suite à la capture propriétaire : SessionRecordedDetails lance verifyIfNeeded à l’apparition, au retour au premier plan et lors de EKEventStoreChanged ; CalendarSessionPanel fait de même. Appels répétés coalescés 30 s, événements système/premier plan forçant une relecture. Aucun polling au tick du minuteur. Recherche par référence ou marqueur UUID de session, sans supposer un lien pour une session historique sans identité. Autorisation existante requise : aucun prompt automatique. Une autorisation refusée réactualise correctement l’état affiché. Brouillon non sauvegardé : la vérification n’effectue aucune sauvegarde du contexte. Répéter une lecture inchangée n’écrit pas de métadonnées.
+
+États distincts : autorisation requise, refus, indisponibilité, aucun calendrier modifiable, ajout possible, événement confirmé/absent. Actions dans l’inspecteur, sans imposer Modifier ; vérification manuelle non affichée dans sa variante compacte. La mise à jour EventKit est une action volontaire, confirmée, sur événement existant modifiable uniquement ; aucune création ni correction d’historique implicite. Tests : événement trouvé puis supprimé, refus sans demande de permission, aucune réinsertion, protection d’un brouillon non enregistré, lecture seule et refus bloquant la mise à jour, identité/date/durée historiques conservées, compatibilité added/unverifiable.
+
+### Résultats exécutés et limites
+
+- My Mac : **77 tests / 8 suites**, zéro échec, 0,937 s de tests (`/private/tmp/aevora-ergonomics-delivery-mac.log`, résultat `Test-Aevora-2026.12.06_20-56-38-+0100.xcresult`). Inclut un test générant quatre images ; les autres anciens tests de rendu ne sont pas inclus. Compilation Debug signée via test réussie.
+- iPhone 18 Pro simulé, iOS 27.2 : **56 tests / 5 suites**, zéro échec, 0,942 s (`/private/tmp/aevora-ergonomics-last-ios.log`, résultat `Test-Aevora-2026.12.06_20-53-19-+0100.xcresult`). Passe antérieure 55 cas non additionnée.
+- Build Debug iOS générique signé final réussi (`/private/tmp/aevora-ergonomics-signed-ios-final.log`). `codesign --verify --deep --strict` réussi sur les produits Debug macOS (hôte de tests) et iOS finaux ; aucun contrôle Release nouveau.
+- SwiftPM : **161 tests / 21 suites**, 2,727 s (`/private/tmp/aevora-ergonomics-swiftpm.log`). Les services EventKit/CloudKit ne font pas partie de cette preuve SwiftPM.
+- Onze nouveaux libellés complets dans les sept langues ; LocalizationTests exécutés. `git diff --check` propre. Les documents modifiés ont déjà leurs références de groupe racine dans project.pbxproj ; aucun nouveau document ni référence ajouté. BuildProject/XcodeGlob/XcodeRead indisponibles ici, fallback CLI explicite.
+- Tentative UI Mac : `Test-Aevora-2026.12.06_19-55-39-+0100.xcresult`, « Timed out while enabling automation mode » avant les deux tests. Le contrôle CUA a ensuite expiré sans état utilisable. Aucune permission d’automatisation changée. Deux tentatives de test en attente ont été interrompues ; leurs compilations ne sont pas comptées comme tests réussis. Une instance de l’app a été lancée avec répertoire/defaults isolés, sans iCloud ; elle a été fermée sans action sur l’app utilisateur.
+- Autorisations Calendrier et EventKit réels, clic/survol/trackpad, clavier/VoiceOver et iCloud matériel restent ouverts. Aucun compte, permission système, donnée personnelle, version, signature configurée, schéma Production ni distribution modifié.
+
 ## 3.2 — iCloud unifié, 6 décembre 2026
 
 ### Rejet d’archive

@@ -1068,6 +1068,15 @@ struct HistoryScreen: View {
                     }
                 }
                 .chartXSelection(value: $chartSelection)
+                .accessibilityIdentifier("history.activityChart")
+                #if os(macOS)
+                // Hovering while scrolling must never change the selected date.
+                .chartGesture { proxy in
+                    SpatialTapGesture().onEnded { value in
+                        proxy.selectXValue(at: value.location.x)
+                    }
+                }
+                #endif
                 .onChange(of: chartSelection) { _, date in
                     guard let date,
                           week.contains(where: { calendar.isDate($0.date, equalTo: date, toGranularity: chartUnit) }) else { return }
@@ -1795,6 +1804,7 @@ struct HistoryScreen: View {
                     .padding(.horizontal, 9)
                     .padding(.vertical, 3)
                     .background(palette.badgeFill(for: .focus), in: Capsule())
+                    .accessibilityIdentifier("history.selectedDay")
                 }
 
                 if hasActiveFilters {
@@ -2302,6 +2312,15 @@ struct HistoryScreen: View {
                     }
                 }
                 .chartXSelection(value: $chartSelection)
+                .accessibilityIdentifier("history.activityChart")
+                #if os(macOS)
+                // Hovering while scrolling must never change the selected date.
+                .chartGesture { proxy in
+                    SpatialTapGesture().onEnded { value in
+                        proxy.selectXValue(at: value.location.x)
+                    }
+                }
+                #endif
                 .onChange(of: chartSelection) { _, date in
                     guard let date,
                           week.contains(where: { calendar.isDate($0.date, equalTo: date, toGranularity: chartUnit) }) else { return }
@@ -4003,6 +4022,7 @@ private struct HistorySessionsWorkspace: View {
                     .padding(.horizontal, 9)
                     .padding(.vertical, 4)
                     .background(palette.badgeFill(for: .focus), in: Capsule())
+                    .accessibilityIdentifier("history.selectedDay")
                 }
 
                 HStack(spacing: 4) {
@@ -4086,6 +4106,12 @@ private struct HistorySessionsWorkspace: View {
                             }
                         }
                     }
+                }
+
+                if let session, !showTrash {
+                    CalendarSessionPanel(session: session, compact: true)
+                        .font(.caption)
+                        .buttonStyle(.bordered)
                 }
 
                 Divider().overlay(palette.borderSubtle)

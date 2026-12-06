@@ -1,5 +1,13 @@
 # Transformation Aevora — point de reprise
 
+## 3.2 — ergonomie et vérification Calendrier automatique
+
+Steering confirmé par la capture propriétaire : « Needs verification » doit déclencher une vérification automatique, sans passer par Modifier. Raccordement des lignes/détails à CalendarHistoryService aux événements de visibilité, premier plan et EventKit ; vérification par UUID, sans deviner le lien d’une session historique, sans permission demandée automatiquement et sans réinsertion. Les brouillons non enregistrés empêchent une écriture automatique. Ajout/mise à jour explicites restent indépendants de la correction d’historique.
+
+Lot : clic requis pour sélectionner une date Swift Charts sur Mac ; Settings aligné via une ligne Label native (application Luna sous direction Sol) ; réglages regroupés et titres multilignes ; correction d’un contraste sombre découvert dans les rendus ; état iCloud/dernière réussite/actions remontés. Symboles natifs contour, texte associé aux états, couleurs sémantiques conservées. Données, moteur, version, signature et distribution inchangés.
+
+Reprise : recette interactive trackpad/date/clic et navigation Settings à compléter sur un système permettant l’automatisation. Les cas Calendrier accordé/refusé/indisponible sont contrôlés par fournisseurs simulés ; autorisations réelles restent à exercer sur appareil. iCloud réel Mac/iPhone/iPad, délais/APNs et références d’organisation restent ouverts comme au lot précédent ; aucune prétention de perfection ni activation par défaut.
+
 ## 3.2 — iCloud unifié, 6 décembre 2026
 
 Demande active : une seule méthode maintenable pour tous les utilisateurs compatibles Mac/iPhone/iPad, abandon de la projection historique. Retrait de ses transports/DTO/vues/tests ; branchements Focus et premier plan sur le contrôleur canonique ; souscriptions archive et zone Shared Focus, réception APNs, invalidations regroupées et polling de secours. Les tests existants de commandes partagées sont conservés ; un test protège l’absence de migration implicite du consentement V1.

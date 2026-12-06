@@ -2,12 +2,48 @@
 import SwiftUI
 import SwiftData
 import Testing
+import AppKit
 @testable import Aevora
 
 /// Controlled AppKit renders of the actual production view types. These are not
 /// screenshots of the menu-bar process and do not certify interactive/macOS behavior.
 @Suite @MainActor
 struct MacProductionRenderingTests {
+    @Test func ergonomicsSettingsAndICloudRenderAtNarrowWidths() throws {
+        for symbol in ["timer", "checklist", "clock", "gearshape", "calendar", "calendar.badge.plus",
+                       "calendar.badge.clock", "calendar.badge.exclamationmark", "checkmark.circle", "icloud",
+                       "icloud.slash", "exclamationmark.icloud", "arrow.triangle.2.circlepath.icloud", "checkmark.icloud"] {
+            #expect(NSImage(systemSymbolName: symbol, accessibilityDescription: nil) != nil)
+        }
+        let suite = "ErgonomicsRendering.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let container = try ModelContainer(for: Schema(versionedSchema: PomodoroSchemaV3.self),
+            migrationPlan: PomodoroMigrationPlan.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("aevora-ergonomics-renders")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        func render<V: View>(_ view: V, name: String, dark: Bool, width: CGFloat, language: String) throws {
+            let path = root.appendingPathComponent(name + ".png").path
+            try DesignLabMacRenderer.render(
+                view.modelContainer(container).defaultAppStorage(defaults)
+                    .environment(\.locale, Locale(identifier: language))
+                    .aevoraSceneTheme(appearanceMode: dark ? 2 : 1),
+                size: CGSize(width: width, height: 840), dark: dark, outputPath: path)
+            Attachment.record(try Data(contentsOf: URL(fileURLWithPath: path)), named: name + ".png")
+        }
+        for dark in [false, true] {
+            try render(SettingsScreen(focusMinutes: .constant(25), breakMinutes: .constant(5),
+                appearanceMode: .constant(dark ? 2 : 1), calendarEnabled: .constant(false),
+                calendarBreaksEnabled: .constant(false), selectedCalendarIdentifier: .constant(""),
+                calendarManager: CalendarManager(), notificationsEnabled: .constant(false),
+                notificationManager: NotificationManager()), name: "settings_\(dark ? "dark_de" : "light_en")",
+                dark: dark, width: 720, language: dark ? "de" : "en")
+            try render(NavigationStack { CloudSyncScreen(sync: CloudSyncService(defaults: defaults)) }, name: "icloud_\(dark ? "dark" : "light")",
+                dark: dark, width: 500, language: "en")
+        }
+    }
+
     @Test func productionSurfacesRenderUsingOnlyIsolatedFixtures() throws {
         let suite = "Phase04Rendering.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: suite))

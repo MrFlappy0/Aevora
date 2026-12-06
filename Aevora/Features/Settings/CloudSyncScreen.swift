@@ -15,7 +15,11 @@ struct CloudSyncScreen: View {
     @Query private var tasks: [FocusTask]
     @Query private var projects: [FocusProject]
     @Query private var organization: [SessionOrganization]
-    private var sync: CloudSyncService { .shared }
+    private let sync: CloudSyncService
+
+    init(sync: CloudSyncService = .shared) {
+        self.sync = sync
+    }
 
     private var activeSessionCount: Int {
         let deleted = Set(organization.filter { $0.deletedAt != nil }.map(\.sessionID))
@@ -55,71 +59,62 @@ struct CloudSyncScreen: View {
         }
     }
 
+    private func openSystemSettings() {
+        #if os(iOS)
+        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+        #elseif os(macOS)
+        NSWorkspace.shared.open(URL(filePath: "/System/Applications/System Settings.app"))
+        #endif
+    }
+
     var body: some View {
         Form {
-            Section {
-                Text("Votre espace, partout.").font(.title2.weight(.semibold))
-                Text("Synchronisation privée. Choix indépendants. Données locales préservées.")
-                    .font(.subheadline).foregroundStyle(.secondary)
-            }
-            ActiveSessionSharingSection()
-            Section("Synchronisation facultative") {
-                Toggle("Synchroniser avec iCloud", isOn: Binding(get: { sync.isEnabled }, set: { sync.setEnabled($0) }))
-                    .disabled(!sync.isAvailable)
-
-                if !sync.isAvailable {
-                    Text("iCloud est indisponible. Vérifie le compte iCloud et les capacités de cette installation. Les données restent accessibles hors ligne.")
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
-
+            Section("État iCloud") {
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: stateSymbol)
-                        .font(.title3.weight(.semibold))
+                        .font(.title3.weight(.regular))
                         .foregroundStyle(stateTint)
                         .frame(width: 28)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(sync.syncState.shortStatus)
-                            .font(.subheadline.weight(.semibold))
+                        Text(sync.syncState.shortStatus(locale: locale))
+                            .font(.headline)
                         Text(sync.status)
-                            .font(.footnote)
+                            .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .textSelection(.enabled)
                     }
+                    .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.vertical, 4)
-
-                if let lastSyncedAt = sync.lastSyncedAt {
-                    LabeledContent("Dernière synchronisation",
-                                   value: lastSyncedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(locale)))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Dernière synchronisation")
+                        .font(.subheadline.weight(.medium))
+                    if let date = sync.lastSyncedAt {
+                        Text(date.formatted(Date.FormatStyle(date: .abbreviated, time: .standard).locale(locale)))
+                    } else {
+                        Text("Aucune synchronisation réussie")
+                    }
                 }
-
+                .fixedSize(horizontal: false, vertical: true)
                 if sync.syncState == .archiveUpgradeRequired {
                     Button("Mettre à niveau l’archive iCloud") {
                         Task { await sync.approveArchiveUpgrade() }
                     }
+                    .buttonStyle(.borderedProminent)
                     .disabled(sync.isSyncing)
-                } else {
-                    Button(sync.syncState.hasAttention ? "Réessayer" : "Synchroniser maintenant") {
+                } else if sync.isEnabled && sync.conflicts.isEmpty && sync.syncState != .pausedForTimer {
+                    Button(sync.syncState.hasAttention || sync.syncState == .offline ? "Réessayer" : "Synchroniser maintenant") {
                         Task { await sync.synchronize() }
                     }
-                    .disabled(!sync.isEnabled || sync.isSyncing || !sync.conflicts.isEmpty)
+                    .buttonStyle(.borderedProminent)
+                    .disabled(sync.isSyncing)
                 }
-
-                if needsSystemSettings {
-                    Button("Ouvrir les réglages système") {
-                        #if os(iOS)
-                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-                        #elseif os(macOS)
-                        NSWorkspace.shared.open(URL(filePath: "/System/Applications/System Settings.app"))
-                        #endif
-                    }
-                    .font(.subheadline)
+                if needsSystemSettings || !sync.isAvailable {
+                    Button("Ouvrir les réglages système") { openSystemSettings() }
                 }
-
                 if sync.isSyncing { ProgressView("Synchronisation…") }
             }
-
             if !sync.conflicts.isEmpty {
                 Section("Conflits à résoudre") {
                     if sync.conflictDetails.isEmpty {
@@ -149,6 +144,17 @@ struct CloudSyncScreen: View {
                         .disabled(sync.isSyncing)
                 }
             }
+
+
+            Section("Synchronisation facultative") {
+                Toggle("Synchroniser avec iCloud", isOn: Binding(get: { sync.isEnabled }, set: { sync.setEnabled($0) }))
+                    .disabled(!sync.isAvailable)
+                if !sync.isAvailable {
+                    Text("iCloud est indisponible. Vérifie le compte iCloud et les capacités de cette installation. Les données restent accessibles hors ligne.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            ActiveSessionSharingSection()
 
             Section("Données synchronisées") {
                 LabeledContent("Sessions enregistrées", value: activeSessionCount.formatted())

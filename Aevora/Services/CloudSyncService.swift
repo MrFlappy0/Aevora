@@ -158,36 +158,39 @@ final class CloudSyncService {
             }
         }
 
-        var shortStatus: String {
-            switch self {
+        var shortStatus: String { shortStatus(locale: .current) }
+
+        func shortStatus(locale: Locale) -> String {
+            let bundle = Bundle.aevoraLocalized(for: locale)
+            return switch self {
             case .disabled:
-                String(localized: "Désactivée")
+                String(localized: "Désactivée", bundle: bundle, locale: locale)
             case .unavailable:
-                String(localized: "Indisponible")
+                String(localized: "Indisponible", bundle: bundle, locale: locale)
             case .pending:
-                String(localized: "En attente")
+                String(localized: "En attente", bundle: bundle, locale: locale)
             case .syncing:
-                String(localized: "Synchronisation…")
+                String(localized: "Synchronisation…", bundle: bundle, locale: locale)
             case .pausedForTimer:
-                String(localized: "En attente de fin d’intervalle")
+                String(localized: "En attente de fin d’intervalle", bundle: bundle, locale: locale)
             case .waitingForAccount:
-                String(localized: "Compte iCloud requis")
+                String(localized: "Compte iCloud requis", bundle: bundle, locale: locale)
             case .offline:
-                String(localized: "Hors ligne")
+                String(localized: "Hors ligne", bundle: bundle, locale: locale)
             case .quotaExceeded:
-                String(localized: "Espace iCloud saturé")
+                String(localized: "Espace iCloud saturé", bundle: bundle, locale: locale)
             case .rateLimited:
-                String(localized: "Réessai différé")
+                String(localized: "Réessai différé", bundle: bundle, locale: locale)
             case .conflict(let count):
-                String(localized: "\(count) conflits à résoudre")
+                String(localized: "\(count) conflits à résoudre", bundle: bundle, locale: locale)
             case .accountChanged:
-                String(localized: "Compte iCloud modifié")
+                String(localized: "Compte iCloud modifié", bundle: bundle, locale: locale)
             case .archiveUpgradeRequired:
-                String(localized: "Mettre à niveau l’archive iCloud")
+                String(localized: "Mettre à niveau l’archive iCloud", bundle: bundle, locale: locale)
             case .error:
-                String(localized: "Erreur de synchronisation")
+                String(localized: "Erreur de synchronisation", bundle: bundle, locale: locale)
             case .synced(let date):
-                String(localized: "À jour · \(date.formatted(date: .omitted, time: .shortened))")
+                String(localized: "À jour · \(date.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale)))", bundle: bundle, locale: locale)
             }
         }
     }

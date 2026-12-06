@@ -183,8 +183,12 @@ final class CalendarManager {
     var errorMessage: String?
 
     init(storeProvider: (any CalendarStoreProviding)? = nil) {
-        self.storeProvider = storeProvider ?? SystemCalendarStoreProvider()
+        let provider = storeProvider ?? SystemCalendarStoreProvider()
+        self.storeProvider = provider
+        self.authorization = provider.authorizationStatus
     }
+
+    private(set) var authorization: CalendarAuthorizationState
 
     var accessDescription: String {
         switch storeProvider.authorizationStatus {
@@ -193,7 +197,7 @@ final class CalendarManager {
         case .restricted: String(localized: "Restreint sur cet appareil")
         case .writeOnly: String(localized: "Accès complet à autoriser")
         case .notDetermined: String(localized: "À autoriser")
-        case .unavailable: "Indisponible"
+        case .unavailable: String(localized: "Indisponible")
         }
     }
 
@@ -211,7 +215,7 @@ final class CalendarManager {
         do {
             let granted = try await storeProvider.requestFullAccessToEvents()
             guard granted else {
-                hasFullAccess = false
+                _ = refreshAuthorizationStatus()
                 errorMessage = String(localized: "L’accès à Calendrier n’a pas été autorisé. Vous pouvez le modifier dans Réglages système.")
                 return
             }
@@ -222,6 +226,7 @@ final class CalendarManager {
             errorMessage = nil
             refreshCalendars()
         } catch {
+            _ = refreshAuthorizationStatus()
             errorMessage = error.localizedDescription
         }
     }
@@ -233,7 +238,8 @@ final class CalendarManager {
     }
 
     func refreshAuthorizationStatus() -> Bool {
-        hasFullAccess = storeProvider.authorizationStatus == .fullAccess
+        authorization = storeProvider.authorizationStatus
+        hasFullAccess = authorization == .fullAccess
         if !hasFullAccess {
             calendars = []
         }

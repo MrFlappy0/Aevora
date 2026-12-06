@@ -7,6 +7,13 @@ import SwiftData
 final class CalendarHistoryService {
     enum Status: String {
         case notAdded, pending, confirmed, uncertain, failed, missing
+        init(storedValue: String) {
+            switch storedValue {
+            case "added": self = .confirmed
+            case "unverifiable": self = .uncertain
+            default: self = Status(rawValue: storedValue) ?? .uncertain
+            }
+        }
         var title: String {
             switch self {
             case .notAdded: String(localized: "Non ajouté")
@@ -19,6 +26,41 @@ final class CalendarHistoryService {
         }
     }
 
+    struct Presentation: Equatable {
+        let title: String
+        let symbol: String
+        var canRequestAccess = false
+        var canAdd = false
+        var canVerify = false
+    }
+
+    static func presentation(status: Status, authorization: CalendarAuthorizationState, hasWritableCalendar: Bool = true) -> Presentation {
+        switch authorization {
+        case .notDetermined, .writeOnly:
+            return .init(title: String(localized: "Autorisation Calendrier requise"), symbol: "calendar.badge.exclamationmark", canRequestAccess: true)
+        case .denied:
+            return .init(title: String(localized: "Accès Calendrier refusé"), symbol: "calendar.badge.exclamationmark")
+        case .restricted, .unavailable:
+            return .init(title: String(localized: "Calendrier indisponible sur cet appareil"), symbol: "calendar.badge.exclamationmark")
+        case .fullAccess:
+            if !hasWritableCalendar, status == .notAdded || status == .failed {
+                return .init(title: String(localized: "Aucun calendrier modifiable"), symbol: "calendar.badge.exclamationmark", canVerify: true)
+            }
+            switch status {
+            case .notAdded:
+                return .init(title: String(localized: "Peut être ajoutée à Calendrier"), symbol: "calendar.badge.plus", canAdd: true)
+            case .failed:
+                return .init(title: status.title, symbol: "calendar.badge.exclamationmark", canAdd: true, canVerify: true)
+            case .pending:
+                return .init(title: status.title, symbol: "clock")
+            case .confirmed:
+                return .init(title: status.title, symbol: "checkmark.circle", canVerify: true)
+            case .uncertain, .missing:
+                return .init(title: status.title, symbol: "calendar.badge.exclamationmark", canVerify: true)
+            }
+        }
+    }
+
     private let manager: CalendarManager
     private let context: ModelContext
     private let defaults: UserDefaults
@@ -26,6 +68,7 @@ final class CalendarHistoryService {
     private let ownerID: UUID
     private var busy: Set<UUID> = []
     private var appliedRevisions: [UUID: Int64] = [:]
+    private var lastVerificationUptime: [UUID: TimeInterval] = [:]
     private(set) var messages: [UUID: String] = [:]
 
     init(manager: CalendarManager, context: ModelContext, defaults: UserDefaults, allowsCloud: Bool) {
@@ -39,15 +82,62 @@ final class CalendarHistoryService {
     func status(_ id: UUID) -> Status {
         guard let rows = try? context.fetch(FetchDescriptor<SessionDetail>(predicate: #Predicate { $0.id == id })),
               !rows.isEmpty, let detail = try? WorkspaceStore.detail(id, in: context) else { return .uncertain }
-        return Status(rawValue: detail.calendarState) ?? .uncertain
+        return Status(storedValue: detail.calendarState)
+    }
+
+    /// Read-only EventKit lookup. Never asks permission, creates an event or guesses a legacy identity.
+    func verifyIfNeeded(_ id: UUID, force: Bool = false) {
+        guard !busy.contains(id), !context.hasChanges, manager.refreshAuthorizationStatus() else { return }
+        let uptime = ProcessInfo.processInfo.systemUptime
+        if !force, let previous = lastVerificationUptime[id], uptime - previous < 30 { return }
+        do {
+            let query = FetchDescriptor<PomodoroSession>(predicate: #Predicate { $0.sessionID == id })
+            guard let session = try context.fetch(query).first else { return }
+            let metadata = try context.fetch(FetchDescriptor<SessionOrganization>()).first { $0.sessionID == id }
+            guard metadata?.deletedAt == nil else { return }
+            try check(session)
+            lastVerificationUptime[id] = uptime
+        } catch { messages[id] = error.localizedDescription }
+    }
+
+    private func event(for session: PomodoroSession) throws -> CalendarEventRecord? {
+        guard let id = session.sessionID, manager.storeProvider.authorizationStatus == .fullAccess else { return nil }
+        let detail = try WorkspaceStore.detail(id, in: context)
+        return detail.calendarReference.flatMap { manager.storeProvider.event(withIdentifier: $0) }
+            ?? manager.events(forSessionID: id, startingAt: detail.originalStartedAt ?? session.startedAt).first
+    }
+
+    func canUpdateEvent(for session: PomodoroSession) -> Bool {
+        guard let event = try? event(for: session), event.identifier != nil else { return false }
+        return manager.calendar(identifier: event.calendarIdentifier)?.allowsContentModifications == true
+    }
+
+    /// Explicit action only: editing history never silently rewrites EventKit.
+    func updateEvent(for session: PomodoroSession) throws {
+        guard let id = session.sessionID, !busy.contains(id), !session.isDeleted else { throw SharedFocusError.unavailable }
+        let metadata = try context.fetch(FetchDescriptor<SessionOrganization>()).first { $0.sessionID == id }
+        guard metadata?.deletedAt == nil else { throw SharedFocusError.notApplicable }
+        guard let event = try event(for: session), let reference = event.identifier,
+              manager.calendar(identifier: event.calendarIdentifier)?.allowsContentModifications == true else {
+            throw SharedFocusError.unavailable
+        }
+        try manager.storeProvider.updateEvent(identifier: reference, title: String(localized: "Concentration · \(session.title)"),
+            startDate: session.startedAt, endDate: session.startedAt.addingTimeInterval(Double(session.durationMinutes) * 60))
+        try store(.confirmed, id: id, reference: reference)
+        messages[id] = String(localized: "Écriture confirmée dans Calendrier. La présence actuelle peut être vérifiée séparément.")
     }
 
     private func store(_ status: Status, id: UUID, reference: String? = nil) throws {
         var detail = try WorkspaceStore.detail(id, in: context)
+        let previous = detail
         detail.calendarState = status.rawValue
         if let reference { detail.calendarReference = reference }
+        let query = FetchDescriptor<SessionDetail>(predicate: #Predicate { $0.id == id })
+        let exists = try context.fetchCount(query) > 0
+        guard detail != previous || !exists else { return }
         try WorkspaceStore.stage(detail, in: context)
         try context.save()
+        CloudSyncService.shared.scheduleSync()
     }
 
     func check(_ session: PomodoroSession) throws {

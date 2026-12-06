@@ -109,9 +109,10 @@ struct SettingsScreen: View {
                     }
                 }
                 .listStyle(.sidebar)
+                .foregroundStyle(palette.textPrimary)
                 .navigationTitle("Réglages")
                 .searchable(text: $searchText, prompt: "Rechercher un réglage")
-                .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 280)
+                .navigationSplitViewColumnWidth(min: 240, ideal: 280, max: 360)
             } detail: {
                 if let activeCategory = selectedCategory ?? filteredCategories.first {
                     destination(for: activeCategory)
@@ -348,7 +349,7 @@ struct SettingsScreen: View {
             #else
             localized("Dynamic Island, widgets et Raccourcis")
             #endif
-        case .icloud: cloudSync.syncState.shortStatus
+        case .icloud: cloudSync.syncState.shortStatus(locale: locale)
         case .information: localized("Stockage et version")
         case .help: localized("Démarrer, reprendre et comprendre les autorisations")
         case .data: localized("Consulter et exporter les sessions locales")
@@ -362,6 +363,27 @@ struct SettingsScreen: View {
         tint: Color,
         highlightSubtitle: Bool = false
     ) -> some View {
+        #if os(macOS)
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: symbol)
+                .font(.body.weight(.regular))
+                .foregroundStyle(tint)
+                .frame(width: 20, height: 20)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.body.weight(.medium)).foregroundStyle(palette.textPrimary)
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(highlightSubtitle ? palette.statusText(for: .attention) : palette.textSecondary)
+            }
+            .lineLimit(nil)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .layoutPriority(1)
+        }
+        .padding(.vertical, 6)
+        .accessibilityElement(children: .combine)
+        #else
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
             : AnyLayout(HStackLayout(alignment: .center, spacing: 14))
@@ -385,6 +407,7 @@ struct SettingsScreen: View {
             .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? 2 : 8)
         }
         .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? 6 : 0)
+        #endif
     }
 
     private var timerSettings: some View {
@@ -783,7 +806,7 @@ struct SettingsScreen: View {
                         .foregroundStyle(AppPersistence.shared.container != nil ? palette.statusText(for: .recovery) : palette.statusText(for: .attention))
                 }
                 LabeledContent("iCloud") {
-                    Text(cloudSync.syncState.shortStatus)
+                    Text(cloudSync.syncState.shortStatus(locale: locale))
                         .foregroundStyle(diagnosticSyncColor)
                 }
                 NotificationPermissionStatus(title: "Notifications", refreshID: notificationManager.authorizationRevision)
@@ -951,7 +974,7 @@ private enum SettingsGroup: String, CaseIterable, Identifiable {
 }
 
 private enum SettingsCategory: String, CaseIterable, Identifiable {
-    case timer, profiles, appearance, history, notifications, calendar, surfaces, icloud, information, data, help
+    case timer, profiles, history, appearance, icloud, calendar, notifications, surfaces, data, information, help
     var id: Self { self }
     var group: SettingsGroup {
         switch self {
@@ -1004,7 +1027,7 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
         case .timer: "timer"
         case .profiles: "slider.horizontal.3"
         case .appearance: "circle.lefthalf.filled"
-        case .history: "chart.bar"
+        case .history: "clock"
         case .notifications: "bell"
         case .calendar: "calendar"
         case .surfaces: "square.grid.2x2"

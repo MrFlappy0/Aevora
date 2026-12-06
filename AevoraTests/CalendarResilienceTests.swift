@@ -624,6 +624,93 @@ struct CalendarResilienceTests {
 }
 
 @MainActor struct CalendarHistoryTests {
+    @Test func deniedPermissionRefreshesTheDisplayedAuthorization() async throws {
+        let provider = FakeCalendarStoreProvider()
+        provider.nextGrantResult = false
+        let manager = CalendarManager(storeProvider: provider)
+        await manager.requestAccessAndLoadCalendars()
+        #expect(manager.authorization == .denied)
+        #expect(!CalendarHistoryService.presentation(status: .notAdded, authorization: manager.authorization).canRequestAccess)
+        provider.authorizationStatus = .unavailable
+        #expect(!manager.refreshAuthorizationStatus())
+        #expect(manager.authorization == .unavailable)
+    }
+
+    @Test func presentationSeparatesAuthorizationFromEventState() {
+        for authorization in [CalendarAuthorizationState.denied, .restricted, .unavailable] {
+            let result = CalendarHistoryService.presentation(status: .confirmed, authorization: authorization)
+            #expect(!result.canAdd && !result.canVerify && !result.canRequestAccess)
+            #expect(result.title != CalendarHistoryService.Status.confirmed.title)
+        }
+        for authorization in [CalendarAuthorizationState.notDetermined, .writeOnly] {
+            #expect(CalendarHistoryService.presentation(status: .notAdded, authorization: authorization).canRequestAccess)
+        }
+        #expect(CalendarHistoryService.presentation(status: .notAdded, authorization: .fullAccess).canAdd)
+        #expect(!CalendarHistoryService.presentation(status: .notAdded, authorization: .fullAccess, hasWritableCalendar: false).canAdd)
+        #expect(CalendarHistoryService.presentation(status: .uncertain, authorization: .fullAccess).canVerify)
+        #expect(CalendarHistoryService.Status(storedValue: "added") == .confirmed)
+        #expect(CalendarHistoryService.Status(storedValue: "unverifiable") == .uncertain)
+    }
+
+    @Test func automaticVerificationFindsTheEventAndNeverReinsertsItOrRequestsAccess() throws {
+        let (storage, provider, defaults, suite) = try fixtures()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let id = UUID(), start = Date.now.addingTimeInterval(-3600)
+        let session = PomodoroSession(title: "History", startedAt: start, durationMinutes: 25, sessionID: id)
+        storage.mainContext.insert(session)
+        try storage.mainContext.save()
+        provider.eventsByID["existing"] = .init(identifier: "existing", title: "Event",
+            notes: "Pomodoro session \(id.uuidString)", startDate: start,
+            endDate: start.addingTimeInterval(1500), calendarIdentifier: "target")
+        let service = CalendarHistoryService(manager: CalendarManager(storeProvider: provider), context: storage.mainContext,
+            defaults: defaults, allowsCloud: false)
+        service.verifyIfNeeded(id)
+        #expect(service.status(id) == .confirmed)
+        provider.eventsByID.removeAll()
+        storage.mainContext.insert(FocusTask(title: "Unsaved user draft"))
+        service.verifyIfNeeded(id, force: true)
+        #expect(service.status(id) == .confirmed)
+        #expect(storage.mainContext.hasChanges)
+        #expect(try ModelContext(storage).fetchCount(FetchDescriptor<FocusTask>()) == 0)
+        storage.mainContext.rollback()
+        service.verifyIfNeeded(id, force: true)
+        #expect(service.status(id) == .missing)
+        provider.authorizationStatus = .denied
+        service.verifyIfNeeded(id, force: true)
+        #expect(service.status(id) == .missing)
+        #expect(provider.requestCount == 0)
+        #expect(provider.createdPayloads.isEmpty && provider.updatedPayloads.isEmpty && provider.removedIdentifiers.isEmpty)
+        #expect(session.sessionID == id && session.startedAt == start && session.durationMinutes == 25)
+    }
+
+    @Test func eventUpdateIsExplicitAndRejectsDeniedOrReadOnlyCalendars() async throws {
+        let (storage, provider, defaults, suite) = try fixtures()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let id = UUID(), start = Date.now.addingTimeInterval(-3600)
+        let session = PomodoroSession(title: "History", startedAt: start, durationMinutes: 25, sessionID: id)
+        storage.mainContext.insert(session)
+        try WorkspaceStore.stage(.init(id: id), in: storage.mainContext)
+        try storage.mainContext.save()
+        let service = CalendarHistoryService(manager: CalendarManager(storeProvider: provider), context: storage.mainContext,
+            defaults: defaults, allowsCloud: false)
+        await service.add(session, calendarIdentifier: "target")
+        #expect(service.canUpdateEvent(for: session))
+        #expect(provider.updatedPayloads.isEmpty)
+        try service.updateEvent(for: session)
+        #expect(provider.updatedPayloads.count == 1 && provider.createdPayloads.count == 1)
+        #expect(provider.updatedPayloads.first?.startDate == start)
+        #expect(provider.updatedPayloads.first?.endDate == start.addingTimeInterval(1500))
+        provider.authorizationStatus = .denied
+        #expect(!service.canUpdateEvent(for: session))
+        #expect(throws: SharedFocusError.self) { try service.updateEvent(for: session) }
+        provider.authorizationStatus = .fullAccess
+        provider.calendarsByID["target"] = .init(id: "target", title: "Read only", source: "Local", allowsContentModifications: false)
+        #expect(!service.canUpdateEvent(for: session))
+        #expect(throws: SharedFocusError.self) { try service.updateEvent(for: session) }
+        #expect(provider.updatedPayloads.count == 1)
+        #expect(session.sessionID == id && session.startedAt == start && session.durationMinutes == 25)
+    }
+
     private func fixtures() throws -> (ModelContainer, FakeCalendarStoreProvider, UserDefaults, String) {
         let storage = try ModelContainer(for: Schema(PomodoroSchemaV3.models),
             configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
