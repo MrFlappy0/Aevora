@@ -17,8 +17,9 @@ struct CloudSyncScreen: View {
     @Query private var organization: [SessionOrganization]
     private let sync: CloudSyncService
 
-    init(sync: CloudSyncService = .shared) {
-        self.sync = sync
+    @MainActor
+    init(sync: CloudSyncService? = nil) {
+        self.sync = sync ?? .shared
     }
 
     private var activeSessionCount: Int {

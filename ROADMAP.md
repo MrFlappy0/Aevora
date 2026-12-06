@@ -5,8 +5,8 @@
 | Tâche | État logiciel / recette restante |
 | --- | --- |
 | Vérification iCloud | Suites de non-régression contrôlées ; APNs et convergence réseau matérielle restent ICLOUD-032-03. Pas de clôture globale ni activation par défaut. |
-| Historique macOS | Gestes Swift Charts remplacés par sélection au clic ; mouvement/scroll ne sélectionnent plus. Test UI ajouté pour survol et clic volontaire ; exécution bloquée par le mode d’automatisation. |
-| Alignement Settings | Ligne native identique aux autres routes, scène Settings et retour à la route précédente conservés. Test géométrie/ouverture ajouté, bloqué au démarrage UI. |
+| Historique macOS | Gestes Swift Charts remplacés par sélection au clic ; mouvement/scroll ne sélectionnent plus. Test UI clic/survol passé localement ; après échec Cloud, recette renforcée pour révéler les points de clic dans le viewport avant interaction. Retest Cloud restant. |
+| Alignement Settings | Ligne native identique aux autres routes, scène Settings et retour à la route précédente conservés. Tests géométrie/ouverture et masquage/restauration de sidebar exécutés et réussis localement. |
 | Icônes | Famille SF Symbols contour, colonne native, symboles disponibles et tokens de contraste contrôlés ; revue clair/sombre et allemand étroit. Contrôle humain exhaustif restant. |
 | Réglages | Sidebar 240–360 pt, titres multilignes, iCloud prioritaire parmi les intégrations ; état/date/action au premier plan. Rendus contrôlés inspectés. |
 | Calendrier | Vérification automatique, états d’accès et actions explicites dans l’inspecteur ; ajout et mise à jour volontaire avec confirmation. Tests simulés ; TCC/EventKit matériel restant. |

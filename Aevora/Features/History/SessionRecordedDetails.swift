@@ -40,7 +40,7 @@ struct SessionRecordedDetails: View {
 
     private func verify(force: Bool = false) {
         let coordinator = CalendarCoordinator.shared
-        coordinator.calendarManager.refreshAuthorizationStatus()
+        _ = coordinator.calendarManager.refreshAuthorizationStatus()
         if let sessionID { coordinator.historyCalendar?.verifyIfNeeded(sessionID, force: force) }
     }
 }

@@ -1721,6 +1721,7 @@ struct HistoryScreen: View {
                     .frame(maxWidth: 1260, alignment: .leading)
                     .frame(maxWidth: .infinity)
                 }
+                .accessibilityIdentifier("history.overviewScroll")
             }
             .background(palette.canvas)
             .onChange(of: customStart) { _, _ in selectedDay = nil; chartSelection = nil }

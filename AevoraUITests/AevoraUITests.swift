@@ -36,16 +36,40 @@ final class AevoraUITests: XCTestCase {
         tapButton(["Cette semaine"], in: app)
         let chart = app.descendants(matching: .any).matching(identifier: "history.activityChart").firstMatch
         XCTAssertTrue(chart.waitForExistence(timeout: 5))
-        chart.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.5)).click()
         let selected = app.buttons["history.selectedDay"].firstMatch
-        XCTAssertTrue(selected.waitForExistence(timeout: 5))
+        let scroll = app.scrollViews["history.overviewScroll"].firstMatch
+        XCTAssertTrue(scroll.waitForExistence(timeout: 5))
+        scroll.scroll(byDeltaX: 0, deltaY: -400)
+        XCTAssertFalse(selected.exists, "Le défilement seul ne doit pas sélectionner une date")
+        try revealHistoryChart(chart, in: app)
+        chart.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.5)).click()
+        XCTAssertTrue(selected.waitForExistence(timeout: 5), app.debugDescription)
         let chosenDate = selected.label
+        try revealHistoryChart(chart, in: app)
         chart.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).hover()
         app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.05)).hover()
         XCTAssertEqual(selected.label, chosenDate)
         chart.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.5)).click()
         let changed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in selected.label != chosenDate }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 5), .completed)
+    }
+
+    @MainActor
+    private func revealHistoryChart(_ chart: XCUIElement, in app: XCUIApplication) throws {
+        let scroll = app.scrollViews["history.overviewScroll"].firstMatch
+        XCTAssertTrue(scroll.waitForExistence(timeout: 5))
+        // Coordinate clicks do not automatically reveal offscreen chart content.
+        // Keep both the click and hover points inside the actual scroll viewport.
+        for _ in 0..<8 {
+            let viewport = scroll.frame.insetBy(dx: 8, dy: 12)
+            let frame = chart.frame
+            let left = CGPoint(x: frame.minX + frame.width * 0.25, y: frame.midY)
+            let right = CGPoint(x: frame.minX + frame.width * 0.85, y: frame.midY)
+            if chart.isHittable && viewport.contains(left) && viewport.contains(right) { return }
+            scroll.scroll(byDeltaX: 0, deltaY: frame.midY > viewport.midY ? -180 : 180)
+        }
+        XCTFail("Graphique hors du viewport après défilement : \(app.debugDescription)")
+        throw NSError(domain: "AevoraUITests.ChartVisibility", code: 1)
     }
 
     @MainActor

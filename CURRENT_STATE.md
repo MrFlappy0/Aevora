@@ -1,5 +1,9 @@
 # Aevora — état actuel
 
+## Correctifs du retour Cloud 3.2 — 6 décembre 2026
+
+Les deux warnings applicatifs signalés sont corrigés (isolation de CloudSyncScreen et résultat EventKit explicitement ignoré). La recette Historique Mac révèle le graphique dans son viewport avant les clics, conserve les assertions de survol et de second clic et vérifie l'absence de sélection au défilement. Cinq UI Mac et compilation Release iOS réussis ; trois répétitions finales de la recette avec droits de test Cloud réussies (VALIDATION). Version 3.2 (16) conservée, lot correctif versionné pour main sans nouveau tag ni lancement Cloud.
+
 ## Version 3.2 (16) — push source uniquement
 
 Le propriétaire prend en charge Xcode Cloud et demande uniquement de pousser la version. Les huit configurations passent de 3.1 (14) à 3.2 (16), sans modification de signature ni de droits. Aucun script de release exécuté, aucun tag créé ni lancement manuel Cloud. Les validations du code candidat restent décrites dans VALIDATION ; résultat Cloud et disponibilité TestFlight à confirmer après le lancement du propriétaire.

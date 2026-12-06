@@ -1,5 +1,19 @@
 # Carnet de validation
 
+## Correctifs après retour Xcode Cloud — 6 décembre 2026
+
+### Historique macOS
+
+Captures du propriétaire : un échec `testHistoryDateSelectionRequiresClickAndSurvivesHover`, à l'attente de `history.selectedDay` après le clic (ligne 41) ; les compilations/archives sont vertes. Les captures n'établissent pas les coordonnées du clic Cloud et aucun xcresult serveur n'a été récupéré. Fragilité identifiée dans le test : des clics par coordonnées suivaient seulement un contrôle d'existence, sans vérifier leur visibilité dans la ScrollView. Identifiant `history.overviewScroll` ajouté ; défilement borné jusqu'à ce que les points de clic/survol soient dans le viewport et le graphique cliquable. Échec explicite avec arbre AX si impossible. La recette vérifie aussi qu'un défilement seul ne sélectionne aucune date ; assertions clic, stabilité au survol et second clic conservées. Aucun test retiré ni contournement par menu.
+
+### Warnings
+
+CloudSyncScreen : paramètre injecté optionnel par défaut nil et initialiseur explicitement MainActor ; accès à `.shared` effectué dans son corps isolé. SessionRecordedDetails : résultat du rafraîchissement EventKit explicitement ignoré, appel et contrôle d'autorisation conservés. Les deux diagnostics signalés sont absents des logs de compilation Mac et Release iOS. Un diagnostic de métadonnées AppIntents du runner de tests apparaît sur Mac, distinct des deux warnings applicatifs.
+
+### Vérifications
+
+Cinq parcours UI Mac réussis (87,603 s), `/private/tmp/aevora-cloud16-fix-mac.xcresult`. Release iOS réussie, `/private/tmp/aevora-cloud16-fix-ios-release.log`. 30 contextes de configuration CI réussis, `git diff --check` propre. Recette finale avec défilement avant clic : trois exécutions consécutives réussies, `/private/tmp/aevora-cloud16-fix-repeat.xcresult`, avec surcharge CLI `AEVORA_MACOS_ENTITLEMENTS=Configuration/Aevora-macOS-CloudTests.entitlements` identique aux droits de l’action test Cloud ; aucun fichier de droits modifié. Version 3.2 (16), signature et droits de livraison conservés. Aucun lancement Cloud ni tag ; le propriétaire garde la main sur Xcode Cloud. Le succès local n'est pas une confirmation du rerun serveur.
+
 ## Bump source 3.2 (16) — sans déclenchement Cloud
 
 Accord explicite du push main reçu, puis consigne finale du propriétaire : il gère Xcode Cloud, pousser uniquement la version. Huit MARKETING_VERSION 3.1 → 3.2 et huit CURRENT_PROJECT_VERSION 14 → 16 ; signature, droits et code fonctionnel inchangés. Contrôles de compte, plutil, parité et diff effectués avant commit. Tests métier/UI/physiques et builds Release du même code candidat ci-dessous ; pas de nouvelle compilation ni distribution revendiquée pour ce bump. Aucun tag, aucun lancement manuel ou script de release. L'ancien worktree main temporaire est absent/prunable ; son registre n'est pas effacé et les autres worktrees sont préservés.

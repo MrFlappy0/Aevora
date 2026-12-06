@@ -1,5 +1,9 @@
 # Transformation Aevora — point de reprise
 
+## Retour Cloud — warnings et recette Historique
+
+Échec après clic signalé par capture, sans xcresult Cloud disponible. Correction de la visibilité des points d'interaction dans la recette UI ; ajout d'un identifiant de scroll sans changement visuel. Deux warnings applicatifs supprimés, builds/tests ciblés relancés. Pas de test désactivé ni d'assouplissement des assertions métier. Conserver 3.2 (16) et repousser vers main ; le propriétaire relance lui-même Cloud.
+
 ## Version poussée pour lancement Cloud par le propriétaire
 
 Instruction finale : pousser uniquement 3.2 (16), sans déclencher Xcode Cloud. Bump des huit configurations, validations ciblées de cohérence ; ne pas créer testflight-3.2-b16 ni exécuter release-testflight.sh. Les preuves fonctionnelles précédentes sont conservées. Suivi Cloud à reprendre après lancement du propriétaire.
