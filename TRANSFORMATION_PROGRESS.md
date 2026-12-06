@@ -1,5 +1,9 @@
 # Transformation Aevora — point de reprise
 
+## Prêt pour le passage main — 3.2 (16)
+
+Validation complémentaire terminée : iPhone physique, iPhone simulé, UI Mac et deux anciens iPad en échec, builds Release signés Mac/iOS. Branche candidate poussée à 429ade6. Revue automatique bloque spécifiquement le push de main en attendant son autorisation explicite ; aucun contournement ni déclenchement partiel. Prochaine action : accord main, puis fast-forward/push/préflight/release 3.2 (16) une seule fois et suivi Cloud. La validation réseau multi-appareils et EventKit réel restent ouvertes.
+
 ## Validation avant 3.2 (16)
 
 Accès appareils et automatisation obtenus hors sandbox. Tests sur iPhone physique réussis après déverrouillage ; parcours Mac exécutés, défaut sur sélection d'un jour vide corrigé et retesté. Identifiants de catégories ajoutés sans changement visuel ; test de frontière CI adapté aux droits APNs. Main récupéré et intégré en préservant son site enrichi, ses captures et son rangement. Compteur Cloud 16 vérifié après connexion du propriétaire ; autorisation de livraison interne 3.2 (16) acquise. Transport CloudKit/APNs multi-appareils et EventKit réel restent à recetter.

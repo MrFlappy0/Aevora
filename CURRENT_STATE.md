@@ -1,5 +1,9 @@
 # Aevora — état actuel
 
+## 3.2 (16) — candidat validé, push main en attente
+
+Tests iPad 10 et mini 6 : 2/2 UI chacun. Builds Release Mac/iOS et vérifications strictes des signatures réussis (produits Development, pas distribution). Candidat fonctionnel `429ade6` poussé sur codex/aevora-3.2. Le build 16 n'est pas déclenché : la revue automatique exige une autorisation explicite du push main, demandée au propriétaire. Aucun bump/tag ni modification de main. Après accord : avancer main en fast-forward, pousser, refaire le préflight puis exécuter une seule fois la release 3.2 (16). Preuves détaillées et réserves CloudKit/EventKit dans VALIDATION.
+
 ## Candidat 3.2 (16) — validation et livraison interne autorisée
 
 CLI hors sandbox débloquée : 161 tests SwiftPM, 259 intégration Mac, 258 iPhone simulé + 2 UI, 258 intégration iPhone physique réussis. Parcours UI Mac désormais exécutables : correctif du graphique disparaissant sur jour vide, sélection clic/survol et Réglages validés. Voir VALIDATION pour les runs et limites. Main intégré sans perdre ses apports. Next Build Number 16 lu directement dans App Store Connect ; version 3.2 build 16 autorisée vers Testeur Interne. Préflight et déclenchement encore à enregistrer. Les recettes réseau CloudKit/APNs et EventKit restent distinctes et ouvertes.

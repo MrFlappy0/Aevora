@@ -1,5 +1,19 @@
 # Carnet de validation
 
+## Complément final avant déclenchement 3.2 (16)
+
+### iPad
+
+Deux parcours UI réussis sur iPad 10e génération (73,065 s, `/private/tmp/aevora-b16-ipad10.xcresult`) et iPad mini 6 (88,880 s, `/private/tmp/aevora-b16-ipadmini.xcresult`), les deux destinations signalées en échec au build Cloud précédent. Tests sans nouvelle compilation iOS, app/tests issus du candidat validé ; changements ultérieurs limités aux identifiants UI Mac, tests Mac et documentation.
+
+### Release signées
+
+Builds Release macOS et iOS générique réussis, logs `/private/tmp/aevora-b16-release-mac.log` et `...-ios.log`. `codesign --verify --deep --strict` réussi sur les deux apps et leurs extensions. Droits effectifs CloudKit/APNs Development et App Group conservés ; ce sont des produits locaux 3.1 (14) du code candidat, pas des archives de distribution 3.2 (16). Les warnings d'isolation acteur CloudSyncScreen et de résultat EventKit inutilisé subsistent ; aucun échec de compilation. Cloud doit encore construire, tester et archiver la révision de release.
+
+### Git et garde d'approbation
+
+Commit candidat `429ade6` poussé et vérifié sur codex/aevora-3.2. Préflight sans mutation : parités, sept langues/1075 clés, huit versions 3.1 (14), signature, monotonie et absence du tag b16 OK ; deux blocages attendus : branche différente de main et HEAD différent de origin/main. La revue automatique a rejeté le push direct de main faute d'autorisation nommant explicitement la branche par défaut. Confirmation demandée ; le message « Reprend » poursuit les vérifications mais n'est pas assimilé à cette autorisation précise. Aucune avance main, aucun bump, tag ou déclenchement Cloud effectué. La demande 3.2 (16) vers Testeur Interne reste acquise ; seul le push main attend confirmation explicite.
+
 ## Candidat interne 3.2 (16) — 6 décembre 2026
 
 ### Validation macOS
