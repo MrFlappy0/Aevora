@@ -28,6 +28,9 @@ Implémentation logicielle : retrait du client de projection V1, contrôleur Sha
 ### ICLOUD-032-04 — Défauts des nouvelles installations
 
 À faire après ICLOUD-032-01 réel et ICLOUD-032-03 mesuré. Respecter les désactivations enregistrées et les changements de compte ; une ancienne autorisation de lecture seule ne vaut pas autorisation de partage du titre/notes et de commandes. Un seul parcours pour les clients à jour. Pas de suppression des anciennes données ni de distribution implicite.
+## Préparation 3.2
+
+Les retours du 6 décembre et les critères de recette sont regroupés dans le [cahier des correctifs 3.2](AEVORA_3_2_FIXES.md). Les causes et solutions restent à vérifier sur la version concernée.
 
 ## Transformation 3.1 — Enhance V10
 
@@ -540,7 +543,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### POLISH-001 — Achever cohérence visuelle et micro-interactions
 
-- Statut : **Implémenté — revue globale technique, fonctionnelle et artistique livrée (`cf60171`, `1c7121b`) ; campagne physique `R1`–`R7` & relecture humaine restantes** (02/12/2026 — voir [PHASE12_ULTIMATE_QUALITY_REVIEW.md](PHASE12_ULTIMATE_QUALITY_REVIEW.md)).
+- Statut : **Implémenté — revue globale technique, fonctionnelle et artistique livrée (`cf60171`, `1c7121b`) ; campagne physique `R1`–`R7` & relecture humaine restantes** (02/12/2026 — voir [PHASE12_ULTIMATE_QUALITY_REVIEW.md](Archives/PHASE12_ULTIMATE_QUALITY_REVIEW.md)).
 - Priorité : P2. Plateforme : Toutes.
 - Objectif / contexte : Finaliser l’exécution premium après correction fonctionnelle.
 - Dépendances : A11Y-002, L10N-001, TEST-004, TEST-005. Fichiers concernés : Toutes présentations et DESIGN_SYSTEM (symboles exacts à relire au début du lot).
@@ -550,7 +553,7 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### POLISH-002 — Créer un accueil guidé facultatif et des explications exactes
 
-- Statut : **Implémenté — accueil guidé `OnboardingGuideView`, cartes CSV/JSON & iCloud/projection et aide `B09` testés en 7 langues (`c79e253`) ; validation physique `R4`/`R6` & relecture `R7` restantes** (02/12/2026 — voir [PHASE12_ULTIMATE_QUALITY_REVIEW.md](PHASE12_ULTIMATE_QUALITY_REVIEW.md)).
+- Statut : **Implémenté — accueil guidé `OnboardingGuideView`, cartes CSV/JSON & iCloud/projection et aide `B09` testés en 7 langues (`c79e253`) ; validation physique `R4`/`R6` & relecture `R7` restantes** (02/12/2026 — voir [PHASE12_ULTIMATE_QUALITY_REVIEW.md](Archives/PHASE12_ULTIMATE_QUALITY_REVIEW.md)).
 - Priorité : P2. Plateforme : Toutes.
 - Objectif / contexte : Aide actuelle sans onboarding : guider sans retarder le premier focus ni exiger des permissions.
 - Dépendances : POLISH-001. Fichiers concernés : SettingsScreen ; FocusScreen ; CloudSyncScreen ; BackupScreen (symboles exacts à relire au début du lot).

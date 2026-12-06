@@ -1,5 +1,23 @@
 # Carnet de validation
 
+## Candidat interne 3.2 (16) — 6 décembre 2026
+
+### Validation macOS
+
+Accès CLI hors sandbox : compilation et 259 tests d'intégration / 31 suites réussis (14,611 s, `/private/tmp/aevora-b16-mac.xcresult`). Premier run UI : trois échecs réels de recette, précédemment masqués par le blocage d'automatisation. Sélection Bilan corrigée dans le test (radio natif), identification Réglages par fenêtre native/identifiants de catégories, libellé combiné exposé via valeur plutôt que label. Défaut produit reproduit : sélectionner un jour vide supprimait le graphique ; conservation du graphique sous filtre de date, test clic/survol passé (20,564 s, `/private/tmp/aevora-b16-mac-ui3.xcresult`). Deux autres workflows Mac passés dans ce run ; deux tests Réglages finaux réussis (18,456 s, `/private/tmp/aevora-b16-mac-settings4.xcresult`). Pas de test désactivé.
+
+### Validation iPhone
+
+iPhone 18 Pro simulé iOS 27.2 : 258 tests / 31 suites (54,010 s) et 2 tests UI réussis, `/private/tmp/aevora-b16-ios.xcresult`. iPhone 18 Pro physique iOS 27.2.1, jumelé réseau : accès obtenu hors sandbox, compilation signée puis 258 tests / 31 suites réussis (30,760 s), `/private/tmp/aevora-b16-device.xcresult`, après déverrouillage demandé au propriétaire. Tests synthétiques isolés ; cela ne prouve ni convergence CloudKit/APNs entre appareils ni permissions EventKit réelles.
+
+### Harness et CI
+
+SwiftPM : 161 tests / 21 suites réussis (1,191 s), `/private/tmp/aevora-b16-swiftpm.log`. Parité app/widget réussie. Contrôle CI : échec initial car l'attente de différence de droits ignorait le nouveau droit APNs ; allowlist de ce contrôle mise à jour, sans changer les entitlements. 30 contextes passent, Release conserve ses droits indépendants.
+
+### Préparation de livraison
+
+Autorisation utilisateur explicite de valider, pousser puis livrer version 3.2 build 16, canal interne existant Testeur Interne. Confirmation utilisateur de connexion Apple/compteur et déverrouillage, puis lecture Safari directe : dernier build Cloud 15 réussi, Next Build Number 16, Default actif, modifié le 3 décembre à 11:47 comme le workflow documenté. Main distant `f1e303e` intégré avec conservation des archives/documentation/site enrichi et nouvelles images, des textes/capture Settings anglais 3.2 ; huit configurations existantes récupèrent 3.1 (14) avant bump. ZIP site/anglais et entrées du kit complet resynchronisés, intégrité contrôlée. Aucune convergence physique ou latence réseau revendiquée, aucune activation iCloud par défaut, aucun déploiement CloudKit Production ou App Store public autorisé.
+
 ## Finalisation du lot local — 6 décembre 2026
 
 ### Site
@@ -97,6 +115,13 @@ Non effectuée : demande explicitement conditionnée à la reprise du rejet rée
 - Xcode 27.2, My Mac (macOS 27.2.1) : compilation et 24 tests `HistorySummaryTests` réussis, dont un cas avec deux variantes. Résultat `Test-Aevora-2026.12.06_19-23-37-+0100.xcresult`.
 - Xcode 27.2, iPhone 18 Pro simulé (iOS 27.2) : compilation et 24 tests `HistorySummaryTests` réussis. Résultat `Test-Aevora-2026.12.06_19-23-57-+0100.xcresult`.
 - `git diff --check` et parité des snapshots app/widget vérifiés. Périmètre logiciel : export sur données de test, sans ouverture dans un tableur ni essai sur iPhone physique.
+## Cahier 3.2 et présentation publique — 6 décembre 2026
+
+Les signalements et leurs critères de recette sont consignés dans [le cahier 3.2](AEVORA_3_2_FIXES.md). Aperçu du site vérifié sur ordinateur avec les captures produit et la navigation. Les visuels App Store sont des exports anglais de l’interface actuelle. Le référencement du cahier figure dans le projet Xcode. Ce lot documentaire et visuel ne modifie aucun comportement de l’app. Les scénarios iCloud, Calendrier et trackpad restent à reproduire.
+
+## Rangement du dépôt — 6 décembre 2026
+
+Contrôle documentaire : liens relatifs modifiés vérifiés, fichier projet parsé, contrôles structurels montrant que seuls les deux groupes de navigation Xcode changent. La revue Phase 06 a été ouverte depuis le nouveau groupe Archives dans Xcode. Le ZIP Development 1.0 (1) reste récupérable à son commit d’origine et son SHA-256 est consigné dans Delivery. Aucun changement de code ni résultat de build ou de test revendiqué.
 
 ## 3.1 (13) — résultat Xcode Cloud
 
@@ -437,7 +462,7 @@ Ordre recommandé pour éviter toute manipulation redondante (les détails d’�
 
 ## Phase 12 — Ultimate Quality Review (`POLISH-001`, `POLISH-002`, `B09`, 2 décembre 2026)
 
-Périmètre : `POLISH-001` et `POLISH-002` **Implémentés — campagne physique `R1`–`R7` & relecture humaine `R7` restantes**. Branche `transform/quiet-sophistication`, version **`2.0 (4)`**, optimisations Phase 09 (`0` invalidation `@Observable` à 1 Hz) intégralement préservées ; aucune donnée personnelle manipulée. Rapport détaillé : [PHASE12_ULTIMATE_QUALITY_REVIEW.md](PHASE12_ULTIMATE_QUALITY_REVIEW.md).
+Périmètre : `POLISH-001` et `POLISH-002` **Implémentés — campagne physique `R1`–`R7` & relecture humaine `R7` restantes**. Branche `transform/quiet-sophistication`, version **`2.0 (4)`**, optimisations Phase 09 (`0` invalidation `@Observable` à 1 Hz) intégralement préservées ; aucune donnée personnelle manipulée. Rapport détaillé : [PHASE12_ULTIMATE_QUALITY_REVIEW.md](Archives/PHASE12_ULTIMATE_QUALITY_REVIEW.md).
 
 ### 1. Défauts identifiés & corrigés durant la revue globale
 
@@ -661,7 +686,7 @@ Périmètre : `SYS-001`, `SYS-002` et `SYS-003` **Implémentés — validations 
 
 ## Phase 07 — Finalisation, revue indépendante & livraison galerie (1 décembre 2026)
 
-Périmètre : `IPAD-001` et `IPAD-002` **Implémentés — validation physique / matériel / VoiceOver restante** (non marqués `Validé`). Reprise sur base `c87bada` (travaux GPT-6.1 Sol + revue finale Antigravity), branche `transform/quiet-sophistication`, version `2.0 (4)`. Rapport détaillé : [PHASE07_REVIEW.md](PHASE07_REVIEW.md).
+Périmètre : `IPAD-001` et `IPAD-002` **Implémentés — validation physique / matériel / VoiceOver restante** (non marqués `Validé`). Reprise sur base `c87bada` (travaux GPT-6.1 Sol + revue finale Antigravity), branche `transform/quiet-sophistication`, version `2.0 (4)`. Rapport détaillé : [PHASE07_REVIEW.md](Archives/PHASE07_REVIEW.md).
 
 - **Revue & correctifs finaux :**
   - `FocusScreen.swift` : immersion dédiée dans `padWorkspace` (plus de repli téléphone 460 pt), pilule flottante `Quitter l’immersion`, contrôles horizontaux proportionnés (`ViewThatFits`), « Profils et pause » 1 ligne portrait 11", indices clavier discrets + `↑/↓ Durée`, `.hoverEffect(.highlight)`, continuité `UITextField` / brouillon sur `1032 → 640 → 375 → 1032`.
@@ -741,7 +766,7 @@ Périmètre : IPAD-001 en cours, IPAD-002 à faire. Base `f40c1f0`, version 2.0 
 - Parité binaire des deux sources TimerSurfaceSnapshot et AevoraDesignTokens ; cinq catalogues, 742 clés application / 37 widget, sept langues complètes. Aucun changement de signature, version, modèle ou runtime.
 - Erreur de sauvegarde réelle injectée : message intégral, Retry seul, réessai depuis Historique réussi ; totaux 2 sessions/3 min → 3 sessions/32 min, une nouvelle ligne 29 min, aucun doublon observé. Partage CSV natif atteint ; écriture externe non validée.
 - Benchmark comparable 50 000 sessions / sept itérations : médiane 464,47 ms (452,49–479,45), CSV 337,91 ms / 4 140 044 octets. Pas de régression synthétique significative ; aucun gain UI/énergie revendiqué. xctrace simulateur échoue par assertion interne XRAugmentationManager, aucune trace exploitable.
-- Galerie Bureau et ZIP homonymes `Aevora 3.0 — Phase 06 Review`, manifeste SHA-256 et archive contrôlés ; captures simulateur interactives, UIKit contrôlées, DesignLab et diagnostics distingués. Comparaisons = itérations internes Phase 06. Rapport complet [PHASE06_REVIEW.md](PHASE06_REVIEW.md).
+- Galerie Bureau et ZIP homonymes `Aevora 3.0 — Phase 06 Review`, manifeste SHA-256 et archive contrôlés ; captures simulateur interactives, UIKit contrôlées, DesignLab et diagnostics distingués. Comparaisons = itérations internes Phase 06. Rapport complet [PHASE06_REVIEW.md](Archives/PHASE06_REVIEW.md).
 - IOS-001/002/003 restent **En cours de validation**, pas Validé : physique/haptique, VoiceOver humain, énergie, matrice exhaustive, JSON/CSV externe et liens système signés résiduels. Réserves phases 04/05 maintenues ; aucune phase 07.
 
 
@@ -1585,7 +1610,7 @@ Complément recette locale avant interruption du quota de l’agent : projet et 
 
 ## Audit production final — 29 novembre 2026, 22 h 50
 
-Rapport détaillé et périmètre : [AUDIT_PROGRESS.md](AUDIT_PROGRESS.md). Référence : dépôt main propre, BuildProject avec tests réussi et 119/119 tests simulateur. Aucune donnée supprimée, migration, dépendance, nouvelle fonctionnalité ou modification du schéma serveur.
+Rapport détaillé et périmètre : [AUDIT_PROGRESS.md](Archives/AUDIT_PROGRESS.md). Référence : dépôt main propre, BuildProject avec tests réussi et 119/119 tests simulateur. Aucune donnée supprimée, migration, dépendance, nouvelle fonctionnalité ou modification du schéma serveur.
 
 | Vérification | Résultat |
 | --- | --- |
@@ -1667,11 +1692,11 @@ ACTIVE_SESSION_PROTOCOL.md existait bien à la racine du dépôt et dans Git, ma
 
 ## Consolidation documentaire — 30 novembre 2026
 
-**Mission préparatoire, Markdown seulement.** Aucun build, RunAllTests, test SwiftPM, benchmark, preview ou parcours appareil exécuté ; aucun résultat applicatif actuel revendiqué. DOC-001 couvre la documentation, toutes les tâches de développement restent ouvertes. Rapport : [CONSOLIDATION_REPORT.md](CONSOLIDATION_REPORT.md).
+**Mission préparatoire, Markdown seulement.** Aucun build, RunAllTests, test SwiftPM, benchmark, preview ou parcours appareil exécuté ; aucun résultat applicatif actuel revendiqué. DOC-001 couvre la documentation, toutes les tâches de développement restent ouvertes. Rapport : [CONSOLIDATION_REPORT.md](Archives/CONSOLIDATION_REPORT.md).
 
 ### Référence historique importée, sans réexécution
 
-L’[audit du 30 novembre](audit-2026-11-30.md), sections R et N, rapporte builds Mac et simulateur réussis, 145 tests Mac, 145 tests simulateur et 97 tests SwiftPM / 12 suites réussis, parité des snapshots et aucun warning/error trouvé dans ses deux logs. Benchmark explicitement activé : 50 000 sessions, sept itérations Debug, médiane agrégats/recherche 473,81 ms (min 463,41, max 502,68), 11 000 résultats ; CSV 333,58 ms / 4 140 044 octets / 50 001 lignes. Ces résultats appartiennent à cet audit, dont les validations n’avaient pas été ajoutées ici lors de sa mission restreinte. Aucune mesure CPU/RAM/énergie ou preuve d’intégration physique n’en découle. Les 145 tests sur deux plateformes ne sont pas 290 scénarios distincts.
+L’[audit du 30 novembre](Archives/audit-2026-11-30.md), sections R et N, rapporte builds Mac et simulateur réussis, 145 tests Mac, 145 tests simulateur et 97 tests SwiftPM / 12 suites réussis, parité des snapshots et aucun warning/error trouvé dans ses deux logs. Benchmark explicitement activé : 50 000 sessions, sept itérations Debug, médiane agrégats/recherche 473,81 ms (min 463,41, max 502,68), 11 000 résultats ; CSV 333,58 ms / 4 140 044 octets / 50 001 lignes. Ces résultats appartiennent à cet audit, dont les validations n’avaient pas été ajoutées ici lors de sa mission restreinte. Aucune mesure CPU/RAM/énergie ou preuve d’intégration physique n’en découle. Les 145 tests sur deux plateformes ne sont pas 290 scénarios distincts.
 
 ### Vérifications documentaires exécutées
 

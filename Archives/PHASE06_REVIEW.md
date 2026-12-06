@@ -23,7 +23,7 @@ Le moteur, runtime, façade de commandes, ledger, stockage, migrations, CloudKit
 
 ## Preuves
 
-Les résultats exécutés, destinations et journaux sont consignés dans [VALIDATION.md](VALIDATION.md). Les captures et rapports de parcours sont hors Git dans `scratch/phase06/` ; la galerie Bureau distingue les captures réelles de simulateur, les rendus UIKit contrôlés et les références DesignLab.
+Les résultats exécutés, destinations et journaux sont consignés dans [VALIDATION.md](../VALIDATION.md). Les captures et rapports de parcours sont hors Git dans `scratch/phase06/` ; la galerie Bureau distingue les captures réelles de simulateur, les rendus UIKit contrôlés et les références DesignLab.
 
 Une capture contrôlée ne prouve ni le hit testing, ni le clavier, ni VoiceOver. Un contrôle de palette opaque ne constitue pas un réglage système Reduce Transparency. Les variations de locale injectées aux rendus peuvent conserver la langue du processus pour certaines chaînes construites par Foundation ; les captures de l’app lancée en français sont identifiées séparément.
 
@@ -60,4 +60,4 @@ Lots poussés : `22a05fd751452872069efe653ae470f9218459b1` (Focus/navigation/hap
 
 ## Reprise
 
-Consulter le point de reprise courant dans [TRANSFORMATION_PROGRESS.md](TRANSFORMATION_PROGRESS.md), les résultats datés de [VALIDATION.md](VALIDATION.md) et les critères IOS-001/002/003 de [ROADMAP.md](ROADMAP.md). Aucune phase 07 engagée.
+Consulter le point de reprise courant dans [TRANSFORMATION_PROGRESS.md](../TRANSFORMATION_PROGRESS.md), les résultats datés de [VALIDATION.md](../VALIDATION.md) et les critères IOS-001/002/003 de [ROADMAP.md](../ROADMAP.md). Aucune phase 07 engagée.

@@ -37,7 +37,7 @@ Hôte de tests isolé des données/services personnels. Données synthétiques s
 
 Sauvegardes historiques Mac : `/Users/theo/Library/Application Support/AevoraMigration/20261129-140933/`. Sources : `Rebuild-20261129` dans le même parent ; empreintes/archives dans VALIDATION. Existence actuelle non recontrôlée par la consolidation. Archives de diagnostic historiques : `/private/tmp/Aevora-iOS.xcarchive`, `/private/tmp/Aevora-macOS.xcarchive`, `/private/tmp/Aevora-Post-iOS.xcarchive` ; chemins temporaires, disponibilité non garantie.
 
-`Delivery/Aevora-1.0-1-iOS.xcarchive.zip` et `Verification.json` : candidat Development historique, dSYM et signatures documentés. Extraire hors iCloud Drive : FileProvider peut ajouter FinderInfo aux bundles et invalider codesign. Vérifier app et extension par `codesign --verify --deep --strict`, profils, droits et concordance des UUID dSYM ; ne pas resigner pour masquer une altération.
+Le candidat Development historique, ses dSYM et sa vérification sont documentés dans [Delivery/README.md](Delivery/README.md), avec la commande de récupération du ZIP depuis Git. Extraire hors iCloud Drive : FileProvider peut ajouter FinderInfo aux bundles et invalider codesign. Vérifier app et extension par `codesign --verify --deep --strict`, profils, droits et concordance des UUID dSYM ; ne pas resigner pour masquer une altération.
 
 ## Cloud et systèmes réels
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.2 — internal candidate
+
+- Unified Shared Focus continuity, archive validation for current Calendar statuses, and CloudKit notification invalidation with polling fallback.
+- Clearer pending/confirmed commands, preference conflicts and iCloud status.
+- History date selection on Mac requires a click and keeps the chart available on empty dates.
+- Revised Settings navigation, contrast and icons; automatic verification of existing Calendar links without implicit event writes or permission requests.
+- CSV protection for leading line breaks and updated English App Store materials.
+
+Real multi-device CloudKit/APNs convergence and Calendar permissions remain separate hardware checks. iCloud remains optional.
+
 ## 3.1 — candidate
 
 ### Added

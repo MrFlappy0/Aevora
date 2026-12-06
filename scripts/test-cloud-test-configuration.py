@@ -37,6 +37,7 @@ with tempfile.TemporaryDirectory(prefix="aevora-cloud-config-") as temporary:
 production = plistlib.loads((root / "Configuration/Aevora-macOS.entitlements").read_bytes())
 test = plistlib.loads((root / "Configuration/Aevora-macOS-CloudTests.entitlements").read_bytes())
 restricted = {
+    "com.apple.developer.aps-environment",
     "com.apple.developer.icloud-container-environment",
     "com.apple.developer.icloud-container-identifiers",
     "com.apple.developer.icloud-services",
@@ -56,4 +57,4 @@ for identifier in configs:
     else:
         assert settings["CODE_SIGN_ENTITLEMENTS[sdk=macosx*]"] == "$(AEVORA_MACOS_ENTITLEMENTS)"
         assert objects[config["baseConfigurationReference"]]["path"] == "Configuration/Aevora-Debug.xcconfig"
-print(f"PASS: {cases} CI contexts; only three iCloud rights removed; Release independently retains production rights")
+print(f"PASS: {cases} CI contexts; only iCloud and APNs rights removed; Release independently retains production rights")

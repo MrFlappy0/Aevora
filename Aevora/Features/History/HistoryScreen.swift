@@ -1646,7 +1646,8 @@ struct HistoryScreen: View {
                             macComparisonAndAveragesCard(comparison: comparison, averages: averages)
                         }
 
-                        if filtered.isEmpty {
+                        // Keep date navigation available when the selected day has no sessions.
+                        if filtered.isEmpty && selectedDay == nil {
                             macHistoryEmptyState(hasAnyActiveSessions: hasAnyActiveSessions)
                         } else {
                             if splitChartAndProjects && !projectTotals.isEmpty {

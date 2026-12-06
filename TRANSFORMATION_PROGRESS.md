@@ -1,5 +1,9 @@
 # Transformation Aevora — point de reprise
 
+## Validation avant 3.2 (16)
+
+Accès appareils et automatisation obtenus hors sandbox. Tests sur iPhone physique réussis après déverrouillage ; parcours Mac exécutés, défaut sur sélection d'un jour vide corrigé et retesté. Identifiants de catégories ajoutés sans changement visuel ; test de frontière CI adapté aux droits APNs. Main récupéré et intégré en préservant son site enrichi, ses captures et son rangement. Compteur Cloud 16 vérifié après connexion du propriétaire ; autorisation de livraison interne 3.2 (16) acquise. Transport CloudKit/APNs multi-appareils et EventKit réel restent à recetter.
+
 ## Finalisation du lot restant — 6 décembre 2026
 
 Reprise effective du kit/passation non poussés et raffinement local du site. Sources HTTP identifiées sur port distinct pour exclure un rendu étranger/cache ; accueil desktop/mobile et assistance petite largeur inspectés. ZIP du site actualisé. Recettes matérielles bloquées à l'initialisation CoreDevice, sans résultat de synchronisation inventé. Prochaine étape : appareils accessibles, puis revue de l'URL publique confirmée.
@@ -35,6 +39,13 @@ Prochaine étape : recette signée de réception APNs et transport Mac/iPhone/iP
 ## 3.2 — démarrage le 6 décembre 2026
 
 Premier lot retenu pour sa portée ciblée : fiabilisation de l’export CSV de l’historique et régression dédiée aux préfixes CRLF, LF et CR dans les titres et les projets. La roadmap du dépôt ne définit pas encore de périmètre propre à la 3.2. Branche de développement `codex/aevora-3.2`, issue du dernier correctif 3.1 `b0c6da4`.
+## Préparation 3.2
+
+Les retours du 6 décembre et les critères de recette sont regroupés dans le [cahier des correctifs 3.2](AEVORA_3_2_FIXES.md). Les causes et solutions restent à vérifier sur la version concernée.
+
+## Rangement du dépôt
+
+Lot documentaire indépendant de la transformation 3.1. Les anciennes revues sont regroupées dans `Archives/`, y compris dans le navigateur Xcode. La procédure de récupération de l’archive Development 1.0 (1) est conservée dans [Delivery](Delivery/README.md).
 
 ## TestFlight 3.1 — reprise après le build 13
 

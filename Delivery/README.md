@@ -6,7 +6,14 @@ L’archive locale corrigée est fournie. **Aevora 1.0 (1) a été téléversée
 
 ## Livrable
 
-- `Aevora-1.0-1-iOS.xcarchive.zip` : archive Xcode Release iPhone/iPad, app et widget signés Apple Development, CloudKit Development, symboles dSYM inclus.
+- `Aevora-1.0-1-iOS.xcarchive.zip` : archive historique iPhone/iPad signée Apple Development, CloudKit Development, avec dSYM. Elle reste récupérable dans Git au commit `b64104970b0f7957e79d8c31e72f5fa89d4dab9b`. SHA-256 : `d686e639ea334cce797cd596f5afa909959452d665dfe8bd5bc01a463d1ee6f3`.
+
+Depuis la racine du dépôt, export de récupération vers un emplacement temporaire :
+
+```sh
+git show b64104970b0f7957e79d8c31e72f5fa89d4dab9b:Delivery/Aevora-1.0-1-iOS.xcarchive.zip > /tmp/Aevora-1.0-1-iOS.xcarchive.zip
+shasum -a 256 /tmp/Aevora-1.0-1-iOS.xcarchive.zip
+```
 - `Verification.json` : identifiants, profils et expirations, entitlements effectifs, manifestes de confidentialité, UUID binaires/dSYM et empreintes SHA-256 des binaires, des sources modifiées et du ZIP.
 - Sources corrigées dans le projet parent ; ouvrir `Aevora.xcodeproj`, scheme `Aevora`.
 

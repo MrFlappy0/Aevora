@@ -103,6 +103,7 @@ struct SettingsScreen: View {
                                         symbol: category.symbol, tint: tint(for: category),
                                         highlightSubtitle: category == .icloud && cloudSync.syncState.hasAttention)
                                         .tag(category)
+                                        .accessibilityIdentifier("settings.category.\(category.rawValue)")
                                 }
                             }
                         }

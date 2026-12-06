@@ -42,6 +42,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		A32F1C000000000000000001 /* AEVORA_3_2_FIXES.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AEVORA_3_2_FIXES.md; sourceTree = "<group>"; };
+		B10C10D00000000000000001 /* Aevora-Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = "Aevora-Debug.xcconfig"; path = "Configuration/Aevora-Debug.xcconfig"; sourceTree = SOURCE_ROOT; };
 		A31D0C000000000000000002 /* CHANGELOG.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CHANGELOG.md; sourceTree = "<group>"; };
 		A31D0C000000000000000001 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		120A1A99EE039A717FC77169 /* Configuration */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Configuration; sourceTree = "<group>"; };
@@ -59,7 +61,6 @@
 		A17D1700C000000000000107 /* RELEASE_WORKFLOW.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = RELEASE_WORKFLOW.md; sourceTree = "<group>"; };
 		A17D1700C000000000000108 /* PHASE06_REVIEW.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = PHASE06_REVIEW.md; sourceTree = "<group>"; };
 		A2A2A9E03E96BC30EFD25459 /* LOCAL_DEVELOPMENT.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = LOCAL_DEVELOPMENT.md; sourceTree = "<group>"; };
-		B10C10D00000000000000001 /* Aevora-Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = "Aevora-Debug.xcconfig"; path = "Configuration/Aevora-Debug.xcconfig"; sourceTree = SOURCE_ROOT; };
 		BEBC35C7AC1D06F4EBA0117B /* AevoraWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AevoraWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		D267D9F44A173D80BED2E3AF /* AevoraTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AevoraTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		DD4F34BE1538C115C0B88825 /* AGENTS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AGENTS.md; sourceTree = "<group>"; };
@@ -125,6 +126,12 @@
 			isa = PBXGroup;
 			children = (
 				A17D1700C000000000000104 /* CONSOLIDATION_2026-11-30.md */,
+				A17D1700C000000000000001 /* AUDIT_PROGRESS.md */,
+				A17D1700C000000000000108 /* PHASE06_REVIEW.md */,
+				E475472E30BDEA2C00EA433B /* audit-2026-11-30.md */,
+				A17D1700C000000000000103 /* CONSOLIDATION_REPORT.md */,
+				E4B60E8130BF77320033E350 /* PHASE07_REVIEW.md */,
+				E4B60E8130BF77320033E351 /* PHASE12_ULTIMATE_QUALITY_REVIEW.md */,
 				A17D1700C000000000000105 /* Delivery README.md */,
 			);
 			path = Archives;
@@ -141,24 +148,19 @@
 				3918CD6832A8657773A5258B /* Package.swift */,
 				DD4F34BE1538C115C0B88825 /* AGENTS.md */,
 				2AF963A636F0EB829C39F730 /* PROJECT_CONTEXT.md */,
-				A17D1700C000000000000001 /* AUDIT_PROGRESS.md */,
 				A17D1700C000000000000002 /* ICLOUD_PRODUCTION.md */,
 				692472AD49E104E7BA8720B8 /* ROADMAP.md */,
-				A17D1700C000000000000108 /* PHASE06_REVIEW.md */,
+				A32F1C000000000000000001 /* AEVORA_3_2_FIXES.md */,
 				E65E31F03338D91BF19075A4 /* VALIDATION.md */,
 				A2A2A9E03E96BC30EFD25459 /* LOCAL_DEVELOPMENT.md */,
 				E475469430BDDDE800EA433B /* CURRENT_STATE.md */,
 				A31D0C000000000000000001 /* README.md */,
 				A31D0C000000000000000002 /* CHANGELOG.md */,
 				E475472D30BDE3C400EA433B /* ACTIVE_SESSION_PROTOCOL.md */,
-				E475472E30BDEA2C00EA433B /* audit-2026-11-30.md */,
 				A17D1700C000000000000101 /* DESIGN_SYSTEM.md */,
 				A17D1700C000000000000102 /* TRANSFORMATION_PROGRESS.md */,
-				A17D1700C000000000000103 /* CONSOLIDATION_REPORT.md */,
 				A17D1700C000000000000107 /* RELEASE_WORKFLOW.md */,
 				A17D1700C000000000000106 /* Archives */,
-				E4B60E8130BF77320033E350 /* PHASE07_REVIEW.md */,
-				E4B60E8130BF77320033E351 /* PHASE12_ULTIMATE_QUALITY_REVIEW.md */,
 				E44AF84C30C06B4000CEB08D /* AevoraUITests */,
 				FBDC4F23F93125BBEEAE800C /* Products */,
 			);
@@ -405,7 +407,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "Configuration/AevoraWidgets-macOS.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 14;
 				DEVELOPMENT_TEAM = C5W2TS5D3V;
 				ENABLE_APP_SANDBOX = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -424,7 +426,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 27.2;
-				MARKETING_VERSION = 3.0;
+				MARKETING_VERSION = 3.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.theonoel.Aevora.Widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = auto;
@@ -449,7 +451,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "$(AEVORA_MACOS_ENTITLEMENTS)";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 14;
 				DEFINES_MODULE = YES;
 				DEVELOPMENT_TEAM = C5W2TS5D3V;
 				ENABLE_APP_SANDBOX = YES;
@@ -476,7 +478,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 27.2;
-				MARKETING_VERSION = 3.0;
+				MARKETING_VERSION = 3.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.theonoel.Aevora;
 				PRODUCT_MODULE_NAME = Aevora;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -564,7 +566,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "Configuration/Aevora-macOS.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 14;
 				DEFINES_MODULE = YES;
 				DEVELOPMENT_TEAM = C5W2TS5D3V;
 				ENABLE_APP_SANDBOX = YES;
@@ -591,7 +593,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 27.2;
-				MARKETING_VERSION = 3.0;
+				MARKETING_VERSION = 3.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.theonoel.Aevora;
 				PRODUCT_MODULE_NAME = Aevora;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -614,10 +616,10 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 14;
 				DEVELOPMENT_TEAM = C5W2TS5D3V;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 3.0;
+				MARKETING_VERSION = 3.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.theonoel.Aevora.Tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = auto;
@@ -636,10 +638,10 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 14;
 				DEVELOPMENT_TEAM = C5W2TS5D3V;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 3.0;
+				MARKETING_VERSION = 3.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.theonoel.Aevora.Tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = auto;
@@ -657,7 +659,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 14;
 				DEVELOPMENT_TEAM = C5W2TS5D3V;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_OPTIMIZATION_LEVEL = 0;
@@ -668,7 +670,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 27.2;
 				MACOSX_DEPLOYMENT_TARGET = 27.2;
-				MARKETING_VERSION = 3.0;
+				MARKETING_VERSION = 3.1;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				PRODUCT_BUNDLE_IDENTIFIER = com.theonoel.Aevora.AevoraUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -688,13 +690,13 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 14;
 				DEVELOPMENT_TEAM = C5W2TS5D3V;
 				ENABLE_NS_ASSERTIONS = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 27.2;
 				MACOSX_DEPLOYMENT_TARGET = 27.2;
-				MARKETING_VERSION = 3.0;
+				MARKETING_VERSION = 3.1;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = com.theonoel.Aevora.AevoraUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -781,7 +783,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "Configuration/AevoraWidgets-macOS.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 14;
 				DEVELOPMENT_TEAM = C5W2TS5D3V;
 				ENABLE_APP_SANDBOX = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -800,7 +802,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 27.2;
-				MARKETING_VERSION = 3.0;
+				MARKETING_VERSION = 3.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.theonoel.Aevora.Widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = auto;

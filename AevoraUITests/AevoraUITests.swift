@@ -17,7 +17,8 @@ final class AevoraUITests: XCTestCase {
             XCTAssertEqual(label.frame.minX, labels[0].frame.minX, accuracy: 2)
         }
         labels[3].click()
-        XCTAssertTrue(app.staticTexts["Profils de session"].firstMatch.waitForExistence(timeout: 5))
+        let profiles = app.descendants(matching: .any)["settings.category.profiles"].firstMatch
+        XCTAssertTrue(profiles.waitForExistence(timeout: 5), app.debugDescription)
     }
 
     @MainActor
@@ -29,7 +30,9 @@ final class AevoraUITests: XCTestCase {
         tapButton(["Terminer ou abandonner", "Terminer"], in: app)
         tapButton(["Terminer et conserver"], in: app)
         openHistorySessions(in: app)
-        tapButton(["Bilan"], in: app)
+        let overview = app.radioButtons["Bilan"].firstMatch
+        XCTAssertTrue(overview.waitForExistence(timeout: 5))
+        overview.click()
         tapButton(["Cette semaine"], in: app)
         let chart = app.descendants(matching: .any).matching(identifier: "history.activityChart").firstMatch
         XCTAssertTrue(chart.waitForExistence(timeout: 5))
@@ -49,13 +52,14 @@ final class AevoraUITests: XCTestCase {
     func testSettingsSidebarButtonHidesAndRestoresNavigation() throws {
         let app = try launchIsolatedApp()
         app.typeKey(",", modifierFlags: .command)
-        let settings = app.windows.firstMatch
+        let settings = app.windows["com_apple_SwiftUI_Settings_window"].firstMatch
+        XCTAssertTrue(settings.waitForExistence(timeout: 5), app.debugDescription)
         let sidebar = settings.outlines.firstMatch
         let show = settings.toolbars.buttons["Afficher la barre latérale"].firstMatch
         let hide = settings.toolbars.buttons["Masquer la barre latérale"].firstMatch
         if show.exists { show.click() }
         XCTAssertTrue(sidebar.waitForExistence(timeout: 5))
-        XCTAssertTrue(settings.staticTexts["Profils de session"].exists)
+        XCTAssertTrue(settings.descendants(matching: .any)["settings.category.profiles"].firstMatch.exists)
         XCTAssertTrue(hide.waitForExistence(timeout: 5))
         hide.click()
         let hidden = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in !sidebar.exists || !sidebar.isHittable }, object: nil)
