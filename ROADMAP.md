@@ -1,5 +1,23 @@
 # Aevora — Master Roadmap
 
+## 3.2 — continuité iCloud pour tous les appareils compatibles
+
+### ICLOUD-032-01 — Rejet d’archive
+
+Correction logicielle testée : accepter les statuts Calendrier produits par le service, sans relâcher les validations de liens. Reproduction sur copie synthétique avant/après réussie. Archive réelle signalée par le propriétaire non inspectée : confirmer la reprise sur sa copie, y compris les références d’organisation reçues avant leurs définitions. Ne supprimer aucune donnée ni créer de doublon.
+
+### ICLOUD-032-02 — Conflits compréhensibles
+
+Implémenté et testé : libellé de durée au lieu de `focusMinutes`, valeurs locales/iCloud en minutes et contrôle des deux choix de résolution. Explication et choix global existants conservés. Recette visuelle sur appareils restante.
+
+### ICLOUD-032-03 — Continuité unique et délais
+
+Implémentation logicielle : retrait du client de projection V1, contrôleur Shared Focus canonique, souscriptions silencieuses CloudKit + réception APNs iOS/macOS et polling de secours. Tests simulés de convergence Mac/iPhone/iPad, réponses perdues, conflits et opt-out. Mesurer séparément minuteur et historique sur matériel signé avant/après ; livraison APNs, offline, retour au premier plan et compte restent à valider. L’archive est appliquée au repos, pas pendant un intervalle. Aucune garantie de délai nul.
+
+### ICLOUD-032-04 — Défauts des nouvelles installations
+
+À faire après ICLOUD-032-01 réel et ICLOUD-032-03 mesuré. Respecter les désactivations enregistrées et les changements de compte ; une ancienne autorisation de lecture seule ne vaut pas autorisation de partage du titre/notes et de commandes. Un seul parcours pour les clients à jour. Pas de suppression des anciennes données ni de distribution implicite.
+
 ## Transformation 3.1 — Enhance V10
 
 État au 5 décembre 2026. La matrice s’appuie sur les lots observés et les décisions conservées dans [TRANSFORMATION_PROGRESS.md](TRANSFORMATION_PROGRESS.md). Les preuves exécutées sont dans [VALIDATION.md](VALIDATION.md).

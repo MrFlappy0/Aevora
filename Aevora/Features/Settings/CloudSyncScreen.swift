@@ -157,7 +157,7 @@ struct CloudSyncScreen: View {
                 LabeledContent("Projets", value: projects.count.formatted())
                 Text("Historique, corbeille, organisation, notes, profils, favoris et préférences portables. Les autorisations, les choix de confidentialité et les réglages propres à l’appareil restent locaux.")
                     .font(.footnote).foregroundStyle(.secondary)
-                Text("L’archive synchronise les données au repos. Le mode session commune confirme séparément les commandes et partage le titre ainsi que les notes dans votre compte privé. Les anciens appareils restent en consultation seule.")
+                Text("Démarrer, suspendre, reprendre, ajuster et terminer passent par une confirmation iCloud. Une commande hors ligne reste en attente. Un conflit demande une actualisation ; aucune commande n’est silencieusement appliquée à une autre session.")
                     .font(.footnote).foregroundStyle(.secondary)
                 Text("Lorsque l’app s’exécute, les modifications sont envoyées automatiquement et une vérification a lieu chaque minute. Hors ligne, elles restent locales et sont réessayées.")
                     .font(.footnote).foregroundStyle(.secondary)

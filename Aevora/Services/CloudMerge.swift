@@ -15,6 +15,13 @@ nonisolated enum CloudMerge {
         let conflictDetails: [ConflictDetail]
     }
 
+    private static func preferenceSummary(_ data: Data, key: String) -> String? {
+        if key == "focusMinutes", let minutes = try? PortablePreferences.decoded(data, key: key) as? Int {
+            return "\(minutes) min"
+        }
+        return nil
+    }
+
     static func prepare(_ value: LocalBackup) -> LocalBackup {
         var copy = value
         var ids = Set<UUID>()
@@ -145,11 +152,13 @@ nonisolated enum CloudMerge {
             if let ours = portable[key], ours != theirs {
                 let base = baseline?.workspace?.portablePreferences?[key]
                 if ours != base && theirs != base {
-                    let label = String(localized: "Préférence") + " : " + key
+                    let label = key == "focusMinutes"
+                        ? String(localized: "Durée de concentration")
+                        : String(localized: "Préférence") + " : " + key
                     conflicts.append(label)
                     conflictDetails.append(.init(id: "preference:" + key, title: label,
-                                                 localSummary: String(localized: "Version locale"),
-                                                 remoteSummary: String(localized: "Version iCloud")))
+                                                 localSummary: preferenceSummary(ours, key: key) ?? String(localized: "Version locale"),
+                                                 remoteSummary: preferenceSummary(theirs, key: key) ?? String(localized: "Version iCloud")))
                     if preferRemote == true { portable[key] = theirs }
                 } else if ours == base { portable[key] = theirs }
             } else { portable[key] = theirs }

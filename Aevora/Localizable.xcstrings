@@ -1,6 +1,53 @@
 {
   "sourceLanguage" : "fr",
   "strings" : {
+    "État confirmé par iCloud" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "État confirmé par iCloud"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "State confirmed by iCloud"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status von iCloud bestätigt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estado confirmado por iCloud"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status bevestigd door iCloud"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trạng thái đã được iCloud xác nhận"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "状态已由 iCloud 确认"
+          }
+        }
+      }
+    },
     "Mets tes appareils à jour avant de convertir l’archive. Aevora 3.0 ne pourra plus la synchroniser. Les modifications locales seront fusionnées après la mise à jour." : {
       "localizations" : {
         "de" : {

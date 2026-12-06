@@ -105,7 +105,9 @@ nonisolated struct WorkspaceArchive: Codable, Equatable, Sendable {
                         && (detail.activityID.map(activityIDs.contains) ?? true)
                         && TitleValidation.isValidArchiveOptional(detail.categoryName)
                         && TitleValidation.isValidArchiveOptional(detail.activityName)
-                        && ["notAdded", "pending", "added", "failed", "unverifiable"].contains(detail.calendarState)
+                        // Accept both historical archive values and the states written by CalendarHistoryService.
+                        && ["notAdded", "pending", "added", "failed", "unverifiable",
+                            "confirmed", "uncertain", "missing"].contains(detail.calendarState)
                         && (detail.calendarReference?.utf8.count ?? 0) <= 4096
                         && (detail.originalStartedAt?.timeIntervalSince1970.isFinite ?? true)
                         && (detail.originalMinutes.map { (1...100_000).contains($0) } ?? true))

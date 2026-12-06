@@ -37,6 +37,8 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
     private let container: CKContainer
     private let ownerID: UUID
     private let zoneID = CKRecordZone.ID(zoneName: "AevoraSharedFocus-v2")
+    private var subscribedAccount: String?
+    private var nextSubscriptionAttempt = Date.distantPast
     private var preparedAccount: String?
     private var clock: (server: Date, uptime: TimeInterval, uncertainty: TimeInterval)?
 
@@ -62,6 +64,19 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
             _ = try await container.privateCloudDatabase.save(CKRecordZone(zoneID: zoneID))
             try await confirm(account)
             preparedAccount = account; clock = nil
+        }
+        if subscribedAccount != account, Date.now >= nextSubscriptionAttempt {
+            nextSubscriptionAttempt = .now.addingTimeInterval(300)
+            do {
+                let subscription = CKRecordZoneSubscription(zoneID: zoneID,
+                    subscriptionID: CloudChangeChannel.sharedFocus.rawValue)
+                let info = CKSubscription.NotificationInfo()
+                info.shouldSendContentAvailable = true
+                subscription.notificationInfo = info
+                _ = try await container.privateCloudDatabase.save(subscription)
+                try await confirm(account)
+                subscribedAccount = account
+            } catch { /* The durable command journal and polling do not depend on APNs. */ }
         }
     }
 

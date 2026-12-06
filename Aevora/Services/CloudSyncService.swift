@@ -39,6 +39,8 @@ actor CloudArchiveTransport: CloudArchiveTransporting {
     private let container: CKContainer
     private var record: CKRecord?
     private let recordID = CKRecord.ID(recordName: "pomodoro.organization.v1")
+    private var subscribedAccount: String?
+    private var nextSubscriptionAttempt = Date.distantPast
 
     init(identifier: String) { container = CKContainer(identifier: identifier) }
 
@@ -48,7 +50,21 @@ actor CloudArchiveTransport: CloudArchiveTransporting {
             throw CloudTransportError.notAuthenticated
         }
         do {
-            return try await container.userRecordID().recordName
+            let account = try await container.userRecordID().recordName
+            if subscribedAccount != account, Date.now >= nextSubscriptionAttempt {
+                nextSubscriptionAttempt = .now.addingTimeInterval(300)
+                do {
+                    let subscription = CKQuerySubscription(recordType: "PomodoroArchive", predicate: NSPredicate(value: true),
+                        subscriptionID: CloudChangeChannel.archive.rawValue,
+                        options: [.firesOnRecordCreation, .firesOnRecordUpdate, .firesOnRecordDeletion])
+                    let info = CKSubscription.NotificationInfo()
+                    info.shouldSendContentAvailable = true
+                    subscription.notificationInfo = info
+                    _ = try await container.privateCloudDatabase.save(subscription)
+                    subscribedAccount = account
+                } catch { /* Polling remains available when notification registration fails. */ }
+            }
+            return account
         } catch let error as CKError {
             throw Self.mapCKError(error)
         }
@@ -208,6 +224,7 @@ final class CloudSyncService {
     private var container: ModelContainer?
     private var transport: (any CloudArchiveTransporting)?
     private var polling: Task<Void, Never>?
+    private var remoteChangePending = false
     private var debounceTask: Task<Void, Never>?
     private var accountObserverTask: Task<Void, Never>?
     private let defaults: UserDefaults
@@ -326,6 +343,13 @@ final class CloudSyncService {
         }
     }
 
+    /// A push is an invalidation, never evidence that a specific record was applied.
+    func remoteDataChanged() async {
+        guard isEnabled, isAvailable else { return }
+        if isSyncing { remoteChangePending = true; return }
+        await synchronize(source: .event)
+    }
+
     private func observeAccountChanges() {
         accountObserverTask = Task { [weak self] in
             for await _ in NotificationCenter.default.notifications(named: .CKAccountChanged) {
@@ -392,7 +416,13 @@ final class CloudSyncService {
         }
         isSyncing = true
         syncState = .syncing
-        defer { isSyncing = false }
+        defer {
+            isSyncing = false
+            if remoteChangePending {
+                remoteChangePending = false
+                Task { [weak self] in await self?.remoteDataChanged() }
+            }
+        }
         let generation = revision
         let approvedOwner = approveUpgrade ? defaults.string(forKey: Self.ownerKey) : nil
         do {

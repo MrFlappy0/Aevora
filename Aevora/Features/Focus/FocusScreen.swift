@@ -409,13 +409,7 @@ struct FocusScreen: View {
                     ScrollViewReader { scrollProxy in
                         ScrollView {
                             VStack(spacing: stackSpacing) {
-                                RemoteSessionView(
-                                    enabled: ActiveSessionSync.shared.isEnabled,
-                                    sessions: ActiveSessionSync.shared.remoteSessions,
-                                    failure: ActiveSessionSync.shared.failure,
-                                    localActive: presentation.hasActiveLocalWork,
-                                    lastCheckedAt: ActiveSessionSync.shared.lastCheckedAt
-                                )
+                                SharedSessionStatusView()
                                 if !usesCompactTimer { header }
                                 if hasPendingCompletion {
                                     AevoraErrorBanner(
@@ -539,8 +533,7 @@ struct FocusScreen: View {
 
     /// One structural editor survives width and keyboard changes while its layout reflows.
     private func padWorkspace(size: CGSize) -> some View {
-        let sync = ActiveSessionSync.shared
-        let hasRemoteContext = sync.isEnabled && (!sync.remoteSessions.isEmpty || sync.failure != nil)
+        let hasRemoteContext = CalendarCoordinator.shared.sharedFocus?.enabled == true
         let hasContext = (!isIntervalStarted && !showsMobilePreparation) || hasPendingCompletion || cycle != nil
             || (isBreak && completion != nil) || hasRemoteContext
         let isWide = size.width >= 760 && !dynamicTypeSize.isAccessibilitySize
@@ -635,13 +628,7 @@ struct FocusScreen: View {
 
                     if showsContextPanel {
                         VStack(alignment: .leading, spacing: AevoraSpacing.lg) {
-                            RemoteSessionView(
-                                enabled: sync.isEnabled,
-                                sessions: sync.remoteSessions,
-                                failure: sync.failure,
-                                localActive: presentation.hasActiveLocalWork,
-                                lastCheckedAt: sync.lastCheckedAt
-                            )
+                            SharedSessionStatusView()
                             if hasPendingCompletion {
                                 AevoraErrorBanner(
                                     message: String(localized: "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. Enregistre cette session avant d’en démarrer une autre.", bundle: Bundle.aevoraLocalized(for: locale), locale: locale),
@@ -754,13 +741,7 @@ struct FocusScreen: View {
                 ScrollViewReader { landscapeScrollProxy in
                     ScrollView {
                         VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
-                            RemoteSessionView(
-                                enabled: ActiveSessionSync.shared.isEnabled,
-                                sessions: ActiveSessionSync.shared.remoteSessions,
-                                failure: ActiveSessionSync.shared.failure,
-                                localActive: presentation.hasActiveLocalWork,
-                                lastCheckedAt: ActiveSessionSync.shared.lastCheckedAt
-                            )
+                            SharedSessionStatusView()
                             if hasPendingCompletion {
                                 AevoraErrorBanner(
                                     message: String(localized: "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. Enregistre cette session avant d’en démarrer une autre.", bundle: Bundle.aevoraLocalized(for: locale), locale: locale),
@@ -1170,7 +1151,7 @@ struct FocusScreen: View {
                 || geometry.size.width >= 880
                 || cycle != nil
                 || (isBreak && !hasPendingCompletion && completion != nil)
-                || ActiveSessionSync.shared.isEnabled
+                || (CalendarCoordinator.shared.sharedFocus?.enabled == true)
             )
             let diameter: CGFloat = isImmersed
                 ? min(composition.dialDiameter, max(220, geometry.size.height - 320))
@@ -1184,7 +1165,7 @@ struct FocusScreen: View {
                 || !isIntervalStarted
                 || (isBreak && !hasPendingCompletion && completion != nil)
                 || cycle != nil
-                || ActiveSessionSync.shared.isEnabled
+                || (CalendarCoordinator.shared.sharedFocus?.enabled == true)
             // AnyLayout preserves the preparation field's structural identity and focus during resizing.
             let layout = hasSidePanel
                 ? AnyLayout(HStackLayout(alignment: .top, spacing: 0))
@@ -1268,13 +1249,7 @@ struct FocusScreen: View {
                                 }
                                 if let cycle { cycleProgress(cycle) }
                             }
-                            RemoteSessionView(
-                                enabled: ActiveSessionSync.shared.isEnabled,
-                                sessions: ActiveSessionSync.shared.remoteSessions,
-                                failure: ActiveSessionSync.shared.failure,
-                                localActive: presentation.hasActiveLocalWork,
-                                lastCheckedAt: ActiveSessionSync.shared.lastCheckedAt
-                            )
+                            SharedSessionStatusView()
                             if hasSidePanel {
                                 Spacer(minLength: AevoraSpacing.xs)
                                 keyboardShortcutHint

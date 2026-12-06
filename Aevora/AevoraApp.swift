@@ -2,6 +2,11 @@ import SwiftUI
 import SwiftData
 
 @main struct AevoraApp: App {
+    #if os(iOS)
+    @UIApplicationDelegateAdaptor(AevoraCloudNotificationDelegate.self) private var cloudNotificationDelegate
+    #else
+    @NSApplicationDelegateAdaptor(AevoraCloudNotificationDelegate.self) private var cloudNotificationDelegate
+    #endif
     @State private var persistence: AppPersistence?
     @AppStorage("appearanceMode", store: Self.isolatedDefaults) private var appearanceMode = 0
     #if os(macOS)

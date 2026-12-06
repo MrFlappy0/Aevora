@@ -1,5 +1,13 @@
 # Transformation Aevora — point de reprise
 
+## 3.2 — iCloud unifié, 6 décembre 2026
+
+Demande active : une seule méthode maintenable pour tous les utilisateurs compatibles Mac/iPhone/iPad, abandon de la projection historique. Retrait de ses transports/DTO/vues/tests ; branchements Focus et premier plan sur le contrôleur canonique ; souscriptions archive et zone Shared Focus, réception APNs, invalidations regroupées et polling de secours. Les tests existants de commandes partagées sont conservés ; un test protège l’absence de migration implicite du consentement V1.
+
+Le rejet d’archive est reproduit avec le validateur HEAD dans une copie temporaire : les statuts Calendrier actuels étaient absents de l’allowlist. Correction additive, test fusion/réimport sans doublon et conflits de durée concrets. Anciennes données, formats de récupération, opt-out, version et identités de signature conservés. APNs Development ajouté ; aucune distribution ni modification de schéma Production.
+
+Prochaine étape : recette signée de réception APNs et transport Mac/iPhone/iPad, mesures séparées minuteur/historique, réseau absent/rétabli et changement de compte. Examiner aussi une session attribuée reçue avant ses définitions d’organisation sur un appareil vierge. L’archive refuse toujours les liens absents ; cette contrainte n’est pas masquée par un assouplissement du validateur. Pas d’activation par défaut avant validation du rejet réel et des mesures. Les preuves locales ne clôturent pas cette recette.
+
 ## 3.2 — démarrage le 6 décembre 2026
 
 Premier lot retenu pour sa portée ciblée : fiabilisation de l’export CSV de l’historique et régression dédiée aux préfixes CRLF, LF et CR dans les titres et les projets. La roadmap du dépôt ne définit pas encore de périmètre propre à la 3.2. Branche de développement `codex/aevora-3.2`, issue du dernier correctif 3.1 `b0c6da4`.

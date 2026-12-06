@@ -110,6 +110,67 @@ struct WorkspaceMigrationTests {
         #expect(try LocalBackup.decode(base.encoded()).workspace == nil)
     }
 
+    @Test func calendarStatusesRoundTripAndResumeMergeWithoutDuplicates() throws {
+        let source = try container()
+        let destination = try container()
+        let defaultsName = "CalendarArchive.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: defaultsName))
+        defer { defaults.removePersistentDomain(forName: defaultsName) }
+        let states = ["notAdded", "pending", "confirmed", "uncertain", "failed", "missing", "added", "unverifiable"]
+        for state in states {
+            let id = UUID()
+            source.mainContext.insert(PomodoroSession(title: state, startedAt: .distantPast, durationMinutes: 20, sessionID: id))
+            try WorkspaceStore.stage(.init(id: id, notes: "Local note", calendarState: state), in: source.mainContext)
+        }
+        try source.mainContext.save()
+        let original = try BackupStore.snapshot(in: source.mainContext, defaults: defaults)
+        let copy = try LocalBackup.decode(original.encoded())
+        var remote = copy
+        remote.workspace?.details[0].notes = "Remote note"
+        var local = copy
+        local.sessions[1].title = "Local edit"
+        let merged = try CloudMerge.merge(local: local, remote: remote, baseline: copy)
+        #expect(merged.conflicts.isEmpty)
+        #expect(merged.archive.sessions[1].title == "Local edit")
+        #expect(merged.archive.workspace?.details[0].notes == "Remote note")
+        for _ in 0..<2 { try BackupStore.apply(merged.archive, container: destination, preferences: false) }
+        let restored = try BackupStore.snapshot(in: destination.mainContext, defaults: defaults)
+        #expect(restored.sessions.count == states.count)
+        #expect(Set(restored.workspace?.details.map(\.calendarState) ?? []) == Set(states))
+        #expect(try BackupStore.snapshot(in: source.mainContext, defaults: defaults) == original)
+        var invalid = copy
+        invalid.workspace?.details[0].calendarState = "unknown"
+        #expect(throws: LocalBackup.BackupError.self) { try invalid.validate() }
+        invalid = copy
+        invalid.workspace?.details[0].activityID = UUID()
+        #expect(throws: LocalBackup.BackupError.self) { try invalid.validate() }
+    }
+
+    @Test func focusDurationConflictShowsValuesAndResolvesOnlyChosenPreference() throws {
+        func value(_ minutes: Int) throws -> Data {
+            try PropertyListSerialization.data(fromPropertyList: ["focusMinutes": minutes], format: .binary, options: 0)
+        }
+        let store = try container()
+        let defaultsName = "FocusConflict.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: defaultsName))
+        defer { defaults.removePersistentDomain(forName: defaultsName) }
+        var base = try BackupStore.snapshot(in: store.mainContext, defaults: defaults)
+        base.workspace?.portablePreferences = ["focusMinutes": try value(15)]
+        var local = base, remote = base
+        local.workspace?.portablePreferences?["focusMinutes"] = try value(20)
+        remote.workspace?.portablePreferences?["focusMinutes"] = try value(25)
+        let conflict = try CloudMerge.merge(local: local, remote: remote, baseline: base)
+        let detail = try #require(conflict.conflictDetails.first)
+        #expect(!detail.title.contains("focusMinutes"))
+        #expect(detail.localSummary == "20 min")
+        #expect(detail.remoteSummary == "25 min")
+        for preferRemote in [false, true] {
+            let result = try CloudMerge.merge(local: local, remote: remote, baseline: base, preferRemote: preferRemote)
+            let data = try #require(result.archive.workspace?.portablePreferences?["focusMinutes"])
+            #expect(try PortablePreferences.decoded(data, key: "focusMinutes") as? Int == (preferRemote ? 25 : 20))
+        }
+    }
+
     @Test func staleNoteEditorCannotOverwriteAnotherConfirmedEdit() throws {
         let store = try container()
         let id = UUID()

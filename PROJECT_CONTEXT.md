@@ -1,5 +1,11 @@
 # PROJECT_CONTEXT — index opérationnel Codex
 
+## Continuité 3.2 — chemin actif unique
+
+La projection V1 (`ActiveSessionSync`/`ActiveSessionProjection` et son UI de consultation) est retirée du client. `SharedFocusController` et `SharedFocusCloudStore` possèdent seuls la continuité active ; `CloudSyncService` conserve l’archive au repos avec fusion à trois versions. Les deux flux ont des souscriptions stables (`aevora.shared-focus.v2`, `aevora.archive.v2`). `CloudChangeNotifications` route les invalidations APNs du conteneur attendu, après ouverture du stockage et configuration du runtime unique. Une invalidation pendant un échange est regroupée puis relue ; elle ne confirme jamais une commande par elle-même. Le journal durable, les révisions, les reçus idempotents, les gardes de compte et les vérifications de secours restent l’autorité. Absence de signal : polling existant, sans moteur supplémentaire.
+
+Droits APNs Development iOS/macOS et mode iOS remote-notification ajoutés ; identité/équipe/CloudKit conservés. Tests et validations UI isolées ne créent toujours aucun transport réel. Les anciennes archives restent décodables pour récupération, aucune zone serveur n’est supprimée. Les opt-out ne sont pas migrés en opt-in ; activation par défaut différée après recette. Réception APNs réelle et latences restent à prouver. L’archive bloque l’application pendant un intervalle. Les références aux fichiers de projection dans les sections historiques ci-dessous décrivent des lots antérieurs.
+
 Architecture de la candidate 3.1 : stockage local V3 = V2 inchangé + FocusCategory/FocusActivity/SessionDetail privé. Métadonnées de session liées par UUID, sans modification de PomodoroSession ni du snapshot minuteur format 4. LocalBackup V2 ajoute WorkspaceArchive (notes, organisation, préférences portables) ; décodage V1 conservé, clients 3.0 refusent V2. PortablePreferences est une allowlist ; CloudMerge fusionne les nouvelles identités et chaque préférence. Pas de migration SwiftData CloudKit implicite, de nouveau type CloudKit ou de déploiement Production.
 
 

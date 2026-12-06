@@ -52,7 +52,6 @@ struct AppSceneEffects {
             await CloudSyncService.shared.synchronize(source: .event)
         },
         synchronizeRemoteSession: {
-            await ActiveSessionSync.shared.synchronize()
             await CalendarCoordinator.shared.sharedFocus?.synchronize(forceClock: true)
         },
         loadCalendarIfAuthorized: { manager in

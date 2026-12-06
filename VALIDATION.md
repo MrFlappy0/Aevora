@@ -1,5 +1,27 @@
 # Carnet de validation
 
+## 3.2 — iCloud unifié, 6 décembre 2026
+
+### Rejet d’archive
+
+Reproduction exécutée dans `/private/tmp/aevora-icloud-before`, copie des sources/tests avec le seul validateur WorkspaceModels de HEAD : `calendarStatusesRoundTripAndResumeMergeWithoutDuplicates` échoue avec `.invalid("Données d’organisation invalides.")` (journal `/private/tmp/aevora-icloud-before.log`). Le service Calendrier écrit confirmed/uncertain/missing ; l’ancienne allowlist les refusait. Après correction additive, les huit statuts actuels/historiques passent encodage/décodage, fusion de modifications locales/distantes indépendantes et double import sans doublon ; source inchangée. Les états inconnus et liens d’activité absents restent rejetés. Aucune archive personnelle inspectée ou mutée : cette reproduction prouve une cause possible précise, pas le contenu du rejet signalé.
+
+### Conflits
+
+Test `focusDurationConflictShowsValuesAndResolvesOnlyChosenPreference` : 15 min ancêtre, 20 min local, 25 min distant ; clé technique absente du titre, résumés 20/25 min ; chaque choix conserve la bonne valeur. Labels existants Cet appareil/iCloud et explication du choix global réutilisés. Nouvelle confirmation iCloud traduite dans les sept langues et couverte par LocalizationTests.
+
+### Continuité et délais
+
+Retrait des sources/tests de l’ancienne projection V1 et de ses rendus spécifiques : les comptes de suites ne sont donc pas comparables aux anciens totaux. Tests de session canonique conservés et nouveau cas de consentement V1 sans activation implicite. Tests simulés : convergence trois appareils, changement de compte, fin avec réponse perdue puis relance, idempotence, réservation d’archive, révisions obsolètes. Les chemins événementiels sont exercés avec transports contrôlés : signal désactivé sans lecture ; application d’archive sans renvoi ; événement Shared Focus réconciliant l’état.
+
+Preuves finales locales : SwiftPM **161 tests / 21 suites**, 1,900 s (`/private/tmp/aevora-icloud-complete-swiftpm.log`) ; Xcode My Mac **56 tests / 5 suites**, 0,282 s (`/private/tmp/aevora-icloud-apns-mac-tests.log`, résultat `Test-Aevora-2026.12.06_19-39-36-+0100.xcresult`) ; iPhone 18 Pro simulé iOS 27.2 **46 tests / 4 suites**, 0,895 s (`/private/tmp/aevora-icloud-events-ios-tests.log`). Builds macOS et iOS générique signés réussis via xcodebuild ; outils BuildProject/XcodeGlob/XcodeRead indisponibles dans cette session. Premier build shell restreint échoué sur accès au certificat, reprise hors restriction réussie, sans contournement de signature. APNs absent du profil iOS initial ; build `-allowProvisioningUpdates` réussi après ajout du droit : binaire ET profil iOS contiennent désormais `aps-environment=development`. Le binaire Mac final contient `com.apple.developer.aps-environment=development` ; `codesign --verify --deep --strict` réussit sur les deux produits Debug (Mac hôte de tests). Aucun produit Release ou transport matériel validé. Aucun déploiement CloudKit Production, téléversement ou distribution.
+
+Cadences lues dans le code : Shared Focus 5 s ; archive 60–300 s avec backoff et debounce local 1,5 s. Ce ne sont **pas des latences mesurées**. Souscriptions silencieuses et réception APNs implémentées avec secours ; leur livraison matérielle n’est pas prouvée. iPhone physique appairé détecté par devicectl ; iPad physique non présent dans cet inventaire. Aucun remplacement d’app ni interaction sur données personnelles.
+
+### Activation par défaut
+
+Non effectuée : demande explicitement conditionnée à la reprise du rejet réel et aux mesures de délai. Recette à exécuter Mac↔iPhone↔iPad, même compte/environnement : start/pause/reprise/ajustement/fin, historique créé une fois, édition titre/notes/organisation, conflit valeurs, coupure/reconnexion, changement de compte, désactivation existante, relance et arrêt forcé. Séparer temps d’acceptation serveur, réception minuteur et application historique ; répéter les deux sens et rapporter médiane/pire cas. Examiner les références de session reçues avant les définitions de tâches/projets/catégories. L’archive reste appliquée au repos ; ne pas annoncer une synchronisation complète immédiate pendant un intervalle.
+
 ## 3.2 — export CSV de l’historique, 6 décembre 2026
 
 - SwiftPM : 166 tests réussis, 22 suites. Le test ajouté vérifie la neutralisation de CRLF, LF et CR dans les titres et les projets avec comparaison du contenu exporté.

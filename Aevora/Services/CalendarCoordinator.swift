@@ -147,7 +147,6 @@ final class CalendarCoordinator {
             _ = try? execute(.resume, in: context)
         }, publish: { [weak self] in
             guard let self, publishesSurfaces else { return }
-            if !timerSession.hasSharedAuthority { ActiveSessionSync.shared.capture(timerSession) }
             TimerSurfaces.shared.reconcile(timerSession)
             NotificationManager.shared.reconcile(
                 enabled: defaults.bool(forKey: "notificationsEnabled"),
@@ -169,7 +168,6 @@ final class CalendarCoordinator {
         })
         if publishesSurfaces {
             TimerSurfaces.shared.publishProfiles()
-            ActiveSessionSync.shared.configure(timer: timerSession)
         }
         runtime?.start()
     }

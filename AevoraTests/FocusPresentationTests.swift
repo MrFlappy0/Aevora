@@ -220,24 +220,6 @@ struct FocusPresentationTests {
         #expect(liveAfter.displayedSeconds == 175 * 60 - 11)
         #expect(liveAfter.phase == .focusing)
 
-        #if !SWIFT_PACKAGE
-        let receiptNow = Date(timeIntervalSince1970: 1_750_000_000)
-        let projection = ActiveSessionProjection(
-            version: 1,
-            ownerID: UUID(),
-            device: "iPhone",
-            sessionID: UUID(),
-            revision: 1,
-            phase: .focus,
-            issuedAt: receiptNow,
-            deadline: receiptNow.addingTimeInterval(40),
-            remaining: 40
-        )
-        let receipt = RemoteSessionReceipt(projection: projection, receivedAt: receiptNow)
-        let nextTransition = receipt.nextDisplayTransitionDate(after: receiptNow)
-        #expect(nextTransition == receiptNow.addingTimeInterval(40.05))
-        #expect(receipt.nextDisplayTransitionDate(after: receiptNow.addingTimeInterval(95)) == nil)
-        #endif
     }
 }
 

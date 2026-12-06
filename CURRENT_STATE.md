@@ -1,5 +1,13 @@
 # Aevora — état actuel
 
+## 3.2 — continuité iCloud unifiée, 6 décembre 2026
+
+Le client utilise exclusivement `SharedFocusController` pour la session commune. L’ancien transport de projection V1, son lecteur et son réglage ont été retirés ; aucune zone serveur ni donnée utilisateur n’a été supprimée. Le décodage des anciennes sauvegardes reste disponible pour la récupération. Le consentement V1 ne devient pas automatiquement un consentement au pilotage partagé.
+
+Le validateur d’archive accepte les statuts Calendrier réellement écrits (`confirmed`, `uncertain`, `missing`), en plus des valeurs historiques. Le conflit `focusMinutes` affiche le libellé de durée et les deux valeurs en minutes. Les notifications CloudKit invalident immédiatement le flux concerné ; les commandes restent confirmées par le serveur et le polling de secours est conservé. Capacité APNs Development ajoutée, identités et versions inchangées.
+
+**Lot logiciel, pas validation complète entre appareils.** Voir VALIDATION pour les preuves. Latences réseau, réception APNs matérielle et recette Mac/iPhone/iPad restent ouvertes. Activation par défaut différée selon l’ordre demandé. L’archive reste appliquée au repos : aucune promesse de fusion immédiate pendant un intervalle.
+
 ## 3.2 — premier lot de développement
 
 L’export CSV de l’historique neutralise les retours à la ligne en tête de titre ou de projet, y compris les paires CRLF. Les champs gardent leur contenu et leur échappement CSV. Le lot part de `b0c6da4` sur `codex/aevora-3.2`. Voir [VALIDATION](VALIDATION.md) pour les résultats.

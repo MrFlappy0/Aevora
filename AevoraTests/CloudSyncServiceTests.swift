@@ -107,9 +107,7 @@ struct CloudSyncServiceTests {
         defer { defaults.removePersistentDomain(forName: suite) }
         #expect(CloudSyncService.configuredIdentifier == nil)
         let archive = CloudSyncService(defaults: defaults)
-        let projection = ActiveSessionSync(defaults: defaults, identifier: CloudSyncService.configuredIdentifier)
         #expect(!archive.isAvailable)
-        #expect(!projection.isAvailable)
     }
 
     @Test(arguments: [CKError.Code.badContainer, .permissionFailure, .missingEntitlement, .invalidArguments])
@@ -318,18 +316,20 @@ struct CloudSyncServiceTests {
         let service = CloudSyncService(defaults: defaults, identifier: "iCloud.test", transport: transport,
                                        baselineURL: directory.appendingPathComponent("baseline.json"), canApplyArchive: { true })
         service.configure(container: store)
+        await service.remoteDataChanged()
+        #expect(await transport.fetches == 0)
         defaults.set(true, forKey: "cloudSyncEnabled.v1")
-        await service.synchronize()
+        await service.remoteDataChanged()
         let projects = try store.mainContext.fetch(FetchDescriptor<FocusProject>())
         #expect(projects.count == 1)
         #expect(projects.first?.id == projectID)
         #expect(await transport.uploads == 0)
         projects.first?.name = "Modification locale"
         try store.mainContext.save()
-        await service.synchronize()
+        await service.remoteDataChanged()
         #expect(await transport.uploads == 1)
         #expect(await transport.remote?.projects.first?.name == "Modification locale")
-        await service.synchronize()
+        await service.remoteDataChanged()
         #expect(await transport.uploads == 1)
     }
 

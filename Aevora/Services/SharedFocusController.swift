@@ -53,6 +53,7 @@ final class SharedFocusController {
     private(set) var message: String?
     private(set) var checkedAt: Date?
     private var polling: Task<Void, Never>?
+    private var remoteChangePending = false
     private var storageFailed = false
     private var rejectedCommand = false
     private var presentedState: SharedFocusState?
@@ -66,6 +67,8 @@ final class SharedFocusController {
         if let message { return message }
         if pending { return String(localized: "Commande en attente de confirmation iCloud") }
         if busy { return String(localized: "Connexion à la session commune…") }
+        if !available { return String(localized: "iCloud indisponible") }
+        if checkedAt != nil { return String(localized: "État confirmé par iCloud") }
         return String(localized: "Une session commune sur vos appareils")
     }
 
@@ -108,7 +111,6 @@ final class SharedFocusController {
             var next = journal; next.enabled = value
             try persist(next)
             if value {
-                ActiveSessionSync.shared.setEnabled(false)
                 beginPolling()
             } else { polling?.cancel(); polling = nil }
             message = nil
@@ -195,10 +197,22 @@ final class SharedFocusController {
         if automaticallyPolls { Task { await synchronize() } }
     }
 
+    func remoteDataChanged() async {
+        guard enabled else { return }
+        if busy { remoteChangePending = true; return }
+        await synchronize()
+    }
+
     func synchronize(forceClock: Bool = false) async {
         guard !storageFailed, enabled, !busy, let transport else { return }
         busy = true
-        defer { busy = false }
+        defer {
+            busy = false
+            if remoteChangePending {
+                remoteChangePending = false
+                Task { [weak self] in await self?.remoteDataChanged() }
+            }
+        }
         do {
             let submitted = journal.pending
             let account = try await transport.account()

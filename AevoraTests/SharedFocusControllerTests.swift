@@ -67,6 +67,25 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
         try ModelContainer(for: Schema(PomodoroSchemaV3.models), configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
     }
 
+    @Test func retiredProjectionConsentNeverEnablesSharedAuthority() throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        defaults.set(true, forKey: "activeSessionSharingEnabled.v1")
+        let storage = try container()
+        let controller = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: SharedFocusTestTransport(),
+            storageURL: url, automaticallyPolls: false)
+        #expect(!controller.enabled)
+        #expect(defaults.bool(forKey: "activeSessionSharingEnabled.v1"))
+        controller.setEnabled(false)
+        let restored = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: SharedFocusTestTransport(),
+            storageURL: url, automaticallyPolls: false)
+        #expect(!restored.enabled)
+    }
+
     @Test func archiveAndRemoteStartAreMutuallyExclusiveAcrossLostReleaseAndRestart() async throws {
         let suite = UUID().uuidString
         let defaults = try #require(UserDefaults(suiteName: suite))
@@ -191,6 +210,8 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
         await transport.changeAccount()
         await controller.synchronize()
         #expect(controller.pending)
+        #expect(controller.message != nil)
+        #expect(controller.checkedAt != nil)
         #expect(timer.startOrPause(focusMinutes: 10, breakMinutes: 5, taskTitle: "Local", calendarIdentifier: "") == nil)
         #expect(timer.advance(to: .distantFuture, focusMinutes: 10, breakMinutes: 5) == nil)
         #expect(timer.pendingCompletion == nil)
@@ -217,13 +238,13 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
 
         let id = UUID()
         try phone.start(id: id, title: "Shared", minutes: 25, detail: nil, organization: nil, commandID: UUID())
-        for device in devices { await device.synchronize() }
+        for device in devices { await device.remoteDataChanged() }
         #expect(timers.allSatisfy { $0.sessionID == id })
 
         await transport.elapse(61)
         try mac.enqueue(.pause)
         await mac.synchronize()
-        await pad.synchronize()
+        await pad.remoteDataChanged()
         #expect(timers[2].state == .focusPaused)
         try phone.enqueue(.addFive)
         try pad.enqueue(.setPausedFocusDuration, minutes: 20)
