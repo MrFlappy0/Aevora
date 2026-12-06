@@ -1,5 +1,13 @@
 # Carnet de validation
 
+## Sauvegarde complète demandée — 6 décembre 2026
+
+Lot de fichiers préexistants explicitement autorisé par « Push toutes les change » : `website/`, `Delivery/App Store/`, `Delivery/App Store 2/`, `Aevora - dossier App Store.zip`, `Aevora - dossier App Store EN.zip`, `Aevora - site GitHub Pages.zip` et réordonnancement d’une PBXFileReference inchangée sur le fond. Les commits applicatifs `fcc73c0` et `7da534e` étaient déjà poussés avant ce lot.
+
+Contrôles exécutés : intégrité ZIP via zipfile.testzip (trois archives valides, respectivement 49/25/11 entrées), aucune entrée de certificat/profil/base locale/app/package de distribution, aucun chemin absolu ou parent. Les trois ZIP font environ 14,4 Mo, 14,2 Mo et 0,39 Mo. Analyse ciblée des motifs de clés privées/tokens GitHub/OpenAI dans les fichiers texte et dans les ZIP : aucun motif détecté ; ce contrôle n’est pas un audit exhaustif de confidentialité. Liens relatifs HTML/CSS/images des trois dossiers vérifiés, aucune cible manquante. Aucun fichier ajouté de plus de 50 Mio. `plutil -lint Aevora.xcodeproj/project.pbxproj` réussi ; seul l’ordre d’une référence xcconfig change, sans réglage de compilation ni signature. `git diff --check` propre.
+
+Pas de build ni test applicatif relancé pour ces documents/assets et ce réordonnancement sans effet fonctionnel. Pas de validation visuelle des dossiers App Store, de publication de site, d’installation, de tag ou de lancement de release dans ce lot. Les fichiers texte restent des préparatifs, avec champs à compléter ; aucun contenu n’a été modifié pour prétendre à une soumission prête.
+
 ## 3.2 — ergonomie et vérification Calendrier automatique, 6 décembre 2026
 
 ### Vérification iCloud

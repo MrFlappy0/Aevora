@@ -1,0 +1,49 @@
+AEVORA · DOSSIER APP STORE
+
+Ouvrir Aperçu.html pour voir les visuels dans leur ordre d’apparition.
+Choisir la langue en haut de l’aperçu. Les visuels, les textes et les pages sont disponibles en français et en anglais.
+Les pages HTML support et confidentialité sont des modèles à valider et héberger. Remplacer les champs entre crochets avant mise en ligne.
+
+DANS APP STORE CONNECT
+
+1. App Information
+   Nom : Aevora. Sous-titre : voir le fichier 01.
+   Langue principale proposée : Français (France). Anglais en seconde localisation si souhaité.
+   Catégorie proposée : Productivité. Catégorie secondaire facultative : à décider.
+   Compléter le questionnaire de classification par âge. Répondre selon les fonctions du binaire.
+   Compléter les droits de contenu, le copyright (année et titulaire exacts) et la licence éventuelle.
+   Dans l’UE, vérifier le statut de professionnel au titre du DSA et les coordonnées si Apple les demande.
+
+2. Version iOS/iPadOS et, si distribuée, version macOS
+   Saisir le numéro de la version publique réellement retenue et sélectionner son build traité.
+   Copier description, texte promotionnel, mots-clés et, si le champ existe, nouveautés.
+   Déposer les JPEG dans la bonne localisation et la bonne plateforme. Visuels/FR pour Français (France), Visuels/EN pour English. Les iPad sont en 13 pouces.
+   Ajouter les URL HTTPS publiques de support et de confidentialité. URL marketing facultative.
+   L’icône du projet est embarquée avec le build. Une vidéo App Preview est facultative.
+   Ne pas sélectionner un build échoué ou une version qui ne correspond pas aux visuels.
+
+3. App Privacy et conformité
+   Valider les réponses avec le binaire exact. Confirmer tout SDK, télémétrie, service externe, diagnostic et accès développeur aux données hors appareil.
+   L’app propose un stockage local et une base CloudKit privée facultative. Ce fonctionnement ne suffit pas à lui seul pour choisir une réponse Apple.
+   Examiner la fiche Apple sur les données collectées et les services Apple avant de valider les cases.
+   Vérifier la conformité export/chiffrement à partir du binaire et des réponses Apple.
+   Vérifier l’accessibilité testée avant de la déclarer, notamment VoiceOver par plateforme.
+   Vérifier qu’un lien vers la politique est accessible dans l’app et que la procédure pour les données iCloud correspond aux fonctions réellement disponibles.
+   Vérifier le traitement des données locales et CloudKit lors d’une demande de suppression.
+
+4. Tarifs et disponibilité
+   Choisir prix ou gratuité, territoires et disponibilité par plateforme. Vérifier les contrats et coordonnées éventuels.
+   Pour une première parution, la publication manuelle après approbation permet de contrôler la date.
+
+5. App Review
+   Copier les notes du fichier 02 et remplir les coordonnées privées réelles.
+   Vérifier les deux URL sur un navigateur sans connexion. Ouvrir quelques images en taille réelle.
+   Confirmer les tests du build retenu, notamment continuité, migration d’archive et parcours de corbeille.
+   Choisir le mode de publication, ajouter la version à la revue, puis soumettre quand tout est validé.
+
+LIENS APPLE
+Captures : https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/
+Métadonnées : https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information
+Confidentialité : https://developer.apple.com/app-store/app-privacy-details/
+Règles de revue : https://developer.apple.com/app-store/review/guidelines/
+Chiffrement : https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance

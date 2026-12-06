@@ -1,5 +1,9 @@
 # Aevora — état actuel
 
+## Sauvegarde des éléments de livraison — 6 décembre 2026
+
+À la demande explicite du propriétaire de pousser tous les changements : versionnement du site statique `website/`, des dossiers App Store FR/EN et des trois ZIP associés, ainsi que du réordonnancement préexistant d’une référence Xcode. Aucun changement de code applicatif, version, droit ou signature dans ce lot. Contrôles de liens, intégrité des ZIP et référence projet dans VALIDATION ; aucune publication App Store ou release déclenchée par commande.
+
 ## 3.2 — application et ergonomie, 6 décembre 2026
 
 Historique macOS : sélection du graphique au clic, sans modification de date au survol. Réglages utilise la même ligne native sélectionnable que Focus/Tâches/Historique et ouvre toujours la scène Settings. Sidebar des réglages élargie, intitulés multilignes, icônes de navigation/états natives et contraste sombre explicite. iCloud présente d’abord l’état, la dernière réussite (ou son absence) et l’action utile ; le résumé suit la langue de la vue.

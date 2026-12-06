@@ -42,7 +42,6 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		B10C10D00000000000000001 /* Aevora-Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = "Aevora-Debug.xcconfig"; path = "Configuration/Aevora-Debug.xcconfig"; sourceTree = SOURCE_ROOT; };
 		A31D0C000000000000000002 /* CHANGELOG.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CHANGELOG.md; sourceTree = "<group>"; };
 		A31D0C000000000000000001 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		120A1A99EE039A717FC77169 /* Configuration */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Configuration; sourceTree = "<group>"; };
@@ -60,6 +59,7 @@
 		A17D1700C000000000000107 /* RELEASE_WORKFLOW.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = RELEASE_WORKFLOW.md; sourceTree = "<group>"; };
 		A17D1700C000000000000108 /* PHASE06_REVIEW.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = PHASE06_REVIEW.md; sourceTree = "<group>"; };
 		A2A2A9E03E96BC30EFD25459 /* LOCAL_DEVELOPMENT.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = LOCAL_DEVELOPMENT.md; sourceTree = "<group>"; };
+		B10C10D00000000000000001 /* Aevora-Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = "Aevora-Debug.xcconfig"; path = "Configuration/Aevora-Debug.xcconfig"; sourceTree = SOURCE_ROOT; };
 		BEBC35C7AC1D06F4EBA0117B /* AevoraWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AevoraWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		D267D9F44A173D80BED2E3AF /* AevoraTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AevoraTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		DD4F34BE1538C115C0B88825 /* AGENTS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AGENTS.md; sourceTree = "<group>"; };

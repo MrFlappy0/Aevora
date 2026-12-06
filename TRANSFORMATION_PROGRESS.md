@@ -1,5 +1,9 @@
 # Transformation Aevora — point de reprise
 
+## Sauvegarde complète du workspace — 6 décembre 2026
+
+Demande explicite : inclure les éléments préexistants jusque-là préservés hors des lots iCloud/ergonomie. Site statique, deux dossiers de préparation App Store, trois ZIP et réordonnancement de référence Xcode inclus dans le lot de sauvegarde. Aucun fichier supprimé ni contenu de livraison réécrit. Le site et les dossiers contiennent des champs de préparation : leur versionnement ne signifie pas soumission ou publication validée. Les recettes matérielles précédentes restent ouvertes.
+
 ## 3.2 — ergonomie et vérification Calendrier automatique
 
 Steering confirmé par la capture propriétaire : « Needs verification » doit déclencher une vérification automatique, sans passer par Modifier. Raccordement des lignes/détails à CalendarHistoryService aux événements de visibilité, premier plan et EventKit ; vérification par UUID, sans deviner le lien d’une session historique, sans permission demandée automatiquement et sans réinsertion. Les brouillons non enregistrés empêchent une écriture automatique. Ajout/mise à jour explicites restent indépendants de la correction d’historique.
