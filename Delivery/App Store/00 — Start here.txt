@@ -1,14 +1,14 @@
 AEVORA · APP STORE SUBMISSION KIT
 
-Open Preview.html for the English gallery or Aperçu.html for French.
-The listing copy, review notes, support and privacy templates are available in both languages.
+Open Preview.html for the English gallery.
+The listing copy, review notes and support and privacy templates use English (U.S.).
 Replace bracketed fields before publishing the web pages. Host them over public HTTPS and check the URLs while signed out.
 
 APP STORE CONNECT
 
 1. App Information
    App name: Aevora. Subtitle: see file 01.
-   Proposed primary language: French (France). Add English as a separate localization.
+   Primary language: English (U.S.).
    Proposed primary category: Productivity. Choose a secondary category only if relevant.
    Complete the age rating questionnaire against the submitted build.
    Confirm content rights, copyright year and owner, and any license choice.
@@ -17,7 +17,7 @@ APP STORE CONNECT
 2. Platform version
    Enter the public version you intend to release and select its processed build for iOS/iPadOS and macOS where applicable.
    Paste the localized description, promotional text and keywords. Use What's New when the field is available.
-   Upload Visuels/EN to the corresponding English localization and Visuels/FR to French (France).
+   Upload the screenshots under Visuals to English (U.S.), using the device-specific folders. Use Header and Search Results for the two creative assets.
    Add a public support URL and privacy policy URL. A marketing URL and an app preview video are optional.
    Confirm the actual build matches the listing and screenshots.
 

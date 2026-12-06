@@ -1,0 +1,29 @@
+App name
+Aevora
+
+Subtitle
+Focus timer and activity log
+
+Promotional text
+Set a timer, give one task your attention, and see where your time went. On iPhone, iPad and Mac.
+
+Description
+Aevora brings together a focus timer, a task workspace, and a journal of the time you spend. Use it for study, deep work, or a personal routine.
+
+MAKE TIME TO FOCUS
+Set a duration on the 300° dial, choose a quick preset, or pick a saved profile. Pause, resume, or adjust the time remaining by −5 or +5 minutes. Build a rhythm with configurable focus and break cycles.
+
+SEE WHERE YOUR TIME WENT
+Link a session to a task, project, or activity. Add a private note and review your sessions in History. Follow daily and weekly goals and explore your habits in the weekly review and annual calendar.
+
+ON YOUR APPLE DEVICES
+Aevora works locally, with optional iCloud sync. Shared Focus lets compatible devices signed in to the same iCloud account control a shared session. Calendar integration and notifications are optional.
+
+KEEP A COPY
+Export your history as CSV or save a restorable JSON backup. Private notes are included in JSON backups and excluded from CSV.
+
+Keywords
+pomodoro,timer,focus,study,tasks,deep work,time tracker,breaks,goals,productivity
+
+What's New — use only when the field is available
+Aevora 3.1 adds control of a shared session across compatible devices, private notes, activities and categories, a weekly review, and a −5 minute control. Existing iCloud archives upgrade after confirmation in Settings.

@@ -1,0 +1,33 @@
+AEVORA · SUBMISSION WORKSHEET
+
+Use this worksheet to prepare the App Store Connect submission. Keep private contact details out of the public assets.
+
+Application
+[ ] Public version: __________
+[ ] iOS/iPadOS build: __________
+[ ] macOS build: __________
+[ ] Primary language: English (U.S.)
+[ ] Primary category: Productivity (proposed)
+[ ] Copyright year and rights holder: __________
+[ ] Content rights and license confirmed: __________
+
+Public URLs
+[ ] Support: https://__________
+[ ] Privacy policy: https://__________
+[ ] Marketing (optional): https://__________
+
+App Review contact (private)
+[ ] Name: __________
+[ ] Phone: __________
+[ ] Email: __________
+
+Release decisions
+[ ] Price: __________
+[ ] Territories: __________
+[ ] Release mode: __________
+[ ] Age rating questionnaire completed
+[ ] App privacy disclosures verified
+[ ] Export compliance verified
+[ ] DSA status completed if requested
+[ ] Accessibility features tested before disclosure
+[ ] Public URLs and in-app privacy link verified
