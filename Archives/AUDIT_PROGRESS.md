@@ -1,4 +1,4 @@
-> **Référence historique, conservée à son emplacement.** Ce rapport décrit le lot daté ci-dessous ; ses blocages et instructions de livraison ne sont pas l’état actuel. Lire [CURRENT_STATE](CURRENT_STATE.md) et [LOCAL_DEVELOPMENT](LOCAL_DEVELOPMENT.md). Aucun livrable historique n’est une preuve de l’archive courante.
+> **Référence historique, conservée à son emplacement.** Ce rapport décrit le lot daté ci-dessous ; ses blocages et instructions de livraison ne sont pas l’état actuel. Lire [CURRENT_STATE](../CURRENT_STATE.md) et [LOCAL_DEVELOPMENT](../LOCAL_DEVELOPMENT.md). Aucun livrable historique n’est une preuve de l’archive courante.
 
 # Audit production — 29 novembre 2026
 
@@ -69,7 +69,7 @@ Lot correctif ciblé : commit et push main requis ; pas de tag TestFlight pour c
 
 ## Suivi du 29 novembre — menu Mac et diagnostic Production
 
-- Capture utilisateur : erreur serveur explicite « Cannot create new type PomodoroArchive in production schema », identique iPhone/Mac. Cause confirmée : schéma Production non publié. Procédure exacte et périmètre dans [ICLOUD_PRODUCTION.md](ICLOUD_PRODUCTION.md). Aucun déploiement effectué : autorisation explicite et accès administrateur requis ; export cktool impossible sans jeton de gestion.
+- Capture utilisateur : erreur serveur explicite « Cannot create new type PomodoroArchive in production schema », identique iPhone/Mac. Cause confirmée : schéma Production non publié. Procédure exacte et périmètre dans [ICLOUD_PRODUCTION.md](../ICLOUD_PRODUCTION.md). Aucun déploiement effectué : autorisation explicite et accès administrateur requis ; export cktool impossible sans jeton de gestion.
 - Mac : nouveau menu natif Minuteur (démarrer/suspendre/reprendre/réessayer, +5 minutes, fenêtre principale, mini-minuteur), raccourcis et réglage persistant de visibilité en barre de menus. Libellé Aevora visible au repos ; actions partagées avec le popover existant, sans second moteur. Retour à la fenêtre principale excluant aussi le titre de la mini-fenêtre.
 - Déclaration des sept langues alignée avec les catalogues existants ; deux nouveaux libellés traduits dans les sept langues, aucun libellé nouveau non traduit. Xcode a réordonné automatiquement les catalogues lors des builds.
 - Validation : BuildProject Mac réussi (23:09:24), 127/127 tests Mac ; BuildProject simulateur iPhone 18 Pro réussi (23:08:57), 127/127 tests (CAFAA761-09A8-4B33-B56F-EF24B0930FAC). Zéro erreur de compilation. Lancement Mac sans débogueur réussi ; capture/inspection visuelle Mac indisponible (outil limité à iOS, capture écran hôte impossible, attachement débogueur échoué). Les interactions visuelles du nouveau menu restent à vérifier manuellement.

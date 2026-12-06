@@ -1,5 +1,9 @@
 # Aevora — état actuel
 
+## Rangement du dépôt
+
+Les audits, revues datées et prompts d’icône sont regroupés dans `Archives/`. Les documents actifs et les ressources du produit restent à leur emplacement. Le ZIP Development 1.0 (1) est retiré de la branche courante et reste récupérable depuis Git. Voir [Delivery](Delivery/README.md).
+
 ## TestFlight 3.1 — reprise après le build 13
 
 Le build 13 a réussi les compilations et archives iOS/macOS et les tests macOS. Les deux échecs iOS (iPad 10e génération et iPad mini 6) ont bloqué les post-actions internes. Le test ouvre désormais la corbeille et le retour depuis la barre d’outils ou son menu Plus, selon la largeur. 3.0 (12) reste la dernière distribution interne confirmée.
@@ -130,7 +134,7 @@ Preuves, résultats et limites dans [VALIDATION.md](VALIDATION.md), section `CI-
 
 ## Phase 12 — Ultimate Quality Review (`POLISH-001`, `POLISH-002`, `B09`), 2 décembre 2026
 
-`POLISH-001` et `POLISH-002` **Implémentés — campagne de recette humaine/physique `R1`–`R7` restante** (`transform/quiet-sophistication`, version **`2.0 (4)`** inchangée, Phase 13 non engagée). Revue complète consignée dans [PHASE12_ULTIMATE_QUALITY_REVIEW.md](PHASE12_ULTIMATE_QUALITY_REVIEW.md).
+`POLISH-001` et `POLISH-002` **Implémentés — campagne de recette humaine/physique `R1`–`R7` restante** (`transform/quiet-sophistication`, version **`2.0 (4)`** inchangée, Phase 13 non engagée). Revue complète consignée dans [PHASE12_ULTIMATE_QUALITY_REVIEW.md](Archives/PHASE12_ULTIMATE_QUALITY_REVIEW.md).
 
 - **Revue transversale & finitions livrées (`cf60171`, `c79e253`, `1c7121b`, `7799256`) :**
   - **Cadran & Design System (`DurationDial.swift`, `AevoraApp.swift`, `ContentView.swift`, `FocusScreen.swift`, `HistoryScreen.swift`, `MenuDailySummary.swift`, `MenuPreparationView.swift`, `RemoteSessionView.swift`, `SettingsScreen.swift`) :** garde finie `> 0` sur la géométrie du cadran éliminant les 2 avertissements `UIHostingController` d’`AevoraTests` sur iPad ; suppression des derniers matériaux/couleurs hors jetons et propagation explicite de `Bundle.aevoraLocalized(for: locale)`.
@@ -277,7 +281,7 @@ Focus iPhone : préparation facultative en sheet, titre libre multiligne, durée
 
 Builds Debug Mac/iOS réussis ; derniers résultats Xcode **227/227** chaque destination (journaux Swift Testing : **188 cas macOS**, **186 cas iOS**, 27 suites), SwiftPM **131/19 suites**. Benchmark synthétique : **464,47 ms**, CSV **337,91 ms**. Release finales signées réussies ; trois avertissements iOS distincts sur l’Intent partagé inchangé. Aucun résultat de performance iPhone déduit : xctrace a échoué dans Instruments.
 
-Détails et limites : [PHASE06_REVIEW.md](PHASE06_REVIEW.md), [VALIDATION.md](VALIDATION.md), reprise [TRANSFORMATION_PROGRESS.md](TRANSFORMATION_PROGRESS.md). Les réserves physiques/VoiceOver/CSV/énergie des phases 04/05 restent ouvertes. Phase 06 non marquée Validé ; phase 07 non engagée.
+Détails et limites : [PHASE06_REVIEW.md](Archives/PHASE06_REVIEW.md), [VALIDATION.md](VALIDATION.md), reprise [TRANSFORMATION_PROGRESS.md](TRANSFORMATION_PROGRESS.md). Les réserves physiques/VoiceOver/CSV/énergie des phases 04/05 restent ouvertes. Phase 06 non marquée Validé ; phase 07 non engagée.
 
 ## Synthèse historique — 01/12/2026, Phase 05 (revue indépendante & polish Antigravity)
 
@@ -361,7 +365,7 @@ Dernier tag documenté : `testflight-2.0-b4`, release `d979e34`, après fonction
 
 ## Lire selon le besoin
 
-[AGENTS](AGENTS.md) : règles ; [PROJECT_CONTEXT](PROJECT_CONTEXT.md) : architecture ; [ROADMAP](ROADMAP.md) : futur ; [DESIGN_SYSTEM](DESIGN_SYSTEM.md) : cible UI ; [TRANSFORMATION_PROGRESS](TRANSFORMATION_PROGRESS.md) : reprise ; [CONSOLIDATION_REPORT](CONSOLIDATION_REPORT.md) : tri/traçabilité documentaire ; [audit complet](audit-2026-11-30.md) : référence approfondie ; [archives](Archives/CONSOLIDATION_2026-11-30.md) : versions antérieures inactives.
+[AGENTS](AGENTS.md) : règles ; [PROJECT_CONTEXT](PROJECT_CONTEXT.md) : architecture ; [ROADMAP](ROADMAP.md) : futur ; [DESIGN_SYSTEM](DESIGN_SYSTEM.md) : cible UI ; [TRANSFORMATION_PROGRESS](TRANSFORMATION_PROGRESS.md) : reprise ; [CONSOLIDATION_REPORT](Archives/CONSOLIDATION_REPORT.md) : tri/traçabilité documentaire ; [audit complet](Archives/audit-2026-11-30.md) : référence approfondie ; [archives](Archives/CONSOLIDATION_2026-11-30.md) : versions antérieures inactives.
 
 ## Workflow permanent — complément du 30/11
 

@@ -1,5 +1,9 @@
 # Transformation Aevora — point de reprise
 
+## Rangement du dépôt
+
+Lot documentaire indépendant de la transformation 3.1. Les anciennes revues sont regroupées dans `Archives/`, y compris dans le navigateur Xcode. La procédure de récupération de l’archive Development 1.0 (1) est conservée dans [Delivery](Delivery/README.md).
+
 ## TestFlight 3.1 — reprise après le build 13
 
 Le build 13 a réussi les compilations et archives iOS/macOS et les tests macOS. Les deux échecs iOS (iPad 10e génération et iPad mini 6) ont bloqué les post-actions internes. Le test ouvre désormais la corbeille et le retour depuis la barre d’outils ou son menu Plus, selon la largeur. 3.0 (12) reste la dernière distribution interne confirmée.

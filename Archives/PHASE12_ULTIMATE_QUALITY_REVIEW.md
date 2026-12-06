@@ -47,6 +47,6 @@ Cette phase réalise la grande revue globale technique, fonctionnelle, ergonomiq
 ## 4. Point de reprise pour la Phase 13 (`RELEASE-001`, `RELEASE-002`, `CI-002`)
 
 La phase 13 **n’est pas engagée**. Prérequis restants avant toute livraison ou incrément de build :
-1. Exécuter la campagne physique & humaine **`R1`–`R7`** consignée dans [VALIDATION.md](VALIDATION.md).
+1. Exécuter la campagne physique & humaine **`R1`–`R7`** consignée dans [VALIDATION.md](../VALIDATION.md).
 2. Inspecter directement la configuration serveur Xcode Cloud / App Store Connect (`CI-001`) et relever les compteurs de build (`VERSION-001`).
 3. Obtenir l’autorisation explicite du propriétaire avant d’engager `RELEASE-001` / `RELEASE-002` / `CI-002`.
