@@ -1,5 +1,9 @@
 # Transformation Aevora — point de reprise
 
+## TestFlight 3.1 — reprise après le build 13
+
+Le build 13 a réussi les compilations et archives iOS/macOS et les tests macOS. Les deux échecs iOS (iPad 10e génération et iPad mini 6) ont bloqué les post-actions internes. Le test ouvre désormais la corbeille et le retour depuis la barre d’outils ou son menu Plus, selon la largeur. 3.0 (12) reste la dernière distribution interne confirmée.
+
 ## 3.1 — clôture fonctionnelle et passage en recette
 
 Les lots Focus, organisation, continuité, Calendrier, bilan, réglages et guide sont raccordés. Le point de départ inclut `10ee92a`, avec recommandations de consentement et refus explicite des commandes indisponibles. Le README et le changelog couvrent le produit candidat. La recette matérielle et la décision sur la coexistence des archives 3.0/3.1 restent ouvertes. Le cahier Enhance V10 mentionné dans les traces historiques n’a pas été retrouvé au chemin indiqué lors de cette clôture. La revue repose sur la matrice et les décisions consignées.

@@ -168,6 +168,34 @@ final class AevoraUITests: XCTestCase {
     }
 
     @MainActor
+    private func tapHistoryToolbarAction(_ label: String, in app: XCUIApplication) {
+        #if os(iOS)
+        let deadline = Date().addingTimeInterval(5)
+        var openedOverflow = false
+        while Date() < deadline {
+            let actions = [app.buttons.matching(identifier: label), app.menuItems.matching(identifier: label)]
+            if let action = actions.lazy.flatMap(\.allElementsBoundByIndex).first(where: \.isHittable) {
+                action.tap()
+                return
+            }
+            if !openedOverflow {
+                let navigationOverflow = app.navigationBars.buttons["Plus"].firstMatch
+                let overflow = navigationOverflow.exists ? navigationOverflow : app.buttons["Plus"].firstMatch
+                if overflow.exists && overflow.isHittable {
+                    overflow.tap()
+                    openedOverflow = true
+                }
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+        let visible = app.buttons.allElementsBoundByIndex.map(\.label)
+        XCTFail("Action d’historique introuvable : \(label). Menu Plus ouvert : \(openedOverflow). Boutons : \(visible)")
+        #else
+        tapButton([label], in: app)
+        #endif
+    }
+
+    @MainActor
     private func openHistorySessions(in app: XCUIApplication) {
         #if os(macOS)
         let sidebarItem = app.outlines.staticTexts["Historique"].firstMatch
@@ -344,7 +372,7 @@ final class AevoraUITests: XCTestCase {
         }
         XCTAssertFalse(sessionTextMatches(taskTitle, in: app).firstMatch.exists, "La session supprimée ne doit plus figurer dans les sessions actives")
 
-        tapButton(["Corbeille"], in: app)
+        tapHistoryToolbarAction("Corbeille", in: app)
         guard let trashedText = sessionRowElement(taskTitle, in: app) else {
             XCTFail("La session doit apparaître dans la corbeille")
             return
@@ -362,7 +390,7 @@ final class AevoraUITests: XCTestCase {
         clickOrTap(restoreItem)
         #endif
 
-        tapButton(["Voir l’historique"], in: app)
+        tapHistoryToolbarAction("Voir l’historique", in: app)
         XCTAssertTrue(sessionTextMatches(taskTitle, in: app).firstMatch.waitForExistence(timeout: 5), "La session restaurée doit réapparaître dans l’historique actif")
     }
 
