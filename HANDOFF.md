@@ -4,7 +4,7 @@ Configuration Xcode 3.4 (18) dans les huit configurations. README/roadmap, matri
 
 Limites : runner `AevoraUITests` tué avant connexion; CoreSimulatorService indisponible et aucun test iOS/simulateur ou appareil exécuté. Aucune revue visuelle post-diff ni recette CloudKit/EventKit réelle. Tentatives Xcode sandboxées bloquées par le macro Preview; builds réussis hors sandbox sans modifier le macro. Détails : `VALIDATION.md`; journaux sous `/private/tmp/aevora-3.4-validation/`.
 
-Prochaine action exacte : relire le diff et l’index, commiter le lot validé sur `main`, créer le tag annoté `3.4`, puis tenter `git push origin main --tags`. Si le réseau reste indisponible, communiquer la commande exacte `git push origin main --tags`. Aucun Xcode Cloud, CloudKit Production, archive, TestFlight ou App Store.
+Commit release local : `f88d38e` (`chore(release): finalize Aevora 3.4 (18)`). Tag annoté local `3.4` pointe sur ce commit; tag `3.3` reste inchangé. Le push `git push origin main --tags` a échoué avec `Could not resolve host: github.com`; il reste à relancer dans un réseau disponible avec cette commande exacte. Aucun push n’a réussi. Aucun Xcode Cloud, CloudKit Production, archive, TestFlight ou App Store.
 
 ## Revue de la capture macOS — 7 décembre 2026
 
