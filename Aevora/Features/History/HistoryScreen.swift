@@ -1044,7 +1044,13 @@ struct HistoryScreen: View {
                             .foregroundStyle(palette.progressColor(for: .recovery).opacity(0.75))
                     }
                 }
-                .frame(height: 162)
+                .frame(height: 168)
+                .chartPlotStyle { plot in
+                    plot.background(
+                        palette.surfaceSecondary.opacity(0.28),
+                        in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    )
+                }
                 .chartYScale(domain: 0...yMax)
                 .chartYAxis {
                     AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { value in
@@ -1729,7 +1735,7 @@ struct HistoryScreen: View {
                 }
                 .accessibilityIdentifier("history.overviewScroll")
             }
-            .background(palette.canvas)
+            .background(palette.macWindowCanvas)
             .onChange(of: customStart) { _, _ in selectedDay = nil; chartSelection = nil }
             .onChange(of: customEnd) { _, _ in selectedDay = nil; chartSelection = nil }
         }
@@ -2290,7 +2296,13 @@ struct HistoryScreen: View {
                             .foregroundStyle(palette.progressColor(for: .recovery).opacity(0.75))
                     }
                 }
-                .frame(height: 152)
+                .frame(height: 168)
+                .chartPlotStyle { plot in
+                    plot.background(
+                        palette.surfaceSecondary.opacity(0.28),
+                        in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    )
+                }
                 .chartYScale(domain: 0...yMax)
                 .chartYAxis {
                     AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { value in

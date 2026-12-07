@@ -1,10 +1,15 @@
 import Foundation
 import Observation
+import OSLog
 import SwiftData
 
 @Observable
 @MainActor
 final class CalendarCoordinator {
+    private static let logger = Logger(
+        subsystem: Bundle.main.bundleIdentifier ?? "Aevora",
+        category: "CalendarCoordinator"
+    )
     static let shared: CalendarCoordinator = {
         #if DEBUG
         if let suite = ProcessInfo.processInfo.environment["AEVORA_ISOLATED_DEFAULTS_SUITE"],
@@ -43,6 +48,7 @@ final class CalendarCoordinator {
     let calendarManager: CalendarManager
     let timerSession: TimerSessionModel
     var appMessage: String?
+    private(set) var preparationCleanupDiagnostic: String?
     private(set) var runtime: TimerRuntime?
     private(set) var sharedFocus: SharedFocusController?
     private(set) var historyCalendar: CalendarHistoryService?
@@ -128,11 +134,18 @@ final class CalendarCoordinator {
                 Task { await service.reconcile(state) }
             }) }
         enableUnifiedCloudIfIdle()
-        try? OrganizationStore.pruneUnactivatedPreparations(
-            protectedSessionIDs: timerSession.protectedAttributionSessionIDs.union(sharedFocus?.protectedSessionIDs ?? []),
-            in: context,
-            save: saveContext
-        )
+        do {
+            try OrganizationStore.pruneUnactivatedPreparations(
+                protectedSessionIDs: timerSession.protectedAttributionSessionIDs.union(sharedFocus?.protectedSessionIDs ?? []),
+                in: context,
+                save: saveContext
+            )
+            preparationCleanupDiagnostic = nil
+        } catch {
+            let detail = String(reflecting: error)
+            preparationCleanupDiagnostic = detail
+            Self.logger.error("Could not prune unactivated preparations; retained entries can be retried. \(detail, privacy: .public)")
+        }
         guard runtime == nil else { return }
         runtime = TimerRuntime(timer: timerSession, defaults: defaults, save: { [weak self] completed in
             let baseSave = self?.saveContext ?? { try $0.save() }

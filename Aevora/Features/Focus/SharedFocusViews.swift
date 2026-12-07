@@ -2,56 +2,51 @@ import SwiftUI
 
 /// The canonical shared controller owns all cross-device state and commands.
 struct SharedSessionStatusView: View {
-    var reservedHeight: CGFloat? = nil
-
     var body: some View {
-        Group {
-            if let reservedHeight {
-                ScrollView(.vertical) { statusContent }
-                    .scrollIndicators(.hidden)
-                    .frame(height: reservedHeight, alignment: .top)
+        if let shared = CalendarCoordinator.shared.sharedFocus, shared.enabled {
+            if shared.blockingMessage != nil {
+                SharedFocusStatusView(controller: shared)
             } else {
-                statusContent
+                HStack(spacing: AevoraSpacing.xxs) {
+                    Image(systemName: "icloud")
+                        .accessibilityHidden(true)
+                    Text("Continuité iCloud")
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .accessibilityElement(children: .combine)
             }
-        }
-    }
-
-    @ViewBuilder
-    private var statusContent: some View {
-        if let shared = CalendarCoordinator.shared.sharedFocus, shared.enabled,
-           shared.busy || shared.pending || shared.message != nil {
-            SharedFocusStatusView(controller: shared)
-        } else if reservedHeight != nil {
-            Color.clear.accessibilityHidden(true)
         }
     }
 }
 
 struct SharedFocusStatusView: View {
     let controller: SharedFocusController
+    @Environment(\.aevoraPalette) private var palette
+
     var body: some View {
-        VStack(alignment: .leading, spacing: controller.busy && !controller.pending && controller.message == nil ? 0 : 8) {
-            Label(controller.status, systemImage: controller.pending ? "clock.arrow.circlepath" : "icloud")
-                .font(controller.busy && !controller.pending && controller.message == nil ? .caption : .footnote)
-                .foregroundStyle(controller.busy && !controller.pending && controller.message == nil ? .secondary : .primary)
-                .fixedSize(horizontal: false, vertical: true)
-            if !controller.busy, let checkedAt = controller.checkedAt {
-                LabeledContent("Dernière lecture iCloud", value: checkedAt.formatted(date: .omitted, time: .standard))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            if controller.message != nil || controller.pending {
-                HStack {
+        if let message = controller.blockingMessage {
+            HStack(alignment: .top, spacing: AevoraSpacing.xs) {
+                Image(systemName: controller.canResolveConflict ? "arrow.triangle.2.circlepath" : "exclamationmark.triangle")
+                    .foregroundStyle(palette.statusText(for: .attention))
+                    .accessibilityHidden(true)
+                Text(message)
+                    .font(.footnote)
+                    .foregroundStyle(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if controller.canResolveConflict {
+                    Button("Actualiser après conflit") { Task { await controller.resolveConflict() } }
+                        .font(.footnote.weight(.medium))
+                } else if controller.pending {
                     Button("Réessayer") { Task { await controller.synchronize() } }
-                    if controller.canResolveConflict {
-                        Button("Actualiser après conflit") { Task { await controller.resolveConflict() } }
-                    }
+                        .font(.footnote.weight(.medium))
+                        .disabled(controller.busy)
                 }
-                .disabled(controller.busy)
-                .font(.footnote)
             }
+            .padding(.vertical, AevoraSpacing.xxs)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.vertical, controller.busy && !controller.pending && controller.message == nil ? 2 : 8)
     }
 }
 

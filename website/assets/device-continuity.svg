@@ -1,16 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 174" fill="none" role="img" aria-labelledby="title desc">
-  <title id="title">One private session across Mac, iPhone and iPad</title>
-  <desc id="desc">Three device outlines connect through a private iCloud path. A confirmed session update flows to each device.</desc>
-  <defs><linearGradient id="flow" x1="104" y1="95" x2="516" y2="95" gradientUnits="userSpaceOnUse"><stop stop-color="#7FA5E9"/><stop offset=".52" stop-color="#B9C9E1"/><stop offset="1" stop-color="#7FA5E9"/></linearGradient></defs>
-  <path d="M111 83h398" stroke="url(#flow)" stroke-width="2" stroke-dasharray="5 6"/>
-  <circle cx="310" cy="83" r="30" fill="#253B5B" stroke="#7895C2"/>
-  <path d="M298 85.5a11 11 0 0 1 21.3-3.8 8 8 0 0 1-1.3 15.9h-18a6 6 0 0 1-2-11.9Z" stroke="#DCE8FA" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M158 83l-7-5v10l7-5Zm304 0 7-5v10l-7-5Z" fill="#BBD0EF"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 190" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">One session across Mac, iPad and iPhone</title>
+  <desc id="desc">A session update travels through optional private iCloud sync. Each device reconciles when it receives the update.</desc>
+  <defs>
+    <linearGradient id="flow" x1="68" y1="80" x2="552" y2="80" gradientUnits="userSpaceOnUse"><stop stop-color="#7899D0"/><stop offset=".5" stop-color="#C3D2E8"/><stop offset="1" stop-color="#7899D0"/></linearGradient>
+  </defs>
+  <path d="M91 82H529" stroke="url(#flow)" stroke-width="2" stroke-dasharray="4 7"/>
+  <circle cx="310" cy="82" r="29" fill="#253B5B" stroke="#7895C2"/>
+  <path d="M298 84.5a11 11 0 0 1 21.3-3.8 8 8 0 0 1-1.3 15.9h-18a6 6 0 0 1-2-11.9Z" stroke="#DCE8FA" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m155 82-8-5v10l8-5Zm310 0 8-5v10l-8-5Z" fill="#BBD0EF"/>
   <g stroke="#DCE5F1" stroke-width="1.5" stroke-linejoin="round">
-    <rect x="38" y="35" width="132" height="84" rx="8" fill="#263A55"/><path d="M29 124h150l-10 9H39l-10-9Z" fill="#8FA5C4"/><path d="M49 48h110v61H49z" fill="#17283F" stroke="#526C91"/><circle cx="104" cy="78" r="20" stroke="#8EADE0"/><path d="M104 61v17l11 7" stroke="#DCE8FA" stroke-linecap="round"/>
-    <rect x="270" y="119" width="80" height="39" rx="6" fill="#263A55"/><path d="M280 129h60v24h-60z" fill="#17283F" stroke="#526C91"/><path d="M285 143h21m5 0h24" stroke="#91A9CA" stroke-linecap="round"/>
-    <rect x="465" y="39" width="62" height="91" rx="12" fill="#263A55"/><rect x="471" y="49" width="50" height="69" rx="5" fill="#17283F" stroke="#526C91"/><circle cx="496" cy="124" r="2" fill="#DCE5F1"/>
+    <rect x="28" y="39" width="132" height="78" rx="8" fill="#263A55"/><path d="M38 121h112l-9 8H47l-9-8Z" fill="#8FA5C4"/><path d="M39 49h110v58H39z" fill="#17283F" stroke="#526C91"/><circle cx="94" cy="78" r="17" stroke="#8EADE0"/><path d="M94 64v14l9 6" stroke="#DCE8FA" stroke-linecap="round"/>
+    <rect x="275" y="119" width="70" height="43" rx="6" fill="#263A55"/><path d="M281 126h58v29h-58z" fill="#17283F" stroke="#526C91"/><path d="M287 135h44m-44 7h30m-30 7h36" stroke="#91A9CA" stroke-linecap="round"/>
+    <rect x="466" y="37" width="62" height="91" rx="12" fill="#263A55"/><rect x="472" y="47" width="50" height="68" rx="5" fill="#17283F" stroke="#526C91"/><circle cx="497" cy="121" r="2" fill="#DCE5F1"/>
   </g>
-  <g fill="#DCE8FA" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="12" font-weight="600" text-anchor="middle"><text x="104" y="153">Mac</text><text x="310" y="174">Private iCloud</text><text x="496" y="151">iPhone</text></g>
-  <g fill="#91A6C3" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="9" text-anchor="middle"><text x="104" y="27">SESSION</text><text x="496" y="27">CONFIRMED</text></g>
+  <g fill="#DCE8FA" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="12" font-weight="600" text-anchor="middle"><text x="94" y="151">Mac</text><text x="310" y="181">iPad</text><text x="497" y="150">iPhone</text></g>
+  <text x="310" y="41" fill="#AFC2E0" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="9" font-weight="650" letter-spacing="1.2" text-anchor="middle">PRIVATE iCLOUD · OPTIONAL</text>
+  <g fill="#91A6C3" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="9" text-anchor="middle"><text x="94" y="28">SESSION</text><text x="497" y="27">CONFIRMED</text></g>
 </svg>

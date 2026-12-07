@@ -1,5 +1,8 @@
 // Shared token contract. Keep identical between Aevora/DesignSystem and AevoraWidgets.
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
 enum AevoraSemanticRole: Equatable, Sendable {
     case focus
@@ -64,6 +67,15 @@ struct AevoraPalette: Equatable, Sendable {
     /// Neutral window/canvas backdrop. Content cards & dial rest on elevated L1 surfaces.
     var canvas: Color {
         isDark ? Self.hex(0x121418) : Self.hex(0xF4F5F8)
+    }
+
+    /// App window canvas that follows macOS semantic window materials without changing iOS surfaces.
+    var macWindowCanvas: Color {
+        #if os(macOS)
+        Color(nsColor: .windowBackgroundColor)
+        #else
+        canvas
+        #endif
     }
 
     /// Stable primary surface for dials, cards, forms, and opaque Reduced Transparency chrome.
@@ -358,5 +370,42 @@ extension View {
     /// Applies user appearance preference, palette environment, and brand tint uniformly across scenes.
     func aevoraSceneTheme(appearanceMode: Int) -> some View {
         modifier(AevoraSceneThemeModifier(appearanceMode: appearanceMode))
+    }
+
+    /// Native macOS inspector surface with an opaque accessibility fallback and a hairline divider.
+    func aevoraMacInspectorSurface(isActive: Bool = true) -> some View {
+        modifier(AevoraMacInspectorSurfaceModifier(isActive: isActive))
+    }
+}
+
+private struct AevoraMacInspectorSurfaceModifier: ViewModifier {
+    @Environment(\.aevoraPalette) private var palette
+    @Environment(\.displayScale) private var displayScale
+    var isActive: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        #if os(macOS)
+        if isActive {
+            content
+                .background {
+                    if palette.reduceTransparency || palette.increasedContrast {
+                        palette.surfacePrimary
+                    } else {
+                        Rectangle().fill(.regularMaterial)
+                    }
+                }
+                .overlay(alignment: .leading) {
+                    Rectangle()
+                        .fill(palette.borderSubtle)
+                        .frame(width: 1 / max(displayScale, 1))
+                        .allowsHitTesting(false)
+                }
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
     }
 }

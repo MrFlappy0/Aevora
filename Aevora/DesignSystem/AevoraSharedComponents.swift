@@ -156,25 +156,45 @@ struct AevoraSecondaryButtonStyle: ButtonStyle {
 /// Elevated L1/L2 surface card preserving readable content away from glass chrome.
 struct AevoraCardSurface<Content: View>: View {
     @Environment(\.aevoraPalette) private var palette
+    @Environment(\.displayScale) private var displayScale
 
     var cornerRadius: CGFloat = AevoraRadius.card
     var padding: CGFloat = AevoraPlatformMetrics.cardPadding
     var secondary: Bool = false
     @ViewBuilder let content: () -> Content
 
+    private var standardBorderWidth: CGFloat {
+        #if os(macOS)
+        1 / max(displayScale, 1)
+        #else
+        0.85
+        #endif
+    }
+
     var body: some View {
         content()
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                secondary ? palette.surfaceSecondary : palette.surfacePrimary,
-                in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            )
+            .background {
+                #if os(macOS)
+                let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                if palette.reduceTransparency || palette.increasedContrast {
+                    shape.fill(secondary ? palette.surfaceSecondary : palette.surfacePrimary)
+                } else if secondary {
+                    shape.fill(.thinMaterial)
+                } else {
+                    shape.fill(.regularMaterial)
+                }
+                #else
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(secondary ? palette.surfaceSecondary : palette.surfacePrimary)
+                #endif
+            }
             .overlay {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .strokeBorder(
                         palette.increasedContrast ? palette.border : palette.borderSubtle,
-                        lineWidth: palette.increasedContrast ? 1.25 : 0.85
+                        lineWidth: palette.increasedContrast ? 1.25 : standardBorderWidth
                     )
                     .allowsHitTesting(false)
             }

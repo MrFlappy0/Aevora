@@ -54,6 +54,7 @@ final class SharedFocusController {
     private var journal: Journal
     private(set) var busy = false
     private(set) var message: String?
+    private(set) var blockingMessage: String?
     private(set) var checkedAt: Date?
     private var polling: Task<Void, Never>?
     private var generation = UUID()
@@ -73,7 +74,6 @@ final class SharedFocusController {
     var status: String {
         if let message { return message }
         if pending { return String(localized: "Commande en attente de confirmation iCloud") }
-        if busy { return String(localized: "Connexion à la session commune…") }
         if !available { return String(localized: "iCloud indisponible") }
         if checkedAt != nil { return String(localized: "État confirmé par iCloud") }
         return String(localized: "Une session commune sur vos appareils")
@@ -94,6 +94,7 @@ final class SharedFocusController {
                 journal = Journal(enabled: true)
                 storageFailed = true
                 message = String(localized: "Le journal de la session commune est illisible. Il reste conservé ; le minuteur local est verrouillé.")
+                blockingMessage = message
                 return
             }
         } else { journal = Journal() }
@@ -123,6 +124,8 @@ final class SharedFocusController {
         remoteChangePending = false
         checkedAt = nil
         defaults.set(true, forKey: "unifiedCloudReactivationRequired.v1")
+        message = String(localized: "Compte iCloud modifié. La session et sa commande sont conservées pour le compte d’origine.")
+        blockingMessage = message
         var next = journal; next.suspended = true
         do { try persist(next) }
         catch { journal.suspended = true; storageFailed = true }
@@ -139,6 +142,7 @@ final class SharedFocusController {
     func setEnabled(_ value: Bool) {
         guard !storageFailed, !busy, !pending, state?.terminal != false, !timer.hasStarted, timer.pendingCompletion == nil else {
             message = String(localized: "Terminez la session et confirmez les commandes avant de changer de mode.")
+            blockingMessage = nil
             return
         }
         guard !value || available else { return }
@@ -157,7 +161,11 @@ final class SharedFocusController {
                 beginPolling()
             } else { polling?.cancel(); polling = nil }
             message = nil
-        } catch { message = error.localizedDescription }
+            blockingMessage = nil
+        } catch {
+            message = error.localizedDescription
+            blockingMessage = message
+        }
     }
 
     private func beginPolling() {
@@ -351,7 +359,7 @@ final class SharedFocusController {
                     defaults.removeObject(forKey: "selectedFocusActivityID.v1")
                 }
             }
-            checkedAt = .now; message = nil; rejectedCommand = false
+            checkedAt = .now; message = nil; blockingMessage = nil; rejectedCommand = false
             if let state = receipt.state {
                 let serverNow = receipt.estimatedServerNow
                 if presentedState != state || forceClock {
@@ -370,22 +378,31 @@ final class SharedFocusController {
         } catch let error as CKError where error.code == .changeTokenExpired {
             guard currentGeneration == generation else { return }
             do { var next = journal; next.changeToken = nil; try persist(next) }
-            catch { storageFailed = true }
+            catch {
+                storageFailed = true
+                message = String(localized: "Le journal de la session commune ne peut pas être actualisé. Il reste conservé ; le minuteur local est verrouillé.")
+                blockingMessage = message
+                return
+            }
             message = String(localized: "La lecture iCloud sera reprise sans modifier les données locales.")
+            blockingMessage = nil
         } catch let error as SharedFocusError where [.conflict, .staleSession, .staleCommand, .notApplicable].contains(error) {
             guard currentGeneration == generation else { return }
             rejectedCommand = true
             message = String(localized: "La session a changé sur un autre appareil. Actualisez avant de renouveler votre commande.")
+            blockingMessage = message
         } catch SharedFocusError.accountChanged {
             guard currentGeneration == generation else { return }
             suspendForAccountChange()
             accountChanged()
             message = String(localized: "Compte iCloud modifié. La session et sa commande sont conservées pour le compte d’origine.")
+            blockingMessage = message
         } catch {
             guard currentGeneration == generation else { return }
             message = pending
                 ? String(localized: "Confirmation iCloud indisponible. La commande reste conservée ; réessayez à la reconnexion.")
                 : String(localized: "La lecture iCloud sera reprise sans modifier les données locales.")
+            blockingMessage = pending ? message : nil
         }
     }
 
@@ -436,9 +453,12 @@ final class SharedFocusController {
         guard !busy, rejectedCommand else { return }
         do {
             var next = journal; next.pending = nil; try persist(next)
-            message = nil; rejectedCommand = false
+            message = nil; blockingMessage = nil; rejectedCommand = false
             await synchronize()
-        } catch { message = error.localizedDescription }
+        } catch {
+            message = error.localizedDescription
+            blockingMessage = message
+        }
     }
 
     private func materialize(_ state: SharedFocusState) throws {

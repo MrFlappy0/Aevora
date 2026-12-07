@@ -1,17 +1,50 @@
+## Jalon source Aevora 3.4 (18) — 7 décembre 2026
+
+- Configuration version alignée à **3.4 (18)** dans les huit configurations Xcode des cibles app, widgets et tests.
+- UI : Focus Mac natif avec inspecteur/notes éditables, surfaces système et séparateurs fins; continuité iCloud silencieuse en état normal, diagnostic actionnable seulement si bloquant; ligne Historique alternative pour tailles Dynamic Type d’accessibilité; widgets/Live Activity harmonisés avec le moteur commun.
+- Fiabilité/site : message d’erreur Shared Focus traduit dans les dix langues avec commentaire traducteur; échec de nettoyage Calendar conservé et diagnostiqué; animations fluides réduites et initialiseurs indépendants pour les composants du site.
+- Documentation : README avec fonctionnalités et roadmap; matrice de validation, état et passation mis à jour.
+- Vérification : SwiftPM **161/161**, Xcode Debug/Release Mac+iOS générique **4/4**, `AevoraTests` Mac **268/268**; aucun test UI validé (runner tué avant connexion), aucun test iOS/simulateur (CoreSimulator indisponible). Cinq catalogues compilés, contrôles statiques du site réussis, `git diff --check` propre.
+- À terminer : revue visuelle sur appareils, recettes CloudKit/EventKit réelles, puis commit/tag `3.4` et push source `main`. Aucun CloudKit Production ni Xcode Cloud.
+
+## Neutralisation Continuity et finition Mac — 07/12/2026
+
+Statut iCloud silencieux pendant la synchronisation/polling normal; mentions et actions réservées aux erreurs bloquantes/conflits. Inspecteur macOS natif repliable, matériaux et canevas sémantiques, séparateurs fins, cadran/typographie affinés; canevas Mac harmonisé dans Tasks, History et Settings.
+
+Builds Debug macOS + iOS générique **2/2 réussis**, SwiftPM **161 tests/21 suites réussis**, `git diff --check` propre. Rendu visuel Mac post-changement et essais appareil restent la prochaine étape. Aucun bump de version, tag, déploiement CloudKit Production, Xcode Cloud ni push `main` effectué.
+
 # Transformation Aevora — point de reprise
 
-## Clôture 3.3 — 7 décembre 2026
+## Revalidation ciblée de l’audit UI — 07/12/2026
 
-Recettes visuelles et matérielles confirmées par le propriétaire : site navigateur, Mac/iPhone/iPad, stabilité du statut, notes Mac, zéro pop-up, EventKit accord/refus, iCloud hors ligne/reconnexion/retry et Dynamic Type. Version finale **3.3 (17)**. Aucun lancement Xcode Cloud, déploiement CloudKit Production ou distribution. Compteurs automatisés antérieurs conservés dans VALIDATION.md.
+Retouches natives stabilisées et recompilées : Debug macOS et iOS générique **2/2 réussis** hors sandbox, sans signature; cible complète `AevoraTests` Mac **268/268 en 32 suites**, plus sélection Focus/Shared Focus/rendu **20/20 en 3 suites**. Le runner distinct `AevoraUITests` a été tué avant connexion; recette UI non validée. Les tentatives sandboxées Mac échouent sur la macro Preview `PreviewsMacros.Common`/réponse mal formée de `swift-plugin-server`. Les cinq catalogues `.xcstrings` compilent avec `xcstringstool`. Site : JS syntaxiquement valide, **52** références HTML locales/ancres sans erreur, **3/3** SVG XML valides, `git diff --check` propre. CoreSimulatorService/CoreDevice indisponibles; aucun test simulateur/iPhone lancé. Les limites appareil et CloudKit/EventKit restent ouvertes; voir `VALIDATION.md`.
+
+## Audit graphique Apple-like — validation du 7 décembre 2026
+
+Focus : statut réservé 88 pt portrait / 96 pt paysage, Dynamic Type élargi; pas de flash `busy`, pas de doublon iPad/Mac; notes Mac directes sans scroll de démarrage. Settings : libellés de sélection lisibles; Tasks : filtres opaques sans bleed; widgets/Lock Screen : cadran compact et titre privé dans une surface secondaire quand autorisé. Builds Debug/Release macOS+iOS génériques **4/4 verts** avec DerivedData neuf hors sandbox; tests Mac **268/268, 32 suites**, rendu final **3/3**, diff check propre. `PreviewsMacros.Common` a été contourné par le mode de build hors sandbox, sans changement du macro. Rendus et Dynamic Type iPhone/iPad physiques, simulateur et recettes Apple réelles restent ouverts (VALIDATION.md).
+
+## Historique — correction iCloud/UI depuis capture, 7 décembre 2026
+
+Le label « Connecting to the shared session… » clignotait parce que `busy` s’activait à chaque poll. Retiré du rendu et du texte de statut ; seules les confirmations en attente ou erreurs/action requise restent visibles. La zone réservée demeure stable. Mac : suppression du scroll automatique au démarrage et édition inline des notes dans l’inspecteur sur largeurs confortables. Build macOS **BUILD SUCCEEDED** et 31 tests iCloud simulés réussis en 3 suites après diff ; rendu actualisé et iCloud Production à deux appareils restent à faire (VALIDATION.md).
+
+## Historique — UI Focus avant audit, 7 décembre 2026
+
+Diff SwiftUI visible dans `FocusScreen.swift` : statut iCloud réservé au-dessus du cadran iPad/Mac (56 pt, 112 pt en accessibilité), messages conditionnels retirés du flux sous le cadran ; immersion inchangée. `git diff --check` propre. Build après diff non validé, arrêté sur macro Preview Widgets Xcode (`PreviewsMacros.Common`). Les builds verts et 31 tests iCloud simulés précèdent le diff ; pas de recette CloudKit réelle, rendu physique ni Dynamic Type rejoué. Voir `VALIDATION.md`.
+
+## État source et audit de finition — 7 décembre 2026
+
+HEAD `384e2f8` correspond à `main` et `origin/main`. Le pointeur local `codex/aevora-3.2` est également à ce commit ; `origin/codex/aevora-3.2` est encore à `9cfe1bc`. Le tag `3.3` et la configuration **3.3 (17)** sont vérifiés dans Git/Xcode. Cette passe n’a changé aucun fichier Swift. Audit UI statique : aucune pop-up de partage, connexion ou confirmation de statistiques ; notes de session éditables inline sur Mac. La zone d’état occupe 88 pt sur iPhone (144 pt en Dynamic Type accessibilité), mais les compositions iPad/Mac sont différentes et n’ont pas fait l’objet d’une vérification visuelle exhaustive.
+
+Préflight build ultérieur : Mac Debug/Release et iOS générique Debug/Release **BUILD SUCCEEDED** sans signature ; tests Xcode ciblés CloudSyncService/SharedFocusController/SharedFocusProtocol **31/31 Swift Testing en 3 suites**. Les premiers essais sandboxés ont échoué sur `sandbox_apply`; les résultats verts viennent des relances hors sandbox. Cela ne teste ni signature/archives ni transport CloudKit réel. Le schéma Production est noté déployé, mais les recettes multiappareils restent distinctes. La confirmation visuelle antérieure du propriétaire figure dans `VALIDATION.md`; aucune revue visuelle app n’a été refaite pendant le préflight. Site synchronisé sur `MrFlappy0/aevora-site:main`, commit `160062c`. Aucun push au dépôt app. Voir `VALIDATION.md` et `HANDOFF.md`.
 
 
 ## Site et skills — passe du 7 décembre 2026
 
-Skills locales enrichies avec références Apple/SwiftUI 27 et frontend/web-quality. Site : aperçu jour/semaine/année, lien FAQ et SVG dédiés au cadran, aux appareils et au contexte de session. Contrôles statiques réussis ; rendu navigateur non vérifié. Réservation fixe du statut Focus sur mobile compact/paysage reste à corriger/valider. Aucun test Swift relancé.
+Skills locales relues. Site : aperçu statistique interactif, démonstration de continuité, SVG dédiés et timer accessible ; contrôles statiques et aperçu desktop réussis. Publication sur le dépôt dédié `MrFlappy0/aevora-site:main`, dernier commit `160062c`. La version au chemin cache-busté est rendue à jour ; l’URL canonique servait encore du cache ancien à la dernière vérification. Voir `VALIDATION.md`.
 
-## Orchestration 3.3 — 7 décembre 2026
+## Résultats de l’orchestration antérieure — consignés avant l’audit
 
-Le catalogue principal a été reconstruit depuis `HEAD` selon le choix du propriétaire et complété. Les cinq catalogues `.xcstrings` incluent pt-BR, ja et ko ; `xcstringstool` passe. Ces trois traductions machine restent à faire relire nativement et aucun rendu localisé n’est certifié. Site 3.3 refondu ; syntaxe JS, chemins locaux (41 références selon l’agent) et `git diff --check -- website` passent. L’aperçu navigateur local reste à inspecter. Run complet macOS du 18:17:50 : **273/273 réussis, 0 échec, 0 ignoré** (139 test runs). Les workflows Notes et sidebar passent dans cette suite ; l’échec intermittent du run précédent n’a pas été reproduit. Build iOS générique après intégration des langues réussi. Le test iPhone n’a pas démarré : l’UDID n’apparaissait plus parmi les destinations compatibles. Version inchangée à **3.2 (16)**. Détails dans HANDOFF.md et VALIDATION.md.
+Le catalogue principal a été reconstruit depuis `HEAD` selon le choix du propriétaire et complété. Les cinq catalogues `.xcstrings` incluent pt-BR, ja et ko ; `xcstringstool` passe. Ces trois traductions machine restent à faire relire nativement et aucun rendu localisé n’est certifié. Le run complet macOS du 18:17:50 avait réussi **273/273** et un build iOS générique antérieur avait réussi. Ces résultats précèdent l’audit en tête et ne le remplacent pas. Le site avait passé des contrôles statiques, sans revue navigateur. Voir VALIDATION.md.
 
 ## Historique et démarrage macOS — 7 décembre 2026
 
@@ -469,3 +502,6 @@ La phase 05 reste En cours : pas de recette clavier/VoiceOver/multifenêtre rée
 # 07/12/2026 — Notes / Calendrier 3.3
 
 Tests logiciels ciblés terminés : 62/62 sur 7 suites macOS ; trois nouvelles chaînes présentes dans les sept langues. La validation visuelle, le Dynamic Type et les recettes iCloud/EventKit sur Mac, iPhone et iPad restent à exécuter (VALIDATION.md).
+# Finition visuelle — 7 décembre 2026
+
+Statut iCloud en attente compacté et débarrassé de son bouton de relance désactivé; graphiques Historique harmonisés avec une surface de tracé discrète et une hauteur commune mobile/Mac. Live Activity conserve le compte à rebours, la fin prévue, la progression et les commandes existantes. Build Debug macOS réussi et `git diff --check` propre. Rendu appareil/Dynamic Type non rejoué; voir `VALIDATION.md`.

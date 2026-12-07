@@ -10,7 +10,10 @@ import Testing
 @Suite @MainActor
 struct HistoryPerformanceTests {
     @Test func measureLargeHistoryWhenRequested() throws {
-        guard ProcessInfo.processInfo.environment["POMODORO_BENCHMARK"] == "1" else { return }
+        guard ProcessInfo.processInfo.environment["POMODORO_BENCHMARK"] == "1" else {
+            print("HISTORY_BENCHMARK_SKIPPED variable=POMODORO_BENCHMARK expected=1")
+            return
+        }
         let now = Date(timeIntervalSince1970: 1_795_950_000)
         let calendar = Calendar(identifier: .gregorian)
         let sessions = (0..<50_000).map { index in
@@ -43,7 +46,10 @@ struct HistoryPerformanceTests {
     }
 
     @Test func measurePhase09ScalabilityAndBackupWhenRequested() throws {
-        guard ProcessInfo.processInfo.environment["AEVORA_PHASE09_BENCHMARK"] == "1" else { return }
+        guard ProcessInfo.processInfo.environment["AEVORA_PHASE09_BENCHMARK"] == "1" else {
+            print("HISTORY_BENCHMARK_SKIPPED variable=AEVORA_PHASE09_BENCHMARK expected=1")
+            return
+        }
         let now = Date(timeIntervalSince1970: 1_795_950_000)
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current

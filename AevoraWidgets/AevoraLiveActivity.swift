@@ -59,6 +59,10 @@ private struct LockScreenLiveActivityView: View {
         activityRole(snapshot, stale: isStale)
     }
 
+    private var showsSecondarySurface: Bool {
+        !snapshot.title.isEmpty && (isPaused(snapshot, stale: isStale) || snapshot.isRunning)
+    }
+
     var body: some View {
         let tint = palette.statusText(for: role)
         VStack(alignment: .leading, spacing: 12) {
@@ -97,12 +101,21 @@ private struct LockScreenLiveActivityView: View {
                     .frame(width: lockScreenCountdownWidth(for: snapshot), alignment: .trailing)
                     .contentTransition(reduceMotion ? .identity : .numericText(countsDown: true))
             }
-            if (isPaused(snapshot, stale: isStale) || (snapshot.isRunning && snapshot.deadline != nil)) && !snapshot.title.isEmpty {
-                Text(snapshot.title)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .privacySensitive()
+            if showsSecondarySurface {
+                HStack(spacing: 8) {
+                    Image(systemName: "text.alignleft")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(tint)
+                    Text(snapshot.title)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .privacySensitive()
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .background(Color.primary.opacity(colorScheme == .dark ? 0.12 : 0.055), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
             ActivityRemainingTrack(snapshot: snapshot, isStale: isStale, tint: tint)
             ActivityControls(snapshot: snapshot, isStale: isStale, isExpandedIsland: false, palette: palette)
@@ -179,23 +192,19 @@ private struct IslandExpandedBottomView: View {
         let palette = AevoraPalette(colorScheme: .dark, contrast: contrast, reduceTransparency: reduceTransparency)
         let tint = palette.statusText(for: activityRole(snapshot, stale: isStale))
         VStack(alignment: .leading, spacing: 8) {
-            if !snapshot.title.isEmpty || (snapshot.isRunning && !isStale && !snapshot.isExpired && snapshot.deadline != nil) {
-                HStack(spacing: 8) {
-                    if !snapshot.title.isEmpty {
-                        Text(snapshot.title)
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(.white.opacity(0.88))
-                            .lineLimit(1)
-                            .privacySensitive()
-                    }
-                    Spacer(minLength: 4)
-                    if !isStale, !snapshot.isExpired, snapshot.isRunning, let deadline = snapshot.deadline {
-                        Text("Fin à \(deadline.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale)))")
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.white.opacity(0.68))
-                            .lineLimit(1)
-                    }
-                }
+            if !snapshot.title.isEmpty {
+                Text(snapshot.title)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.white.opacity(0.88))
+                    .lineLimit(1)
+                    .privacySensitive()
+            }
+            if !isStale, !snapshot.isExpired, snapshot.isRunning, let deadline = snapshot.deadline {
+                Text("Fin à \(deadline.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale)))")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.white.opacity(0.68))
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
             }
             ActivityRemainingTrack(snapshot: snapshot, isStale: isStale, tint: tint)
             ActivityControls(snapshot: snapshot, isStale: isStale, isExpandedIsland: true, palette: palette)

@@ -10,6 +10,7 @@ struct FocusScreen: View {
     @Environment(\.openWindow) private var openWindow
     #if os(macOS)
     @Environment(\.openSettings) private var openSettings
+    @State private var showsMacFocusInspector = true
     #endif
     #if os(iOS)
     @Environment(\.supportsMultipleWindows) private var supportsMultipleWindows
@@ -136,7 +137,7 @@ struct FocusScreen: View {
             #endif
             }
             .background {
-                palette.canvas
+                palette.macWindowCanvas
                     .ignoresSafeArea()
             }
             #if os(iOS)
@@ -187,6 +188,12 @@ struct FocusScreen: View {
                     }
                     .help("Mini-minuteur")
                     .accessibilityLabel("Mini-minuteur")
+                }
+                ToolbarItem(placement: .automatic) {
+                    Button("Inspecteur de préparation", systemImage: "sidebar.right") {
+                        showsMacFocusInspector.toggle()
+                    }
+                    .help(showsMacFocusInspector ? "Masquer l’inspecteur" : "Afficher l’inspecteur")
                 }
                 #endif
                 if isIntervalStarted {
@@ -333,6 +340,14 @@ struct FocusScreen: View {
                 if !started { immersionOverride = nil }
             }
         }
+        #if os(macOS)
+        .inspector(isPresented: Binding(
+            get: { showsMacFocusInspector && !isImmersed },
+            set: { if !isImmersed { showsMacFocusInspector = $0 } }
+        )) {
+            macFocusInspector
+        }
+        #endif
     }
 
     #if !os(macOS)
@@ -412,7 +427,7 @@ struct FocusScreen: View {
                     ScrollViewReader { scrollProxy in
                         ScrollView {
                             VStack(spacing: stackSpacing) {
-                                SharedSessionStatusView(reservedHeight: dynamicTypeSize.isAccessibilitySize ? 144 : 88)
+                                SharedSessionStatusView()
                                 if !usesCompactTimer { header }
                                 if hasPendingCompletion {
                                     AevoraErrorBanner(
@@ -570,6 +585,9 @@ struct FocusScreen: View {
             ScrollView {
                 layout {
                     VStack(spacing: showsImmersedStage ? 18 : AevoraSpacing.lg) {
+                        if !showsImmersedStage {
+                            SharedSessionStatusView()
+                        }
                         if showsImmersedStage {
                             HStack {
                                 statusPill
@@ -611,10 +629,6 @@ struct FocusScreen: View {
                             activeMetaRow(includeExtendButton: false)
                         }
                         controls(fullWidth: !isWide, includeExtendButton: isIntervalStarted && !hasPendingCompletion && !isBreak)
-                        if !showsContextPanel, let shared = CalendarCoordinator.shared.sharedFocus,
-                           shared.enabled, shared.pending || shared.message != nil {
-                            SharedFocusStatusView(controller: shared)
-                        }
                         if showsImmersedStage {
                             Spacer(minLength: 0)
                             Text("Échap pour quitter l’immersion")
@@ -631,7 +645,6 @@ struct FocusScreen: View {
 
                     if showsContextPanel {
                         VStack(alignment: .leading, spacing: AevoraSpacing.lg) {
-                            SharedSessionStatusView()
                             if hasPendingCompletion {
                                 AevoraErrorBanner(
                                     message: String(localized: "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. Enregistre cette session avant d’en démarrer une autre.", bundle: Bundle.aevoraLocalized(for: locale), locale: locale),
@@ -700,6 +713,7 @@ struct FocusScreen: View {
             && landscapeTrailingContentHeight > landscapeTrailingViewportHeight + 1
         return HStack(spacing: 0) {
             VStack(spacing: AevoraSpacing.sm) {
+                SharedSessionStatusView()
                 Spacer(minLength: 4)
                 header
                 DurationDial(
@@ -745,7 +759,6 @@ struct FocusScreen: View {
                 ScrollViewReader { landscapeScrollProxy in
                     ScrollView {
                         VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
-                            SharedSessionStatusView(reservedHeight: dynamicTypeSize.isAccessibilitySize ? 160 : 96)
                             if hasPendingCompletion {
                                 AevoraErrorBanner(
                                     message: String(localized: "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. Enregistre cette session avant d’en démarrer une autre.", bundle: Bundle.aevoraLocalized(for: locale), locale: locale),
@@ -1150,145 +1163,74 @@ struct FocusScreen: View {
                 accessibility: dynamicTypeSize.isAccessibilitySize,
                 immersed: isImmersed
             )
-            let hasSidePanel = composition.hasSidePanel && (
-                !isIntervalStarted
-                || geometry.size.width >= 880
-                || cycle != nil
-                || (isBreak && !hasPendingCompletion && completion != nil)
-                || (CalendarCoordinator.shared.sharedFocus?.enabled == true)
-            )
             let diameter: CGFloat = isImmersed
                 ? min(composition.dialDiameter, max(220, geometry.size.height - 320))
                 : (isIntervalStarted ? min(composition.dialDiameter, max(220, geometry.size.height - 245)) : composition.dialDiameter)
-            let sidePanelWidth: CGFloat = geometry.size.width >= 1040 ? 324 : (geometry.size.width >= 820 ? 304 : 284)
             let pinsControls = geometry.size.width < 680 || geometry.size.height < 500 || dynamicTypeSize.isAccessibilitySize
             let showsInlineExtend = !pinsControls && isIntervalStarted && !hasPendingCompletion && !isBreak
             let showsActiveMetaRow = (isIntervalStarted && !hasPendingCompletion)
                 && (pinsControls && !isBreak || (!isImmersed && ((deadline != nil && isRunning) || isPaused)))
-            let hasContextContent = hasSidePanel
-                || !isIntervalStarted
-                || (isBreak && !hasPendingCompletion && completion != nil)
-                || cycle != nil
-                || (CalendarCoordinator.shared.sharedFocus?.enabled == true)
-                || (isIntervalStarted && !hasPendingCompletion)
-            // AnyLayout preserves the preparation field's structural identity and focus during resizing.
-            let layout = hasSidePanel
-                ? AnyLayout(HStackLayout(alignment: .top, spacing: 0))
-                : AnyLayout(VStackLayout(spacing: AevoraSpacing.lg))
 
-            ScrollViewReader { proxy in
             ScrollView {
-                layout {
-                    VStack(spacing: isImmersed ? 18 : AevoraSpacing.lg) {
-                        if isImmersed {
-                            HStack {
-                                statusPill
-                                Spacer(minLength: AevoraSpacing.sm)
-                                Button {
-                                    immersionOverride = false
-                                } label: {
-                                    Label("Quitter l’immersion", systemImage: "arrow.down.right.and.arrow.up.left")
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(palette.textPrimary)
-                                        .padding(.horizontal, 13)
-                                        .padding(.vertical, 7)
-                                        .aevoraFloatingChrome(in: Capsule())
-                                }
-                                .buttonStyle(.plain)
+                VStack(spacing: isImmersed ? 18 : AevoraSpacing.lg) {
+                    if isImmersed {
+                        HStack {
+                            statusPill
+                            Spacer(minLength: AevoraSpacing.sm)
+                            Button {
+                                immersionOverride = false
+                            } label: {
+                                Label("Quitter l’immersion", systemImage: "arrow.down.right.and.arrow.up.left")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(palette.textPrimary)
+                                    .padding(.horizontal, 13)
+                                    .padding(.vertical, 7)
+                                    .aevoraFloatingChrome(in: Capsule())
                             }
+                            .buttonStyle(.plain)
                         }
-                        Spacer(minLength: 0)
-                        header
-                        if isIntervalStarted, !hasPendingCompletion {
-                            sessionNotesCard.id("macActiveNotes")
-                        }
-                        DurationDial(
-                            minutes: $focusMinutes,
-                            displayedSeconds: displayedSeconds,
-                            isAdjustable: presentation.isFocusDurationAdjustable,
-                            isBreak: isBreak,
-                            isIntervalStarted: isIntervalStarted,
-                            isPaused: isPaused,
-                            hasPendingCompletion: hasPendingCompletion,
-                            activeProgress: activeProgress,
-                            prominence: isImmersed ? 1.75 : 1.6,
-                            liveTimer: liveTimer,
-                            breakMinutes: breakMinutes
-                        )
-                        .frame(
-                            width: dynamicTypeSize >= .accessibility3 ? nil : diameter,
-                            height: dynamicTypeSize >= .accessibility3 ? nil : diameter
-                        )
-                        .frame(maxWidth: dynamicTypeSize >= .accessibility3 ? (hasSidePanel ? .infinity : 520) : nil)
-                        if showsActiveMetaRow { activeMetaRow(includeExtendButton: pinsControls) }
-                        if !pinsControls {
-                            controls(fullWidth: false, includeExtendButton: showsInlineExtend)
-                        }
-                        if (isImmersed || !hasContextContent), let shared = CalendarCoordinator.shared.sharedFocus,
-                           shared.enabled, shared.pending || shared.message != nil {
-                            SharedFocusStatusView(controller: shared)
-                        }
-                        Spacer(minLength: 0)
-                        if isImmersed && !pinsControls {
-                            Text("Échap pour quitter l’immersion")
-                                .font(.caption)
-                                .foregroundStyle(palette.textTertiary)
-                        }
+                    } else {
+                        SharedSessionStatusView()
                     }
-                    .padding(.horizontal, isImmersed ? AevoraSpacing.xl : AevoraSpacing.lg)
-                    .padding(.vertical, isImmersed ? AevoraSpacing.md : AevoraSpacing.lg)
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: (hasSidePanel || isImmersed) ? max(0, geometry.size.height) : 0)
-
-                    if !isImmersed && hasContextContent {
-                        VStack(alignment: .leading, spacing: AevoraSpacing.md) {
-                            if !isIntervalStarted {
-                                preparationView(isDesktopPanel: hasSidePanel)
-                                if hasSidePanel {
-                                    onboardingBannerCard
-                                }
-                            } else {
-                                if hasSidePanel {
-                                    activeContextHeader
-                                    lockedAttributionCard
-                                    cycleRhythmCard
-                                }
-                                if isBreak, !hasPendingCompletion, let completion {
-                                    completionCard(completion)
-                                }
-                                if let cycle { cycleProgress(cycle) }
-                            }
-                            SharedSessionStatusView()
-                            if hasSidePanel {
-                                Spacer(minLength: AevoraSpacing.xs)
-                                keyboardShortcutHint
-                            }
-                        }
-                        .padding(hasSidePanel ? 18 : 0)
-                        .padding(.horizontal, hasSidePanel ? 0 : AevoraSpacing.lg)
-                        .padding(.bottom, hasSidePanel ? 0 : AevoraSpacing.lg)
-                        .frame(maxWidth: hasSidePanel ? sidePanelWidth : (dynamicTypeSize.isAccessibilitySize ? 520 : 460), alignment: .topLeading)
-                        .frame(
-                            minHeight: hasSidePanel ? max(0, geometry.size.height) : 0,
-                            alignment: .topLeading
-                        )
-                        .background(hasSidePanel ? palette.surfacePrimary : Color.clear)
-                        .overlay(alignment: .leading) {
-                            if hasSidePanel {
-                                Rectangle()
-                                    .fill(palette.border)
-                                    .frame(width: 0.75)
-                                    .allowsHitTesting(false)
-                            }
-                        }
+                    Spacer(minLength: 0)
+                    header
+                    if isIntervalStarted, !hasPendingCompletion, (!showsMacFocusInspector || isImmersed) {
+                        sessionNotesCard.id("macActiveNotes")
+                    }
+                    DurationDial(
+                        minutes: $focusMinutes,
+                        displayedSeconds: displayedSeconds,
+                        isAdjustable: presentation.isFocusDurationAdjustable,
+                        isBreak: isBreak,
+                        isIntervalStarted: isIntervalStarted,
+                        isPaused: isPaused,
+                        hasPendingCompletion: hasPendingCompletion,
+                        activeProgress: activeProgress,
+                        prominence: isImmersed ? 1.65 : 1.45,
+                        liveTimer: liveTimer,
+                        breakMinutes: breakMinutes
+                    )
+                    .frame(
+                        width: dynamicTypeSize >= .accessibility3 ? nil : diameter,
+                        height: dynamicTypeSize >= .accessibility3 ? nil : diameter
+                    )
+                    .frame(maxWidth: dynamicTypeSize >= .accessibility3 ? 520 : nil)
+                    if showsActiveMetaRow { activeMetaRow(includeExtendButton: pinsControls) }
+                    if !pinsControls {
+                        controls(fullWidth: false, includeExtendButton: showsInlineExtend)
+                    }
+                    Spacer(minLength: 0)
+                    if isImmersed && !pinsControls {
+                        Text("Échap pour quitter l’immersion")
+                            .font(.caption)
+                            .foregroundStyle(palette.textTertiary)
                     }
                 }
+                .padding(.horizontal, isImmersed ? AevoraSpacing.xl : AevoraSpacing.lg)
+                .padding(.vertical, isImmersed ? AevoraSpacing.md : AevoraSpacing.lg)
                 .frame(maxWidth: .infinity)
+                .frame(minHeight: max(0, geometry.size.height))
                 .animation(stateAnimation, value: transitionToken)
-            }
-            .onChange(of: isIntervalStarted) { _, started in
-                if started { proxy.scrollTo("macActiveNotes", anchor: .top) }
-            }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if pinsControls {
@@ -1316,6 +1258,34 @@ struct FocusScreen: View {
                 }
             }
         }
+    }
+
+    private var macFocusInspector: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: AevoraSpacing.lg) {
+                if !isIntervalStarted {
+                    preparationView(isDesktopPanel: true)
+                    onboardingBannerCard
+                } else {
+                    activeContextHeader
+                    lockedAttributionCard
+                    cycleRhythmCard
+                    if !hasPendingCompletion {
+                        sessionNotesCard.id("macActiveNotes")
+                    }
+                    if isBreak, !hasPendingCompletion, let completion {
+                        completionCard(completion)
+                    }
+                    if let cycle { cycleProgress(cycle) }
+                }
+                keyboardShortcutHint
+            }
+            .padding(.horizontal, AevoraSpacing.lg)
+            .padding(.vertical, AevoraSpacing.xl)
+        }
+        .scrollIndicators(.automatic)
+        .aevoraMacInspectorSurface()
+        .inspectorColumnWidth(min: 284, ideal: 336, max: 440)
     }
     #endif
 
@@ -1488,7 +1458,7 @@ struct FocusScreen: View {
 
     private func preparationView(isDesktopPanel: Bool, includesDurationPresets: Bool = true) -> some View {
         let presets = DurationPresets.read(durationPresets)
-        return VStack(alignment: .leading, spacing: isDesktopPanel ? 14 : AevoraSpacing.lg) {
+        return VStack(alignment: .leading, spacing: isDesktopPanel ? 18 : AevoraSpacing.lg) {
             if WorkspaceStore.supported(in: modelContext) {
                 ActivitySuggestionsView(title: $taskName, onChoose: { selectedTaskID = "" })
             }

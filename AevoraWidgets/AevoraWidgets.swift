@@ -269,43 +269,48 @@ struct AevoraWidgetView: View {
             : palette.textPrimary
 
         if family == .systemMedium {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                countdownView(isReadyConfigured: isReadyConfigured)
-                    .font(.system(size: 34, weight: .light, design: .rounded))
-                    .foregroundStyle(countdownColor)
-                    .minimumScaleFactor(0.7)
-                    .lineLimit(1)
-                    .widgetAccentable()
+            HStack(spacing: 16) {
+                widgetDial(tint: statusTint, diameter: 78)
                 if entry.showTitle && !entry.snapshot.title.isEmpty {
-                    Text(entry.snapshot.title)
-                        .font(.subheadline)
-                        .foregroundStyle(palette.textSecondary)
-                        .lineLimit(2)
-                        .privacySensitive()
+                    VStack(alignment: .leading, spacing: 5) {
+                        countdownView(isReadyConfigured: isReadyConfigured)
+                            .font(.system(size: 32, weight: .semibold, design: .rounded))
+                            .foregroundStyle(countdownColor)
+                            .minimumScaleFactor(0.7)
+                            .lineLimit(1)
+                            .widgetAccentable()
+                        Text(entry.snapshot.title)
+                            .font(.caption)
+                            .foregroundStyle(palette.textSecondary)
+                            .lineLimit(2)
+                            .privacySensitive()
+                    }
+                } else {
+                    countdownView(isReadyConfigured: isReadyConfigured)
+                        .font(.system(size: 32, weight: .semibold, design: .rounded))
+                        .foregroundStyle(countdownColor)
+                        .minimumScaleFactor(0.7)
+                        .lineLimit(1)
+                        .widgetAccentable()
                 }
+                Spacer(minLength: 0)
             }
-            if entry.snapshot.isRunning, !entry.snapshot.isExpired,
-               let deadline = entry.snapshot.deadline, entry.snapshot.updatedAt < deadline {
-                ProgressView(timerInterval: entry.snapshot.updatedAt...deadline, countsDown: true) {
-                    EmptyView()
-                } currentValueLabel: {
-                    EmptyView()
-                }
-                .tint(statusTint)
-                .widgetAccentable()
-            } else if entry.snapshot.isPendingSave {
+            if entry.snapshot.isPendingSave {
                 Text("Ouvre Aevora pour terminer l’enregistrement.")
                     .font(.caption)
                     .foregroundStyle(palette.textSecondary)
                     .lineLimit(1)
             }
         } else {
-            countdownView(isReadyConfigured: isReadyConfigured)
-                .font(.system(.largeTitle, design: .rounded, weight: .light))
-                .foregroundStyle(countdownColor)
-                .minimumScaleFactor(0.7)
-                .lineLimit(1)
-                .widgetAccentable()
+            HStack(spacing: 10) {
+                widgetDial(tint: statusTint, diameter: 58)
+                countdownView(isReadyConfigured: isReadyConfigured)
+                    .font(.system(size: 27, weight: .semibold, design: .rounded))
+                    .foregroundStyle(countdownColor)
+                    .minimumScaleFactor(0.7)
+                    .lineLimit(1)
+                    .widgetAccentable()
+            }
             if entry.showTitle && !entry.snapshot.title.isEmpty {
                 Text(entry.snapshot.title)
                     .font(.caption)
@@ -319,6 +324,32 @@ struct AevoraWidgetView: View {
                     .lineLimit(1)
             }
         }
+    }
+
+    private func widgetDial(tint: Color, diameter: CGFloat) -> some View {
+        ZStack {
+            Circle()
+                .stroke(palette.progressTrack(for: widgetRole), lineWidth: 4)
+            if entry.snapshot.isRunning, !entry.snapshot.isExpired,
+               let deadline = entry.snapshot.deadline, entry.snapshot.updatedAt < deadline {
+                ProgressView(timerInterval: entry.snapshot.updatedAt...deadline, countsDown: true) {
+                    EmptyView()
+                } currentValueLabel: {
+                    EmptyView()
+                }
+                .progressViewStyle(.circular)
+                .frame(width: diameter, height: diameter)
+                .tint(tint)
+                .rotationEffect(.degrees(-90))
+                .widgetAccentable()
+            }
+            Image(systemName: statusSymbol)
+                .font(.system(size: diameter * 0.28, weight: .semibold))
+                .foregroundStyle(tint)
+                .widgetAccentable()
+        }
+        .frame(width: diameter, height: diameter)
+        .accessibilityLabel(statusLabel)
     }
 
     @ViewBuilder

@@ -141,7 +141,11 @@ struct DurationDial: View {
         GeometryReader { geometry in
             let diameter = min(geometry.size.width, geometry.size.height)
             let center = CGPoint(x: geometry.size.width / 2, y: geometry.size.height / 2)
+            #if os(macOS)
+            let strokeWidth = max(6.5, min(9.0, diameter * 0.026))
+            #else
             let strokeWidth = max(7.0, min(11.0, diameter * 0.031))
+            #endif
             let inset = strokeWidth * 0.85 + max(11, diameter * 0.044)
             let trackRadius = max(20, diameter / 2 - inset)
             let startAngle = AevoraDialScale.startAngleDegrees
@@ -332,9 +336,14 @@ struct DurationDial: View {
 
     @ViewBuilder
     private func centerReadout(diameter: CGFloat, secondsValue: Int) -> some View {
+        #if os(macOS)
+        let timeFontSize = min(scaledTimeFont * prominence, diameter * 0.214)
+        #else
+        let timeFontSize = min(scaledTimeFont * prominence, diameter * 0.236)
+        #endif
         let content = VStack(spacing: max(4, diameter * 0.02)) {
             Text(formattedTime(for: secondsValue))
-                .font(.system(size: min(scaledTimeFont * prominence, diameter * 0.236), weight: palette.increasedContrast ? .regular : .light))
+                .font(.system(size: timeFontSize, weight: palette.increasedContrast ? .regular : .light))
                 .monospacedDigit()
                 .tracking(-0.8)
                 .contentTransition(reduceMotion ? .identity : .numericText())

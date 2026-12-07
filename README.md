@@ -4,8 +4,12 @@
   <p>A native focus timer and activity journal for Mac, iPhone, and iPad.</p>
   <p><em>Quiet Sophistication — Minimal on the surface. Powerful underneath.</em></p>
   <p><strong>macOS · iOS · iPadOS</strong></p>
-  <p>3.3 development work is in progress. The configured app version remains <strong>3.2 (16)</strong>.</p>
+  <p>Source version <strong>3.4 (18)</strong> · release distribution is not confirmed.</p>
 </div>
+
+**Current validation:** macOS and generic iOS Debug/Release builds passed with signing disabled. SwiftPM passed **161 tests across 21 suites**; the Xcode macOS app suite passed **268 tests across 32 suites**. The UI test runner was killed before connecting, and CoreSimulator was unavailable. Five string catalogs compiled; static site checks passed. Post-change visual review and physical-device/iCloud/Calendar checks remain open. See [VALIDATION.md](VALIDATION.md).
+
+Latest follow-up: Xcode builds passed with signing disabled after sandboxed Preview macro access failed; reruns did not alter Preview macros. The full scheme run passed all 268 app tests, but its UI runner was killed before connection. CoreSimulator was unavailable, so no simulator or device rendering was performed. No CloudKit Production deployment or Xcode Cloud run occurred.
 
 Aevora helps you plan focused work, record manual sessions, and understand where your time went. It combines a deadline-based Pomodoro timer, a searchable activity journal, optional private iCloud sync, and optional Apple integrations. The timer and local history work without iCloud, Calendar, or notifications.
 
@@ -23,7 +27,7 @@ Aevora helps you plan focused work, record manual sessions, and understand where
 
 iCloud is optional and uses the user's private CloudKit data. The archive can synchronize supported history, organization, notes, and preferences across devices. Changes are queued locally while offline and reconciled when the app can connect again. A sync run does not replace the active timer or an unfinished edit; destructive archive restore remains guarded during an interval.
 
-The 3.3 work brings shared-session continuity into the iCloud experience instead of presenting it as a separate user opt-in. Shared Focus uses a versioned CloudKit protocol, revision checks, and durable command receipts. A command remains pending until the server confirms it; retrying a completed command must not create duplicate history. When iCloud is enabled, devices can continue a shared focus session through the same authority as the timer.
+Shared-session continuity is part of the iCloud experience. Shared Focus uses a versioned CloudKit protocol, revision checks, and durable command receipts. A command remains pending until the server confirms it; retrying a completed command must not create duplicate history. When iCloud is enabled, devices can continue a shared focus session through the same authority as the timer. The status stays quiet during normal synchronization and surfaces actionable information for a blocking error or conflict.
 
 CloudKit notifications and foreground polling help refresh state, but Apple controls background delivery and network timing. The project has simulator-backed tests; real multi-device latency, offline recovery, and background behavior still require device validation. No fixed sync time or continuous background execution is promised.
 
@@ -101,9 +105,18 @@ xcodebuild -project Aevora.xcodeproj -scheme Aevora \
 
 `./ci_scripts/ci_post_clone.sh` checks build assets for the existing Xcode Cloud workflow; it does not launch a Cloud build. A successful build, a simulator test, a rendered preview, and a real-device integration check are distinct evidence. See [Local development](LOCAL_DEVELOPMENT.md) and [Validation](VALIDATION.md) for procedures and current results.
 
+## Roadmap
+
+- Complete final visual and accessibility checks on physical Mac, iPhone, and iPad, including large Dynamic Type sizes.
+- Run real CloudKit and EventKit recipes across devices, including offline recovery, account changes, permission denial, and Calendar edits.
+- Profile Release builds with large History datasets and record memory and responsiveness results.
+- Extract focused adapters progressively from `SharedFocusController` and `CalendarCoordinator` where this reduces coupling and improves testability.
+- Move the project toward stricter Swift 6 concurrency checking in small, validated steps.
+- Continue native UI and widget refinements based on device review and accessibility findings.
+
 ## Project status and references
 
-Aevora 3.3 (17) is the finalized source version. Visual and physical validation for the website, Mac, iPhone, iPad, EventKit, iCloud continuity, status stability, inline Mac notes, and Dynamic Type was confirmed by the owner and recorded in VALIDATION.md. This source tag does not imply a TestFlight/App Store distribution, Xcode Cloud run, or CloudKit Production deployment. The latest full macOS run (18:17:50) passed **273/273 tests**, with 0 failures and 0 skipped. The note workflow that failed in earlier runs passes in the complete suite; the sidebar test that failed once also passed in the final run. A generic iOS build after the localization changes and catalog compilation with `xcstringstool` passed. The iPhone test could not start because its device ID was absent from the compatible `xcodebuild` destinations. The source preview now includes an interactive illustrative history panel and three bespoke SVG diagrams; static checks pass, but the local browser rendering has not been verified. Focus status height can still vary on compact mobile layouts and needs visual validation. CloudKit Production deployment, Xcode Cloud launch, tags, and distribution are separate actions and are not implied by this README.
+Aevora's source is prepared as version 3.4 (18); Git release status is recorded in [Validation](VALIDATION.md). Local builds and test suites, real-device checks, and distribution each have separate status. CloudKit Production deployment and Xcode Cloud execution are outside this source release. The app has a native Mac inspector, editable in-session notes, widgets and Live Activities backed by the same timer engine, and a quiet iCloud continuity state. The static website includes interactive timer, sync, notes, and statistics examples. See the [Roadmap](ROADMAP.md) and [Validation](VALIDATION.md) for what remains.
 
 - [Current state](CURRENT_STATE.md)
 - [Validation record and open device checks](VALIDATION.md)

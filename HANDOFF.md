@@ -1,11 +1,51 @@
+## Jalon Aevora 3.4 (18) — 7 décembre 2026
+
+Configuration Xcode 3.4 (18) dans les huit configurations. README/roadmap, matrice VALIDATION, état et progression actualisés. SwiftPM **161/161 (21 suites)**; Xcode Debug/Release Mac+iOS générique **4/4 builds réussis sans signature**; `AevoraTests` macOS **268/268 (32 suites)**; 5 catalogues `.xcstrings` compilés; site **61 références locales/fragments, 3 SVG** valides; `git diff --check` propre.
+
+Limites : runner `AevoraUITests` tué avant connexion; CoreSimulatorService indisponible et aucun test iOS/simulateur ou appareil exécuté. Aucune revue visuelle post-diff ni recette CloudKit/EventKit réelle. Tentatives Xcode sandboxées bloquées par le macro Preview; builds réussis hors sandbox sans modifier le macro. Détails : `VALIDATION.md`; journaux sous `/private/tmp/aevora-3.4-validation/`.
+
+Prochaine action exacte : relire le diff et l’index, commiter le lot validé sur `main`, créer le tag annoté `3.4`, puis tenter `git push origin main --tags`. Si le réseau reste indisponible, communiquer la commande exacte `git push origin main --tags`. Aucun Xcode Cloud, CloudKit Production, archive, TestFlight ou App Store.
+
+## Revue de la capture macOS — 7 décembre 2026
+
+Changements : carte/heure/spinner Continuity retirés; synchronisation ordinaire silencieuse, erreur bloquante ou conflit seulement. Focus utilise maintenant l’inspecteur macOS natif pour Préparation, contexte et notes éditables; surfaces système et cadran affinés. Canevas natif harmonisé pour Tasks, History et Settings.
+
+Vérifications : Debug macOS + iOS générique réussis sans signature; SwiftPM **161/161 (21 suites)**; `git diff --check` propre. Les premiers builds sandboxés ont été bloqués sur `sandbox-exec` pendant les macros Preview, puis les relances hors sandbox ont réussi. Pas de rendu app, test UI ni recette iCloud matérielle après modifications; CoreSimulator indisponible.
+
+Prochaine action exacte : ouvrir la build Mac et vérifier Focus/inspecteur, Tasks, History et Settings aux tailles de fenêtre usuelles et avec Dynamic Type; vérifier ensuite iPhone/iPad et les recettes iCloud réelles. En attente de validation visuelle propriétaire; aucun bump, tag, Xcode Cloud, CloudKit Production ou push `main`.
+
 # Handoff — 7 décembre 2026
 
-## Clôture Aevora 3.3 (17)
+## Revalidation après retouches — 22:20 Paris
 
-Recettes visuelles et matérielles confirmées par le propriétaire et consignées dans `VALIDATION.md`. Version finale configurée **3.3 (17)** ; release source taguée `3.3`. Aucun lancement Xcode Cloud, déploiement CloudKit Production ou distribution TestFlight/App Store. Compteurs automatisés précédents conservés sans extrapolation.
+Build Mac Debug et iOS générique réussis hors sandbox (`CODE_SIGNING_ALLOWED=NO`); `AevoraTests` complet Mac **268/268, 32 suites** et sélection ciblée **20/20, 3 suites**. Le lancement groupé avec `AevoraUITests` a passé ces 20 tests modèle, puis le runner UI a été tué avant connexion; aucun test UI n’est validé. Build Mac sandboxé échoué sur le macro Preview `PreviewsMacros.Common`/réponse mal formée de `swift-plugin-server`. Cinq `.xcstrings` compilés. Site : JS valide, 52 références locales/ancres correctes, 3 SVG valides; diff global propre. CoreSimulatorService/CoreDevice indisponibles, donc aucun test iPhone/simulateur lancé.
+
+Prochaine action exacte : inspecter les écrans et la Live Activity sur appareils Mac/iPhone/iPad avec Dynamic Type standard et accessibilité; une fois les services appareil disponibles, lancer les vérifications UI iPhone ciblées. Compléter les recettes iCloud/EventKit réelles dans `VALIDATION.md`. Aucun Xcode Cloud, tag, bump, push applicatif, déploiement CloudKit Production ou distribution lancé.
+
+## Suite visuelle après retouches — 7 décembre 2026
+
+`SharedFocusViews.swift` compacte le statut en attente et masque Réessayer tant qu’une commande attend son acquittement. `HistoryScreen.swift` harmonise la hauteur/surface des graphiques mobile et Mac. Build Debug macOS réussi hors sandbox; `git diff --check` propre. Prochaine action exacte : inspecter les écrans Focus/Historique et la Live Activity sur iPhone, iPad et Mac à Dynamic Type standard et accessibilité; le service simulateur est indisponible dans cet environnement.
+
+## Prochaine action — revue visuelle sur appareils, 7 décembre 2026
+
+Builds génériques Debug/Release macOS+iOS **4/4 réussis** hors sandbox, DerivedData neuf; Xcode `AevoraTests` Mac **268/268, 32 suites**, rendu `MacProductionRenderingTests` **3/3** après correction contrastée Réglages; `git diff --check` propre. La cause apparente du Preview est le refus sandboxé de `swift-plugin-server`; build hors sandbox réussi sans modifier ce macro. Prochaine action exacte : vérifier visuellement Focus, Settings, Tasks, widgets/Live Activity sur appareils iPhone/iPad/Mac à Dynamic Type minimum/défaut/accessibilité, puis exécuter les recettes réelles iCloud/EventKit. CoreSimulatorService est indisponible ici. Aucun push main, bump, tag, Xcode Cloud ou déploiement CloudKit Production.
+
+## Historique — reprise requise avant build, 7 décembre 2026
+
+Un diff visible est ajouté dans `Aevora/Features/Focus/FocusScreen.swift` : réserve d’état iCloud au-dessus du cadran iPad/Mac. `git diff --check` passe ; le build scheme échoue encore dans le macro Preview Widgets (`PreviewsMacros.Common`), donc ne pas annoncer le diff compilable. Prochaine action exacte : relancer un build Mac/iOS dans Xcode ou réparer/contourner le plugin Preview, puis contrôler le rendu Focus Mac/iPad à Dynamic Type normal et accessibilité ; exécuter ensuite la recette iCloud à deux appareils Production décrite dans `VALIDATION.md`. 31 tests CloudKit simulés passent, mais n’établissent pas l’iCloud réel. Aucun push app, tag, déploiement CloudKit Production ou Xcode Cloud lancé.
+
+## Préflight build/iCloud — 7 décembre 2026
+
+Checkout vérifié : `main` et `origin/main` à `384e2f8`; branche locale `codex/aevora-3.2` aussi à `384e2f8`, tandis que `origin/codex/aevora-3.2` reste à `9cfe1bc`. Tag `3.3`; projet configuré **3.3 (17)**. Builds Debug/Release Mac et iOS générique réussis sans signature avant le diff Focus. Suites CloudSyncService, SharedFocusController et SharedFocusProtocol : **31 tests Swift Testing/3 suites réussis** via transports simulés.
+
+Les deux builds ont d’abord échoué sous sandbox ; les résultats verts viennent d’exécutions hors sandbox avec `CODE_SIGNING_ALLOWED=NO`. Pas d’archive signée, de lancement Xcode Cloud ni d’écriture CloudKit réelle. Les droits Debug utilisent le conteneur attendu en Development ; l’export TestFlight sélectionne Production. La confirmation antérieure du propriétaire des recettes visuelles/design et appareils est dans `VALIDATION.md`, mais aucune recette app ou transport réel n’a été rejouée dans ce préflight. La validation ciblée n’est pas une preuve de convergence Production.
+
+Site : `MrFlappy0/aevora-site:main` au commit `160062c`; le chemin versionné s’affiche, mais le cache de l’URL canonique reste ancien. Dépôt app inchangé.
+
+Prochaine action exacte : tu peux lancer ton build local ou Xcode Cloud. Après un build signé, vérifier les droits effectifs CloudKit/Push ; pour confirmer l’iCloud réel, exécuter la recette deux appareils Production dans `VALIDATION.md`. Aucun déploiement CloudKit Production, tag ou push app n’est autorisé par cette passe.
 
 
-## Passe 3.3 — état de reprise
+## Historique de la passe précédente — état de reprise
 
 Skills `aevora-apple-design` et `aevora-app-showcase-web` enrichis depuis les quatre kits présents dans `/tmp/aevora-skills`.
 

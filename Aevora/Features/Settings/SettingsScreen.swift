@@ -107,7 +107,8 @@ struct SettingsScreen: View {
                                 ForEach(categories) { category in
                                     settingsLabel(category.titleKey, subtitle: subtitle(for: category),
                                         symbol: category.symbol, tint: tint(for: category),
-                                        highlightSubtitle: category == .icloud && cloudSync.syncState.hasAttention)
+                                        highlightSubtitle: category == .icloud && cloudSync.syncState.hasAttention,
+                                        isSelected: selectedCategory == category)
                                         .tag(category)
                                         .accessibilityIdentifier("settings.category.\(category.rawValue)")
                                 }
@@ -116,7 +117,6 @@ struct SettingsScreen: View {
                     }
                 }
                 .listStyle(.sidebar)
-                .foregroundStyle(palette.textPrimary)
                 .navigationTitle("Réglages")
                 .searchable(text: $searchText, prompt: "Rechercher un réglage")
                 .navigationSplitViewColumnWidth(min: 240, ideal: 280, max: 360)
@@ -125,6 +125,7 @@ struct SettingsScreen: View {
                     destination(for: activeCategory)
                         .navigationTitle(activeCategory.titleKey)
                         .formStyle(.grouped)
+                        .background(palette.macWindowCanvas)
                 } else {
                     ContentUnavailableView("Aucun réglage trouvé", systemImage: "magnifyingglass",
                         description: Text("Essayez un autre terme de recherche."))
@@ -370,7 +371,8 @@ struct SettingsScreen: View {
         subtitle: String,
         symbol: String,
         tint: Color,
-        highlightSubtitle: Bool = false
+        highlightSubtitle: Bool = false,
+        isSelected: Bool = false
     ) -> some View {
         #if os(macOS)
         HStack(alignment: .top, spacing: 10) {
@@ -380,10 +382,12 @@ struct SettingsScreen: View {
                 .frame(width: 20, height: 20)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.body.weight(.medium)).foregroundStyle(palette.textPrimary)
+                Text(title)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(isSelected ? Color(nsColor: .selectedMenuItemTextColor) : palette.textPrimary)
                 Text(subtitle)
                     .font(.caption)
-                    .foregroundStyle(highlightSubtitle ? palette.statusText(for: .attention) : palette.textSecondary)
+                    .foregroundStyle(isSelected ? Color(nsColor: .selectedMenuItemTextColor).opacity(0.78) : (highlightSubtitle ? palette.statusText(for: .attention) : palette.textSecondary))
             }
             .lineLimit(nil)
             .fixedSize(horizontal: false, vertical: true)

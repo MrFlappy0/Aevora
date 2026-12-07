@@ -394,7 +394,7 @@ struct TaskQueueScreen: View {
                 }
             }
         }
-        .background(palette.canvas)
+        .background(palette.macWindowCanvas)
         .onChange(of: filtered.map(\.id), initial: true) { _, ids in
             guard !ids.isEmpty else {
                 desktopSelection = nil
@@ -550,7 +550,7 @@ struct TaskQueueScreen: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
         }
-        .background((palette.reduceTransparency || palette.increasedContrast) ? palette.surfacePrimary : palette.surfacePrimary.opacity(0.92))
+        .background(palette.surfacePrimary)
         .overlay(alignment: .bottom) {
             Rectangle()
                 .fill(palette.borderSubtle)

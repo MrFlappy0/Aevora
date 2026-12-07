@@ -19951,6 +19951,7 @@
       }
     },
     "Connexion à la session commune…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -23412,6 +23413,7 @@
       }
     },
     "Dernière lecture iCloud" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -39074,6 +39076,71 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "无法读取共享专注时段的日志。日志将保留；本地计时器已锁定。"
+          }
+        }
+      }
+    },
+    "Le journal de la session commune ne peut pas être actualisé. Il reste conservé ; le minuteur local est verrouillé." : {
+      "comment" : "Erreur bloquante de lecture iCloud : le journal local est conservé et le minuteur est verrouillé. La traduction doit garder ces deux informations sans suggérer une perte de données.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Protokoll der gemeinsamen Sitzung kann nicht aktualisiert werden. Es bleibt erhalten; der lokale Timer ist gesperrt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shared session log couldn’t be refreshed. It is being retained, and the local timer is locked."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede actualizar el registro de la sesión compartida. Se conserva y el temporizador local está bloqueado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le journal de la session commune ne peut pas être actualisé. Il reste conservé ; le minuteur local est verrouillé."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共有セッションの記録を更新できません。記録は保持され、ローカルタイマーはロックされています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "공유 세션 로그를 새로 고칠 수 없습니다. 로그는 보존되며 로컬 타이머는 잠겨 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het logboek van de gedeelde sessie kan niet worden vernieuwd. Het blijft bewaard en de lokale timer is vergrendeld."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível atualizar o registro da sessão compartilhada. Ele será mantido, e o cronômetro local está bloqueado."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thể làm mới nhật ký phiên dùng chung. Nhật ký được giữ lại và bộ hẹn giờ cục bộ đang bị khóa."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法刷新共享会话日志。日志会保留，本地计时器已锁定。"
           }
         }
       }
