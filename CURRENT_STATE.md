@@ -2,7 +2,7 @@
 
 `website/index.html` et `site.css` reprennent une présentation sombre et cinématique avec navigation vitrée fixe, apparitions au défilement, scène d’appareils collée et progression Focus/Tasks/History. Le mouvement respecte `prefers-reduced-motion`; le contenu, les captures et les démonstrations restent propres à Aevora. Les pages support et confidentialité indiquent maintenant le source 3.4.
 
-Vérifications : JavaScript syntaxiquement valide; 64 liens/références locales et fragments sans cible manquante, aucun ID dupliqué; 3 SVG XML valides; CSS équilibré; `git diff --check` propre. Le navigateur a refusé le fichier local : le rendu visuel post-refonte n’a pas été inspecté. Aucun site déployé. Prochaine action exacte : committer les changements du site et de validation, puis relancer `git push origin main --tags`. Le commit `3.4` existant reste sur le commit release `f88d38e`; aucune réécriture du tag.
+Vérifications : JavaScript syntaxiquement valide; 64 liens/références locales et fragments sans cible manquante, aucun ID dupliqué; 3 SVG XML valides; CSS équilibré; `git diff --check` propre. Le navigateur a refusé le fichier local : le rendu visuel post-refonte n’a pas été inspecté. Le commit site `011b416` est poussé sur `origin/main`; le tag `3.4` est poussé sans avoir été déplacé et reste sur `f88d38e`. Aucun déploiement distinct du site n’a été réalisé. Prochaine action exacte : revue visuelle responsive via un aperçu navigateur autorisé, sans changement de code requis.
 
 ## Revue macOS après capture — 7 décembre 2026
 
@@ -16,7 +16,7 @@ La configuration Xcode est alignée sur `MARKETING_VERSION = 3.4` et `CURRENT_PR
 
 Validation de ce checkout : SwiftPM **161/161 tests, 21 suites**; Xcode Debug/Release macOS et iOS générique **4/4 builds réussis** sans signature; `AevoraTests` macOS **268/268, 32 suites**. Le runner `AevoraUITests` a été tué avant connexion. Les cinq catalogues compilent; site : JS valide, 61 références locales/fragments et 3 SVG valides; `git diff --check` propre. Aucun simulateur ni appareil disponible, aucun rendu visuel post-changement et aucune recette réelle CloudKit/EventKit. Détails et logs dans `VALIDATION.md`; les tentatives sandboxées et leurs relances sont distinguées.
 
-Le commit source/tag initial est `f88d38e` et `3.4` pointe toujours sur ce commit; la passation `817f0af` est sur `main`. La refonte du site 3.4 est le lot en cours. Aucun lancement Xcode Cloud, déploiement CloudKit Production ou distribution n’est autorisé.
+Le commit source/tag initial est `f88d38e` et `3.4` pointe toujours sur ce commit; la passation `817f0af` et le site `011b416` sont sur `main` et `origin/main`. Aucun lancement Xcode Cloud, déploiement CloudKit Production ou distribution n’a été effectué.
 
 # Aevora — état actuel
 

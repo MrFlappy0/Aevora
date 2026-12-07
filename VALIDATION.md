@@ -22,6 +22,7 @@ Les journaux et le résultat Xcode sont conservés sous `/private/tmp/aevora-3.4
 - Pages mises à jour en version source 3.4. Les démonstrations du minuteur, des notes, de la continuité et de l’historique restent des illustrations locales indépendantes de l’application et de CloudKit.
 - Contrôles source : `node --check website/assets/site.js`; 64 références locales et fragments dans les trois pages sans cible manquante; aucun identifiant dupliqué; 3 SVG XML valides; 331 accolades CSS ouvrantes/fermantes; `git diff --check` propre.
 - Limite visuelle : le navigateur a refusé le protocole de fichier local; aucun aperçu navigateur post-refonte n’a été inspecté. Aucun déploiement du site n’a été fait.
+- Publication source : commit `011b416` (`feat(website): refresh Aevora 3.4 showcase`) poussé sur `origin/main`. Le tag distant annoté `3.4` est présent et conserve sa cible release `f88d38e`. Aucun déploiement séparé du site.
 
 ## 07/12/2026 — inspecteur natif macOS et continuité iCloud silencieuse
 
