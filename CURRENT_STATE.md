@@ -1,5 +1,34 @@
 # Aevora — état actuel
 
+## Aevora 3.3 (17) — clôture validée le 7 décembre 2026
+
+Le propriétaire confirme les recettes visuelles Mac/iPhone/iPad et navigateur, zone de statut stable, notes Mac inline, absence de pop-ups, EventKit réel accord/refus, iCloud multi-appareils hors ligne/reconnexion/retry et Dynamic Type. Derniers compteurs automatisés consignés : Mac 273/273 ; run iPhone dédié 265/265 Swift + UI 2/2 ; build iOS générique réussi. Sources taguées 3.3 ; aucune distribution/TestFlight, aucun lancement Xcode Cloud ni déploiement CloudKit Production. Voir VALIDATION.md.
+
+## Passe interface/site — 7 décembre 2026
+
+Site enrichi d’un aperçu statistique interactif et de trois SVG détaillés ; vérifications statiques réussies. Le statut Focus ne déclenche pas d’alerte iCloud et les notes Mac sont éditables inline. La zone de statut est maintenant réservée en hauteur sur mobile compact et paysage ; rendu visuel et Dynamic Type restent à vérifier. Voir VALIDATION.md.
+
+## Aevora 3.3 — état au 7 décembre 2026
+
+La passe comprend la refonte du site 3.3, les sessions manuelles, les notes et la continuité iCloud, ainsi que l’upgrade d’archive sous consentement existant et garde-fous. Le catalogue principal a été reconstruit depuis `HEAD` selon le choix du propriétaire, puis complété avec les nouvelles chaînes. Les catalogues app, raccourcis et widgets couvrent aussi pt-BR, ja et ko dans cinq fichiers `.xcstrings` ; `xcstringstool` les compile. Ces trois traductions sont générées automatiquement et doivent être relues par des locuteurs natifs. Ni leur lancement dans l’app ni leur rendu visuel n’ont été vérifiés.
+
+Run macOS complet du 18:17:50 : **273/273 réussis, 0 échec, 0 ignoré** (139 test runs). Les workflows Notes et sidebar passent dans cette suite complète ; l’échec intermittent observé au run précédent n’a pas été reproduit. Build iOS générique après intégration des langues et compilation `xcstringstool` réussis. Test iPhone physique bloqué avant lancement car l’UDID n’apparaissait pas dans les destinations compatibles `xcodebuild`. Le site passe ses contrôles JS/liens statiques ; l’aperçu visuel navigateur local reste à inspecter. Les validations CloudKit/EventKit réelles, iPad, Dynamic Type et revue native des trois traductions machine restent ouvertes. Version **3.3 (17)** configurée ; aucun bump, tag, push, déploiement CloudKit Production ou lancement Xcode Cloud. Voir VALIDATION.md.
+
+
+## Sessions manuelles 3.3 — 7 décembre 2026
+
+Ajout depuis Historique, sauvegarde isolée et action Calendrier volontaire implémentés ; tests ciblés Mac réussis. Recettes UI, EventKit et iCloud réels, exports et traductions restent ouvertes (VALIDATION). Aucun changement de version ou livraison.
+
+
+## 3.3 — correctifs locaux, 7 décembre 2026
+
+Garde critique corrigée : arrêt de sécurité indépendant du changement de mode UI, réponses obsolètes invalidées et suspension durable. Activation unifiée versionnée, conservation des commandes concurrentes, récupération historique séparée et protection des données actives/Calendrier renforcées. Dernier run macOS : 62/62 sur 7 suites, incluant retry des notes, sessions manuelles, Calendrier et édition locale pendant upload. Recettes matérielles, Dynamic Type et revue linguistique restent ouvertes (VALIDATION). Aucun push, bump ni lancement Cloud.
+
+
+## Pause pour reprise 3.3 — 6 décembre 2026
+
+Le propriétaire demande de consigner puis d'arrêter. Cahier actif : [3.3enhance.md](3.3enhance.md). WIP local non compilé/non testé sur file de commandes, sync pendant intervalle, activation unifiée et début Notes Focus ; sessions manuelles et notes Calendrier non implémentées. Aucun push de ce lot. Corriger d'abord la garde de désactivation/changement de compte signalée dans le cahier. Historique actuel explicitement validé par le propriétaire ; le préserver.
+
 ## Correctifs du retour Cloud 3.2 — 6 décembre 2026
 
 Les deux warnings applicatifs signalés sont corrigés (isolation de CloudSyncScreen et résultat EventKit explicitement ignoré). La recette Historique Mac révèle le graphique dans son viewport avant les clics, conserve les assertions de survol et de second clic et vérifie l'absence de sélection au défilement. Cinq UI Mac et compilation Release iOS réussis ; trois répétitions finales de la recette avec droits de test Cloud réussies (VALIDATION). Version 3.2 (16) conservée, lot correctif versionné pour main sans nouveau tag ni lancement Cloud.
@@ -446,3 +475,6 @@ Résultats **nouvellement exécutés** (repris et complétés ci-dessous en repr
 Le propriétaire rapporte un premier essai manuel favorable de la phase 04 (« semble fonctionnelle ») et autorise explicitement la phase 05. Aucun scénario précis n’est attesté par ce retour. Les recettes physiques, VoiceOver, multi-écrans/Spaces/veille et énergie Release de la phase 04 restent ouvertes.
 
 Premier lot MAC-002/MAC-003 en cours : composition Focus macOS séparée de la composition mobile, AnyLayout conservant l’identité du champ de préparation pendant le reflow, sidebar pilotée par largeur, scène Settings indépendante avec catégories natives et mêmes clés de préférences. Moteur et runtime inchangés. BuildProject macOS réussi ; 204/204 tests Xcode macOS réussis. Une preview étroite de Focus a été générée et inspectée, sans validation interactive revendiquée.
+# Notes / Calendrier 3.3 — 07/12/2026
+
+Travail local non livré : accès Notes étendu, notes ajoutées aux nouvelles écritures Calendrier et à la mise à jour explicite depuis l'historique ; marqueur reconnu sur sa première ligne complète. Validation partielle seulement : voir VALIDATION.md et HANDOFF.md. Le chantier iCloud préexistant reste à auditer avant livraison.

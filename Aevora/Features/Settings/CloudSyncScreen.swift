@@ -37,7 +37,7 @@ struct CloudSyncScreen: View {
         case .disabled, .unavailable: "icloud.slash"
         case .syncing: "arrow.triangle.2.circlepath.icloud"
         case .pausedForTimer: "pause.circle"
-        case .waitingForAccount, .accountChanged, .quotaExceeded, .conflict, .archiveUpgradeRequired, .error: "exclamationmark.icloud"
+        case .waitingForAccount, .accountChanged, .quotaExceeded, .conflict, .error: "exclamationmark.icloud"
         case .offline: "wifi.slash"
         case .pending, .rateLimited: "icloud"
         case .synced: "checkmark.icloud"
@@ -48,7 +48,7 @@ struct CloudSyncScreen: View {
         switch sync.syncState {
         case .synced: palette.statusText(for: .recovery)
         case .syncing, .pending: palette.statusText(for: .focus)
-        case .waitingForAccount, .quotaExceeded, .conflict, .accountChanged, .archiveUpgradeRequired, .error: palette.statusText(for: .attention)
+        case .waitingForAccount, .quotaExceeded, .conflict, .accountChanged, .error: palette.statusText(for: .attention)
         case .disabled, .unavailable, .pausedForTimer, .offline, .rateLimited: palette.textSecondary
         }
     }
@@ -98,13 +98,7 @@ struct CloudSyncScreen: View {
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)
-                if sync.syncState == .archiveUpgradeRequired {
-                    Button("Mettre à niveau l’archive iCloud") {
-                        Task { await sync.approveArchiveUpgrade() }
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(sync.isSyncing)
-                } else if sync.isEnabled && sync.conflicts.isEmpty && sync.syncState != .pausedForTimer {
+                if sync.isEnabled && sync.conflicts.isEmpty && sync.syncState != .pausedForTimer {
                     Button(sync.syncState.hasAttention || sync.syncState == .offline ? "Réessayer" : "Synchroniser maintenant") {
                         Task { await sync.synchronize() }
                     }
@@ -148,7 +142,7 @@ struct CloudSyncScreen: View {
 
 
             Section("Synchronisation facultative") {
-                Toggle("Synchroniser avec iCloud", isOn: Binding(get: { sync.isEnabled }, set: { sync.setEnabled($0) }))
+                Toggle("Synchroniser avec iCloud", isOn: Binding(get: { sync.isEnabled }, set: { sync.setEnabledFromUI($0) }))
                     .disabled(!sync.isAvailable)
                 if !sync.isAvailable {
                     Text("iCloud est indisponible. Vérifie le compte iCloud et les capacités de cette installation. Les données restent accessibles hors ligne.")

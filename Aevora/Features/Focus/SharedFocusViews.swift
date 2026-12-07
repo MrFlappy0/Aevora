@@ -2,9 +2,27 @@ import SwiftUI
 
 /// The canonical shared controller owns all cross-device state and commands.
 struct SharedSessionStatusView: View {
+    var reservedHeight: CGFloat? = nil
+
     var body: some View {
-        if let shared = CalendarCoordinator.shared.sharedFocus, shared.enabled {
+        Group {
+            if let reservedHeight {
+                ScrollView(.vertical) { statusContent }
+                    .scrollIndicators(.hidden)
+                    .frame(height: reservedHeight, alignment: .top)
+            } else {
+                statusContent
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var statusContent: some View {
+        if let shared = CalendarCoordinator.shared.sharedFocus, shared.enabled,
+           shared.busy || shared.pending || shared.message != nil {
             SharedFocusStatusView(controller: shared)
+        } else if reservedHeight != nil {
+            Color.clear.accessibilityHidden(true)
         }
     }
 }
@@ -12,11 +30,12 @@ struct SharedSessionStatusView: View {
 struct SharedFocusStatusView: View {
     let controller: SharedFocusController
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: controller.busy && !controller.pending && controller.message == nil ? 0 : 8) {
             Label(controller.status, systemImage: controller.pending ? "clock.arrow.circlepath" : "icloud")
-                .font(.footnote)
+                .font(controller.busy && !controller.pending && controller.message == nil ? .caption : .footnote)
+                .foregroundStyle(controller.busy && !controller.pending && controller.message == nil ? .secondary : .primary)
                 .fixedSize(horizontal: false, vertical: true)
-            if let checkedAt = controller.checkedAt {
+            if !controller.busy, let checkedAt = controller.checkedAt {
                 LabeledContent("Dernière lecture iCloud", value: checkedAt.formatted(date: .omitted, time: .standard))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -32,20 +51,15 @@ struct SharedFocusStatusView: View {
                 .font(.footnote)
             }
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, controller.busy && !controller.pending && controller.message == nil ? 2 : 8)
     }
 }
 
 struct ActiveSessionSharingSection: View {
     var body: some View {
-        Section("Session commune iCloud") {
+        Section("Continuité iCloud") {
             if let shared = CalendarCoordinator.shared.sharedFocus {
-                Toggle("Piloter une session commune", isOn: Binding(
-                    get: { shared.enabled }, set: { shared.setEnabled($0) }))
-                    .disabled(!shared.available || shared.busy || shared.pending)
-                Text("Activez ce choix sur chaque appareil. Le titre, les notes et les informations de la session sont partagés dans votre compte iCloud privé. Les commandes attendent une confirmation réseau ; aucune fin n’est enregistrée hors ligne.")
-                    .font(.footnote).foregroundStyle(.secondary)
-                Text("La session est vérifiée pendant l’exécution de l’app et à son retour au premier plan. Après un arrêt forcé, ouvrez Aevora pour réconcilier la fin.")
+                Text("La session suit automatiquement la synchronisation iCloud sur vos appareils. Les commandes sont confirmées par iCloud.")
                     .font(.footnote).foregroundStyle(.secondary)
                 if shared.enabled { SharedFocusStatusView(controller: shared) }
             } else {

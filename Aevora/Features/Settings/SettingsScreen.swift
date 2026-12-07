@@ -6,6 +6,7 @@ import UIKit
 import CoreHaptics
 #elseif os(macOS)
 import AppKit
+import ServiceManagement
 #endif
 import EventKit
 import UserNotifications
@@ -77,7 +78,12 @@ struct SettingsScreen: View {
     private var filteredCategories: [SettingsCategory] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         return SettingsCategory.allCases.filter {
-            query.isEmpty || ($0.localizedTitle(bundle: localizedBundle, locale: locale) + " " + $0.localizedKeywords(bundle: localizedBundle, locale: locale)).localizedStandardContains(query)
+            #if os(macOS)
+            let isAvailableOnPlatform = true
+            #else
+            let isAvailableOnPlatform = $0 != .general
+            #endif
+            return isAvailableOnPlatform && (query.isEmpty || ($0.localizedTitle(bundle: localizedBundle, locale: locale) + " " + $0.localizedKeywords(bundle: localizedBundle, locale: locale)).localizedStandardContains(query))
         }
     }
 
@@ -305,6 +311,7 @@ struct SettingsScreen: View {
 
     @ViewBuilder private func destination(for category: SettingsCategory) -> some View {
         switch category {
+        case .general: generalSettings
         case .timer: timerSettings
         case .profiles: FocusProfilesSettings()
         case .appearance: appearanceSettings
@@ -329,6 +336,7 @@ struct SettingsScreen: View {
 
     private func subtitle(for category: SettingsCategory) -> String {
         switch category {
+        case .general: localized("Ouvrir à la connexion")
         case .timer: localized("\(focusMinutes) min de concentration · \(breakMinutes) min de pause")
         case .profiles: localized("Lecture, travail profond et tes propres durées")
         case .appearance: appearanceMode == 1 ? localized("Clair") : appearanceMode == 2 ? localized("Sombre") : localized("Suit l’apparence du système")
@@ -479,6 +487,18 @@ struct SettingsScreen: View {
         .formStyle(.grouped)
         .navigationTitle("Minuteur et cycles")
         .onAppear { presetDraft = durationPresets }
+    }
+
+    private var generalSettings: some View {
+        #if os(macOS)
+        Form {
+            Section("Général") {
+                LoginItemSettingsControl()
+            }
+        }
+        #else
+        EmptyView()
+        #endif
     }
 
     private var appearanceSettings: some View {
@@ -975,17 +995,18 @@ private enum SettingsGroup: String, CaseIterable, Identifiable {
 }
 
 private enum SettingsCategory: String, CaseIterable, Identifiable {
-    case timer, profiles, history, appearance, icloud, calendar, notifications, surfaces, data, information, help
+    case general, timer, profiles, history, appearance, icloud, calendar, notifications, surfaces, data, information, help
     var id: Self { self }
     var group: SettingsGroup {
         switch self {
-        case .timer, .profiles, .appearance, .history: .customization
+        case .general, .timer, .profiles, .appearance, .history: .customization
         case .notifications, .calendar, .surfaces, .icloud: .integrations
         case .information, .data, .help: .information
         }
     }
     var titleKey: LocalizedStringKey {
         switch self {
+        case .general: "Général"
         case .timer: "Minuteur et cycles"
         case .profiles: "Profils de session"
         case .appearance: "Apparence et affichage"
@@ -1001,6 +1022,7 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
     }
     func localizedTitle(bundle: Bundle, locale: Locale) -> String {
         switch self {
+        case .general: String(localized: "Général", bundle: bundle, locale: locale)
         case .timer: String(localized: "Minuteur et cycles", bundle: bundle, locale: locale)
         case .profiles: String(localized: "Profils de session", bundle: bundle, locale: locale)
         case .appearance: String(localized: "Apparence et affichage", bundle: bundle, locale: locale)
@@ -1016,7 +1038,7 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
     }
     func semanticTint(palette: AevoraPalette) -> Color {
         switch self {
-        case .timer, .profiles, .surfaces, .icloud, .appearance, .history:
+        case .general, .timer, .profiles, .surfaces, .icloud, .appearance, .history:
             return palette.identityAccent
         case .notifications, .calendar, .information, .data, .help:
             return palette.textSecondary
@@ -1025,6 +1047,7 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
 
     var symbol: String {
         switch self {
+        case .general: "slider.horizontal.3"
         case .timer: "timer"
         case .profiles: "slider.horizontal.3"
         case .appearance: "circle.lefthalf.filled"
@@ -1040,6 +1063,7 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
     }
     func localizedKeywords(bundle: Bundle, locale: Locale) -> String {
         switch self {
+        case .general: String(localized: "réglages généraux démarrage ouverture connexion lancement mac", bundle: bundle, locale: locale)
         case .timer: String(localized: "durée concentration pause longue courte automatique enchaîner préréglages", bundle: bundle, locale: locale)
         case .profiles: String(localized: "lecture travail profond révision ajouter modifier supprimer", bundle: bundle, locale: locale)
         case .appearance: String(localized: "thème clair sombre système immersion conseils durées rapides texte langue", bundle: bundle, locale: locale)
@@ -1054,3 +1078,65 @@ private enum SettingsCategory: String, CaseIterable, Identifiable {
         }
     }
 }
+
+#if os(macOS)
+private struct LoginItemSettingsControl: View {
+    @State private var status: SMAppService.Status?
+    @State private var errorMessage: String?
+
+    private var isEnabled: Bool {
+        status == .enabled || status == .requiresApproval
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AevoraSpacing.xs) {
+            Toggle("Ouvrir Aevora à la connexion", isOn: Binding(
+                get: { isEnabled },
+                set: setEnabled
+            ))
+            .disabled(status == nil || status == .notFound)
+            .accessibilityIdentifier("settings.openAtLogin")
+
+            Text("Aevora s’ouvrira quand tu te connecteras à ce Mac.")
+                .font(.caption).foregroundStyle(.secondary)
+
+            if status == .requiresApproval {
+                Text("Confirme l’autorisation dans Réglages Système pour terminer l’activation.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Button("Ouvrir les réglages système") {
+                    SMAppService.openSystemSettingsLoginItems()
+                }
+            }
+            if status == .notFound {
+                Text("Cette app ne peut pas être enregistrée depuis son emplacement actuel.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if let errorMessage {
+                Text(errorMessage).font(.caption).foregroundStyle(.red)
+            }
+        }
+        .onAppear(perform: refresh)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            refresh()
+        }
+    }
+
+    private func refresh() {
+        status = SMAppService.mainApp.status
+    }
+
+    private func setEnabled(_ enabled: Bool) {
+        do {
+            if enabled {
+                try SMAppService.mainApp.register()
+            } else if status != .notRegistered {
+                try SMAppService.mainApp.unregister()
+            }
+            errorMessage = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        refresh()
+    }
+}
+#endif

@@ -403,6 +403,14 @@ final class AevoraUITests: XCTestCase {
             return
         }
 
+#if os(macOS)
+        let inlineNotes = app.textViews["focus.sessionNotes.editor"].firstMatch
+        XCTAssertTrue(inlineNotes.waitForExistence(timeout: 5), "La note doit être éditable directement dans le panneau Mac.")
+        inlineNotes.click()
+        inlineNotes.typeText("Note Mac inline")
+        tapButton(["Enregistrer"], in: app)
+#endif
+
         tapButton(["Suspendre"], in: app)
         XCTAssertTrue(app.buttons["Reprendre"].firstMatch.waitForExistence(timeout: 5))
 

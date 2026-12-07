@@ -145,13 +145,12 @@ final class CloudSyncService {
         case rateLimited(retryAt: Date)
         case conflict(count: Int)
         case accountChanged
-        case archiveUpgradeRequired
         case error(String)
         case synced(Date)
 
         var hasAttention: Bool {
             switch self {
-            case .waitingForAccount, .quotaExceeded, .conflict, .accountChanged, .archiveUpgradeRequired, .error:
+            case .waitingForAccount, .quotaExceeded, .conflict, .accountChanged, .error:
                 true
             case .disabled, .unavailable, .pending, .syncing, .pausedForTimer, .offline, .rateLimited, .synced:
                 false
@@ -172,7 +171,7 @@ final class CloudSyncService {
             case .syncing:
                 String(localized: "Synchronisation…", bundle: bundle, locale: locale)
             case .pausedForTimer:
-                String(localized: "En attente de fin d’intervalle", bundle: bundle, locale: locale)
+                String(localized: "Enregistrement local en cours", bundle: bundle, locale: locale)
             case .waitingForAccount:
                 String(localized: "Compte iCloud requis", bundle: bundle, locale: locale)
             case .offline:
@@ -185,8 +184,6 @@ final class CloudSyncService {
                 String(localized: "\(count) conflits à résoudre", bundle: bundle, locale: locale)
             case .accountChanged:
                 String(localized: "Compte iCloud modifié", bundle: bundle, locale: locale)
-            case .archiveUpgradeRequired:
-                String(localized: "Mettre à niveau l’archive iCloud", bundle: bundle, locale: locale)
             case .error:
                 String(localized: "Erreur de synchronisation", bundle: bundle, locale: locale)
             case .synced(let date):
@@ -250,8 +247,7 @@ final class CloudSyncService {
          transport: (any CloudArchiveTransporting)? = nil, baselineURL: URL? = nil,
          canApplyArchive: @escaping @MainActor () -> Bool = {
              let coordinator = CalendarCoordinator.shared
-             let timer = coordinator.timerSession
-             return coordinator.sharedDataIsIdle && timer.pendingCompletion == nil && (timer.state == .ready || timer.state == .breakReady)
+             return coordinator.canSynchronizeArchive
          }) {
         self.defaults = defaults
         let resolvedIdentifier = identifier ?? Self.configuredIdentifier
@@ -266,6 +262,9 @@ final class CloudSyncService {
         if resolvedIdentifier == nil {
             self.syncState = .unavailable
             self.status = String(localized: "iCloud indisponible")
+        } else if defaults.bool(forKey: "unifiedCloudReactivationRequired.v1") {
+            self.syncState = .accountChanged
+            self.status = String(localized: "Compte iCloud modifié")
         } else if defaults.bool(forKey: Self.enabledKey) {
             if let synced = initialLastSyncedAt {
                 self.syncState = .synced(synced)
@@ -291,7 +290,10 @@ final class CloudSyncService {
         try archive.encoded().write(to: baselineURL, options: .atomic)
     }
 
-    var isEnabled: Bool { isAvailable && defaults.bool(forKey: Self.enabledKey) }
+    var isEnabled: Bool {
+        isAvailable && defaults.bool(forKey: Self.enabledKey)
+            && !defaults.bool(forKey: "unifiedCloudReactivationRequired.v1")
+    }
     var isAvailable: Bool { identifier != nil }
 
     func configure(container: ModelContainer) {
@@ -307,7 +309,24 @@ final class CloudSyncService {
         if isEnabled && isAvailable { beginPolling() }
     }
 
+    /// UI mode changes can wait; security invalidation must never wait for a timer.
+    func setEnabledFromUI(_ enabled: Bool) {
+        if self === Self.shared {
+            let coordinator = CalendarCoordinator.shared
+            guard !coordinator.timerSession.hasStarted,
+                  coordinator.timerSession.pendingCompletion == nil,
+                  coordinator.sharedFocus?.pending != true,
+                  coordinator.sharedFocus?.busy != true,
+                  coordinator.sharedFocus?.state?.terminal != false else { return }
+        }
+        if enabled { defaults.removeObject(forKey: "unifiedCloudReactivationRequired.v1") }
+        setEnabled(enabled)
+    }
+
     func setEnabled(_ enabled: Bool) {
+        if self === Self.shared, !enabled {
+            CalendarCoordinator.shared.sharedFocus?.suspendForAccountChange()
+        }
         revision = UUID()
         defaults.set(enabled && isAvailable, forKey: Self.enabledKey)
         polling?.cancel(); polling = nil
@@ -321,6 +340,7 @@ final class CloudSyncService {
             syncState = .unavailable
             status = String(localized: "iCloud indisponible")
         } else if enabled {
+            if self === Self.shared { CalendarCoordinator.shared.enableUnifiedCloudIfIdle() }
             syncState = .pending
             status = String(localized: "Synchronisation en attente")
             beginPolling()
@@ -339,7 +359,7 @@ final class CloudSyncService {
         debounceTask?.cancel()
         debounceTask = Task { [weak self] in
             if !immediate {
-                do { try await Task.sleep(for: .milliseconds(1500)) } catch { return }
+                do { try await Task.sleep(for: .milliseconds(200)) } catch { return }
             }
             guard !Task.isCancelled else { return }
             await self?.synchronize(source: immediate ? .manual : .event)
@@ -363,13 +383,11 @@ final class CloudSyncService {
     }
 
     func handleAccountChange() {
-        guard isEnabled else { return }
-        // Invalidate responses from the previous account before requesting another sync.
-        // The next owner check decides whether explicit reactivation is required.
-        revision = UUID()
-        syncState = .pending
-        status = String(localized: "Synchronisation en attente")
-        scheduleSync(immediate: true)
+        guard defaults.bool(forKey: Self.enabledKey) else { return }
+        defaults.set(true, forKey: "unifiedCloudReactivationRequired.v1")
+        setEnabled(false)
+        syncState = .accountChanged
+        status = String(localized: "Compte iCloud modifié")
     }
 
     private struct PreparedSyncStep: Sendable {
@@ -387,7 +405,7 @@ final class CloudSyncService {
             while !Task.isCancelled {
                 await self?.synchronize(source: .polling)
                 guard let self, !Task.isCancelled else { return }
-                let delay = min(300.0, max(60.0, nextAutoAttemptAt.timeIntervalSinceNow))
+                let delay = min(300.0, max(15.0, nextAutoAttemptAt.timeIntervalSinceNow))
                 do { try await Task.sleep(for: .seconds(delay)) } catch { return }
             }
         }
@@ -397,12 +415,7 @@ final class CloudSyncService {
         await synchronize(preferRemote: preferRemote, source: .manual)
     }
 
-    func approveArchiveUpgrade() async {
-        guard syncState == .archiveUpgradeRequired else { return }
-        await synchronize(source: .manual, approveUpgrade: true)
-    }
-
-    func synchronize(preferRemote: Bool? = nil, source: SyncTrigger, approveUpgrade: Bool = false) async {
+    func synchronize(preferRemote: Bool? = nil, source: SyncTrigger) async {
         guard isEnabled, !isSyncing, let transport, let container,
               conflicts.isEmpty || preferRemote != nil else { return }
         if source != .manual && Date.now < nextAutoAttemptAt {
@@ -414,9 +427,10 @@ final class CloudSyncService {
         }
         guard canApplyArchive() else {
             syncState = .pausedForTimer
-            status = String(localized: "Synchronisation en attente de la fin de l’intervalle. Les données restent locales.")
+            status = String(localized: "Une modification locale est en cours d’enregistrement. La synchronisation reprendra automatiquement.")
             return
         }
+        if self === Self.shared { CalendarCoordinator.shared.enableUnifiedCloudIfIdle() }
         isSyncing = true
         syncState = .syncing
         defer {
@@ -427,11 +441,12 @@ final class CloudSyncService {
             }
         }
         let generation = revision
-        let approvedOwner = approveUpgrade ? defaults.string(forKey: Self.ownerKey) : nil
+        var upgradedLegacyArchive = false
         do {
             let owner = (identifier ?? "") + ":" + (try await transport.owner())
             guard generation == revision && isEnabled && !Task.isCancelled else { return }
             if let previousOwner = defaults.string(forKey: Self.ownerKey), previousOwner != owner {
+                defaults.set(true, forKey: "unifiedCloudReactivationRequired.v1")
                 setEnabled(false)
                 defaults.removeObject(forKey: Self.legacyBaselineKey)
                 defaults.removeObject(forKey: Self.archiveUpgradeOwnerKey)
@@ -444,6 +459,7 @@ final class CloudSyncService {
                 return
             }
             defaults.set(owner, forKey: Self.ownerKey)
+            if self === Self.shared { CalendarCoordinator.shared.enableUnifiedCloudIfIdle() }
 
             let baselineURL = self.baselineURL
             for attempt in 0...1 {
@@ -452,19 +468,17 @@ final class CloudSyncService {
                 // A focus or pause can start in another window while CloudKit is awaiting a response.
                 guard canApplyArchive() else {
                     syncState = .pausedForTimer
-                    status = String(localized: "Synchronisation en attente de la fin de l’intervalle. Les données restent locales.")
+                    status = String(localized: "Une modification locale est en cours d’enregistrement. La synchronisation reprendra automatiquement.")
                     return
                 }
 
                 let localSnapshot = try BackupStore.snapshot(in: ModelContext(container), defaults: defaults)
-                if remote?.formatVersion == 1, localSnapshot.formatVersion == 2,
-                   defaults.string(forKey: Self.archiveUpgradeOwnerKey) != owner {
-                    guard approvedOwner == owner else {
-                        syncState = .archiveUpgradeRequired
-                        status = String(localized: "Mets tes appareils à jour avant de convertir l’archive. Aevora 3.0 ne pourra plus la synchroniser. Les modifications locales seront fusionnées après la mise à jour.")
-                        return
+                if remote?.formatVersion == 1, localSnapshot.formatVersion == 2 {
+                    // iCloud opt-in, stable account, no active timer, and validated local data are required above.
+                    upgradedLegacyArchive = true
+                    if defaults.string(forKey: Self.archiveUpgradeOwnerKey) != owner {
+                        defaults.set(owner, forKey: Self.archiveUpgradeOwnerKey)
                     }
-                    defaults.set(owner, forKey: Self.archiveUpgradeOwnerKey)
                 }
                 let previousReviewedLocal = reviewedLocal
                 let previousReviewedRemote = reviewedRemote
@@ -500,7 +514,7 @@ final class CloudSyncService {
                 guard generation == revision && isEnabled && !Task.isCancelled else { return }
                 guard canApplyArchive() else {
                     syncState = .pausedForTimer
-                    status = String(localized: "Synchronisation en attente de la fin de l’intervalle. Les données restent locales.")
+                    status = String(localized: "Une modification locale est en cours d’enregistrement. La synchronisation reprendra automatiquement.")
                     return
                 }
 
@@ -544,7 +558,7 @@ final class CloudSyncService {
                 guard generation == revision && isEnabled && !Task.isCancelled else { return }
                 guard canApplyArchive() else {
                     syncState = .pausedForTimer
-                    status = String(localized: "Synchronisation en attente de la fin de l’intervalle. Les données restent locales.")
+                    status = String(localized: "Une modification locale est en cours d’enregistrement. La synchronisation reprendra automatiquement.")
                     return
                 }
                 // A disk edit during upload must survive; retry with a fresh three-way comparison.
@@ -567,10 +581,11 @@ final class CloudSyncService {
                 guard generation == revision && isEnabled && !Task.isCancelled else { return }
                 guard canApplyArchive() else {
                     syncState = .pausedForTimer
-                    status = String(localized: "Synchronisation en attente de la fin de l’intervalle. Les données restent locales.")
+                    status = String(localized: "Une modification locale est en cours d’enregistrement. La synchronisation reprendra automatiquement.")
                     return
                 }
                 guard verification.unchanged else {
+                    remoteChangePending = true
                     syncState = .pending
                     status = String(localized: "Des données locales ont changé pendant l’envoi. Nouvelle tentative au prochain passage.")
                     return
@@ -585,19 +600,11 @@ final class CloudSyncService {
                         applied.organization.append(.init(sessionID: entry.sessionID, taskID: entry.taskID,
                                                          projectID: entry.projectID, projectName: entry.projectName, deletedAt: entry.deletedAt))
                     }
-                    if self === Self.shared {
-                        try await CalendarCoordinator.shared.withArchiveReservation {
-                            guard generation == revision, isEnabled, !Task.isCancelled,
-                                  try BackupStore.snapshot(in: ModelContext(container), defaults: defaults) == verifySnapshot else {
-                                throw SharedFocusError.conflict
-                            }
-                            try BackupStore.apply(applied, container: container, defaults: defaults,
-                                                  preferences: false, portablePreferences: true)
-                        }
-                    } else {
-                        try BackupStore.apply(applied, container: container, defaults: defaults,
-                                              preferences: false, portablePreferences: true)
-                    }
+                    // This is an additive merge, not a user-requested restore. It is synchronous
+                    // on MainActor and excludes the active timer's rows from mutation.
+                    let protectedIDs = self === Self.shared ? CalendarCoordinator.shared.activeCloudProtectedIDs : []
+                    try BackupStore.apply(applied, container: container, defaults: defaults,
+                        preferences: false, portablePreferences: true, protectedSessionIDs: protectedIDs)
                     let spotlightEnabled = defaults.bool(forKey: "spotlightIndexingEnabled")
                     let profilesData = defaults.data(forKey: "focusProfiles.v1") ?? Data()
                     await SpotlightIndexer.sync(
@@ -608,9 +615,8 @@ final class CloudSyncService {
                     )
                 }
                 if verification.needsBaselineWrite {
-                    try await Task.detached(priority: .utility) {
-                        try Self.writeBaseline(merged, to: baselineURL)
-                    }.value
+                    // Commit without suspension so account invalidation cannot race this write.
+                    try Self.writeBaseline(merged, to: baselineURL)
                     guard generation == revision && isEnabled && !Task.isCancelled else { return }
                     defaults.removeObject(forKey: Self.legacyBaselineKey)
                 }
@@ -624,7 +630,9 @@ final class CloudSyncService {
                 lastSyncedAt = completedAt
                 defaults.set(completedAt, forKey: Self.lastSyncedAtKey)
                 syncState = .synced(completedAt)
-                status = String(localized: "Synchronisé à \(completedAt.formatted(date: .omitted, time: .shortened))")
+                status = upgradedLegacyArchive
+                    ? String(localized: "L’archive iCloud a été mise à niveau automatiquement. Les appareils Aevora 3.0 ne pourront plus la synchroniser.")
+                    : String(localized: "Synchronisé à \(completedAt.formatted(date: .omitted, time: .shortened))")
                 break
             }
         } catch {

@@ -66,6 +66,7 @@ struct FocusScreen: View {
     private var isRunning: Bool { presentation.isRunning }
     private var isBreak: Bool { presentation.isBreak }
     private var isPaused: Bool { presentation.isPaused }
+    private var sessionContextID: UUID? { isBreak ? liveTimer?.lastCompletion?.id : liveTimer?.sessionID }
     private var hasPendingCompletion: Bool { presentation.isPendingCompletionSave }
     private var activeProgress: Double { presentation.progress }
     private var isImmersed: Bool {
@@ -223,7 +224,7 @@ struct FocusScreen: View {
                 }
             }
             .sheet(isPresented: $showsSessionContext) {
-                SessionContextEditor(sessionID: liveTimer?.sessionID ?? (isBreak ? liveTimer?.lastCompletion?.id : nil),
+                SessionContextEditor(sessionID: sessionContextID,
                                      titleQuery: taskName, onChooseTitle: { taskName = $0; selectedTaskID = "" })
             }
             .sheet(isPresented: $showOnboardingGuide) {
@@ -260,6 +261,8 @@ struct FocusScreen: View {
                             ScrollView {
                                 preparationView(isDesktopPanel: false, includesDurationPresets: false)
                                     .padding(dynamicTypeSize.isAccessibilitySize ? AevoraSpacing.sm : AevoraSpacing.lg)
+                                sessionNotesCard
+                                    .padding(.horizontal, AevoraSpacing.lg)
                                 if isTaskFocused {
                                     Color.clear
                                         .frame(height: geometry.size.height * 0.5)
@@ -409,7 +412,7 @@ struct FocusScreen: View {
                     ScrollViewReader { scrollProxy in
                         ScrollView {
                             VStack(spacing: stackSpacing) {
-                                SharedSessionStatusView()
+                                SharedSessionStatusView(reservedHeight: dynamicTypeSize.isAccessibilitySize ? 144 : 88)
                                 if !usesCompactTimer { header }
                                 if hasPendingCompletion {
                                     AevoraErrorBanner(
@@ -642,6 +645,7 @@ struct FocusScreen: View {
                                 completionCard(completion)
                             }
                             if let cycle { cycleProgress(cycle) }
+                            sessionNotesCard
                         }
                         .padding(AevoraSpacing.lg)
                         .frame(width: isWide ? panelWidth : nil)
@@ -741,7 +745,7 @@ struct FocusScreen: View {
                 ScrollViewReader { landscapeScrollProxy in
                     ScrollView {
                         VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
-                            SharedSessionStatusView()
+                            SharedSessionStatusView(reservedHeight: dynamicTypeSize.isAccessibilitySize ? 160 : 96)
                             if hasPendingCompletion {
                                 AevoraErrorBanner(
                                     message: String(localized: "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. Enregistre cette session avant d’en démarrer une autre.", bundle: Bundle.aevoraLocalized(for: locale), locale: locale),
@@ -1166,11 +1170,13 @@ struct FocusScreen: View {
                 || (isBreak && !hasPendingCompletion && completion != nil)
                 || cycle != nil
                 || (CalendarCoordinator.shared.sharedFocus?.enabled == true)
+                || (isIntervalStarted && !hasPendingCompletion)
             // AnyLayout preserves the preparation field's structural identity and focus during resizing.
             let layout = hasSidePanel
                 ? AnyLayout(HStackLayout(alignment: .top, spacing: 0))
                 : AnyLayout(VStackLayout(spacing: AevoraSpacing.lg))
 
+            ScrollViewReader { proxy in
             ScrollView {
                 layout {
                     VStack(spacing: isImmersed ? 18 : AevoraSpacing.lg) {
@@ -1193,6 +1199,9 @@ struct FocusScreen: View {
                         }
                         Spacer(minLength: 0)
                         header
+                        if isIntervalStarted, !hasPendingCompletion {
+                            sessionNotesCard.id("macActiveNotes")
+                        }
                         DurationDial(
                             minutes: $focusMinutes,
                             displayedSeconds: displayedSeconds,
@@ -1276,6 +1285,10 @@ struct FocusScreen: View {
                 }
                 .frame(maxWidth: .infinity)
                 .animation(stateAnimation, value: transitionToken)
+            }
+            .onChange(of: isIntervalStarted) { _, started in
+                if started { proxy.scrollTo("macActiveNotes", anchor: .top) }
+            }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if pinsControls {
@@ -1445,6 +1458,28 @@ struct FocusScreen: View {
             }
         }
         .contentTransition(reduceMotion ? .identity : .opacity)
+    }
+
+    private var sessionNotesCard: some View {
+        VStack(alignment: .leading, spacing: AevoraSpacing.xs) {
+            Text("Notes").font(.caption.weight(.semibold)).foregroundStyle(palette.textSecondary)
+            if !isIntervalStarted && !hasPendingCompletion {
+                FocusPreparationNotesField()
+            } else {
+#if os(macOS)
+                if isIntervalStarted, !hasPendingCompletion, let sessionContextID {
+                    SessionContextEditor(sessionID: sessionContextID, titleQuery: taskName, inlineNotesOnly: true)
+                } else {
+                    Button("Notes et activité", systemImage: "note.text") { showsSessionContext = true }
+                        .buttonStyle(.plain)
+                }
+#else
+                Button("Notes et activité", systemImage: "note.text") { showsSessionContext = true }
+                    .buttonStyle(.plain)
+#endif
+            }
+        }
+        .padding(.vertical, AevoraSpacing.xs)
     }
 
     private var preparation: some View {
@@ -2427,4 +2462,14 @@ private struct LiveFocusProgressTrack: View {
     .modelContainer(for: PomodoroSchemaV2.models, inMemory: true)
     .frame(width: 400, height: 600)
     .aevoraThemed()
+}
+
+private struct FocusPreparationNotesField: View {
+    @AppStorage("focusPreparationNote.v1") private var note = ""
+    var body: some View {
+        TextField("Note de la session", text: $note, axis: .vertical)
+            .lineLimit(3...5)
+            .textFieldStyle(.roundedBorder)
+            .accessibilityIdentifier("focus.notes")
+    }
 }

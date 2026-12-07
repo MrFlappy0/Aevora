@@ -6,7 +6,7 @@ import Testing
 @Suite("Localization resources")
 @MainActor
 struct LocalizationTests {
-    @Test(arguments: ["fr", "en", "vi", "es", "nl", "de", "zh-Hans"])
+    @Test(arguments: ["fr", "en", "vi", "es", "nl", "de", "zh-Hans", "pt-BR", "ja", "ko"])
     func mobileInteractionAndPaginationLabelsAreAvailable(language: String) throws {
         let path = try #require(Bundle.main.path(forResource: language, ofType: "lproj"))
         let bundle = try #require(Bundle(path: path))
@@ -18,7 +18,7 @@ struct LocalizationTests {
     }
     @Test
     func shippedLanguagesAreAvailableInTheAppBundle() {
-        for language in ["fr", "en", "vi", "es", "nl", "de", "zh-Hans"] {
+        for language in ["fr", "en", "vi", "es", "nl", "de", "zh-Hans", "pt-BR", "ja", "ko"] {
             #expect(Bundle.main.localizations.contains(language))
             #expect(Bundle.main.path(forResource: "Localizable", ofType: "strings", inDirectory: nil, forLocalization: language) != nil)
             #expect(Bundle.main.path(forResource: "InfoPlist", ofType: "strings", inDirectory: nil, forLocalization: language) != nil)
@@ -26,7 +26,7 @@ struct LocalizationTests {
         }
     }
 
-    @Test(arguments: ["en", "vi", "es", "nl", "de", "zh-Hans"])
+    @Test(arguments: ["en", "vi", "es", "nl", "de", "zh-Hans", "pt-BR", "ja", "ko"])
     func coreActionsResolveWithoutFrenchFallback(language: String) {
         let locale = Locale(identifier: language)
         let start = String(localized: "Démarrer", locale: locale)
@@ -39,7 +39,7 @@ struct LocalizationTests {
         #expect(!rangeHint.isEmpty && rangeHint != "Entre 1 et 180 minutes.")
     }
 
-    @Test(arguments: ["fr", "en", "vi", "es", "nl", "de", "zh-Hans"])
+    @Test(arguments: ["fr", "en", "vi", "es", "nl", "de", "zh-Hans", "pt-BR", "ja", "ko"])
     func preparationSubtitlePreservesBothDurations(language: String) {
         let focusMinutes = 45
         let breakMinutes = 10
@@ -53,7 +53,7 @@ struct LocalizationTests {
         }
     }
 
-    @Test(arguments: ["en", "vi", "es", "nl", "de", "zh-Hans"])
+    @Test(arguments: ["en", "vi", "es", "nl", "de", "zh-Hans", "pt-BR", "ja", "ko"])
     func macCommandCenterMessagesAreLocalized(language: String) throws {
         let locale = Locale(identifier: language)
         let path = try #require(Bundle.main.path(forResource: language, ofType: "lproj"))
@@ -72,7 +72,7 @@ struct LocalizationTests {
         #expect(!keep.isEmpty && keep != "Conserver la session")
     }
 
-    @Test(arguments: ["en", "vi", "es", "nl", "de", "zh-Hans"])
+    @Test(arguments: ["en", "vi", "es", "nl", "de", "zh-Hans", "pt-BR", "ja", "ko"])
     func phase05DesktopWorkspaceKeysAreLocalized(language: String) throws {
         let path = try #require(Bundle.main.path(forResource: language, ofType: "lproj"))
         let languageBundle = try #require(Bundle(path: path))
@@ -127,7 +127,7 @@ struct LocalizationTests {
         #expect(BackupStore.ConflictPolicy.useImported.rawValue == "Utiliser la version importée")
     }
 
-    @Test(arguments: ["fr", "en", "vi", "es", "nl", "de", "zh-Hans"])
+    @Test(arguments: ["fr", "en", "vi", "es", "nl", "de", "zh-Hans", "pt-BR", "ja", "ko"])
     func bundleLocalizationHonorsRequestedLocaleAcrossAllLanguages(language: String) throws {
         let locale = Locale(identifier: language)
         let bundle = Bundle.aevoraLocalized(for: locale)
@@ -190,7 +190,7 @@ struct LocalizationTests {
         #expect(custom.localizedName(locale: locale, storedData: Data()) == "Mon rythme")
     }
 
-    @Test(arguments: ["fr", "en", "vi", "es", "nl", "de", "zh-Hans"])
+    @Test(arguments: ["fr", "en", "vi", "es", "nl", "de", "zh-Hans", "pt-BR", "ja", "ko"])
     func phase08SystemIntegrationKeysAreLocalizedInAppAndWidgets(language: String) throws {
         let appPath = try #require(Bundle.main.path(forResource: language, ofType: "lproj"))
         let appBundle = try #require(Bundle(path: appPath))
@@ -240,7 +240,7 @@ struct LocalizationTests {
         }
     }
 
-    @Test(arguments: ["fr", "en", "vi", "es", "nl", "de", "zh-Hans"])
+    @Test(arguments: ["fr", "en", "vi", "es", "nl", "de", "zh-Hans", "pt-BR", "ja", "ko"])
     func sys004SpotlightAndContinuityKeysAreLocalized(language: String) throws {
         let appPath = try #require(Bundle.main.path(forResource: language, ofType: "lproj"))
         let appBundle = try #require(Bundle(path: appPath))
@@ -266,7 +266,7 @@ struct LocalizationTests {
         }
     }
 
-    @Test(arguments: ["fr", "en", "vi", "es", "nl", "de", "zh-Hans"])
+    @Test(arguments: ["fr", "en", "vi", "es", "nl", "de", "zh-Hans", "pt-BR", "ja", "ko"])
     func phase10AccessibilityAndPluralizationKeysResolveAcrossAllLanguages(language: String) throws {
         let locale = Locale(identifier: language)
         let path = try #require(Bundle.main.path(forResource: language, ofType: "lproj"))
@@ -335,7 +335,7 @@ struct LocalizationTests {
         }
     }
 
-    @Test(arguments: ["fr", "en", "vi", "es", "nl", "de", "zh-Hans"])
+    @Test(arguments: ["fr", "en", "vi", "es", "nl", "de", "zh-Hans", "pt-BR", "ja", "ko"])
     func b09WidgetExplanationCopyIsLocalizedWithoutObsoletePhrase(language: String) throws {
         let path = try #require(Bundle.main.path(forResource: language, ofType: "lproj"))
         let appBundle = try #require(Bundle(path: path))
@@ -354,7 +354,7 @@ struct LocalizationTests {
         }
     }
 
-    @Test(arguments: ["fr", "en", "vi", "es", "nl", "de", "zh-Hans"])
+    @Test(arguments: ["fr", "en", "vi", "es", "nl", "de", "zh-Hans", "pt-BR", "ja", "ko"])
     func phase12OnboardingAndExplanationsResolveAcrossAllLanguages(language: String) throws {
         let path = try #require(Bundle.main.path(forResource: language, ofType: "lproj"))
         let appBundle = try #require(Bundle(path: path))
@@ -384,7 +384,7 @@ struct LocalizationTests {
         }
     }
 
-    @Test(arguments: ["fr", "en", "vi", "es", "nl", "de", "zh-Hans"])
+    @Test(arguments: ["fr", "en", "vi", "es", "nl", "de", "zh-Hans", "pt-BR", "ja", "ko"])
     func errorAndConcurrencyMessagesHonorRequestedBundleAcrossAllLanguages(language: String) {
         let locale = Locale(identifier: language)
         let bundle = Bundle.aevoraLocalized(for: locale)

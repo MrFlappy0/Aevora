@@ -317,7 +317,8 @@ nonisolated struct LocalBackup: Codable, Equatable, Sendable {
 
     /// Used for a merge and its explicit undo, in an isolated context, with one disk commit.
     static func apply(_ backup: LocalBackup, container: ModelContainer, defaults: UserDefaults = .standard,
-                      preferences: Bool, removeAbsent: Bool = false, portablePreferences: Bool = false) throws {
+                      preferences: Bool, removeAbsent: Bool = false, portablePreferences: Bool = false,
+                      protectedSessionIDs: Set<UUID> = []) throws {
         try backup.validate()
         let context = ModelContext(container)
         context.autosaveEnabled = false
@@ -337,7 +338,7 @@ nonisolated struct LocalBackup: Codable, Equatable, Sendable {
         var entryLookup = [UUID: SessionOrganization](minimumCapacity: entries.count)
         for item in entries where entryLookup[item.sessionID] == nil { entryLookup[item.sessionID] = item }
 
-        for item in backup.sessions {
+        for item in backup.sessions where !protectedSessionIDs.contains(item.id) {
             if let model = sessionLookup[item.id] {
                 if model.title != item.title { model.title = item.title }
                 if model.startedAt != item.startedAt { model.startedAt = item.startedAt }
@@ -365,7 +366,7 @@ nonisolated struct LocalBackup: Codable, Equatable, Sendable {
                                          estimatedSessions: item.estimatedSessions, position: item.position, completedAt: item.completedAt))
             }
         }
-        for item in backup.organization {
+        for item in backup.organization where !protectedSessionIDs.contains(item.sessionID) {
             if let model = entryLookup[item.sessionID] {
                 if model.taskID != item.taskID { model.taskID = item.taskID }
                 if model.projectID != item.projectID { model.projectID = item.projectID }
@@ -395,7 +396,19 @@ nonisolated struct LocalBackup: Codable, Equatable, Sendable {
             for item in projects where !projectIDs.contains(item.id) { context.delete(item) }
             for item in entries where !entryIDs.contains(item.sessionID) { context.delete(item) }
         }
-        if let workspace = backup.workspace { try WorkspaceStore.stage(workspace, in: context, removeAbsent: removeAbsent) }
+        if var workspace = backup.workspace {
+            workspace.details.removeAll { protectedSessionIDs.contains($0.id) }
+            if !removeAbsent && !preferences {
+                let existingDetailIDs = Set(try context.fetch(FetchDescriptor<SessionDetail>()).map(\.id))
+                for index in workspace.details.indices {
+                    guard existingDetailIDs.contains(workspace.details[index].id) else { continue }
+                    let existing = try WorkspaceStore.detail(workspace.details[index].id, in: context)
+                    workspace.details[index].calendarState = existing.calendarState
+                    workspace.details[index].calendarReference = existing.calendarReference
+                }
+            }
+            try WorkspaceStore.stage(workspace, in: context, removeAbsent: removeAbsent)
+        }
         try context.save()
         if preferences || portablePreferences {
             try PortablePreferences.apply(backup.workspace?.portablePreferences ?? [:], to: defaults)

@@ -28,9 +28,27 @@
             "value" : "Aevora"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aevora"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aevora"
+          }
+        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
+            "value" : "Aevora"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
             "value" : "Aevora"
           }
         },
@@ -75,9 +93,27 @@
             "value" : "Aevora"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aevora"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aevora"
+          }
+        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
+            "value" : "Aevora"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
             "value" : "Aevora"
           }
         },
@@ -122,10 +158,28 @@
             "value" : "Pour afficher vos calendriers, vous laisser choisir où enregistrer les sessions Pomodoro et y ajouter les pauses choisies."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "カレンダーを表示し、ポモドーロセッションの保存先を選択して、選んだ休憩を追加できるようにするためです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "캘린더를 표시하고, 포모도로 세션을 저장할 위치를 선택하고, 선택한 휴식을 추가할 수 있도록 사용합니다."
+          }
+        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Om je agenda’s weer te geven, je te laten kiezen waar Pomodoro-sessies worden bewaard en gekozen pauzes toe te voegen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Para exibir seus calendários, permitir que você escolha onde salvar as sessões Pomodoro e adicionar as pausas escolhidas."
           }
         },
         "vi" : {
@@ -169,10 +223,28 @@
             "value" : "Pour ajouter vos sessions Pomodoro terminées à votre calendrier."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "完了したポモドーロセッションをカレンダーに追加するためです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "완료된 포모도로 세션을 캘린더에 추가하는 데 사용합니다."
+          }
+        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Om je voltooide Pomodoro-sessies aan je agenda toe te voegen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Para adicionar ao seu calendário as sessões Pomodoro concluídas."
           }
         },
         "vi" : {

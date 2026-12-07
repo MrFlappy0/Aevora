@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <defs>
+    <linearGradient id="dial" x1="42" y1="35" x2="196" y2="206" gradientUnits="userSpaceOnUse"><stop stop-color="#8FAEEA"/><stop offset="1" stop-color="#426FBE"/></linearGradient>
+  </defs>
+  <g stroke="#8CA0B9" stroke-linecap="round">
+    <path d="M120 15v9M172.5 29.1l-4.5 7.8M210.9 67.5l-7.8 4.5M225 120h-9M210.9 172.5l-7.8-4.5M172.5 210.9l-4.5-7.8M120 225v-9M67.5 210.9l4.5-7.8M29.1 172.5l7.8-4.5M15 120h9M29.1 67.5l7.8 4.5M67.5 29.1l4.5 7.8" stroke-width="2"/>
+    <circle cx="120" cy="120" r="92" stroke="#D8E0EA" stroke-width="1"/>
+  </g>
+  <circle cx="120" cy="120" r="78" stroke="#E3E9F0" stroke-width="7"/>
+  <circle cx="120" cy="120" r="78" stroke="url(#dial)" stroke-width="7" stroke-linecap="round" stroke-dasharray="365 490" transform="rotate(-90 120 120)"/>
+  <circle cx="120" cy="120" r="64" stroke="#E8EDF3" stroke-width="1"/>
+  <path d="M120 45v10M195 120h-10M120 195v-10M45 120h10" stroke="#8CA0B9" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="120" cy="42" r="3" fill="#426FBE"/>
+  <path d="M120 69v14" stroke="#426FBE" stroke-width="1.5" stroke-linecap="round" opacity=".55"/>
+</svg>

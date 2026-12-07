@@ -173,7 +173,7 @@ private struct GuideChapterScreen: View {
                     .padding(.top, 8)
             }
         case .privacy:
-            Text("Les titres sont masqués par défaut sur les widgets, l’écran verrouillé et Dynamic Island. Les notes ne sont jamais publiées sur ces surfaces ni dans Calendrier.")
+            Text("Les titres sont masqués par défaut sur les widgets, l’écran verrouillé et Dynamic Island. Les notes ne sont jamais publiées sur ces surfaces ; elles peuvent être ajoutées aux événements Calendrier.")
             DisclosureGroup("Ce qui quitte cet appareil") {
                 Text("Avec votre accord, l’archive et la session commune utilisent votre compte iCloud privé. Le mode commun inclut le titre et les notes de la session ; l’ancienne consultation distante reste distincte. Les permissions, refus et identifiants locaux ne sont pas recopiés.")
                     .padding(.top, 8)

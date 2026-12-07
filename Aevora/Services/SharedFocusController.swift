@@ -21,6 +21,8 @@ final class SharedFocusController {
     }
     struct Journal: Codable, Equatable {
         var enabled = false
+        var unifiedConsentVersion: Int?
+        var suspended: Bool?
         var account: String?
         var state: SharedFocusState?
         var pending: Pending?
@@ -46,6 +48,7 @@ final class SharedFocusController {
     private let storageURL: URL
     private let automaticallyPolls: Bool
     private let confirmed: (SharedFocusState) -> Void
+    private let accountChanged: () -> Void
     private let timer: TimerSessionModel
     private let context: ModelContext
     private var journal: Journal
@@ -53,12 +56,16 @@ final class SharedFocusController {
     private(set) var message: String?
     private(set) var checkedAt: Date?
     private var polling: Task<Void, Never>?
+    private var generation = UUID()
+    private var historyTask: Task<Void, Never>?
     private var remoteChangePending = false
     private var storageFailed = false
     private var rejectedCommand = false
     private var presentedState: SharedFocusState?
     var enabled: Bool { journal.enabled }
-    var protectedSessionIDs: Set<UUID> { Set([state?.id, journal.pending?.command.sessionID].compactMap { $0 }) }
+    var protectedSessionIDs: Set<UUID> {
+        Set([state?.terminal == false ? state?.id : nil, journal.pending?.command.sessionID].compactMap { $0 })
+    }
     var available: Bool { transport != nil }
     var canResolveConflict: Bool { rejectedCommand }
     var pending: Bool { journal.pending != nil || journal.archiveReservation != nil }
@@ -74,9 +81,10 @@ final class SharedFocusController {
 
     init(timer: TimerSessionModel, context: ModelContext, defaults: UserDefaults,
          transport: (any SharedFocusTransporting)? = nil, storageURL: URL = SharedFocusController.journalURL,
-         automaticallyPolls: Bool = true, confirmed: @escaping (SharedFocusState) -> Void = { _ in }) {
+         automaticallyPolls: Bool = true, accountChanged: @escaping () -> Void = {}, confirmed: @escaping (SharedFocusState) -> Void = { _ in }) {
         self.timer = timer; self.context = context; self.defaults = defaults
         self.storageURL = storageURL; self.automaticallyPolls = automaticallyPolls; self.confirmed = confirmed
+        self.accountChanged = accountChanged
         let owner = defaults.string(forKey: "activeSessionDeviceID.v1").flatMap(UUID.init(uuidString:)) ?? UUID()
         defaults.set(owner.uuidString, forKey: "activeSessionDeviceID.v1")
         self.transport = transport ?? CloudSyncService.configuredIdentifier.map { SharedFocusCloudStore(identifier: $0, ownerID: owner) }
@@ -89,7 +97,13 @@ final class SharedFocusController {
                 return
             }
         } else { journal = Journal() }
-        if enabled { beginPolling() }
+        if transport == nil, let identifier = CloudSyncService.configuredIdentifier,
+           let owner = defaults.string(forKey: "cloudSyncOwner.v1"), !owner.hasPrefix(identifier + ":") {
+            defaults.set(true, forKey: "unifiedCloudReactivationRequired.v1")
+        }
+        if defaults.bool(forKey: "unifiedCloudReactivationRequired.v1")
+            || (transport == nil && !defaults.bool(forKey: "cloudSyncEnabled.v1")) { journal.suspended = true }
+        if enabled && journal.suspended != true { beginPolling() }
     }
 
     private func persist(_ next: Journal) throws {
@@ -101,6 +115,27 @@ final class SharedFocusController {
         defaults.set(next.enabled, forKey: Self.authorityKey)
     }
 
+    /// Preserve authority and the durable intent, but stop every old-account response.
+    func suspendForAccountChange() {
+        generation = UUID()
+        historyTask?.cancel(); historyTask = nil
+        polling?.cancel(); polling = nil
+        remoteChangePending = false
+        checkedAt = nil
+        defaults.set(true, forKey: "unifiedCloudReactivationRequired.v1")
+        var next = journal; next.suspended = true
+        do { try persist(next) }
+        catch { journal.suspended = true; storageFailed = true }
+    }
+
+    func activateUnifiedIfIdle() {
+        guard !defaults.bool(forKey: "unifiedCloudReactivationRequired.v1"),
+              !timer.hasStarted, timer.pendingCompletion == nil,
+              !busy, !pending, state?.terminal != false else { return }
+        if enabled && journal.suspended != true && journal.unifiedConsentVersion == 1 { return }
+        setEnabled(true)
+    }
+
     func setEnabled(_ value: Bool) {
         guard !storageFailed, !busy, !pending, state?.terminal != false, !timer.hasStarted, timer.pendingCompletion == nil else {
             message = String(localized: "Terminez la session et confirmez les commandes avant de changer de mode.")
@@ -109,6 +144,14 @@ final class SharedFocusController {
         guard !value || available else { return }
         do {
             var next = journal; next.enabled = value
+            if value {
+                guard !defaults.bool(forKey: "unifiedCloudReactivationRequired.v1") else { return }
+                if next.suspended == true {
+                    next.account = nil; next.state = nil; next.changeToken = nil
+                }
+                next.unifiedConsentVersion = 1; next.suspended = false
+            }
+            generation = UUID()
             try persist(next)
             if value {
                 beginPolling()
@@ -123,7 +166,7 @@ final class SharedFocusController {
             while !Task.isCancelled {
                 guard let self, self.enabled else { return }
                 await self.synchronize()
-                do { try await Task.sleep(for: .seconds(5)) } catch { return }
+                do { try await Task.sleep(for: .seconds(2)) } catch { return }
             }
         }
     }
@@ -131,9 +174,10 @@ final class SharedFocusController {
     /// Keep a durable, non-expiring reservation until the synchronous local transaction has ended.
     /// A process that restarts only releases its previous reservation; it never replays the mutation.
     func withArchiveReservation(_ operation: () throws -> Void) async throws {
-        guard enabled, !pending, !busy, let transport, let account = journal.account else {
+        guard enabled, journal.suspended != true, !pending, !busy, let transport, let account = journal.account else {
             throw SharedFocusError.unavailable
         }
+        let currentGeneration = generation
         busy = true
         defer { busy = false }
         let id = UUID()
@@ -143,10 +187,12 @@ final class SharedFocusController {
         do {
             try await transport.reserveArchive(id: id, account: account)
         } catch let error as SharedFocusError where error == .conflict || error == .notApplicable {
+            guard currentGeneration == generation else { throw SharedFocusError.accountChanged }
             next.archiveReservation = nil
             try persist(next)
             throw error
         }
+        guard currentGeneration == generation, !Task.isCancelled else { throw SharedFocusError.accountChanged }
         next.archiveReservationConfirmed = true
         try persist(next)
         let result = Result {
@@ -156,6 +202,7 @@ final class SharedFocusController {
         // Keep the journal token if release cannot be confirmed. Polling retries the release.
         do {
             try await transport.releaseArchive(id: id, account: account)
+            guard currentGeneration == generation else { throw SharedFocusError.accountChanged }
             next.archiveReservation = nil
             next.archiveReservationConfirmed = nil
             try persist(next)
@@ -166,34 +213,37 @@ final class SharedFocusController {
     }
 
     func enqueue(_ action: SharedFocusCommand.Action, id: UUID = UUID(), minutes: Int? = nil) throws {
-        guard !busy, enabled, !pending, let state, !state.terminal || action.isRecommendation else {
+        guard enabled, journal.suspended != true, !pending, let state, !state.terminal || action.isRecommendation else {
             throw SharedFocusError.notApplicable
         }
         var next = journal
         next.pending = Pending(command: .init(id: id, sessionID: state.id,
                                               expectedRevision: state.revision, action: action, minutes: minutes))
         try persist(next) // Must precede any network operation or local transition.
+        if busy { remoteChangePending = true }
         if automaticallyPolls { Task { await synchronize() } }
     }
 
     func updateDetail(_ detail: WorkspaceArchive.Detail, expectedRevision: Int64) throws {
-        guard !busy, enabled, !pending, let state, !state.terminal, !state.isBreak,
+        guard enabled, journal.suspended != true, !pending, let state, !state.terminal, !state.isBreak,
               state.id == detail.id, state.revision == expectedRevision else { throw SharedFocusError.conflict }
         var next = journal
         next.pending = Pending(command: .init(id: UUID(), sessionID: state.id,
             expectedRevision: expectedRevision, action: .updateDetail, detail: detail))
         try persist(next)
+        if busy { remoteChangePending = true }
         if automaticallyPolls { Task { await synchronize() } }
     }
 
     func start(id: UUID, title: String, minutes: Int, detail: WorkspaceArchive.Detail?, organization: SessionOrganizationSnapshot?, plan: SharedFocusPlan? = nil, commandID: UUID) throws {
-        guard enabled, !pending, !busy, checkedAt != nil, state?.terminal != false,
+        guard enabled, journal.suspended != true, !pending, checkedAt != nil, state?.terminal != false,
               journal.account != nil else { throw SharedFocusError.unavailable }
         var next = journal
         next.pending = Pending(command: .init(id: commandID, sessionID: id,
                                               expectedRevision: state?.revision ?? 0, action: .resume),
                                title: title, minutes: minutes, expected: state, detail: detail, organization: organization, plan: plan)
         try persist(next)
+        if busy { remoteChangePending = true }
         if automaticallyPolls { Task { await synchronize() } }
     }
 
@@ -204,7 +254,8 @@ final class SharedFocusController {
     }
 
     func synchronize(forceClock: Bool = false) async {
-        guard !storageFailed, enabled, !busy, let transport else { return }
+        guard !storageFailed, enabled, journal.suspended != true, !busy, let transport else { return }
+        let currentGeneration = generation
         busy = true
         defer {
             busy = false
@@ -216,6 +267,7 @@ final class SharedFocusController {
         do {
             let submitted = journal.pending
             let account = try await transport.account()
+            guard currentGeneration == generation, !Task.isCancelled else { return }
             guard journal.account == nil || journal.account == account else { throw SharedFocusError.accountChanged }
             if journal.account == nil {
                 var next = journal; next.account = account; try persist(next)
@@ -229,14 +281,16 @@ final class SharedFocusController {
                         // Another canonical write won. The old acquisition cannot commit over that change tag.
                     }
                 }
+                guard currentGeneration == generation, !Task.isCancelled else { return }
                 try await transport.releaseArchive(id: id, account: account)
+                guard currentGeneration == generation, !Task.isCancelled else { return }
                 var next = journal
                 next.archiveReservation = nil
                 next.archiveReservationConfirmed = nil
                 try persist(next)
             }
             let acknowledgement: SharedFocusCloudStore.Receipt
-            if let pending = journal.pending {
+            if let pending = submitted {
                 if let title = pending.title, let minutes = pending.minutes {
                     #if os(macOS)
                     let device = "Mac"
@@ -252,6 +306,7 @@ final class SharedFocusController {
             } else {
                 acknowledgement = try await transport.fetch(account: account, resampleClock: forceClock)
             }
+            guard currentGeneration == generation, !Task.isCancelled else { return }
             let receipt: SharedFocusCloudStore.Receipt
             if acknowledgement.historical, let completed = acknowledgement.state {
                 try materialize(completed)
@@ -260,19 +315,15 @@ final class SharedFocusController {
             } else {
                 receipt = acknowledgement
             }
-            // Save completed receipts before advancing the cursor or clearing the durable command.
-            var token = try journal.changeToken.flatMap {
+            guard currentGeneration == generation, !Task.isCancelled else { return }
+            // Publish canonical state before the independent historical feed.
+            let token = try journal.changeToken.flatMap {
                 try NSKeyedUnarchiver.unarchivedObject(ofClass: CKServerChangeToken.self, from: $0)
             }
-            repeat {
-                let page = try await transport.changes(account: account, since: token)
-                for completed in page.completed { try materialize(completed); confirmed(completed) }
-                token = page.token
-                if !page.more { break }
-            } while true
             if let state = receipt.state {
                 try materialize(state)
                 if !state.terminal, !state.isBreak {
+                    let context = ModelContext(self.context.container)
                     let id = state.id
                     var canonical = state.detail ?? .init(id: id)
                     let existing = try WorkspaceStore.detail(id, in: context)
@@ -285,7 +336,8 @@ final class SharedFocusController {
                 }
             }
             var next = journal
-            next.pending = nil; next.state = receipt.state
+            if next.pending?.command.id == submitted?.command.id { next.pending = nil }
+            next.state = receipt.state
             next.changeToken = try token.map { try NSKeyedArchiver.archivedData(withRootObject: $0, requiringSecureCoding: true) }
             try persist(next)
             if let submitted, submitted.title != nil, let state = acknowledgement.state,
@@ -314,24 +366,56 @@ final class SharedFocusController {
                     Task { try? self.enqueue(.reconcile) }
                 }
             }
+            scheduleHistory(account: account, generation: currentGeneration, token: token)
         } catch let error as CKError where error.code == .changeTokenExpired {
+            guard currentGeneration == generation else { return }
             do { var next = journal; next.changeToken = nil; try persist(next) }
             catch { storageFailed = true }
             message = String(localized: "La lecture iCloud sera reprise sans modifier les données locales.")
         } catch let error as SharedFocusError where [.conflict, .staleSession, .staleCommand, .notApplicable].contains(error) {
+            guard currentGeneration == generation else { return }
             rejectedCommand = true
             message = String(localized: "La session a changé sur un autre appareil. Actualisez avant de renouveler votre commande.")
         } catch SharedFocusError.accountChanged {
+            guard currentGeneration == generation else { return }
+            suspendForAccountChange()
+            accountChanged()
             message = String(localized: "Compte iCloud modifié. La session et sa commande sont conservées pour le compte d’origine.")
         } catch {
+            guard currentGeneration == generation else { return }
             message = pending
                 ? String(localized: "Confirmation iCloud indisponible. La commande reste conservée ; réessayez à la reconnexion.")
                 : String(localized: "La lecture iCloud sera reprise sans modifier les données locales.")
         }
     }
 
+    private func scheduleHistory(account: String, generation expected: UUID, token initialToken: CKServerChangeToken?) {
+        guard historyTask == nil, let transport else { return }
+        historyTask = Task { [weak self] in
+            guard let self else { return }
+            defer { if generation == expected { historyTask = nil } }
+            var token = initialToken
+            do {
+                repeat {
+                    let page = try await transport.changes(account: account, since: token)
+                    guard generation == expected, !Task.isCancelled else { return }
+                    for completed in page.completed { try materialize(completed); confirmed(completed) }
+                    token = page.token
+                    var updated = journal
+                    updated.changeToken = try token.map { try NSKeyedArchiver.archivedData(withRootObject: $0, requiringSecureCoding: true) }
+                    try persist(updated)
+                    if !page.more { break }
+                } while true
+            } catch let error as CKError where error.code == .changeTokenExpired {
+                guard generation == expected else { return }
+                var updated = journal; updated.changeToken = nil
+                try? persist(updated)
+            } catch { /* Retry at the next poll; canonical acknowledgement remains confirmed. */ }
+        }
+    }
+
     private func queueSuccessor(of previous: SharedFocusState, id: UUID, plan: SharedFocusPlan) throws {
-        guard !busy, !pending, state == previous else { return }
+        guard enabled, journal.suspended != true, !busy, !pending, state == previous else { return }
         var detail = previous.detail
         detail?.id = id
         if !plan.isBreak { detail?.notes = "" }
@@ -343,6 +427,7 @@ final class SharedFocusController {
             title: previous.title, minutes: plan.duration, expected: previous, detail: detail,
             organization: organization, plan: plan, prepared: plan.isBreak && !plan.autoStartBreak)
         try persist(next)
+        if busy { remoteChangePending = true }
         if automaticallyPolls { Task { await synchronize() } }
     }
 

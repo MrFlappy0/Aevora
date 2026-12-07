@@ -279,3 +279,17 @@ nonisolated struct SharedFocusPlan: Codable, Equatable, Sendable {
         return next
     }
 }
+
+// Keep recoverable network/authority failures understandable in every command surface.
+extension SharedFocusError: LocalizedError {
+    var errorDescription: String? {
+        switch self {
+        case .unavailable: String(localized: "La connexion iCloud n’est pas encore prête. Réessayez dans un instant ; vos données sont conservées.")
+        case .conflict, .staleSession, .staleCommand, .notApplicable:
+            String(localized: "La session a changé. Actualisez son état avant de renouveler la commande.")
+        case .accountChanged: String(localized: "Compte iCloud modifié. Réactivez iCloud pour ce compte.")
+        case .uncertainClock: String(localized: "L’heure iCloud doit être vérifiée avant cette commande.")
+        case .invalid: String(localized: "Les informations de la session ne sont pas valides.")
+        }
+    }
+}

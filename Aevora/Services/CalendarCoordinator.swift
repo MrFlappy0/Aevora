@@ -60,6 +60,26 @@ final class CalendarCoordinator {
         return sharedFocus.state?.terminal != false
     }
 
+    func enableUnifiedCloudIfIdle() {
+        guard publishesSurfaces, defaults.bool(forKey: "cloudSyncEnabled.v1"),
+              !defaults.bool(forKey: "unifiedCloudReactivationRequired.v1"),
+              let identifier = CloudSyncService.configuredIdentifier,
+              defaults.string(forKey: "cloudSyncOwner.v1")?.hasPrefix(identifier + ":") == true,
+              let sharedFocus else { return }
+        sharedFocus.activateUnifiedIfIdle()
+    }
+
+    /// Additive cloud merges never replace the runtime or its captured attribution.
+    var canSynchronizeArchive: Bool {
+        modelContext?.hasChanges != true && timerSession.pendingCompletion == nil
+    }
+
+    var activeCloudProtectedIDs: Set<UUID> {
+        var ids = timerSession.protectedAttributionSessionIDs
+        if let sharedFocus { ids.formUnion(sharedFocus.protectedSessionIDs) }
+        return ids
+    }
+
     func withArchiveReservation(_ operation: () throws -> Void) async throws {
         guard (timerSession.state == .ready || timerSession.state == .breakReady),
               timerSession.pendingCompletion == nil else {
@@ -102,10 +122,12 @@ final class CalendarCoordinator {
                 allowsCloud: publishesSurfaces)
         }
         if publishesSurfaces, sharedFocus == nil { sharedFocus = SharedFocusController(timer: timerSession, context: context, defaults: defaults,
+            accountChanged: { CloudSyncService.shared.handleAccountChange() },
             confirmed: { [weak self] state in
                 guard let self, let service = self.historyCalendar else { return }
                 Task { await service.reconcile(state) }
             }) }
+        enableUnifiedCloudIfIdle()
         try? OrganizationStore.pruneUnactivatedPreparations(
             protectedSessionIDs: timerSession.protectedAttributionSessionIDs.union(sharedFocus?.protectedSessionIDs ?? []),
             in: context,
@@ -990,7 +1012,8 @@ final class CalendarCoordinator {
             let startDate = activeSessionStartedAt ?? .now
             let endDate = deadline ?? Date.now.addingTimeInterval(Double(remainingSeconds))
             let eventTitle = String(localized: "Concentration · \(timerSession.sessionTitle.isEmpty ? "Aevora" : timerSession.sessionTitle)")
-            let notes = "Pomodoro session \(sessionID.uuidString)"
+            let detail = try modelContext.map { try WorkspaceStore.detail(sessionID, in: $0) }
+            let notes = CalendarSessionNotes.contents(id: sessionID, note: detail?.notes ?? "")
             let normalizedEndDate = max(endDate, startDate.addingTimeInterval(60))
 
             let sessionCalendarIdentifier = activeSessionCalendarIdentifier ?? selectedCalendarIdentifier

@@ -76,11 +76,9 @@ struct WelcomeExperience: View {
                             Label("Historique et préférences iCloud", systemImage: "icloud")
                         }.disabled(!CloudSyncService.shared.isAvailable)
                         if let shared = coordinator.sharedFocus {
-                            Toggle(isOn: Binding(get: { shared.enabled }, set: { shared.setEnabled($0) })) {
-                                Label("Piloter une session commune", systemImage: "laptopcomputer.and.iphone")
-                            }.disabled(!shared.available)
-                            Text("Le titre et les notes de la session sont partagés dans votre compte privé. Le réseau est nécessaire pour confirmer les commandes.")
+                            Text("Une session commune sur vos appareils")
                                 .font(.footnote).foregroundStyle(.secondary)
+                            if shared.enabled { SharedFocusStatusView(controller: shared) }
                         }
                         Toggle(isOn: $calendarEnabled) { Label("Inscrire les sessions dans Calendrier", systemImage: "calendar") }
                         if calendarEnabled {

@@ -127,11 +127,33 @@ private final class FakeCalendarStoreProvider: CalendarStoreProviding {
         eventsByID.removeValue(forKey: identifier)
         removedIdentifiers.append(identifier)
     }
+
+    func updateEventWithNotes(identifier: String, title: String, startDate: Date, endDate: Date, notes: String) throws {
+        if let updateError { throw updateError }
+        guard var event = eventsByID[identifier] else { throw StoredError(message: "Événement indisponible") }
+        event.title = title
+        event.startDate = startDate
+        event.endDate = max(endDate, startDate.addingTimeInterval(60))
+        event.notes = notes
+        eventsByID[identifier] = event
+        updatedPayloads.append((identifier, title, event.startDate, event.endDate))
+    }
 }
 
 @Suite
 @MainActor
 struct CalendarResilienceTests {
+    @Test func sessionMarkerRequiresACompleteFirstLine() {
+        let id = UUID()
+        let marker = CalendarSessionNotes.marker(id)
+        #expect(CalendarSessionNotes.matches(marker, id: id))
+        #expect(CalendarSessionNotes.matches(CalendarSessionNotes.contents(id: id, note: "Première ligne\nDeuxième ligne"), id: id))
+        #expect(!CalendarSessionNotes.matches("Avant " + marker, id: id))
+        #expect(!CalendarSessionNotes.matches(marker + "-suffixe", id: id))
+        #expect(!CalendarSessionNotes.matches("Autre\n" + marker, id: id))
+        #expect(!CalendarSessionNotes.matches("Référence client : \(id.uuidString)\nÉvénement sans marqueur", id: id))
+        #expect(!CalendarSessionNotes.matches("Préfixe Pomodoro session \(id.uuidString)", id: id))
+    }
     private func makeDefaults() throws -> (defaults: UserDefaults, name: String) {
         let name = "CalendarResilienceTests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: name))
@@ -696,7 +718,21 @@ struct CalendarResilienceTests {
         await service.add(session, calendarIdentifier: "target")
         #expect(service.canUpdateEvent(for: session))
         #expect(provider.updatedPayloads.isEmpty)
+        var detail = try WorkspaceStore.detail(id, in: storage.mainContext)
+        detail.notes = "Updated note"
+        try WorkspaceStore.stage(detail, in: storage.mainContext)
+        try storage.mainContext.save()
+        let eventID = try #require(provider.eventsByID.keys.first)
+        let before = try #require(provider.eventsByID[eventID])
+        provider.updateError = FakeCalendarStoreProvider.StoredError(message: "Save failed")
+        #expect(throws: (any Error).self) { try service.updateEvent(for: session) }
+        #expect(provider.eventsByID[eventID] == before)
+        provider.updateError = nil
         try service.updateEvent(for: session)
+        #expect(provider.eventsByID[eventID]?.notes == CalendarSessionNotes.contents(id: id, note: "Updated note"))
+        #expect(provider.eventsByID[eventID]?.title == String(localized: "Concentration · \(session.title)"))
+        #expect(provider.eventsByID[eventID]?.startDate == start)
+        #expect(provider.eventsByID[eventID]?.endDate == start.addingTimeInterval(1500))
         #expect(provider.updatedPayloads.count == 1 && provider.createdPayloads.count == 1)
         #expect(provider.updatedPayloads.first?.startDate == start)
         #expect(provider.updatedPayloads.first?.endDate == start.addingTimeInterval(1500))
@@ -709,6 +745,72 @@ struct CalendarResilienceTests {
         #expect(throws: SharedFocusError.self) { try service.updateEvent(for: session) }
         #expect(provider.updatedPayloads.count == 1)
         #expect(session.sessionID == id && session.startedAt == start && session.durationMinutes == 25)
+    }
+
+    @Test func savedNotesUpdateExistingCalendarEventWithoutPromptOrEventCreation() async throws {
+        let (storage, provider, defaults, suite) = try fixtures()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let id = UUID(), start = Date.now.addingTimeInterval(-3600)
+        let session = PomodoroSession(title: "Focus", startedAt: start, durationMinutes: 25, sessionID: id)
+        storage.mainContext.insert(session)
+        try WorkspaceStore.stage(.init(id: id), in: storage.mainContext)
+        try storage.mainContext.save()
+        let service = CalendarHistoryService(manager: CalendarManager(storeProvider: provider), context: storage.mainContext,
+            defaults: defaults, allowsCloud: false)
+        await service.add(session, calendarIdentifier: "target")
+        let eventID = try #require(provider.eventsByID.keys.first)
+        let before = try #require(provider.eventsByID[eventID])
+        var detail = try WorkspaceStore.detail(id, in: storage.mainContext)
+        detail.notes = "Added after the session"
+        try WorkspaceStore.stage(detail, in: storage.mainContext)
+        try storage.mainContext.save()
+
+        service.updateLinkedEventNotes(for: id, note: detail.notes)
+        let updated = try #require(provider.eventsByID[eventID])
+        #expect(updated.notes == CalendarSessionNotes.contents(id: id, note: "Added after the session"))
+        #expect(updated.title == before.title && updated.startDate == before.startDate && updated.endDate == before.endDate)
+        #expect(provider.createdPayloads.count == 1 && provider.updatedPayloads.count == 1)
+        #expect(provider.requestCount == 0)
+
+        service.updateLinkedEventNotes(for: id, note: detail.notes)
+        #expect(provider.updatedPayloads.count == 1)
+        provider.authorizationStatus = .denied
+        detail.notes = "Still saved locally"
+        try WorkspaceStore.stage(detail, in: storage.mainContext)
+        try storage.mainContext.save()
+        service.updateLinkedEventNotes(for: id, note: detail.notes)
+        #expect(provider.eventsByID[eventID]?.notes == updated.notes)
+        #expect(provider.createdPayloads.count == 1 && provider.updatedPayloads.count == 1)
+        #expect(provider.requestCount == 0)
+        #expect(try WorkspaceStore.detail(id, in: storage.mainContext).notes == "Still saved locally")
+    }
+
+    @Test func confirmedSharedNoteUpdatesLinkedCalendarEvent() async throws {
+        let (storage, provider, defaults, suite) = try fixtures()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let id = UUID(), start = Date.now.addingTimeInterval(-3600)
+        let session = PomodoroSession(title: "Shared", startedAt: start, durationMinutes: 25, sessionID: id)
+        storage.mainContext.insert(session)
+        try WorkspaceStore.stage(.init(id: id), in: storage.mainContext)
+        try storage.mainContext.save()
+        let service = CalendarHistoryService(manager: CalendarManager(storeProvider: provider), context: storage.mainContext,
+            defaults: defaults, allowsCloud: false)
+        await service.add(session, calendarIdentifier: "target")
+        let eventID = try #require(provider.eventsByID.keys.first)
+        var detail = try WorkspaceStore.detail(id, in: storage.mainContext)
+        detail.notes = "Confirmed shared note"
+        let ownerID = try #require(defaults.string(forKey: "activeSessionDeviceID.v1").flatMap(UUID.init(uuidString:)))
+        let plan = SharedFocusPlan(focusMinutes: 25, breakMinutes: 5, longBreakMinutes: 15,
+            sessionsBeforeLongBreak: 4, cyclesEnabled: false, autoStartBreak: false, autoStartFocus: false,
+            calendarOwnerID: ownerID, calendarIdentifier: "target")
+        var state = try SharedFocusState.start(id: id, originID: ownerID, device: "Mac", title: session.title,
+            minutes: 25, commandID: UUID(), serverNow: start, detail: detail, plan: plan)
+        state.revision = 2
+        await service.reconcile(state)
+
+        #expect(provider.eventsByID[eventID]?.notes == CalendarSessionNotes.contents(id: id, note: "Confirmed shared note"))
+        #expect(provider.updatedPayloads.count == 1 && provider.createdPayloads.count == 1)
+        #expect(provider.requestCount == 0)
     }
 
     private func fixtures() throws -> (ModelContainer, FakeCalendarStoreProvider, UserDefaults, String) {

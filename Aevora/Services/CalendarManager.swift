@@ -32,6 +32,20 @@ struct CalendarEventRecord: Equatable, Sendable {
     var calendarIdentifier: String
 }
 
+enum CalendarSessionNotes {
+    static func marker(_ id: UUID) -> String { "Pomodoro session \(id.uuidString)" }
+
+    static func contents(id: UUID, note: String) -> String {
+        let marker = marker(id)
+        return note.isEmpty ? marker : marker + "\n\nNotes:\n" + note
+    }
+
+    static func matches(_ text: String?, id: UUID) -> Bool {
+        guard let text else { return false }
+        return text.components(separatedBy: .newlines).first == marker(id)
+    }
+}
+
 @MainActor
 protocol CalendarStoreProviding: AnyObject {
     var authorizationStatus: CalendarAuthorizationState { get }
@@ -54,6 +68,7 @@ protocol CalendarStoreProviding: AnyObject {
         startDate: Date?,
         endDate: Date
     ) throws
+    func updateEventWithNotes(identifier: String, title: String, startDate: Date, endDate: Date, notes: String) throws
     func removeEvent(identifier: String) throws
 }
 
@@ -151,6 +166,15 @@ private final class SystemCalendarStoreProvider: CalendarStoreProviding {
     func removeEvent(identifier: String) throws {
         guard let event = store.event(withIdentifier: identifier) else { return }
         try store.remove(event, span: .thisEvent)
+    }
+
+    func updateEventWithNotes(identifier: String, title: String, startDate: Date, endDate: Date, notes: String) throws {
+        guard let event = store.event(withIdentifier: identifier) else { throw SystemCalendarStoreError.calendarUnavailable }
+        event.title = title
+        event.startDate = startDate
+        event.endDate = max(endDate, startDate.addingTimeInterval(60))
+        event.notes = notes
+        try store.save(event, span: .thisEvent)
     }
 
     private static func descriptor(for calendar: EKCalendar) -> CalendarDescriptor {
@@ -260,11 +284,10 @@ final class CalendarManager {
 
     func events(forSessionID sessionID: UUID, startingAt startDate: Date) -> [CalendarEventRecord] {
         guard hasFullAccess else { return [] }
-        let marker = "Pomodoro session \(sessionID.uuidString)"
         let searchStart = startDate.addingTimeInterval(-60)
         let searchEnd = startDate.addingTimeInterval(14_400)
         return storeProvider.events(matchingStart: searchStart, end: searchEnd)
-            .filter { $0.notes == marker }
+            .filter { CalendarSessionNotes.matches($0.notes, id: sessionID) }
             .sorted { $0.startDate < $1.startDate }
     }
 }

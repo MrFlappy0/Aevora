@@ -54,7 +54,7 @@ private actor ControlledCloudTransport: CloudArchiveTransporting {
         if uploadStarted { return }
         await withCheckedContinuation { uploadObserver = $0 }
     }
-    func resumeUpload() { uploadContinuation?.resume(); uploadContinuation = nil }
+    func resumeUpload() { shouldSuspendUpload = false; uploadContinuation?.resume(); uploadContinuation = nil }
     func fetch() async throws -> LocalBackup? {
         fetches += 1
         if let error = nextFetchError {
@@ -142,7 +142,7 @@ struct CloudSyncServiceTests {
                                        immersionAutomatically: false))
     }
 
-    @Test func legacyUpgradeWaitsForConsentAndMergesLateOfflineEdits() async throws {
+    @Test func legacyArchiveUpgradesAutomaticallyAndMergesLateOfflineEdits() async throws {
         let suite = "Aevora.CloudTests.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: suite))
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
@@ -157,24 +157,20 @@ struct CloudSyncServiceTests {
         defaults.set(40, forKey: "focusMinutes")
 
         let initial = emptyArchive()
+        let legacyID = UUID()
+        var lastLegacy = initial
+        lastLegacy.projects = [.init(id: legacyID, name: "3.0 reconnecté")]
         let transport = ControlledCloudTransport(remote: initial)
         let service = CloudSyncService(defaults: defaults, identifier: "iCloud.test", transport: transport,
                                        baselineURL: baseline, canApplyArchive: { true })
         service.configure(container: store)
         defaults.set(true, forKey: "cloudSyncEnabled.v1")
-        await service.synchronize()
-        #expect(service.syncState == .archiveUpgradeRequired)
-        #expect(await transport.remote == initial)
-        #expect(await transport.uploads == 0)
-
-        // The last 3.0 write wins the race against the first 3.1 conversion.
-        let legacyID = UUID()
-        var lastLegacy = initial
-        lastLegacy.projects = [.init(id: legacyID, name: "3.0 reconnecté")]
+        // A concurrent 3.0 write wins the first upload; automatic upgrade must retry and merge it.
         await transport.setServerRecordChangeRace(updatedRemote: lastLegacy)
-        await service.approveArchiveUpgrade()
+        await service.synchronize()
         let upgraded = try #require(await transport.remote)
         #expect(upgraded.formatVersion == 2)
+        #expect(await transport.uploads == 2)
         #expect(Set(upgraded.projects.map(\.id)) == [local.id, legacyID])
         #expect(upgraded.workspace?.portablePreferences?["focusMinutes"] != nil)
 
@@ -223,7 +219,7 @@ struct CloudSyncServiceTests {
         #expect(attributes[.modificationDate] as? Date == oldDate)
     }
 
-    @Test func activeIntervalBlocksSyncAndIsRecheckedAfterFetch() async throws {
+    @Test func localWriteBlocksSyncAndIsRecheckedAfterFetch() async throws {
         let suite = "Aevora.CloudTests.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
@@ -247,7 +243,8 @@ struct CloudSyncServiceTests {
         await pending.value
         #expect(await transport.uploads == 0)
         #expect(try store.mainContext.fetchCount(FetchDescriptor<FocusProject>()) == 0)
-        #expect(service.status == String(localized: "Synchronisation en attente de la fin de l’intervalle. Les données restent locales."))
+        #expect(service.syncState == .pausedForTimer)
+        #expect(service.status == String(localized: "Une modification locale est en cours d’enregistrement. La synchronisation reprendra automatiquement."))
     }
 
     @Test func obsoleteFailureCannotReplaceDisabledStatus() async throws {
@@ -272,7 +269,7 @@ struct CloudSyncServiceTests {
         #expect(await transport.uploads == 0)
     }
 
-    @Test func intervalStartedDuringUploadDefersLocalMergeAndBaseline() async throws {
+    @Test func localWriteStartingDuringUploadDefersMergeAndBaseline() async throws {
         let suite = "Aevora.CloudTests.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: suite))
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
@@ -300,7 +297,8 @@ struct CloudSyncServiceTests {
         #expect(projects.count == 1)
         #expect(projects.first?.name == "Projet local")
         #expect(!FileManager.default.fileExists(atPath: baseline.path))
-        #expect(service.status == String(localized: "Synchronisation en attente de la fin de l’intervalle. Les données restent locales."))
+        #expect(service.syncState == .pausedForTimer)
+        #expect(service.status == String(localized: "Une modification locale est en cours d’enregistrement. La synchronisation reprendra automatiquement."))
     }
 
     @Test func remoteChangesApplyLocallyWithoutUploadingThemAgain() async throws {
@@ -523,31 +521,29 @@ struct CloudSyncServiceTests {
         #expect(service.status == String(localized: "Les données ont changé. Vérifie les conflits actualisés puis confirme à nouveau."))
     }
 
-    @Test func breakReadyAllowsSyncWhileActiveTimerBlocksIt() throws {
+    @Test func archiveSyncIsAllowedDuringFocusAndBreakButNotPendingCompletion() throws {
         let suite = "Aevora.CloudTimerGate.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
 
         let start = Date.now
         let timer = TimerSessionModel(defaults: defaults, now: start)
-        let canSync: () -> Bool = {
-            timer.pendingCompletion == nil && (timer.state == .ready || timer.state == .breakReady)
-        }
-        #expect(canSync())
+        let coordinator = CalendarCoordinator(timerSession: timer, defaults: defaults, publishesSurfaces: false)
+        #expect(coordinator.canSynchronizeArchive)
 
         timer.startOrPause(focusMinutes: 1, breakMinutes: 5, taskTitle: "Test", calendarIdentifier: "", now: start)
-        #expect(!canSync())
+        #expect(coordinator.canSynchronizeArchive)
 
         _ = timer.advance(to: start.addingTimeInterval(60), focusMinutes: 1, breakMinutes: 5)
         #expect(timer.state == .breakReady)
         #expect(timer.pendingCompletion != nil)
-        #expect(!canSync())
+        #expect(!coordinator.canSynchronizeArchive)
 
         let completed = try #require(timer.pendingCompletion)
         _ = timer.acknowledgeCompletion(id: completed.id)
         #expect(timer.state == .breakReady)
         #expect(timer.pendingCompletion == nil)
-        #expect(canSync())
+        #expect(coordinator.canSynchronizeArchive)
     }
 
     @Test func localEditDuringUploadDefersMergeWithoutOverwritingLocalChanges() async throws {
@@ -580,10 +576,18 @@ struct CloudSyncServiceTests {
         await transport.resumeUpload()
         await pending.value
 
-        #expect(service.syncState == .pending)
+        for _ in 0..<200 {
+            if await transport.fetches >= 2 && !service.isSyncing { break }
+            await Task.yield()
+        }
         let localNames = try Set(store.mainContext.fetch(FetchDescriptor<FocusProject>()).map(\.name))
-        #expect(localNames == ["Projet initial", "Édition locale pendant envoi"])
-        #expect(!FileManager.default.fileExists(atPath: baseline.path))
+        #expect(localNames == ["Projet distant", "Projet initial", "Édition locale pendant envoi"])
+        #expect(await transport.fetches >= 2)
+        #expect(!service.isSyncing)
+        #expect(service.lastSyncedAt != nil)
+        #expect(FileManager.default.fileExists(atPath: baseline.path))
+        let remoteNames = Set((await transport.remote)?.projects.map(\.name) ?? [])
+        #expect(remoteNames == ["Projet distant", "Projet initial", "Édition locale pendant envoi"])
     }
 }
 #endif

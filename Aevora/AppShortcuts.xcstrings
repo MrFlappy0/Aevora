@@ -37,6 +37,20 @@
             ]
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "${applicationName}でプロジェクトを選択"
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "${applicationName}에서 프로젝트 선택"
+            ]
+          }
+        },
         "nl" : {
           "stringSet" : {
             "state" : "translated",
@@ -44,6 +58,14 @@
               "Kies een project met ${applicationName}",
               "Selecteer een project in ${applicationName}",
               "Project kiezen met ${applicationName}"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Escolher um projeto com ${applicationName}"
             ]
           }
         },
@@ -103,6 +125,20 @@
             ]
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "${applicationName}でタスクを選択"
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "${applicationName}에서 작업 선택"
+            ]
+          }
+        },
         "nl" : {
           "stringSet" : {
             "state" : "translated",
@@ -110,6 +146,14 @@
               "Kies een taak met ${applicationName}",
               "Selecteer een taak in ${applicationName}",
               "Taak kiezen met ${applicationName}"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Escolher uma tarefa com ${applicationName}"
             ]
           }
         },
@@ -169,6 +213,20 @@
             ]
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "${applicationName}でタイマーを確認"
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "${applicationName}에서 타이머 보기"
+            ]
+          }
+        },
         "nl" : {
           "stringSet" : {
             "state" : "translated",
@@ -176,6 +234,14 @@
               "Bekijk de timer in ${applicationName}",
               "Controleer de timer in ${applicationName}",
               "Timer bekijken in ${applicationName}"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Consultar o cronômetro no ${applicationName}"
             ]
           }
         },
@@ -235,6 +301,20 @@
             ]
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "${applicationName}でプロフィールを開始"
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "${applicationName}에서 프로필 시작"
+            ]
+          }
+        },
         "nl" : {
           "stringSet" : {
             "state" : "translated",
@@ -242,6 +322,14 @@
               "Start een profiel met ${applicationName}",
               "Start een focusprofiel in ${applicationName}",
               "Profiel starten met ${applicationName}"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Iniciar um perfil com ${applicationName}"
             ]
           }
         },
@@ -301,6 +389,20 @@
             ]
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "${applicationName}で集中を開始"
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "${applicationName}에서 집중 시작"
+            ]
+          }
+        },
         "nl" : {
           "stringSet" : {
             "state" : "translated",
@@ -308,6 +410,14 @@
               "Start een focussessie met ${applicationName}",
               "Begin met focussen in ${applicationName}",
               "Focussessie starten met ${applicationName}"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Iniciar uma concentração com ${applicationName}"
             ]
           }
         },
@@ -367,6 +477,20 @@
             ]
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "${applicationName}でタイマーを再開"
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "${applicationName}에서 타이머 재개"
+            ]
+          }
+        },
         "nl" : {
           "stringSet" : {
             "state" : "translated",
@@ -374,6 +498,14 @@
               "Hervat de timer in ${applicationName}",
               "Ga verder met de timer in ${applicationName}",
               "Timer hervatten in ${applicationName}"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Retomar o cronômetro no ${applicationName}"
             ]
           }
         },
@@ -433,6 +565,20 @@
             ]
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "${applicationName}でタイマーを一時停止"
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "${applicationName}에서 타이머 일시 정지"
+            ]
+          }
+        },
         "nl" : {
           "stringSet" : {
             "state" : "translated",
@@ -440,6 +586,14 @@
               "Pauzeer de timer in ${applicationName}",
               "Zet de timer op pauze in ${applicationName}",
               "Timer pauzeren in ${applicationName}"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Pausar o cronômetro no ${applicationName}"
             ]
           }
         },

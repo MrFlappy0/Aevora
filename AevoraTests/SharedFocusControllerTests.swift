@@ -6,6 +6,16 @@ import Testing
 @testable import Aevora
 
 private actor SharedFocusTestTransport: SharedFocusTransporting {
+    private var fetchContinuation: CheckedContinuation<Void, Never>?
+    private var fetchObserver: CheckedContinuation<Void, Never>?
+    private var suspendNextFetch = false
+    private var fetching = false
+    func suspendFetch() { suspendNextFetch = true }
+    func waitForFetch() async {
+        if fetching { return }
+        await withCheckedContinuation { fetchObserver = $0 }
+    }
+    func resumeFetch() { fetchContinuation?.resume(); fetchContinuation = nil }
     var current: SharedFocusState?
     var receipts: [SharedFocusState] = []
     var loseNextReply = false
@@ -33,7 +43,16 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
     private func receipt() -> SharedFocusCloudStore.Receipt {
         .init(state: current, serverNow: now, receivedUptime: ProcessInfo.processInfo.systemUptime, uncertainty: 0)
     }
-    func fetch(account: String, resampleClock: Bool) -> SharedFocusCloudStore.Receipt { receipt() }
+    func fetch(account: String, resampleClock: Bool) async -> SharedFocusCloudStore.Receipt {
+        if suspendNextFetch {
+            suspendNextFetch = false
+            await withCheckedContinuation { continuation in
+                fetchContinuation = continuation; fetching = true
+                fetchObserver?.resume(); fetchObserver = nil
+            }
+        }
+        return receipt()
+    }
     func start(id: UUID, device: String, title: String, minutes: Int, commandID: UUID,
                expected: SharedFocusState?, detail: WorkspaceArchive.Detail?,
                organization: SessionOrganizationSnapshot?, plan: SharedFocusPlan?, prepared: Bool, account: String) throws -> SharedFocusCloudStore.Receipt {
@@ -65,6 +84,39 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
 @MainActor struct SharedFocusControllerTests {
     private func container() throws -> ModelContainer {
         try ModelContainer(for: Schema(PomodoroSchemaV3.models), configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+    }
+
+    @Test func commandQueuedDuringFetchSurvivesReadAndRestart() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let storage = try container()
+        let transport = SharedFocusTestTransport()
+        let controller = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: false)
+        controller.setEnabled(true)
+        await controller.synchronize()
+        await transport.suspendFetch()
+        let read = Task { await controller.synchronize() }
+        await transport.waitForFetch()
+        let id = UUID()
+        try controller.start(id: id, title: "Queued", minutes: 25, detail: nil, organization: nil, commandID: UUID())
+        await transport.resumeFetch()
+        await read.value
+        #expect(controller.pending)
+        let restored = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: false)
+        #expect(restored.pending)
+        await restored.synchronize()
+        #expect(!restored.pending)
+        #expect(restored.state?.id == id)
+        restored.suspendForAccountChange()
+        restored.activateUnifiedIfIdle()
+        #expect(defaults.bool(forKey: "unifiedCloudReactivationRequired.v1"))
+        #expect(restored.checkedAt == nil)
     }
 
     @Test func retiredProjectionConsentNeverEnablesSharedAuthority() throws {
@@ -147,6 +199,35 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
         #expect(defaults.string(forKey: "selectedFocusActivityID.v1") == nil)
     }
 
+    @Test func sharedNoteRetryAfterLostReplyKeepsOneCommand() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let storage = try container()
+        let transport = SharedFocusTestTransport()
+        let controller = SharedFocusController(timer: TimerSessionModel(defaults: defaults), context: storage.mainContext,
+            defaults: defaults, transport: transport, storageURL: url, automaticallyPolls: false)
+        controller.setEnabled(true)
+        await controller.synchronize()
+        let id = UUID()
+        try controller.start(id: id, title: "Shared", minutes: 25, detail: nil, organization: nil, commandID: UUID())
+        await controller.synchronize()
+        let state = try #require(controller.state)
+        var detail = WorkspaceArchive.Detail(id: id)
+        detail.notes = "Offline note"
+        try controller.updateDetail(detail, expectedRevision: state.revision)
+        await transport.loseReply()
+        await controller.synchronize()
+        #expect(controller.pending)
+        let restarted = SharedFocusController(timer: TimerSessionModel(defaults: defaults), context: storage.mainContext,
+            defaults: defaults, transport: transport, storageURL: url, automaticallyPolls: false)
+        await restarted.synchronize()
+        #expect(!restarted.pending)
+        #expect(restarted.state?.detail?.notes == "Offline note")
+        #expect(restarted.state?.revision == state.revision + 1)
+    }
+
     @Test func lostCompletionReplyRestartsAndSavesExactlyOnce() async throws {
         let suite = "shared-focus-test-" + UUID().uuidString
         let defaults = try #require(UserDefaults(suiteName: suite))
@@ -211,7 +292,8 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
         await controller.synchronize()
         #expect(controller.pending)
         #expect(controller.message != nil)
-        #expect(controller.checkedAt != nil)
+        #expect(controller.checkedAt == nil)
+        #expect(defaults.bool(forKey: "unifiedCloudReactivationRequired.v1"))
         #expect(timer.startOrPause(focusMinutes: 10, breakMinutes: 5, taskTitle: "Local", calendarIdentifier: "") == nil)
         #expect(timer.advance(to: .distantFuture, focusMinutes: 10, breakMinutes: 5) == nil)
         #expect(timer.pendingCompletion == nil)

@@ -99,7 +99,7 @@ struct CalendarSessionPanel: View {
                     catch { coordinator.appMessage = error.localizedDescription }
                 }
             } message: {
-                Text("Le titre, la date et la durée de cette session remplaceront ceux de l’événement lié. L’historique reste inchangé.")
+                Text("Le titre, la date, la durée et les notes de cette session remplaceront ceux de l’événement lié. L’historique reste inchangé.")
             }
             .confirmationDialog("Créer un nouvel événement ?", isPresented: $confirmsReinsertion) {
                 Button("Ajouter au calendrier") {

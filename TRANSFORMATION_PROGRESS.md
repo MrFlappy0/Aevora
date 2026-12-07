@@ -1,5 +1,45 @@
 # Transformation Aevora — point de reprise
 
+## Clôture 3.3 — 7 décembre 2026
+
+Recettes visuelles et matérielles confirmées par le propriétaire : site navigateur, Mac/iPhone/iPad, stabilité du statut, notes Mac, zéro pop-up, EventKit accord/refus, iCloud hors ligne/reconnexion/retry et Dynamic Type. Version finale **3.3 (17)**. Aucun lancement Xcode Cloud, déploiement CloudKit Production ou distribution. Compteurs automatisés antérieurs conservés dans VALIDATION.md.
+
+
+## Site et skills — passe du 7 décembre 2026
+
+Skills locales enrichies avec références Apple/SwiftUI 27 et frontend/web-quality. Site : aperçu jour/semaine/année, lien FAQ et SVG dédiés au cadran, aux appareils et au contexte de session. Contrôles statiques réussis ; rendu navigateur non vérifié. Réservation fixe du statut Focus sur mobile compact/paysage reste à corriger/valider. Aucun test Swift relancé.
+
+## Orchestration 3.3 — 7 décembre 2026
+
+Le catalogue principal a été reconstruit depuis `HEAD` selon le choix du propriétaire et complété. Les cinq catalogues `.xcstrings` incluent pt-BR, ja et ko ; `xcstringstool` passe. Ces trois traductions machine restent à faire relire nativement et aucun rendu localisé n’est certifié. Site 3.3 refondu ; syntaxe JS, chemins locaux (41 références selon l’agent) et `git diff --check -- website` passent. L’aperçu navigateur local reste à inspecter. Run complet macOS du 18:17:50 : **273/273 réussis, 0 échec, 0 ignoré** (139 test runs). Les workflows Notes et sidebar passent dans cette suite ; l’échec intermittent du run précédent n’a pas été reproduit. Build iOS générique après intégration des langues réussi. Le test iPhone n’a pas démarré : l’UDID n’apparaissait plus parmi les destinations compatibles. Version inchangée à **3.2 (16)**. Détails dans HANDOFF.md et VALIDATION.md.
+
+## Historique et démarrage macOS — 7 décembre 2026
+
+Refonte de l’ajout manuel en cartes adaptatives Session/Détails/Notes avec barre d’actions fixe, sans changer l’enregistrement ni l’identité des sessions. Nouveau Réglage Général macOS : ouverture à la connexion via `SMAppService.mainApp`, état système observé et approbation guidée ; aucune activation implicite. Tests `ManualSessionTests` 4/4 ; compilation iOS générique réussie ; 6 chaînes traduites sur les 7 locales. Recette visuelle et essai de prochaine connexion sur Mac restent ouverts.
+
+## Notes/continuité — 7 décembre 2026
+
+Notes postérieures synchronisées automatiquement dans l’événement Calendrier existant après sauvegarde locale/validation partagée, sans prompt ni création ; titre, dates et UUID préservés. Statut confirmé retiré de Focus hors état transitoire/erreur. Debounce CloudSync ramené à 200 ms ; polling Shared Focus de secours inchangé à 2 s. Tests simulés macOS **268/268**, build iOS générique réussi. Recette EventKit/iCloud et validation visuelle sur appareils restent ouvertes (VALIDATION.md).
+
+## 3.3 — 7 décembre 2026
+
+Calendrier : écriture explicite unique, UUID et ancien format conservés ; notes partagées, retry et redémarrage testés. Changements : migration d’archive automatique après consentement, compte valide et minuteur inactif ; statut de connexion partagé discret ; TextEditor de notes inline sur Mac avec sauvegarde/persistance existante. Validation post-changement : Mac 266 tests Swift/32 suites + UI 5/5 ; iPhone physique 265 tests Swift/32 suites + UI 2/2 ; 0 échec. Le test d’upgrade injecte une écriture concurrente et confirme retry/fusion. Pas de run iPad après ces changements. Aucune modification hors périmètre ni version. Traduction auto upgrade dans 7 langues ; les parcours UI restent en français. Restent iPad physique, EventKit réel accord/refus, CloudKit multi-appareils hors ligne/reconnexion/retry et revue UI des 7 langues + Dynamic Type min/défaut/max. Certificat Mac Development absent ; UI Mac ad hoc sans entitlements. Branche `codex/aevora-3.2`, HEAD `9cfe1bc` ; aucun bump, merge, commit, tag, push, Production CloudKit ni Xcode Cloud.
+
+
+## Sessions manuelles 3.3 — 7 décembre 2026
+
+Formulaire Historique et persistance avec identité stable, projet et notes ; validation et rollback isolés. Compilation et tests ciblés Mac réussis ; recettes UI, Calendrier, synchronisation, exports et traductions à compléter.
+
+
+## 3.3 — sécurité et concurrence, 7 décembre 2026
+
+Séparation désactivation de sécurité/mode UI ; consentement unifié versionné et verrou durable après changement de compte/conteneur ; génération contrôlée après await ; commandes pending préservées ; historique hors chemin de confirmation ; contexte canonique isolé et métadonnées Calendrier locales conservées dans la fusion additive. **62/62 réussis sur Mac dans 7 suites**. Correction produit ciblée `LocalBackup.apply` après le round-trip initial d’états Calendrier ; corrections ultérieures limitées aux attentes et au faux transport de tests. DerivedData neuf hors sandbox. Recettes physiques/interactives et revue linguistique restent ouvertes.
+
+
+## Passation pour demain — 3.3
+
+Cadrage complet dans 3.3enhance.md, copies des captures conservées. Développement interrompu à la demande du propriétaire : sept fichiers Swift WIP, sans compilation/test ni commit/push. Premier travail de reprise : relire le diff et corriger le chemin de désactivation iCloud avant de stabiliser les nouvelles règles de concurrence et la sync active. Sessions manuelles, notes Calendrier, localisation et validations restent à réaliser.
+
 ## Retour Cloud — warnings et recette Historique
 
 Échec après clic signalé par capture, sans xcresult Cloud disponible. Correction de la visibilité des points d'interaction dans la recette UI ; ajout d'un identifiant de scroll sans changement visuel. Deux warnings applicatifs supprimés, builds/tests ciblés relancés. Pas de test désactivé ni d'assouplissement des assertions métier. Conserver 3.2 (16) et repousser vers main ; le propriétaire relance lui-même Cloud.
@@ -426,3 +466,6 @@ Lot précédent `8b0e619777cf3ad69f9a5a4a0df2e563f337a7c4` poussé et SHA distan
 Après la dernière modification : BuildProject iOS 4,178 s, macOS 4,992 s ; 210/210 tests chaque destination (logs 17:56:34 iOS et 17:56:47 Mac) ; SwiftPM 131/19 suites (1,104 s) ; Release signée réussie, codesign --verify --deep --strict reconfirmé ; aucun symbole DesignLab, fixture de preview ou marqueur Debug dans le binaire ; Navigator 0 issue ; snapshots/tokens identiques, 703 clés app/37 widget avec six traductions cibles complètes. Rendus Mac contrôlés : 54 ; previews compact AX allemand et Historique Bilan/Sessions français générées et inspectées. Aucun clic Mac réel : DeviceInteraction n’offre pas My Mac, System Events UI elements enabled=false hors sandbox. Aucun changement de droits système effectué.
 
 La phase 05 reste En cours : pas de recette clavier/VoiceOver/multifenêtre réelle, captures interactives et matrice complète restantes, pas de mesure CPU/RSS/énergie nouvelle ni validation matérielle/serveur. Galerie et ZIP Bureau actualisés, intégrité vérifiée ; aucune distribution/version/tag.
+# 07/12/2026 — Notes / Calendrier 3.3
+
+Tests logiciels ciblés terminés : 62/62 sur 7 suites macOS ; trois nouvelles chaînes présentes dans les sept langues. La validation visuelle, le Dynamic Type et les recettes iCloud/EventKit sur Mac, iPhone et iPad restent à exécuter (VALIDATION.md).

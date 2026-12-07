@@ -112,7 +112,7 @@ final class CalendarHistoryService {
         return manager.calendar(identifier: event.calendarIdentifier)?.allowsContentModifications == true
     }
 
-    /// Explicit action only: editing history never silently rewrites EventKit.
+    /// Explicit action for title/date changes; note edits sync separately after the user saves them.
     func updateEvent(for session: PomodoroSession) throws {
         guard let id = session.sessionID, !busy.contains(id), !session.isDeleted else { throw SharedFocusError.unavailable }
         let metadata = try context.fetch(FetchDescriptor<SessionOrganization>()).first { $0.sessionID == id }
@@ -121,10 +121,30 @@ final class CalendarHistoryService {
               manager.calendar(identifier: event.calendarIdentifier)?.allowsContentModifications == true else {
             throw SharedFocusError.unavailable
         }
-        try manager.storeProvider.updateEvent(identifier: reference, title: String(localized: "Concentration · \(session.title)"),
-            startDate: session.startedAt, endDate: session.startedAt.addingTimeInterval(Double(session.durationMinutes) * 60))
+        let detail = try WorkspaceStore.detail(id, in: context)
+        try manager.storeProvider.updateEventWithNotes(identifier: reference, title: String(localized: "Concentration · \(session.title)"),
+            startDate: session.startedAt, endDate: session.startedAt.addingTimeInterval(Double(session.durationMinutes) * 60),
+            notes: CalendarSessionNotes.contents(id: id, note: detail.notes))
         try store(.confirmed, id: id, reference: reference)
         messages[id] = String(localized: "Écriture confirmée dans Calendrier. La présence actuelle peut être vérifiée séparément.")
+    }
+
+    /// Best-effort note sync for an existing event. Never prompts for access or creates an event.
+    func updateLinkedEventNotes(for id: UUID, note: String) {
+        guard !busy.contains(id), manager.refreshAuthorizationStatus() else { return }
+        do {
+            let query = FetchDescriptor<PomodoroSession>(predicate: #Predicate { $0.sessionID == id })
+            guard let session = try context.fetch(query).first, !session.isDeleted else { return }
+            let metadata = try context.fetch(FetchDescriptor<SessionOrganization>()).first { $0.sessionID == id }
+            guard metadata?.deletedAt == nil,
+                  let event = try event(for: session), let reference = event.identifier,
+                  manager.calendar(identifier: event.calendarIdentifier)?.allowsContentModifications == true else { return }
+            let notes = CalendarSessionNotes.contents(id: id, note: note)
+            guard event.notes != notes else { return }
+            try manager.storeProvider.updateEventWithNotes(identifier: reference, title: event.title,
+                startDate: event.startDate, endDate: event.endDate, notes: notes)
+            try store(.confirmed, id: id, reference: reference)
+        } catch { messages[id] = error.localizedDescription }
     }
 
     private func store(_ status: Status, id: UUID, reference: String? = nil) throws {
@@ -179,6 +199,7 @@ final class CalendarHistoryService {
             try await write(id: id, title: title, start: eventStart,
                 end: eventStart.addingTimeInterval(Double(eventMinutes) * 60), calendarIdentifier: calendarIdentifier,
                 allowCloudClaim: defaults.bool(forKey: SharedFocusController.authorityKey) || CloudSyncService.shared.isEnabled,
+                note: detail.notes,
                 validate: {
                     let metadata = try self.context.fetch(FetchDescriptor<SessionOrganization>()).first { $0.sessionID == id }
                     guard metadata?.deletedAt == nil, !session.isDeleted,
@@ -216,19 +237,25 @@ final class CalendarHistoryService {
             }
             let end = state.completedAt ?? state.deadline ?? Date.now.addingTimeInterval(Double(state.remainingSeconds))
             if let reference = existing?.identifier {
-                try manager.storeProvider.updateEvent(identifier: reference, title: String(localized: "Concentration · \(state.title)"),
-                    startDate: nil, endDate: end)
+                let title = String(localized: "Concentration · \(state.title)")
+                let notes = CalendarSessionNotes.contents(id: state.id, note: state.detail?.notes ?? "")
+                if existing?.notes != notes, let existing {
+                    try manager.storeProvider.updateEventWithNotes(identifier: reference, title: title,
+                        startDate: existing.startDate, endDate: end, notes: notes)
+                } else {
+                    try manager.storeProvider.updateEvent(identifier: reference, title: title, startDate: nil, endDate: end)
+                }
                 try store(.confirmed, id: state.id, reference: reference)
             } else {
                 try await write(id: state.id, title: state.title, start: state.startedAt, end: end,
-                    calendarIdentifier: identifier, allowCloudClaim: true)
+                    calendarIdentifier: identifier, allowCloudClaim: true, note: state.detail?.notes ?? "")
             }
             appliedRevisions[state.id] = state.revision
         } catch { messages[state.id] = error.localizedDescription }
     }
 
     private func write(id: UUID, title: String, start: Date, end: Date,
-                       calendarIdentifier: String, allowCloudClaim: Bool, validate: () throws -> Void = {}) async throws {
+                       calendarIdentifier: String, allowCloudClaim: Bool, note: String, validate: () throws -> Void = {}) async throws {
         let detail = try WorkspaceStore.detail(id, in: context)
         if let reference = detail.calendarReference, manager.storeProvider.event(withIdentifier: reference) != nil {
             try store(.confirmed, id: id, reference: reference)
@@ -261,7 +288,7 @@ final class CalendarHistoryService {
         // Persist uncertainty BEFORE EventKit; a crash between its commit and ours cannot cause a second insertion.
         try store(.uncertain, id: id)
         guard let reference = try manager.storeProvider.createEvent(title: String(localized: "Concentration · \(title)"),
-            notes: "Pomodoro session \(id.uuidString)", startDate: start, endDate: end, calendarIdentifier: calendar.id),
+            notes: CalendarSessionNotes.contents(id: id, note: note), startDate: start, endDate: end, calendarIdentifier: calendar.id),
               !reference.isEmpty else { throw SharedFocusError.unavailable }
         try store(.confirmed, id: id, reference: reference)
         messages[id] = String(localized: "Écriture confirmée dans Calendrier. La présence actuelle peut être vérifiée séparément.")

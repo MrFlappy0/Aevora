@@ -221,3 +221,98 @@ struct WorkspaceMigrationTests {
         #expect(try WorkspaceStore.detail(id, in: store.mainContext).originalMinutes == 25)
     }
 }
+
+#if !SWIFT_PACKAGE
+@Suite @MainActor
+struct ManualSessionTests {
+    @Test func acceptsCompletedSessionAndKeepsNotesPrivateFromCSV() throws {
+        let store = try ModelContainer(for: Schema(versionedSchema: PomodoroSchemaV3.self), configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+        let project = FocusProject(name: "Projet choisi")
+        store.mainContext.insert(project)
+        try store.mainContext.save()
+
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let start = now.addingTimeInterval(-90 * 60)
+        let id = UUID()
+        let defaultsName = "ManualSessionTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: defaultsName))
+        defer { defaults.removePersistentDomain(forName: defaultsName) }
+        let timer = TimerSessionModel(defaults: defaults, now: now)
+        let activeID = try #require(timer.startOrPause(focusMinutes: 25, breakMinutes: 5, taskTitle: "Active", calendarIdentifier: "", now: now))
+        let activeDeadline = timer.deadline
+        let activeGeneration = timer.transitionGeneration
+        try ManualSessionStore.save(id: id, title: "Session manuelle", start: start, minutes: 45,
+                                   projectID: project.id, notes: "Note privée", container: store, now: now)
+        #expect(timer.sessionID == activeID)
+        #expect(timer.state == .focusing)
+        #expect(timer.deadline == activeDeadline)
+        #expect(timer.transitionGeneration == activeGeneration)
+        #expect(timer.completedFocusCount == 0)
+
+        let context = ModelContext(store)
+        let session = try #require(context.fetch(FetchDescriptor<PomodoroSession>()).first)
+        #expect(session.sessionID == id)
+        #expect(session.title == "Session manuelle")
+        #expect(session.startedAt == start)
+        #expect(session.durationMinutes == 45)
+        #expect(try context.fetch(FetchDescriptor<SessionOrganization>()).first?.projectName == "Projet choisi")
+        #expect(try WorkspaceStore.detail(id, in: context).notes == "Note privée")
+
+        let organization = try context.fetch(FetchDescriptor<SessionOrganization>())
+        let csv = HistoryExport.csv(records: HistoryExport.records(sessions: [session], organization: organization))
+        #expect(csv.contains("Session manuelle"))
+        #expect(csv.contains("Projet choisi"))
+        #expect(!csv.contains("Note privée"))
+        #expect(HistorySummary(sessions: [session], interval: DateInterval(start: start.addingTimeInterval(-1), end: now)).minutes == 45)
+    }
+
+    @Test func rejectsFutureStartAndSessionEndingAfterNow() throws {
+        let store = try ModelContainer(for: Schema(versionedSchema: PomodoroSchemaV3.self), configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        #expect(throws: (any Error).self) {
+            try ManualSessionStore.save(id: UUID(), title: "Future", start: now.addingTimeInterval(60), minutes: 1,
+                                        projectID: nil, notes: "", container: store, now: now)
+        }
+        #expect(throws: (any Error).self) {
+            try ManualSessionStore.save(id: UUID(), title: "Inachevée", start: now.addingTimeInterval(-30), minutes: 1,
+                                        projectID: nil, notes: "", container: store, now: now)
+        }
+        #expect(try ModelContext(store).fetch(FetchDescriptor<PomodoroSession>()).isEmpty)
+    }
+
+    @Test func savesAndRetriesWithoutDuplicates() throws {
+        let store = try ModelContainer(for: Schema(versionedSchema: PomodoroSchemaV3.self), configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+        let project = FocusProject(name: "Project")
+        store.mainContext.insert(project)
+        try store.mainContext.save()
+        let id = UUID(), now = Date(), start = now.addingTimeInterval(-3600)
+        for _ in 0..<2 {
+            try ManualSessionStore.save(id: id, title: "Work", start: start, minutes: 30, projectID: project.id, notes: "Note", container: store, now: now)
+        }
+        let check = ModelContext(store)
+        #expect(try check.fetch(FetchDescriptor<PomodoroSession>()).count == 1)
+        #expect(try check.fetch(FetchDescriptor<SessionOrganization>()).first?.projectID == project.id)
+        #expect(try WorkspaceStore.detail(id, in: check).notes == "Note")
+    }
+
+    @Test func rejectsUnfinishedAndRollsBackFailedSave() throws {
+        let store = try ModelContainer(for: Schema(versionedSchema: PomodoroSchemaV3.self), configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+        let now = Date()
+        #expect(throws: (any Error).self) {
+            try ManualSessionStore.save(id: UUID(), title: "Work", start: now, minutes: 1, projectID: nil, notes: "", container: store, now: now)
+        }
+        #expect(throws: (any Error).self) {
+            try ManualSessionStore.save(id: UUID(), title: "Work", start: now.addingTimeInterval(-3600), minutes: 0, projectID: nil, notes: "", container: store, now: now)
+        }
+        let pending = FocusProject(name: "Unsaved")
+        store.mainContext.insert(pending)
+        enum Failure: Error { case save }
+        #expect(throws: (any Error).self) {
+            try ManualSessionStore.save(id: UUID(), title: "Work", start: now.addingTimeInterval(-3600), minutes: 20, projectID: nil, notes: "Note", container: store, now: now, save: { _ in throw Failure.save })
+        }
+        #expect(try ModelContext(store).fetch(FetchDescriptor<PomodoroSession>()).isEmpty)
+        #expect(try ModelContext(store).fetch(FetchDescriptor<SessionDetail>()).isEmpty)
+        #expect(store.mainContext.hasChanges)
+    }
+}
+#endif

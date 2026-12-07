@@ -295,7 +295,7 @@ struct TitleValidationTests {
         #expect(scene.taskName == boundaryTitle)
     }
 
-    @Test(arguments: ["fr", "en", "vi", "es", "nl", "de", "zh-Hans"])
+    @Test(arguments: ["fr", "en", "vi", "es", "nl", "de", "zh-Hans", "pt-BR", "ja", "ko"])
     func validationErrorMessagesResolveInAllLanguages(_ language: String) {
         let locale = Locale(identifier: language)
         let empty = String(localized: "Le titre ne peut pas être vide.", locale: locale)

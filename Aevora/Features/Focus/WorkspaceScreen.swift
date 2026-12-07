@@ -148,7 +148,7 @@ private struct WorkspaceEditor: View {
     }
 }
 
-/// A private context sheet. Merely viewing it never writes a note or changes attribution.
+/// A private context editor. Merely viewing it never writes a note or changes attribution.
 struct SessionContextEditor: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -159,6 +159,7 @@ struct SessionContextEditor: View {
     let sessionID: UUID?
     let titleQuery: String
     var onChooseTitle: ((String) -> Void)?
+    var inlineNotesOnly = false
     @State private var notes = ""
     @State private var activityID: UUID?
     @State private var capturedID: UUID?
@@ -170,6 +171,43 @@ struct SessionContextEditor: View {
     @State private var error: String?
 
     var body: some View {
+        Group {
+            if inlineNotesOnly {
+                inlineNotesEditor
+            } else {
+                sheetEditor
+            }
+        }
+        .onAppear(perform: load)
+        .onChange(of: CalendarCoordinator.shared.sharedFocus?.pending) { _, pending in
+            sharedCommandChanged(pending: pending)
+        }
+        .frame(minWidth: inlineNotesOnly ? 0 : 300, minHeight: inlineNotesOnly ? 0 : 360)
+    }
+
+    private var inlineNotesEditor: some View {
+        VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
+            HStack {
+                Text("Notes").font(.headline)
+                Spacer()
+                Button("Enregistrer", systemImage: "checkmark") { save() }
+                    .disabled(loadFailed || queuedDetail != nil || notes.utf8.count > 32_768)
+            }
+            TextEditor(text: $notes)
+                .frame(minHeight: 112)
+                .padding(6)
+                .background(.background, in: RoundedRectangle(cornerRadius: AevoraRadius.compact))
+                .overlay(RoundedRectangle(cornerRadius: AevoraRadius.compact).stroke(.quaternary, lineWidth: 0.75))
+                .disabled(!loaded || loadFailed || queuedDetail != nil)
+                .accessibilityIdentifier("focus.sessionNotes.editor")
+            if queuedDetail != nil, let shared = CalendarCoordinator.shared.sharedFocus {
+                SharedFocusStatusView(controller: shared)
+            }
+            if let error { Text(error).foregroundStyle(.red) }
+        }
+    }
+
+    private var sheetEditor: some View {
         NavigationStack {
             Form {
                 Section("Notes") {
@@ -203,39 +241,46 @@ struct SessionContextEditor: View {
                     Button("Enregistrer") { save() }.disabled(loadFailed || queuedDetail != nil || notes.utf8.count > 32_768)
                 }
             }
-            .onAppear {
-                guard !loaded else { return }
-                loaded = true; capturedID = sessionID
-                do {
-                    if let sessionID {
-                        let shared = CalendarCoordinator.shared.sharedFocus
-                        let state = shared?.enabled == true && shared?.state?.id == sessionID ? shared?.state : nil
-                        let detail = try state?.detail ?? WorkspaceStore.detail(sessionID, in: context)
-                        originalSharedRevision = state?.revision
-                        notes = detail.notes; activityID = detail.activityID; originalDetail = detail
-                    } else { notes = preparationNote; activityID = UUID(uuidString: selectedActivity) }
-                } catch { self.error = error.localizedDescription; loadFailed = true }
-            }
-            .onChange(of: CalendarCoordinator.shared.sharedFocus?.pending) { _, pending in
-                guard pending == false, let queuedDetail,
-                      let state = CalendarCoordinator.shared.sharedFocus?.state else { return }
-                if state.id == queuedDetail.id, state.detail?.notes == queuedDetail.notes,
-                   state.detail?.activityID == queuedDetail.activityID,
-                   state.detail?.categoryID == queuedDetail.categoryID {
-                    dismiss()
-                } else {
-                    self.queuedDetail = nil
-                    if state.id == queuedDetail.id {
-                        originalSharedRevision = state.revision
-                        originalDetail = state.detail
-                    } else {
-                        loadFailed = true
-                    }
-                    error = String(localized: "La session a changé sur un autre appareil. Actualisez avant de renouveler votre commande.")
-                }
-            }
         }
-        .frame(minWidth: 300, minHeight: 360)
+    }
+
+    private func load() {
+        guard !loaded else { return }
+        loaded = true; capturedID = sessionID
+        do {
+            if let sessionID {
+                let shared = CalendarCoordinator.shared.sharedFocus
+                let state = shared?.enabled == true && shared?.state?.id == sessionID ? shared?.state : nil
+                let detail = try state?.detail ?? WorkspaceStore.detail(sessionID, in: context)
+                originalSharedRevision = state?.revision
+                notes = detail.notes; activityID = detail.activityID; originalDetail = detail
+            } else { notes = preparationNote; activityID = UUID(uuidString: selectedActivity) }
+        } catch { self.error = error.localizedDescription; loadFailed = true }
+    }
+
+    private func sharedCommandChanged(pending: Bool?) {
+        guard pending == false, let queuedDetail,
+              let state = CalendarCoordinator.shared.sharedFocus?.state else { return }
+        if state.id == queuedDetail.id, state.detail?.notes == queuedDetail.notes,
+           state.detail?.activityID == queuedDetail.activityID,
+           state.detail?.categoryID == queuedDetail.categoryID {
+            if inlineNotesOnly {
+                originalSharedRevision = state.revision
+                originalDetail = state.detail
+                self.queuedDetail = nil
+            } else {
+                dismiss()
+            }
+        } else {
+            self.queuedDetail = nil
+            if state.id == queuedDetail.id {
+                originalSharedRevision = state.revision
+                originalDetail = state.detail
+            } else {
+                loadFailed = true
+            }
+            error = String(localized: "La session a changé sur un autre appareil. Actualisez avant de renouveler votre commande.")
+        }
     }
 
     private func save() {
@@ -271,13 +316,15 @@ struct SessionContextEditor: View {
                     detail.categoryID = categoryID; detail.categoryName = categories.first { $0.id == categoryID }?.name ?? ""
                 }
                 try WorkspaceStore.stage(detail, in: isolated); try isolated.save()
+                originalDetail = detail
                 CloudSyncService.shared.scheduleSync()
+                CalendarCoordinator.shared.historyCalendar?.updateLinkedEventNotes(for: capturedID, note: detail.notes)
             } else {
                 preparationNote = notes
                 selectedActivity = activityID?.uuidString ?? ""
                 if let activity = activities.first(where: { $0.id == activityID }) { onChooseTitle?(activity.name) }
             }
-            dismiss()
+            if !inlineNotesOnly { dismiss() }
         } catch { self.error = error.localizedDescription }
     }
 }
