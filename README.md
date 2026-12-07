@@ -116,7 +116,7 @@ xcodebuild -project Aevora.xcodeproj -scheme Aevora \
 
 ## Project status and references
 
-Aevora's source is prepared as version 3.4 (18); Git release status is recorded in [Validation](VALIDATION.md). Local builds and test suites, real-device checks, and distribution each have separate status. CloudKit Production deployment and Xcode Cloud execution are outside this source release. The app has a native Mac inspector, editable in-session notes, widgets and Live Activities backed by the same timer engine, and a quiet iCloud continuity state. The static website includes interactive timer, sync, notes, and statistics examples. See the [Roadmap](ROADMAP.md) and [Validation](VALIDATION.md) for what remains.
+Aevora's source is prepared as version 3.4 (18); Git release status is recorded in [Validation](VALIDATION.md). Local builds and test suites, real-device checks, and distribution each have separate status. CloudKit Production deployment and Xcode Cloud execution are outside this source release. The app has a native Mac inspector, editable in-session notes, widgets and Live Activities backed by the same timer engine, and a quiet iCloud continuity state. Its static site now pairs the product previews with scroll-revealed storytelling, a pinned Focus/Tasks/History device stage, and interactive timer, sync, notes, and statistics examples. See the [Roadmap](ROADMAP.md) and [Validation](VALIDATION.md) for what remains.
 
 - [Current state](CURRENT_STATE.md)
 - [Validation record and open device checks](VALIDATION.md)

@@ -1,3 +1,10 @@
+## Site vitrine 3.4 — 7 décembre 2026
+
+- Reprise visuelle de l’accueil sur les codes d’un site produit cinématique : fond sombre, hero à forte échelle, navigation vitrée qui se compacte, éléments révélés au scroll et scène sticky reliant Focus, Tasks et History.
+- Démonstrations timer/sync/notes/historique préservées, mouvement réduit pris en charge, pages support/confidentialité alignées sur la version source 3.4.
+- Validé statiquement : JavaScript, 64 liens/références locales, 3 SVG, CSS et diff. Aperçu visuel navigateur local bloqué par la politique du protocole `file:`; aucune publication web.
+- À terminer : commit de ce lot et push de la branche `main` (version 3.4, build 18), avec le tag existant `3.4` conservé sur `f88d38e`.
+
 ## Jalon source Aevora 3.4 (18) — 7 décembre 2026
 
 - Configuration version alignée à **3.4 (18)** dans les huit configurations Xcode des cibles app, widgets et tests.
@@ -5,7 +12,7 @@
 - Fiabilité/site : message d’erreur Shared Focus traduit dans les dix langues avec commentaire traducteur; échec de nettoyage Calendar conservé et diagnostiqué; animations fluides réduites et initialiseurs indépendants pour les composants du site.
 - Documentation : README avec fonctionnalités et roadmap; matrice de validation, état et passation mis à jour.
 - Vérification : SwiftPM **161/161**, Xcode Debug/Release Mac+iOS générique **4/4**, `AevoraTests` Mac **268/268**; aucun test UI validé (runner tué avant connexion), aucun test iOS/simulateur (CoreSimulator indisponible). Cinq catalogues compilés, contrôles statiques du site réussis, `git diff --check` propre.
-- À terminer : revue visuelle sur appareils, recettes CloudKit/EventKit réelles, puis commit/tag `3.4` et push source `main`. Aucun CloudKit Production ni Xcode Cloud.
+- À terminer : revue visuelle sur appareils et recettes CloudKit/EventKit réelles. Le commit et le tag `3.4` locaux existent; la refonte du site est le lot courant avant le push source `main`. Aucun CloudKit Production ni Xcode Cloud.
 
 ## Neutralisation Continuity et finition Mac — 07/12/2026
 

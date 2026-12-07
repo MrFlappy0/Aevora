@@ -1,3 +1,11 @@
+## Refonte web Aevora 3.4 — 7 décembre 2026
+
+Fichiers modifiés : `website/index.html`, `website/assets/site.css`, `website/assets/site.js`, `website/support.html`, `website/privacy.html`, `README.md`, `VALIDATION.md`, `CURRENT_STATE.md`, `TRANSFORMATION_PROGRESS.md`. Le site reprend les révélations au scroll, navigation vitrée et scène sticky de la référence Droppy, avec contenu et captures Aevora; `prefers-reduced-motion` est respecté.
+
+Vérifications source : JavaScript valide; 64 liens/références sans cible manquante; 3 SVG valides; CSS équilibré; `git diff --check` propre. Le navigateur a refusé le protocole `file:`; le rendu post-refonte reste à vérifier visuellement. Aucun déploiement site effectué.
+
+Prochaine action exacte : indexer seulement ces fichiers du lot, committer, puis tenter `git push origin main --tags`. Le release commit `f88d38e`, le commit de passation `817f0af` et le tag annoté `3.4` (pointant sur `f88d38e`) sont déjà locaux. Les deux suppressions préexistantes `.agents/skills/*/SKILL.md` sont hors lot.
+
 ## Jalon Aevora 3.4 (18) — 7 décembre 2026
 
 Configuration Xcode 3.4 (18) dans les huit configurations. README/roadmap, matrice VALIDATION, état et progression actualisés. SwiftPM **161/161 (21 suites)**; Xcode Debug/Release Mac+iOS générique **4/4 builds réussis sans signature**; `AevoraTests` macOS **268/268 (32 suites)**; 5 catalogues `.xcstrings` compilés; site **61 références locales/fragments, 3 SVG** valides; `git diff --check` propre.

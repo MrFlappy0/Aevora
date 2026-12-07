@@ -10,11 +10,18 @@
 | Tests XCTest/Swift Testing Xcode macOS (`AevoraTests`) | **268/268 tests, 32 suites réussis** | Exécution app-only `TEST SUCCEEDED`. Le test complet du scheme a aussi passé ces 268 tests, puis `AevoraUITests-Runner` a été tué avant connexion; aucun test UI n’est validé. |
 | Tests Xcode iOS / simulateur | **Non exécutés** | Seuls les placeholders génériques sont listés; `CoreSimulatorService` est indisponible. Aucun test appareil n’a démarré. |
 | Catalogues de chaînes | **5/5 `.xcstrings` compilés** avec `xcrun xcstringstool compile` | Aucun contrôle de traduction par locuteur natif ou rendu de chaque langue sur appareil. |
-| Site statique | **JavaScript valide; 61 références locales/fragments et 3 SVG valides** | Contrôle statique seulement, aucun aperçu navigateur après modification. |
+| Site statique 3.4 | **JavaScript valide; 64 références locales/fragments sans erreur; 3 SVG valides; CSS équilibré** | Contrôle statique après refonte. L’ouverture du fichier local a été refusée par la politique du navigateur; aucun aperçu visuel post-refonte n’est revendiqué. |
 | Diff | **`git diff --check` propre** | Contrôle de whitespace et marqueurs de conflit, pas un test fonctionnel. |
 | Recettes réelles | **Ouvertes** | Aucune validation physique post-changement de Dynamic Type, iCloud/CloudKit multiappareil, EventKit ou notifications. Aucun déploiement CloudKit Production et aucun lancement Xcode Cloud. |
 
 Les journaux et le résultat Xcode sont conservés sous `/private/tmp/aevora-3.4-validation/` dans l’environnement de cette session. Les preuves de build/test simulé ne remplacent pas les recettes physiques décrites ci-dessous.
+
+## Site vitrine Aevora 3.4 — 7 décembre 2026
+
+- Direction inspirée de la page d’accueil de [getdroppy.app](https://getdroppy.app/) : navigation vitrée persistante, hero cinématique, apparitions au défilement, scène d’appareils fixe synchronisée aux chapitres Focus/Tasks/History, et transitions réduites selon `prefers-reduced-motion`. La structure, les textes et les médias restent propres à Aevora.
+- Pages mises à jour en version source 3.4. Les démonstrations du minuteur, des notes, de la continuité et de l’historique restent des illustrations locales indépendantes de l’application et de CloudKit.
+- Contrôles source : `node --check website/assets/site.js`; 64 références locales et fragments dans les trois pages sans cible manquante; aucun identifiant dupliqué; 3 SVG XML valides; 331 accolades CSS ouvrantes/fermantes; `git diff --check` propre.
+- Limite visuelle : le navigateur a refusé le protocole de fichier local; aucun aperçu navigateur post-refonte n’a été inspecté. Aucun déploiement du site n’a été fait.
 
 ## 07/12/2026 — inspecteur natif macOS et continuité iCloud silencieuse
 

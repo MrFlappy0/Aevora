@@ -159,4 +159,54 @@
       });
     });
   });
+
+  initialize('motion', () => {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const header = document.querySelector('.site-header');
+    if (header) {
+      let scheduled = false;
+      const updateHeader = () => {
+        header.classList.toggle('is-scrolled', window.scrollY > 24);
+        const art = document.querySelector('.hero-art');
+        if (art && !reducedMotion) art.style.setProperty('--hero-shift', `${Math.min(window.scrollY * 0.045, 32)}px`);
+        scheduled = false;
+      };
+      window.addEventListener('scroll', () => {
+        if (scheduled) return;
+        scheduled = true;
+        window.requestAnimationFrame(updateHeader);
+      }, { passive: true });
+      updateHeader();
+    }
+
+    if (reducedMotion || !('IntersectionObserver' in window)) return;
+    const revealItems = [...document.querySelectorAll('[data-reveal]')];
+    if (revealItems.length) {
+      const revealObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('is-visible');
+          revealObserver.unobserve(entry.target);
+        });
+      }, { threshold: 0.12, rootMargin: '0px 0px -7% 0px' });
+      document.documentElement.classList.add('motion-ready');
+      revealItems.forEach(item => revealObserver.observe(item));
+    }
+
+    const steps = [...document.querySelectorAll('[data-journey-step]')];
+    const slides = [...document.querySelectorAll('[data-journey-slide]')];
+    if (!steps.length || !slides.length) return;
+    const journeyObserver = new IntersectionObserver(entries => {
+      const visible = entries.filter(entry => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (!visible) return;
+      const activeKey = visible.target.dataset.journeyStep;
+      steps.forEach(step => step.classList.toggle('is-current', step === visible.target));
+      slides.forEach(slide => {
+        const isCurrent = slide.dataset.journeySlide === activeKey;
+        slide.classList.toggle('is-current', isCurrent);
+        slide.setAttribute('aria-hidden', String(!isCurrent));
+      });
+    }, { threshold: [0.2, 0.48, 0.72], rootMargin: '-34% 0px -34% 0px' });
+    steps.forEach(step => journeyObserver.observe(step));
+  });
 })();
