@@ -4,7 +4,7 @@ Fichiers modifiés : `website/index.html`, `website/assets/site.css`, `website/a
 
 Vérifications source : JavaScript valide; 64 liens/références sans cible manquante; 3 SVG valides; CSS équilibré; `git diff --check` propre. Le navigateur a refusé le protocole `file:`; le rendu post-refonte reste à vérifier visuellement. Aucun déploiement site effectué.
 
-Commit site `011b416` poussé sur `origin/main`; le tag `3.4` a aussi été poussé et continue de pointer sur le release commit `f88d38e`; `817f0af` reste dans l’historique de `main`. Aucun déploiement séparé du site. Les deux suppressions préexistantes `.agents/skills/*/SKILL.md` sont restées hors commit. Prochaine action exacte : effectuer une revue visuelle responsive dans un aperçu navigateur autorisé; aucun changement de code requis pour le push.
+Commit site `011b416` poussé sur le dépôt app `origin/main`; les mêmes sources ont été poussées sur `MrFlappy0/aevora-site:main` au commit `d6f398ca36fa093866188652ac4b36993ee5f6b5` (parent `160062c`). Le `CNAME` et les assets existants ont été conservés. Le tag `3.4` pointe toujours sur le release commit `f88d38e`. Ce push synchronise les sources GitHub, sans confirmer le déploiement ni la purge de cache du site public. Les deux suppressions préexistantes `.agents/skills/*/SKILL.md` sont restées hors commit. Prochaine action : revue visuelle responsive dans un aperçu navigateur autorisé.
 
 ## Jalon Aevora 3.4 (18) — 7 décembre 2026
 

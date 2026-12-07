@@ -2,7 +2,7 @@
 
 `website/index.html` et `site.css` reprennent une présentation sombre et cinématique avec navigation vitrée fixe, apparitions au défilement, scène d’appareils collée et progression Focus/Tasks/History. Le mouvement respecte `prefers-reduced-motion`; le contenu, les captures et les démonstrations restent propres à Aevora. Les pages support et confidentialité indiquent maintenant le source 3.4.
 
-Vérifications : JavaScript syntaxiquement valide; 64 liens/références locales et fragments sans cible manquante, aucun ID dupliqué; 3 SVG XML valides; CSS équilibré; `git diff --check` propre. Le navigateur a refusé le fichier local : le rendu visuel post-refonte n’a pas été inspecté. Le commit site `011b416` est poussé sur `origin/main`; le tag `3.4` est poussé sans avoir été déplacé et reste sur `f88d38e`. Aucun déploiement distinct du site n’a été réalisé. Prochaine action exacte : revue visuelle responsive via un aperçu navigateur autorisé, sans changement de code requis.
+Vérifications : JavaScript syntaxiquement valide; 64 liens/références locales et fragments sans cible manquante, aucun ID dupliqué; 3 SVG XML valides; CSS équilibré; `git diff --check` propre. Le navigateur a refusé le fichier local : le rendu visuel post-refonte n’a pas été inspecté. Les sources du site sont dans le dépôt app (`011b416`) et dans le dépôt dédié `MrFlappy0/aevora-site:main` (`d6f398c`). Le tag `3.4` reste sur `f88d38e`. Ce push synchronise les sources GitHub; il ne confirme ni déploiement ni purge de cache du site public. Prochaine action : revue visuelle responsive après disponibilité d’un aperçu navigateur autorisé.
 
 ## Revue macOS après capture — 7 décembre 2026
 

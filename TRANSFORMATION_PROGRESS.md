@@ -3,7 +3,7 @@
 - Reprise visuelle de l’accueil sur les codes d’un site produit cinématique : fond sombre, hero à forte échelle, navigation vitrée qui se compacte, éléments révélés au scroll et scène sticky reliant Focus, Tasks et History.
 - Démonstrations timer/sync/notes/historique préservées, mouvement réduit pris en charge, pages support/confidentialité alignées sur la version source 3.4.
 - Validé statiquement : JavaScript, 64 liens/références locales, 3 SVG, CSS et diff. Aperçu visuel navigateur local bloqué par la politique du protocole `file:`; aucune publication web.
-- Commit site `011b416` poussé sur `origin/main`. Tag `3.4` également poussé et conservé sur `f88d38e`. Aucun déploiement séparé du site. Aperçu visuel navigateur responsive à compléter quand un aperçu autorisé est disponible.
+- Commit site `011b416` poussé sur le dépôt app; le même site est synchronisé dans `MrFlappy0/aevora-site:main` au commit `d6f398ca36fa093866188652ac4b36993ee5f6b5`, en conservant `CNAME` et assets existants. Tag `3.4` conservé sur `f88d38e`. Le push de sources ne confirme pas le déploiement public; aperçu visuel responsive à compléter quand un aperçu autorisé est disponible.
 
 ## Jalon source Aevora 3.4 (18) — 7 décembre 2026
 
