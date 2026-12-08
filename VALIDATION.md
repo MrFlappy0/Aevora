@@ -1,3 +1,17 @@
+## Continuity Engine — JSON CloudKit compact, 8 décembre 2026
+
+- Changement : `CloudArchiveTransport.upload` utilise un encodage JSON trié compact dédié. Le schéma Codable, les noms de clés et les représentations de valeurs restent ceux de `LocalBackup`; le décodage commun accepte le payload compact. `encoded()` reste indenté pour les exports utilisateur. Les validations de contenu et le plafond existant de 20 000 000 octets sont conservés; aucun format, schéma CloudKit, mécanisme de migration, plafond ou donnée n’a été changé.
+- Mesure SwiftPM Debug synthétique sur le même lot de fixtures :
+
+| Sessions | JSON lisible | JSON compact CloudKit | Réduction |
+| ---: | ---: | ---: | ---: |
+| 50 000 | 18 444 935 octets | 13 843 600 octets | 24,9 % |
+| 100 000 | 36 884 935 octets | 27 683 600 octets | 24,9 % |
+
+- À 100 000 sessions, encodage médian incluant la validation dans les deux cas : 334,080 ms lisible, 315,285 ms compact (−5,6 %); fusion médiane 701,421 ms. Décodage sauté car les deux encodages dépassent 20 000 000 octets. Le compactage réduit les octets et modestement le temps d’encodage de cette mesure; il ne résout pas la limite à 100k. Ne pas inférer latence, débit, RAM d’app ou coût CloudKit de cette fixture synthétique.
+- Validation : benchmark activé SwiftPM `HistoryPerformanceTests/measurePhase09ScalabilityAndBackupWhenRequested`, 1/1 réussi; Xcode macOS `WorkspaceMigrationTests` + `CloudSyncServiceTests`, 25/25 réussis et suite applicative complète `AevoraTests` 284/284 en 32 suites; build générique iOS non signé, `BUILD SUCCEEDED`; `git diff --check` réussi. Les premiers appels Xcode sandboxés ont échoué avant test sur le plugin `PreviewsMacros.Common`; la relance hors sandbox a passé. L’échec initial de compilation du nouveau test de taille a été corrigé en calculant les deux tailles avant l’assertion; aucune de ces tentatives échouées n’est comptée comme validation.
+- Les tests CloudSync utilisent un transport simulé et vérifient l’upload ainsi que l’absence d’upload sur polling inchangé; aucune connexion CloudKit/APNs réelle. Aucun appareil de test dédié disponible selon le propriétaire. Pas de signature, installation, Production, versionnement ou release.
+
 ## 08/12/2026 — Continuity Engine, premier lot
 
 - Fast path archive : `CloudArchiveTransport` interroge d’abord les champs système CloudKit (`desiredKeys: []`), compare `recordChangeTag`, et réutilise l’archive décodée en mémoire quand la version est inchangée. Un changement de compte invalide ce cache. Le téléchargement de l’asset et son décodage complet restent le chemin de premier chargement et de changement de version. Aucun champ ni format CloudKit n’a changé.

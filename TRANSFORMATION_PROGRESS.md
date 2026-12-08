@@ -1,3 +1,10 @@
+## Continuity Engine — compactage de l’asset CloudKit, 8 décembre 2026
+
+- L’upload CloudKit encode maintenant `LocalBackup` en JSON trié sans espaces. Les clés et valeurs Codable restent identiques; les décodeurs existants acceptent ce JSON. L’export/restauration de l’utilisateur conserve l’encodeur indenté. Validation et plafond 20 000 000 octets s’appliquent aux deux chemins; aucune suppression, hausse de limite, migration ou changement de schéma.
+- Mesure synthétique SwiftPM Debug : 50k sessions 18 444 935 → 13 843 600 octets (−24,9 %); 100k 36 884 935 → 27 683 600 octets (−24,9 %). À 100k, l’archive demeure au-dessus de 20 Mo et doit être partitionnée par un futur format compatible avant de pouvoir être synchronisée. Encodage médian 100k 334,08 → 315,29 ms (−5,6 %); validation incluse des deux côtés. Mesure ponctuelle du même hôte/configuration, pas une mesure réseau ni un budget garanti.
+- Validation : test benchmark SwiftPM activé 1/1; `WorkspaceMigrationTests` + `CloudSyncServiceTests` 25/25; suite applicative macOS `AevoraTests` 284/284 en 32 suites; build iOS générique non signé réussi; `git diff --check` propre. Les tests Xcode ont dû être exécutés hors sandbox parce que le plugin Preview échouait avant compilation dans le sandbox.
+- Reste ouvert : pas d’appareil de test disponible selon le propriétaire, donc pas de recette CloudKit/APNs Development, de métrique réseau physique ni de convergence réelle. Profilage utilisable, énergie, allocations/RSS isolés restent à établir. Production, signature, installation personnelle et release non touchées.
+
 ## Fiabilité du snapshot actif — 8 décembre 2026
 
 Audit ciblé : le chemin de restauration supprimait silencieusement les bytes JSON invalides et les formats plus récents que v4. Correction : mettre les bytes d’origine en quarantaine avant de libérer la clé active; verrouiller les écritures si la copie ne peut pas être relue. Les suites ciblées vérifient la conservation des données et la restauration des formats connus. Pas de changement au format v4, au moteur du minuteur ou à l’historique.

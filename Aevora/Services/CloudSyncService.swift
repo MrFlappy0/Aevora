@@ -136,7 +136,7 @@ actor CloudArchiveTransport: CloudArchiveTransporting {
 
     func upload(_ archive: LocalBackup) async throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")
-        try archive.encoded().write(to: url, options: .atomic)
+        try archive.encodedCloudArchive().write(to: url, options: .atomic)
         defer { try? FileManager.default.removeItem(at: url) }
         let value = record ?? CKRecord(recordType: "PomodoroArchive", recordID: recordID)
         value["archive"] = CKAsset(fileURL: url)

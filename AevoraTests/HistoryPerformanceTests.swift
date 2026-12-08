@@ -128,14 +128,21 @@ struct HistoryPerformanceTests {
             LocalBackup.Organization(sessionID: s.id, taskID: taskIDs[idx % 20], projectID: projIDs[idx % 5], projectName: "Projet \(idx % 5)", deletedAt: nil)
         }
         let prefs = LocalBackup.Preferences(focusMinutes: 25, breakMinutes: 5, appearanceMode: 0, dailyGoalMinutes: 0, autoStartBreak: false, autoStartFocus: false, immersionAutomatically: false)
+        let halfBackup = LocalBackup(sessions: Array(bSessions.prefix(50_000)), tasks: tasks, projects: projects,
+            organization: Array(bOrgs.prefix(50_000)), preferences: prefs)
+        let halfPrettyBytes = try halfBackup.encoded().count
+        let halfCompactBytes = try halfBackup.encodedCloudArchive().count
+        print("PHASE09_BACKUP count=50000 pretty_bytes=\(halfPrettyBytes) compact_bytes=\(halfCompactBytes)")
         let backup = LocalBackup(sessions: bSessions, tasks: tasks, projects: projects, organization: bOrgs, preferences: prefs)
         var remote = backup
         remote.sessions[0].title = "Modified remote"
 
         var encSamples: [Double] = []
+        var compactEncSamples: [Double] = []
         var decSamples: [Double] = []
         var mergeSamples: [Double] = []
         var payloadBytes = 0
+        var compactPayloadBytes = 0
         for _ in 0..<3 {
             let tEnc = clock.now
             try backup.validate()
@@ -144,6 +151,13 @@ struct HistoryPerformanceTests {
             let data = try encoder.encode(backup)
             payloadBytes = data.count
             encSamples.append(ms(tEnc))
+
+            let tCompact = clock.now
+            try backup.validate()
+            let compactEncoder = JSONEncoder()
+            compactEncoder.outputFormatting = [.sortedKeys]
+            compactPayloadBytes = try compactEncoder.encode(backup).count
+            compactEncSamples.append(ms(tCompact))
 
             let tDec = clock.now
             if data.count <= 20_000_000 {
@@ -156,6 +170,6 @@ struct HistoryPerformanceTests {
             mergeSamples.append(ms(tMerge))
         }
         let decodeMedian = decSamples.isEmpty ? "skipped-over-limit" : String(decSamples.sorted()[decSamples.count / 2])
-        print("PHASE09_BACKUP count=\(backupCount) bytes=\(payloadBytes) max_archive_bytes=20000000 exceeds_limit=\(payloadBytes > 20_000_000) enc_median_ms=\(encSamples.sorted()[1]) dec_median_ms=\(decodeMedian) merge_median_ms=\(mergeSamples.sorted()[1])")
+        print("PHASE09_BACKUP count=\(backupCount) pretty_bytes=\(payloadBytes) compact_bytes=\(compactPayloadBytes) max_archive_bytes=20000000 compact_exceeds_limit=\(compactPayloadBytes > 20_000_000) enc_median_ms=\(encSamples.sorted()[1]) compact_enc_median_ms=\(compactEncSamples.sorted()[1]) dec_median_ms=\(decodeMedian) merge_median_ms=\(mergeSamples.sorted()[1])")
     }
 }

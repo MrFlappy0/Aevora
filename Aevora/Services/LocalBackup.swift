@@ -140,6 +140,17 @@ nonisolated struct LocalBackup: Codable, Equatable, Sendable {
         guard data.count <= 20_000_000 else { throw BackupError.invalid(String(localized: "fichier supérieur à 20 Mo.")) }
         return data
     }
+
+    /// Compact JSON for the CloudKit asset. The Codable keys and value formats are
+    /// unchanged; existing clients can decode it while the user export stays readable.
+    func encodedCloudArchive() throws -> Data {
+        try validate()
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let data = try encoder.encode(self)
+        guard data.count <= 20_000_000 else { throw BackupError.invalid(String(localized: "fichier supérieur à 20 Mo.")) }
+        return data
+    }
 }
 
 @MainActor enum BackupStore {
