@@ -54,6 +54,12 @@
 - Contrôles supplémentaires : trois catalogues app/raccourcis/widgets compilés (`Localizable.xcstrings`, `AppShortcuts.xcstrings`, `AevoraWidgets/Localizable.xcstrings`); `git diff --check` propre; `sh -n scripts/release-testflight.sh` et son affichage `--help` passent. Aucun préflight de release n’a été exécuté.
 - Restent hors preuve : UI Mac/iOS post-changement, CoreSimulator, appareils physiques, livraison APNs, convergence CloudKit Development, EventKit réel/calendrier partagé, signature/archives et Xcode Cloud.
 
+## 08/12/2026 — inventaire destinations matérielles
+
+- `xcrun devicectl list devices` voit un iPhone 18 Pro physique appairé et plusieurs simulateurs iOS arrêtés. `xcrun simctl list devices available` échoue car `CoreSimulatorService`/`simdiskimaged` ne répond pas; `xcodebuild -showdestinations` ne propose que My Mac et des placeholders iOS.
+- Aucun produit n’a été installé, lancé ni remplacé sur l’iPhone; le bundle existant et ses données n’ont pas été inspectés. L’appareil est personnel et aucun compte de test CloudKit ni autorisation de remplacement d’installation n’a été fourni.
+- Intervention minimale pour ICLOUD-032-05 : désigner un iPhone/iPad de test ou autoriser explicitement une installation Development sur l’appareil appairé, et fournir un compte iCloud de test partagé. Conserver le même conteneur/environnement Development sur un deuxième produit signé. Ne pas utiliser les données personnelles; pas de reset ni de CloudKit Production.
+
 ## Aevora source 3.4 (18) — matrice de validation, 7 décembre 2026
 
 | Surface | Résultat observé | Portée et limite |
