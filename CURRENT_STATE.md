@@ -8,6 +8,8 @@ Le cache conditionnel réduit structurellement le téléchargement de l’asset 
 
 Ordonnanceur étendu : chaque scène SwiftUI enregistre son état actif et si Focus est sélectionné. Zéro poll périodique sans scène au premier plan; réveil immédiat à la reprise et à l’ouverture de Focus; secours 5 s sur Focus visible, 2 s si commande en attente, 15 s avec session active ailleurs, 60 s au repos. `NWPathMonitor` réveille le chemin partagé puis l’archive lors d’une reconnexion avec scène active, sans remplacer la confirmation CloudKit ni son `retryAfter`. `SharedFocusControllerTests` **20/20**, `AevoraTests` **284/284 en 32 suites**, build iOS générique réussi. Mesure interappareil et validation de fenêtres réelles restent ouvertes.
 
+Revue Fast Path : les confirmations `accountStatus`/`userRecordID` entourant les écritures privées et le nonce serveur de l’horloge restent en place, car les retirer rendrait moins fiable le blocage d’un résultat d’un ancien compte ou d’un échantillon de temps périmé. Leur coût réseau réel n’a pas été mesuré; aucun gain réseau n’est attribué à cette décision. Voir `VALIDATION.md`.
+
 ## Récupération du snapshot du minuteur — 8 décembre 2026
 
 Un snapshot local invalide ou d’un format futur n’est plus supprimé au démarrage. Ses octets sont conservés sous une clé `pomodoro.activeTimer.recovery.v1.<UUID>` avant que la clé active soit libérée; les nouvelles sessions ne remplacent pas cette copie. Si la mise en quarantaine ne peut pas être vérifiée, les écritures du snapshot restent bloquées pour préserver l’original. Dans Sauvegarde, chaque copie peut maintenant être exportée en JSON brut; elle n’est ni modifiée ni réimportée par cette version.
