@@ -22,6 +22,9 @@ struct BackupScreen: View {
     @AppStorage("focusProfiles.v1") private var storedProfiles = Data()
     @State private var exportDocument: BackupDocument?
     @State private var exporting = false
+    @State private var exportFilename = "Aevora-sauvegarde"
+    @State private var exportingRecovery = false
+    @State private var recoverySnapshots = [TimerSnapshotRecovery]()
     @State private var importing = false
     @State private var incoming: LocalBackup?
     @State private var baseline: LocalBackup?
@@ -52,6 +55,21 @@ struct BackupScreen: View {
                 }
                 Text("Préférences incluses : durées concentration/pause, apparence, objectif quotidien, démarrages automatiques et immersion.")
                     .font(.footnote).foregroundStyle(.secondary)
+            }
+            if !recoverySnapshots.isEmpty {
+                Section("Récupération du minuteur") {
+                    Text("Aevora a préservé les données brutes d’un état du minuteur qu’elle ne peut pas lire. Enregistre une copie JSON pour la conserver ou la transmettre à une version compatible. Cette copie n’est pas réimportée dans Aevora.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                    ForEach(Array(recoverySnapshots.enumerated()), id: \.element.id) { index, snapshot in
+                        LabeledContent("Taille", value: snapshot.data.count.formatted(.byteCount(style: .file)))
+                        Button("Enregistrer une copie", systemImage: "square.and.arrow.up") {
+                            exportDocument = BackupDocument(data: snapshot.data)
+                            exportFilename = "Aevora-minuteur-recuperation-\(index + 1)"
+                            exportingRecovery = true
+                            exporting = true
+                        }
+                    }
+                }
             }
             if !canRestoreData() {
                 Section { Text("Termine la session ou la pause et prépare une concentration avant de fusionner ou d’annuler une fusion. La prévisualisation et l’export restent disponibles.").foregroundStyle(.secondary) }
@@ -97,15 +115,18 @@ struct BackupScreen: View {
         }
         .formStyle(.grouped)
         .navigationTitle("Sauvegarde")
+        .onAppear { recoverySnapshots = TimerSessionModel.recoverySnapshots() }
         .onDisappear {
             activeTask?.cancel()
             activeTask = nil
             processing = false
         }
         .fileExporter(isPresented: $exporting, document: exportDocument, contentType: .json,
-                      defaultFilename: "Aevora-sauvegarde") { result in
+                      defaultFilename: exportFilename) { result in
             switch result {
-            case .success: message = String(localized: "Sauvegarde enregistrée.")
+            case .success:
+                message = String(localized: exportingRecovery ? "Copie du snapshot enregistrée." : "Sauvegarde enregistrée.")
+                exportingRecovery = false
             case .failure(let error): message = error.localizedDescription
             }
         }
@@ -180,6 +201,8 @@ struct BackupScreen: View {
                 }.value
                 guard !Task.isCancelled else { return }
                 exportDocument = BackupDocument(data: data)
+                exportFilename = "Aevora-sauvegarde"
+                exportingRecovery = false
                 exporting = true
             } catch is CancellationError {
                 return

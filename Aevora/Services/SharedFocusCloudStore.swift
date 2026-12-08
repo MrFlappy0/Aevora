@@ -12,14 +12,55 @@ nonisolated protocol SharedFocusTransporting: Sendable {
                organization: SessionOrganizationSnapshot?, plan: SharedFocusPlan?, prepared: Bool, account: String) async throws -> SharedFocusCloudStore.Receipt
     func changes(account: String, since token: CKServerChangeToken?) async throws
         -> (completed: [SharedFocusState], token: CKServerChangeToken?, more: Bool)
-    func reserveArchive(id: UUID, account: String) async throws
-    func releaseArchive(id: UUID, account: String) async throws
+    func reserveArchive(id: UUID, account: String) async throws -> UUID
+    func releaseArchive(id: UUID, fence: UUID, account: String) async throws
 }
 
 actor SharedFocusCloudStore: SharedFocusTransporting {
-    private struct ArchiveReservation: Codable {
+    struct ArchiveReservation: Codable, Equatable {
+        static let currentFormatVersion = 2
+        static let leaseDuration: TimeInterval = 10 * 60
+        static let legacyLeaseDuration: TimeInterval = 10 * 60
+
+        let formatVersion: Int
         let archiveReservation: UUID
+        let ownerID: UUID?
+        let fence: UUID?
+        let expiresAt: Date?
         let state: SharedFocusState
+
+        init(archiveReservation: UUID, ownerID: UUID, fence: UUID, expiresAt: Date, state: SharedFocusState) {
+            formatVersion = Self.currentFormatVersion
+            self.archiveReservation = archiveReservation
+            self.ownerID = ownerID
+            self.fence = fence
+            self.expiresAt = expiresAt
+            self.state = state
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case formatVersion, archiveReservation, ownerID, fence, expiresAt, state
+        }
+
+        init(from decoder: Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            formatVersion = try values.decodeIfPresent(Int.self, forKey: .formatVersion) ?? 1
+            archiveReservation = try values.decode(UUID.self, forKey: .archiveReservation)
+            ownerID = try values.decodeIfPresent(UUID.self, forKey: .ownerID)
+            fence = try values.decodeIfPresent(UUID.self, forKey: .fence)
+            expiresAt = try values.decodeIfPresent(Date.self, forKey: .expiresAt)
+            state = try values.decode(SharedFocusState.self, forKey: .state)
+        }
+
+        var isSupported: Bool { (1...Self.currentFormatVersion).contains(formatVersion) }
+
+        func isExpired(serverNow: Date, uncertainty: TimeInterval, recordModifiedAt: Date?) -> Bool {
+            guard serverNow.timeIntervalSinceReferenceDate.isFinite,
+                  uncertainty.isFinite, uncertainty >= 0 else { return false }
+            let expiration = expiresAt ?? recordModifiedAt?.addingTimeInterval(Self.legacyLeaseDuration)
+            guard let expiration, expiration.timeIntervalSinceReferenceDate.isFinite else { return false }
+            return serverNow.addingTimeInterval(-uncertainty) >= expiration
+        }
     }
 
     struct Receipt: Sendable {
@@ -99,19 +140,39 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
         try await confirm(account)
     }
 
-    func reserveArchive(id: UUID, account: String) async throws {
+    func reserveArchive(id: UUID, account: String) async throws -> UUID {
         try await prepare(account)
         let current = try await record("current")
         let state: SharedFocusState
         if let current {
             guard let data = current["payload"] as? Data else { throw SharedFocusError.invalid }
             if let reservation = try? JSONDecoder().decode(ArchiveReservation.self, from: data) {
-                guard reservation.archiveReservation == id else { throw SharedFocusError.conflict }
-                try await confirm(account)
-                return
+                guard reservation.isSupported else { throw SharedFocusError.invalid }
+                if reservation.archiveReservation == id, reservation.ownerID == ownerID,
+                   let fence = reservation.fence, reservation.expiresAt != nil {
+                    // The same acquisition token is idempotent after a lost response/relaunch.
+                    return fence
+                }
+                if reservation.archiveReservation == id, reservation.ownerID == nil {
+                    // Upgrade this installation's pre-fencing journal entry in place.
+                    let sample = try await serverClock(account: account, force: true)
+                    let fence = UUID()
+                    let upgraded = ArchiveReservation(archiveReservation: id, ownerID: ownerID, fence: fence,
+                        expiresAt: sample.0.addingTimeInterval(ArchiveReservation.leaseDuration + sample.2),
+                        state: reservation.state)
+                    try await reserveWrite(current, payload: JSONEncoder().encode(upgraded), account: account)
+                    return fence
+                }
+                let sample = try await serverClock(account: account, force: true)
+                guard reservation.isExpired(serverNow: sample.0, uncertainty: sample.2,
+                                            recordModifiedAt: current.modificationDate) else {
+                    throw SharedFocusError.conflict
+                }
+                state = reservation.state
+            } else {
+                state = try SharedFocusState.decode(data)
+                guard state.terminal else { throw SharedFocusError.notApplicable }
             }
-            state = try SharedFocusState.decode(data)
-            guard state.terminal else { throw SharedFocusError.notApplicable }
         } else {
             // A valid idle marker lets older clients read the canonical record after release.
             let epoch = Date(timeIntervalSince1970: 0)
@@ -121,16 +182,24 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
         let canonical = current ?? CKRecord(recordType: "AevoraActiveSession",
                                            recordID: .init(recordName: "current", zoneID: zoneID))
         // The reservation deliberately has no top-level session fields. Older writers fail closed.
-        let payload = try JSONEncoder().encode(ArchiveReservation(archiveReservation: id, state: state))
+        let sample = try await serverClock(account: account, force: true)
+        let fence = UUID()
+        let reservation = ArchiveReservation(archiveReservation: id, ownerID: ownerID, fence: fence,
+            expiresAt: sample.0.addingTimeInterval(ArchiveReservation.leaseDuration + sample.2), state: state)
+        let payload = try JSONEncoder().encode(reservation)
         try await reserveWrite(canonical, payload: payload, account: account)
+        return fence
     }
 
-    func releaseArchive(id: UUID, account: String) async throws {
+    func releaseArchive(id: UUID, fence: UUID, account: String) async throws {
         try await prepare(account)
         guard let canonical = try await record("current"),
               let data = canonical["payload"] as? Data,
               let reservation = try? JSONDecoder().decode(ArchiveReservation.self, from: data),
-              reservation.archiveReservation == id else { return }
+              reservation.isSupported,
+              reservation.archiveReservation == id,
+              reservation.ownerID == ownerID,
+              reservation.fence == fence else { return }
         try reservation.state.validate()
         try await reserveWrite(canonical, payload: JSONEncoder().encode(reservation.state), account: account)
     }
@@ -167,6 +236,10 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
         let sample = try await serverClock(account: account, force: resampleClock)
         let state = try canonical.map { record -> SharedFocusState in
             guard let payload = record["payload"] as? Data else { throw SharedFocusError.invalid }
+            if let reservation = try? JSONDecoder().decode(ArchiveReservation.self, from: payload) {
+                guard reservation.isSupported else { throw SharedFocusError.invalid }
+                return reservation.state
+            }
             return try SharedFocusState.decode(payload)
         }
         try await confirm(account)
@@ -187,6 +260,10 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
         }
         guard let canonical = try await record("current"), let payload = canonical["payload"] as? Data else {
             throw SharedFocusError.staleSession
+        }
+        if let reservation = try? JSONDecoder().decode(ArchiveReservation.self, from: payload) {
+            guard reservation.isSupported else { throw SharedFocusError.invalid }
+            throw SharedFocusError.conflict
         }
         let current = try SharedFocusState.decode(payload)
         guard current.id == command.sessionID else {
@@ -213,6 +290,10 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
         let canonical = try await record("current")
         let current = try canonical.map { value -> SharedFocusState in
             guard let data = value["payload"] as? Data else { throw SharedFocusError.invalid }
+            if let reservation = try? JSONDecoder().decode(ArchiveReservation.self, from: data) {
+                guard reservation.isSupported else { throw SharedFocusError.invalid }
+                throw SharedFocusError.conflict
+            }
             return try SharedFocusState.decode(data)
         }
         if current?.id == id, current?.acceptedCommandIDs.contains(commandID) == true {

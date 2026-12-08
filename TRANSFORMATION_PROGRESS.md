@@ -1,3 +1,9 @@
+## Fiabilité du snapshot actif — 8 décembre 2026
+
+Audit ciblé : le chemin de restauration supprimait silencieusement les bytes JSON invalides et les formats plus récents que v4. Correction : mettre les bytes d’origine en quarantaine avant de libérer la clé active; verrouiller les écritures si la copie ne peut pas être relue. Les suites ciblées vérifient la conservation des données et la restauration des formats connus. Pas de changement au format v4, au moteur du minuteur ou à l’historique.
+
+Les audits UI n’ont pas identifié de défaut code immédiat étayé; les écarts restants sont des recettes appareil, une relecture humaine des traductions et la revue responsive du site. La roadmap détaillée garde des statuts antérieurs au 3.4 et doit être réconciliée avant de choisir le prochain lot.
+
 ## Site vitrine 3.4 — 7 décembre 2026
 
 - Reprise visuelle de l’accueil sur les codes d’un site produit cinématique : fond sombre, hero à forte échelle, navigation vitrée qui se compacte, éléments révélés au scroll et scène sticky reliant Focus, Tasks et History.
@@ -21,6 +27,12 @@ Statut iCloud silencieux pendant la synchronisation/polling normal; mentions et 
 Builds Debug macOS + iOS générique **2/2 réussis**, SwiftPM **161 tests/21 suites réussis**, `git diff --check` propre. Rendu visuel Mac post-changement et essais appareil restent la prochaine étape. Aucun bump de version, tag, déploiement CloudKit Production, Xcode Cloud ni push `main` effectué.
 
 # Transformation Aevora — point de reprise
+
+## Récupération locale et mesure historique — 8 décembre 2026
+
+Les bytes du snapshot illisible ou de format futur restent en quarantaine; Sauvegarde permet désormais d’enregistrer chaque copie brute en JSON, sans suppression ni import implicite. Dix langues ont les nouveaux libellés. `TimerSessionTests` passe 24/24 et le build Debug macOS non signé réussit. Benchmark Release synthétique : agrégats 50k 332,09 ms, CSV 321,41 ms; archive 50k 18 444 935 octets (~92 % de la limite 20 000 000), encode/decode/fusion 145,21/141,53/101,76 ms. C’est une mesure ponctuelle du harness, pas une preuve UI/RAM/énergie.
+
+Réservation Shared Focus : enveloppe versionnée, bail 10 min basé sur l’horloge serveur avec borne d’incertitude, fencing token UUID, récupération par CAS/change tag et compatibilité avec les payloads v1 sans date d’expiration (délai depuis `CKRecord.modificationDate`). Le journal persiste le fence et une réponse d’acquisition perdue se résout avec le même UUID; l’ancien propriétaire ne libère plus la nouvelle réservation. Tests Xcode simulés `SharedFocusControllerTests` **12/12** : propriétaire disparu, deux récupérateurs, libération obsolète, réponse perdue et limites d’incertitude. Pas de CloudKit réel. L’écriture SwiftData locale n’est pas atomique avec CloudKit; recette signée Development multiappareil et preuve que la fusion ultérieure reste sans perte sont requises. Aucun changement de schéma/Production.
 
 ## Revalidation ciblée de l’audit UI — 07/12/2026
 

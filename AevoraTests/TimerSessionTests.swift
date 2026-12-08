@@ -113,10 +113,44 @@ struct TimerSessionTests {
 
     @Test func invalidSnapshotReportsRecovery() throws {
         try withModel { _, defaults in
-            defaults.set(Data("invalid".utf8), forKey: "pomodoro.activeTimer.v1")
+            let original = Data("invalid".utf8)
+            defaults.set(original, forKey: "pomodoro.activeTimer.v1")
             let restored = TimerSessionModel(defaults: defaults)
             #expect(restored.state == .ready)
             #expect(restored.recoveryMessage != nil)
+            #expect(defaults.data(forKey: "pomodoro.activeTimer.v1") == nil)
+            #expect(defaults.dictionaryRepresentation().contains {
+                $0.key.hasPrefix("pomodoro.activeTimer.recovery.v1.") && ($0.value as? Data) == original
+            })
+            #expect(TimerSessionModel.recoverySnapshots(defaults: defaults).map(\.data) == [original])
+
+            restored.startOrPause(focusMinutes: 1, breakMinutes: 5, taskTitle: "New", calendarIdentifier: "")
+            #expect(defaults.data(forKey: "pomodoro.activeTimer.v1") != nil)
+            #expect(defaults.dictionaryRepresentation().contains {
+                $0.key.hasPrefix("pomodoro.activeTimer.recovery.v1.") && ($0.value as? Data) == original
+            })
+        }
+    }
+
+    @Test func futureSnapshotFormatIsPreservedForRecovery() throws {
+        try withModel { _, defaults in
+            let payload: [String: Any] = [
+                "formatVersion": 5,
+                "state": "focusPaused",
+                "remainingSeconds": 420,
+                "sessionTitle": "Future session"
+            ]
+            let original = try JSONSerialization.data(withJSONObject: payload)
+            defaults.set(original, forKey: "pomodoro.activeTimer.v1")
+
+            let restored = TimerSessionModel(defaults: defaults)
+
+            #expect(restored.state == .ready)
+            #expect(restored.recoveryMessage != nil)
+            #expect(defaults.data(forKey: "pomodoro.activeTimer.v1") == nil)
+            #expect(defaults.dictionaryRepresentation().contains {
+                $0.key.hasPrefix("pomodoro.activeTimer.recovery.v1.") && ($0.value as? Data) == original
+            })
         }
     }
 

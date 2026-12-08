@@ -1,3 +1,11 @@
+## Récupération du snapshot du minuteur — 8 décembre 2026
+
+Un snapshot local invalide ou d’un format futur n’est plus supprimé au démarrage. Ses octets sont conservés sous une clé `pomodoro.activeTimer.recovery.v1.<UUID>` avant que la clé active soit libérée; les nouvelles sessions ne remplacent pas cette copie. Si la mise en quarantaine ne peut pas être vérifiée, les écritures du snapshot restent bloquées pour préserver l’original. Dans Sauvegarde, chaque copie peut maintenant être exportée en JSON brut; elle n’est ni modifiée ni réimportée par cette version.
+
+`TimerSessionTests` ciblé : **24/24 réussis**. Builds Debug macOS et iOS générique non signés : **2/2 BUILD SUCCEEDED**. Benchmark Release activé : médianes à 0/1k/10k/50k = 0,08/7,68/68,89/332,09 ms pour agrégats et 0,0004/6,39/63,40/321,41 ms pour CSV; archive synthétique 50k = 18 444 935 octets, encodage 145,21 ms, décodage 141,53 ms, fusion 101,76 ms. La taille approche la borne de 20 000 000 octets; aucune mesure UI, mémoire, énergie ou latence CloudKit n’en découle.
+
+La réservation d’archive Shared Focus utilise maintenant un payload versionné, un bail de dix minutes calculé sur l’heure serveur et un jeton de fencing conservé dans le journal local. Récupération conditionnelle par change tag; une ancienne réservation sans version est éligible après délai fondé sur `CKRecord.modificationDate`. `SharedFocusControllerTests` : **12/12 réussis** avec transport simulé, y compris propriétaire disparu, ancien fence, deux récupérateurs concurrents et réponse d’acquisition perdue. Pas de transaction CloudKit réelle. Le callback SwiftData local et CloudKit restent deux systèmes distincts; la validation multi-appareil Development doit confirmer que les conflits d’archives préservent les modifications locales. Tests iOS/simulateur, recettes appareil CloudKit/EventKit et revue visuelle restent ouverts.
+
 ## Refonte du site source Aevora 3.4 — 7 décembre 2026
 
 `website/index.html` et `site.css` reprennent une présentation sombre et cinématique avec navigation vitrée fixe, apparitions au défilement, scène d’appareils collée et progression Focus/Tasks/History. Le mouvement respecte `prefers-reduced-motion`; le contenu, les captures et les démonstrations restent propres à Aevora. Les pages support et confidentialité indiquent maintenant le source 3.4.

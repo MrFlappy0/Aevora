@@ -75,6 +75,11 @@ struct PendingCalendarUpdate: Codable, Equatable {
     let endDate: Date
 }
 
+struct TimerSnapshotRecovery: Identifiable {
+    let id: String
+    let data: Data
+}
+
 struct TimerCycle: Codable, Equatable {
     let sessionsBeforeLongBreak: Int
     let longBreakMinutes: Int
@@ -117,6 +122,8 @@ enum TimerAdvanceResult {
 @Observable
 @MainActor
 final class TimerSessionModel {
+    private static let recoverySnapshotKeyPrefix = "pomodoro.activeTimer.recovery.v1."
+
     private(set) var isWithinShortenWindow = false
     private(set) var state: TimerState = .ready
     private(set) var remainingSeconds = 25 * 60
@@ -153,6 +160,16 @@ final class TimerSessionModel {
 
     private let defaults: UserDefaults
     private let storageKey = "pomodoro.activeTimer.v1"
+    private var canPersistSnapshot = true
+
+    static func recoverySnapshots(defaults: UserDefaults = .standard) -> [TimerSnapshotRecovery] {
+        defaults.dictionaryRepresentation()
+            .compactMap { key, value -> TimerSnapshotRecovery? in
+                guard key.hasPrefix(recoverySnapshotKeyPrefix), let data = value as? Data else { return nil }
+                return TimerSnapshotRecovery(id: key, data: data)
+            }
+            .sorted { $0.id < $1.id }
+    }
 
     var isRunning: Bool { state.isRunning }
     var isBreak: Bool { state.isBreak }
@@ -620,7 +637,7 @@ final class TimerSessionModel {
     }
 
     private func persistSnapshot() {
-        guard !hasSharedAuthority else { return }
+        guard !hasSharedAuthority, canPersistSnapshot else { return }
         let snapshot = TimerSnapshot(
             state: state,
             // The deadline is authoritative while running, including after a clock rollback.
@@ -662,7 +679,9 @@ final class TimerSessionModel {
               snapshot.accumulatedFocusSeconds.isFinite,
               snapshot.accumulatedFocusSeconds >= 0,
               snapshot.accumulatedFocusSeconds < Double(Int.max / 120) else {
-            defaults.removeObject(forKey: storageKey)
+            // Keep the original bytes before making room for a new snapshot. This also
+            // protects snapshots written by a newer app version that this build cannot decode.
+            quarantineSnapshot(data)
             recoveryMessage = String(localized: "L’état précédent du minuteur était illisible. Une nouvelle session peut être démarrée ; l’historique reste conservé.")
             return
         }
@@ -720,6 +739,16 @@ final class TimerSessionModel {
         }
         updateExtendWindow(at: now)
         persistSnapshot()
+    }
+
+    private func quarantineSnapshot(_ data: Data) {
+        let recoveryKey = Self.recoverySnapshotKeyPrefix + UUID().uuidString
+        defaults.set(data, forKey: recoveryKey)
+        guard defaults.data(forKey: recoveryKey) == data else {
+            canPersistSnapshot = false
+            return
+        }
+        defaults.removeObject(forKey: storageKey)
     }
 
     private static func clampedBreakMinutes(_ minutes: Int) -> Int {

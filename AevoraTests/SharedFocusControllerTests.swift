@@ -22,23 +22,41 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
     var scope = "account"
     var now = Date(timeIntervalSince1970: 100_000)
     var reservation: UUID?
+    var reservationFence: UUID?
+    var reservationExpiresAt: Date?
     var failRelease = false
+    var loseNextReservationReply = false
     func account() -> String { scope }
     func changeAccount() { scope = "other" }
     func loseReply() { loseNextReply = true }
     func elapse(_ seconds: Double) { now += seconds }
     func setReleaseFailure(_ value: Bool) { failRelease = value }
+    func loseReservationReply() { loseNextReservationReply = true }
 
-    func reserveArchive(id: UUID, account: String) throws {
-        guard current?.terminal != false, reservation == nil || reservation == id else {
-            throw SharedFocusError.conflict
+    func reserveArchive(id: UUID, account: String) throws -> UUID {
+        guard current?.terminal != false || current == nil else { throw SharedFocusError.notApplicable }
+        if reservation == id, let reservationFence { return reservationFence }
+        if reservation != nil {
+            guard let reservationExpiresAt, now >= reservationExpiresAt else { throw SharedFocusError.conflict }
         }
         reservation = id
+        let fence = UUID()
+        reservationFence = fence
+        reservationExpiresAt = now.addingTimeInterval(SharedFocusCloudStore.ArchiveReservation.leaseDuration)
+        if loseNextReservationReply {
+            loseNextReservationReply = false
+            throw SharedFocusError.unavailable
+        }
+        return fence
     }
 
-    func releaseArchive(id: UUID, account: String) throws {
+    func releaseArchive(id: UUID, fence: UUID, account: String) throws {
         guard !failRelease else { throw SharedFocusError.unavailable }
-        if reservation == id { reservation = nil }
+        if reservation == id, reservationFence == fence {
+            reservation = nil
+            reservationFence = nil
+            reservationExpiresAt = nil
+        }
     }
     private func receipt() -> SharedFocusCloudStore.Receipt {
         .init(state: current, serverNow: now, receivedUptime: ProcessInfo.processInfo.systemUptime, uncertainty: 0)
@@ -169,10 +187,105 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
         _ = try await transport.start(id: UUID(), device: "iPhone", title: "Work", minutes: 25,
             commandID: UUID(), expected: nil, detail: nil, organization: nil, plan: nil,
             prepared: false, account: "account")
-        await #expect(throws: SharedFocusError.conflict) {
+        await #expect(throws: SharedFocusError.notApplicable) {
             try await restored.withArchiveReservation { writes += 1 }
         }
         #expect(writes == 1)
+    }
+
+    @Test func expiredArchiveReservationCanBeFencedFromItsPreviousOwner() async throws {
+        let transport = SharedFocusTestTransport()
+        let oldOwnerReservation = UUID()
+        let oldFence = try await transport.reserveArchive(id: oldOwnerReservation, account: "account")
+
+        await transport.elapse(SharedFocusCloudStore.ArchiveReservation.leaseDuration + 1)
+        let recoveredReservation = UUID()
+        let recoveredFence = try await transport.reserveArchive(id: recoveredReservation, account: "account")
+        #expect(recoveredFence != oldFence)
+
+        try await transport.releaseArchive(id: oldOwnerReservation, fence: oldFence, account: "account")
+        #expect(await transport.reservation == recoveredReservation)
+        await #expect(throws: SharedFocusError.conflict) {
+            _ = try await transport.reserveArchive(id: UUID(), account: "account")
+        }
+
+        try await transport.releaseArchive(id: recoveredReservation, fence: recoveredFence, account: "account")
+        #expect(await transport.reservation == nil)
+    }
+
+    @Test func concurrentArchiveRecoveryHasOneWinner() async throws {
+        let transport = SharedFocusTestTransport()
+        _ = try await transport.reserveArchive(id: UUID(), account: "account")
+        await transport.elapse(SharedFocusCloudStore.ArchiveReservation.leaseDuration + 1)
+
+        func acquire(_ id: UUID) async -> (UUID, UUID?, SharedFocusError?) {
+            do { return (id, try await transport.reserveArchive(id: id, account: "account"), nil) }
+            catch let error as SharedFocusError { return (id, nil, error) }
+            catch { return (id, nil, .unavailable) }
+        }
+        let firstID = UUID(), secondID = UUID()
+        async let first = acquire(firstID)
+        async let second = acquire(secondID)
+        let outcomes = await [first, second]
+        let winners = outcomes.filter { $0.1 != nil }
+        let losers = outcomes.filter { $0.1 == nil }
+        #expect(winners.count == 1)
+        #expect(losers.count == 1)
+        #expect(losers.first?.2 == .conflict)
+        if let winner = winners.first, let fence = winner.1 {
+            #expect(await transport.reservation == winner.0)
+            try await transport.releaseArchive(id: winner.0, fence: fence, account: "account")
+        }
+    }
+
+    @Test func lostArchiveReservationReplyRestartsAndReleasesWithoutReplayingMutation() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let transport = SharedFocusTestTransport()
+        let storage = try container()
+        let controller = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: false)
+        controller.setEnabled(true)
+        await controller.synchronize()
+        await transport.loseReservationReply()
+        var writes = 0
+        await #expect(throws: SharedFocusError.unavailable) {
+            try await controller.withArchiveReservation { writes += 1 }
+        }
+        #expect(controller.pending)
+        #expect(writes == 0)
+
+        let restored = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: false)
+        await restored.synchronize()
+        #expect(!restored.pending)
+        #expect(await transport.reservation == nil)
+        #expect(writes == 0)
+    }
+
+    @Test func archiveLeaseUsesConservativeServerClockUncertaintyAndLegacyDate() throws {
+        let state = SharedFocusState(id: UUID(), originID: UUID(), originDevice: "Mac", title: "Aevora",
+            startedAt: Date(timeIntervalSince1970: 0), phase: .abandoned, remainingSeconds: 0,
+            completedAt: Date(timeIntervalSince1970: 0))
+        let reservation = SharedFocusCloudStore.ArchiveReservation(
+            archiveReservation: UUID(), ownerID: UUID(), fence: UUID(),
+            expiresAt: Date(timeIntervalSince1970: 600), state: state)
+
+        #expect(!reservation.isExpired(serverNow: Date(timeIntervalSince1970: 650), uncertainty: 100, recordModifiedAt: nil))
+        #expect(reservation.isExpired(serverNow: Date(timeIntervalSince1970: 701), uncertainty: 100, recordModifiedAt: nil))
+        let legacyPayload = try JSONSerialization.data(withJSONObject: [
+            "archiveReservation": UUID().uuidString,
+            "state": try JSONSerialization.jsonObject(with: JSONEncoder().encode(state))
+        ])
+        let legacyReservation = try JSONDecoder().decode(SharedFocusCloudStore.ArchiveReservation.self, from: legacyPayload)
+        #expect(!legacyReservation.isExpired(serverNow: Date(timeIntervalSince1970: 1_199), uncertainty: 200,
+                                             recordModifiedAt: Date(timeIntervalSince1970: 500)))
+        #expect(legacyReservation.isExpired(serverNow: Date(timeIntervalSince1970: 1_301), uncertainty: 200,
+                                            recordModifiedAt: Date(timeIntervalSince1970: 500)))
     }
 
     @Test func sharedStartPreservesNewerDraftUntilConfirmation() async throws {

@@ -28,6 +28,7 @@ final class SharedFocusController {
         var pending: Pending?
         var changeToken: Data?
         var archiveReservation: UUID?
+        var archiveReservationFence: UUID?
         var archiveReservationConfirmed: Bool?
     }
 
@@ -179,7 +180,7 @@ final class SharedFocusController {
         }
     }
 
-    /// Keep a durable, non-expiring reservation until the synchronous local transaction has ended.
+    /// Keep a durable, fenced lease around the synchronous local transaction.
     /// A process that restarts only releases its previous reservation; it never replays the mutation.
     func withArchiveReservation(_ operation: () throws -> Void) async throws {
         guard enabled, journal.suspended != true, !pending, !busy, let transport, let account = journal.account else {
@@ -193,10 +194,13 @@ final class SharedFocusController {
         next.archiveReservation = id
         try persist(next)
         do {
-            try await transport.reserveArchive(id: id, account: account)
+            let fence = try await transport.reserveArchive(id: id, account: account)
+            next.archiveReservationFence = fence
         } catch let error as SharedFocusError where error == .conflict || error == .notApplicable {
             guard currentGeneration == generation else { throw SharedFocusError.accountChanged }
             next.archiveReservation = nil
+            next.archiveReservationFence = nil
+            next.archiveReservationConfirmed = nil
             try persist(next)
             throw error
         }
@@ -209,9 +213,11 @@ final class SharedFocusController {
         }
         // Keep the journal token if release cannot be confirmed. Polling retries the release.
         do {
-            try await transport.releaseArchive(id: id, account: account)
+            guard let fence = next.archiveReservationFence else { throw SharedFocusError.invalid }
+            try await transport.releaseArchive(id: id, fence: fence, account: account)
             guard currentGeneration == generation else { throw SharedFocusError.accountChanged }
             next.archiveReservation = nil
+            next.archiveReservationFence = nil
             next.archiveReservationConfirmed = nil
             try persist(next)
         } catch {
@@ -281,19 +287,28 @@ final class SharedFocusController {
                 var next = journal; next.account = account; try persist(next)
             }
             if let id = journal.archiveReservation {
-                if journal.archiveReservationConfirmed != true {
+                var fence = journal.archiveReservationFence
+                if journal.archiveReservationConfirmed != true || fence == nil {
                     // Resolve an ambiguous acquisition with the same CAS identity before releasing it.
                     do {
-                        try await transport.reserveArchive(id: id, account: account)
+                        fence = try await transport.reserveArchive(id: id, account: account)
+                        var next = journal
+                        next.archiveReservationFence = fence
+                        next.archiveReservationConfirmed = true
+                        try persist(next)
                     } catch let error as SharedFocusError where error == .conflict || error == .notApplicable {
                         // Another canonical write won. The old acquisition cannot commit over that change tag.
+                        fence = nil
                     }
                 }
                 guard currentGeneration == generation, !Task.isCancelled else { return }
-                try await transport.releaseArchive(id: id, account: account)
+                if let fence {
+                    try await transport.releaseArchive(id: id, fence: fence, account: account)
+                }
                 guard currentGeneration == generation, !Task.isCancelled else { return }
                 var next = journal
                 next.archiveReservation = nil
+                next.archiveReservationFence = nil
                 next.archiveReservationConfirmed = nil
                 try persist(next)
             }

@@ -69076,6 +69076,331 @@
           }
         }
       }
+    },
+    "Copie du snapshot enregistrée.": {
+      "comment": "Libellé ou explication de la copie de récupération brute du minuteur.",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Timer-Snapshot gespeichert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Timer snapshot saved."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Copia del estado del temporizador guardada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copie du snapshot enregistrée."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "タイマーのスナップショットを保存しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "타이머 스냅샷을 저장했습니다."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Timersnapshot opgeslagen."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Cópia do estado do cronômetro salva."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Đã lưu bản chụp trạng thái hẹn giờ."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "计时器快照已保存。"
+          }
+        }
+      }
+    },
+    "Enregistrer une copie": {
+      "comment": "Libellé ou explication de la copie de récupération brute du minuteur.",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Kopie sichern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Save a copy"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Guardar una copia"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer une copie"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "コピーを保存"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "사본 저장"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Kopie bewaren"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Salvar uma cópia"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Lưu bản sao"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "保存副本"
+          }
+        }
+      }
+    },
+    "Les données brutes d’un état du minuteur illisible sont conservées. Enregistre une copie JSON pour la garder ou la transmettre à une version compatible. Elle ne peut pas être réimportée dans cette version.": {
+      "comment": "Libellé ou explication de la copie de récupération brute du minuteur.",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Die Rohdaten eines unlesbaren Timerzustands wurden aufbewahrt. Speichere eine JSON-Kopie, um sie zu sichern oder an eine kompatible Version weiterzugeben. In dieser Version kann sie nicht wieder importiert werden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "The raw data from an unreadable timer state has been preserved. Save a JSON copy to keep it or pass it to a compatible version. This version cannot import it again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Se conservaron los datos originales de un estado del temporizador ilegible. Guarda una copia JSON para conservarla o enviarla a una versión compatible. Esta versión no puede volver a importarla."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les données brutes d’un état du minuteur illisible sont conservées. Enregistre une copie JSON pour la garder ou la transmettre à une version compatible. Elle ne peut pas être réimportée dans cette version."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "読み取れないタイマー状態の元データは保持されています。保存または対応バージョンへの引き継ぎ用に JSON コピーを保存してください。このバージョンでは再インポートできません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "읽을 수 없는 타이머 상태의 원본 데이터가 보존되었습니다. 보관하거나 호환 버전으로 전달할 JSON 사본을 저장하세요. 이 버전에서는 다시 가져올 수 없습니다."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "De onleesbare timergegevens zijn bewaard. Sla een JSON-kopie op om deze te bewaren of aan een compatibele versie door te geven. Deze versie kan de gegevens niet opnieuw importeren."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Os dados originais de um estado ilegível do cronômetro foram preservados. Salve uma cópia JSON para guardar ou enviar a uma versão compatível. Esta versão não pode importá-la novamente."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Dữ liệu gốc của trạng thái hẹn giờ không đọc được đã được giữ lại. Hãy lưu bản JSON để bảo quản hoặc chuyển cho phiên bản tương thích. Phiên bản này không thể nhập lại dữ liệu đó."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "无法读取的计时器状态原始数据已保留。请保存 JSON 副本以备份或交给兼容版本处理。此版本无法重新导入该数据。"
+          }
+        }
+      }
+    },
+    "Récupération du minuteur": {
+      "comment": "Libellé ou explication de la copie de récupération brute du minuteur.",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Timer-Wiederherstellung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Timer recovery"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Recuperación del temporizador"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Récupération du minuteur"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "タイマーの復元"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "타이머 복구"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Timerherstel"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Recuperação do cronômetro"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Khôi phục bộ hẹn giờ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "计时器恢复"
+          }
+        }
+      }
+    },
+    "Taille": {
+      "comment": "Libellé ou explication de la copie de récupération brute du minuteur.",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Größe"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Size"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Tamaño"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taille"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "サイズ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "크기"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Grootte"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Tamanho"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Kích thước"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "大小"
+          }
+        }
+      }
     }
   },
   "version" : "1.3"

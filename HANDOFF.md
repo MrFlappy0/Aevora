@@ -1,3 +1,11 @@
+## Récupération snapshot et mesures — 8 décembre 2026
+
+Fichiers modifiés dans ce lot : `Aevora/Features/Focus/TimerSessionModel.swift`, `Aevora/Features/Settings/BackupScreen.swift`, `Aevora/Localizable.xcstrings`, `Aevora/Services/SharedFocusCloudStore.swift`, `Aevora/Services/SharedFocusController.swift`, `AevoraTests/TimerSessionTests.swift`, `AevoraTests/SharedFocusControllerTests.swift`, `CURRENT_STATE.md`, `TRANSFORMATION_PROGRESS.md`, `ROADMAP.md`, `VALIDATION.md`, `HANDOFF.md`. Les snapshots invalides ou de format futur sont conservés; Sauvegarde les exporte en JSON brut sans les importer/supprimer. Le format v4, migration, historique et livraison restent inchangés.
+
+Validation : `TimerSessionTests` **24/24**; builds Debug macOS et iOS générique non signés **2/2 BUILD SUCCEEDED**; benchmark Release 0/1k/10k/50k (50k agrégats 332,09 ms, CSV 321,41 ms, archive 18,44 Mo); tests ciblés `SharedFocusControllerTests` **12/12** après ajout du lease/fence. Les cinq catalogues compilent via Xcode; `git diff --check` à rejouer après la mise à jour documentaire. Les deux suppressions préexistantes sous `.agents/skills/` sont conservées. Benchmark synthétique unique, sans mesures UI/RAM/énergie. Aucun transport CloudKit réel.
+
+Prochaine action exacte : exécuter la recette ICLOUD-032-05 avec deux produits signés sur le conteneur CloudKit Development, provoquer réservation abandonnée, récupération, réponse retardée et conflit d’archive; contrôler l’absence de perte dans CloudSync. Puis établir la baseline complète sur simulateur dès que CoreSimulator est disponible et contrôler le rendu de Sauvegarde. Le lot est sur `codex/aevora-quality-continuity`. Aucun commit/push, tag, bump, Xcode Cloud, CloudKit Production ou distribution effectué. Les changements initiaux du snapshot et les deux suppressions `.agents/skills/` étaient déjà présents et sont préservés.
+
 ## Refonte web Aevora 3.4 — 7 décembre 2026
 
 Fichiers modifiés : `website/index.html`, `website/assets/site.css`, `website/assets/site.js`, `website/support.html`, `website/privacy.html`, `README.md`, `VALIDATION.md`, `CURRENT_STATE.md`, `TRANSFORMATION_PROGRESS.md`. Le site reprend les révélations au scroll, navigation vitrée et scène sticky de la référence Droppy, avec contenu et captures Aevora; `prefers-reduced-motion` est respecté.

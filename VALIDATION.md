@@ -1,3 +1,34 @@
+## 08/12/2026 — snapshot actif invalide ou de format futur
+
+- Correctif : `TimerSessionModel` copie les bytes du snapshot illisible/non pris en charge sous `pomodoro.activeTimer.recovery.v1.<UUID>` avant de libérer la clé active. Une écriture de quarantaine non vérifiée bloque les persistances suivantes. La copie brute est préservée; l’interface ne propose pas encore de parcours de récupération.
+- Tests : `CLANG_MODULE_CACHE_PATH=/private/tmp/aevora-validation/cache SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/aevora-validation/cache swift test --disable-sandbox --scratch-path /private/tmp/aevora-validation/build --filter TimerSessionTests` — **24/24 réussis**, 1 suite. Couvre invalidité, format futur 5, création d’une session ensuite sans écraser la copie, et compatibilité des snapshots 1–4.
+- Limite : validation du harness SwiftPM macOS; aucun test physique ni changement de schéma/format. Aucune recette CloudKit/EventKit exécutée dans cette passe.
+
+## 08/12/2026 — export de récupération et benchmark Release
+
+- Interface : Sauvegarde énumère les snapshots quarantainés, affiche uniquement leur taille et propose l’export JSON brut. L’export ne retire pas la copie, ne la décode pas et ne la réimporte pas. Nouveaux libellés présents en `fr`, `en`, `de`, `es`, `nl`, `vi`, `zh-Hans`, `pt-BR`, `ja`, `ko` (traductions machine, non relues par des locuteurs natifs).
+- Tests : `swift test --disable-sandbox --scratch-path /private/tmp/aevora-validation/build --filter TimerSessionTests` — **24/24** réussis, avec assertion de lecture de la liste de récupération.
+- Build : `xcodebuild -project Aevora.xcodeproj -scheme Aevora -destination 'platform=macOS' -derivedDataPath /private/tmp/aevora-quality/DerivedData CODE_SIGNING_ALLOWED=NO build` — **BUILD SUCCEEDED**; app/widgets Debug macOS, sans signature. Le build iOS et le rendu UI ne sont pas exécutés.
+- Benchmark activé, Release, Mac arm64e, fixture synthétique (`AEVORA_PHASE09_BENCHMARK=1`, filtre `HistoryPerformanceTests/measurePhase09ScalabilityAndBackupWhenRequested`) :
+
+| Sessions | Agrégats médiane | CSV médiane | Taille CSV |
+| ---: | ---: | ---: | ---: |
+| 0 | 0,083 ms | 0,0004 ms | 44 octets |
+| 1 000 | 7,681 ms | 6,390 ms | 90 844 octets |
+| 10 000 | 68,886 ms | 63,403 ms | 908 044 octets |
+| 50 000 | 332,093 ms | 321,414 ms | 4 540 044 octets |
+
+- À 50 000 sessions, backup JSON **18 444 935 octets**; encodage/décodage/fusion **145,212 / 141,529 / 101,763 ms** médian. C’est environ 92,2 % de la limite de 20 000 000 octets. Un seul jeu synthétique et une exécution : pas de p95, comparaison avant/après, notes/activités réalistes variées, RAM, latence UI, énergie ou coût Cloud mesurés. Conserver comme signal de capacité à investiguer, pas comme garantie.
+- Constat avant le correctif de réservation (sans CloudKit réel) : le record `current` n’avait pas d’expiration/récupérateur tiers; la reprise testée couvrait uniquement le retour du même journal/UUID après échec de libération. L’ancien propriétaire après takeover et la mutation locale dans la fenêtre réservée n’étaient pas modélisés.
+
+## 08/12/2026 — récupération versionnée de réservation Shared Focus
+
+- Implémentation : payload `ArchiveReservation` v2 stocké dans le champ CloudKit déjà utilisé `payload`, durée de 10 min, expiration calculée à partir de l’horloge serveur et de son incertitude. Les réservations v1 sans date utilisent `CKRecord.modificationDate` avec un délai de récupération conservateur. L’acquisition/récupération et la libération utilisent `ifServerRecordUnchanged`; le journal persiste aussi un UUID de fencing. Les opérations partagées refusent un `current` encore enveloppé. Un change tag obsolète ou un id/fence non correspondant ne peut pas libérer le détenteur actuel. Pas de nouveau type/field CloudKit ni de déploiement Production.
+- Tests Xcode Mac ciblés `SharedFocusControllerTests` : **12/12 réussis**. Les nouveaux cas couvrent lease expiré, token obsolète, récupérateurs concurrents (un seul gagnant), reprise du même UUID après réponse d’acquisition perdue sans rejouer la mutation, horloge incertaine et récupération v1. Tous utilisent un transport simulé, pas CKDatabase.
+- Builds Debug non signés : macOS **BUILD SUCCEEDED** et `generic/platform=iOS` **BUILD SUCCEEDED**; le test ciblé compile l’app, widgets et la cible `AevoraTests`. Aucun test iOS/simulateur ni appareil disponible/exécuté.
+- Limite de sûreté : l’écriture locale `BackupStore.apply` n’est pas atomique avec CloudKit. Le fencing protège l’état canonique distant et sa libération CAS; la convergence des changements locaux en cas de propriétaire suspendu puis repris doit encore être éprouvée avec deux produits signés sur le conteneur Development et la fusion CloudSync. Aucun CloudKit réel ni Production touché.
+- Reprise requise : exécuter ICLOUD-032-05 sur deux appareils, y compris propriétaire disparaissant, reprise après expiration, réponse retardée, action ancienne, deuxième récupérateur, conflits/fusion et contrôles de non-perte/absence de doublons.
+
 ## Aevora source 3.4 (18) — matrice de validation, 7 décembre 2026
 
 | Surface | Résultat observé | Portée et limite |

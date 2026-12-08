@@ -1,5 +1,11 @@
 # Aevora — Master Roadmap
 
+## Reprise après Aevora 3.4 — 8 décembre 2026
+
+`CURRENT_STATE.md` et l’en-tête de `VALIDATION.md` décrivent le checkout courant **3.4 (18)**. Les snapshots invalides/futurs sont préservés et exportables; `TimerSessionTests` 24/24 et build Debug Mac réussis. Une archive synthétique de 50k fait **18 444 935 octets**. La récupération Cloud Shared Focus a un bail versionné de 10 min et un fencing token; tests simulés 12/12. La recette Development multiappareil reste nécessaire, notamment pour la frontière entre mutation SwiftData locale et CloudKit.
+
+Les sections et statuts de livraison ci-dessous conservent leur contexte historique (préparation 3.0/3.2 et jalons de novembre). Ils ne décrivent pas le jalon de release actuel. Prochaine sélection de travail : aligner les tâches ouvertes sur les preuves du 7–8 décembre, puis réaliser les validations physiques CloudKit/EventKit/Dynamic Type et la revue responsive qui restent ouvertes; ne pas en déduire une autorisation de release.
+
 ## 3.2 — application et ergonomie
 
 | Tâche | État logiciel / recette restante |
@@ -28,6 +34,16 @@ Implémentation logicielle : retrait du client de projection V1, contrôleur Sha
 ### ICLOUD-032-04 — Défauts des nouvelles installations
 
 À faire après ICLOUD-032-01 réel et ICLOUD-032-03 mesuré. Respecter les désactivations enregistrées et les changements de compte ; une ancienne autorisation de lecture seule ne vaut pas autorisation de partage du titre/notes et de commandes. Un seul parcours pour les clients à jour. Pas de suppression des anciennes données ni de distribution implicite.
+
+### ICLOUD-032-05 — Récupérer sûrement une réservation d’archive abandonnée
+
+- Statut : **Implémenté — recette réelle multiappareil Development restante** (08/12/2026). Payload `ArchiveReservation` v2 dans le champ existant `payload`, lease 10 min à partir de l’horloge serveur et son incertitude, clôture UUID persistée au journal, change tag/`ifServerRecordUnchanged` à l’acquisition/récupération/libération. Payloads historiques récupérables selon leur `CKRecord.modificationDate`. 12 tests simulés couvrent propriétaire disparu, fence obsolète, récupérateurs concurrents et réponse perdue. La mutation locale SwiftData n’est pas transactionnelle avec CloudKit; pas de garantie multiappareil revendiquée avant recette de conflit/merge.
+- Priorité : P0. Plateforme : toutes, CloudKit privé Development pour les recettes contrôlées.
+- Objectif / contexte : Reprendre une réservation après crash/désinstallation sans qu’un ancien propriétaire puisse écrire après récupération.
+- Dépendances : ICLOUD-032-03. Fichiers concernés : `SharedFocusController`, `SharedFocusCloudStore`, `BackupScreen`, tests de transport.
+- Complexité : élevée. Risque : élevé. Impact utilisateur : élevé. Coût de maintenance : moyen.
+- Critères d’acceptation : enveloppe versionnée; récupération CAS sur change tag; fence vérifié par la libération et change tag par chaque écriture; réponse ambiguë résolue avec la même identité; deux récupérateurs concurrents et ancien propriétaire retardé couverts; recette des conflits locaux/cloud; aucune écriture CloudKit Production.
+- Validation : transport simulé pour disparition, reprise, perte de réponse et courses; démontrer que l’ancien propriétaire ne peut ni libérer ni publier après fencing; recette entre appareils sur zone de test Development signée, sans toucher aux données personnelles.
 ## Préparation 3.2
 
 Les retours du 6 décembre et les critères de recette sont regroupés dans le [cahier des correctifs 3.2](AEVORA_3_2_FIXES.md). Les causes et solutions restent à vérifier sur la version concernée.
@@ -81,13 +97,22 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### TEST-001 — Établir la baseline reproductible
 
-- Statut : Validé — kickoff du 30/11/2026 re-exécuté sous Antigravity (`96946e3` + modifications doc utilisateur, code identique à `8a88003`) : builds Mac/iOS (0 warning), 145/145 sur chaque destination, 97 SwiftPM, parité, 7 langues ; preuves dans VALIDATION.
+- Statut : **Historique validé; baseline 3.4 partielle** — au 08/12/2026, SwiftPM `161/161` et Xcode `AevoraTests` macOS `268/268` sont attestés, ainsi que builds Debug/Release macOS+iOS générique `4/4`; tests iOS/simulateur non exécutés (CoreSimulator indisponible). Les 145/145 de novembre ne couvrent pas ce checkout.
 - Priorité : P1. Plateforme : Mac/iOS/iPadOS.
 - Objectif / contexte : Les 145/145/97 sont historiques : produire une référence du checkout réellement utilisé avant développement.
 - Dépendances : DOC-001. Fichiers concernés : AevoraTests ; Package.swift ; VALIDATION.md (symboles exacts à relire au début du lot).
 - Complexité : moyen. Risque : faible. Impact utilisateur : élevé. Coût de maintenance : faible.
 - Critères d’acceptation : BuildProject Mac et simulateur, suites Xcode et SwiftPM exécutées ; parité ; version/OS/destination/commit et état Git consignés ; aucune donnée personnelle touchée.
 - Validation : RunAllTests deux destinations, swift test, ci_post_clone ; distinguer benchmark gardé et exécuté.
+
+### CORE-004 — Exposer l’export des snapshots en quarantaine
+
+- Statut : **Implémenté le 08/12/2026** — Sauvegarde liste les bytes quarantainés et les exporte en JSON brut; 10 langues; `TimerSessionTests` 24/24; build Debug macOS réussi. Les fichiers ne sont ni importés ni supprimés.
+- Priorité : P1. Plateforme : Mac/iOS/iPadOS.
+- Objectif / contexte : préserver explicitement un snapshot corrompu ou d’un format plus récent et permettre à l’utilisateur de garder ses bytes sans prétendre pouvoir les restaurer.
+- Dépendances : TEST-001. Fichiers concernés : `TimerSessionModel`, `BackupScreen`, `Localizable.xcstrings`.
+- Critères d’acceptation : énumération stable des clés de récupération; export fidèle; aucune écriture/suppression du snapshot à l’ouverture ou à l’export; état vide sans UI supplémentaire.
+- Validation : bytes identiques testés, format futur/corrompu; builds Debug non signés Mac/iOS réussis; tests iOS/simulateur et contrôle visuel sur appareils restant à faire.
 
 ### TEST-002 — Capturer les parcours et fixer les budgets
 
