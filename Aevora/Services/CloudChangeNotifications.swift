@@ -1,5 +1,6 @@
 import CloudKit
 import Foundation
+import Network
 #if os(iOS)
 import UIKit
 #else
@@ -29,6 +30,45 @@ nonisolated enum CloudChangeChannel: String {
         case .sharedFocus:
             await coordinator.sharedFocus?.remoteDataChanged()
         }
+    }
+}
+
+/// A satisfied network path is only a wake-up hint; CloudKit still confirms account
+/// access and the canonical state before any local application occurs.
+@MainActor final class CloudReachabilityMonitor {
+    static let shared = CloudReachabilityMonitor()
+
+    private let monitor = NWPathMonitor()
+    private let queue = DispatchQueue(label: "Aevora.CloudReachability")
+    private var started = false
+    private var lastPathSatisfied: Bool?
+
+    private init() {}
+
+    func start() {
+        guard !started else { return }
+        started = true
+        monitor.pathUpdateHandler = { [weak self] path in
+            let satisfied = path.status == .satisfied
+            Task { @MainActor [weak self] in self?.receive(satisfiedPath: satisfied) }
+        }
+        monitor.start(queue: queue)
+    }
+
+    private func receive(satisfiedPath: Bool) {
+        let previous = lastPathSatisfied
+        lastPathSatisfied = satisfiedPath
+        guard Self.isReconnect(previouslySatisfied: previous, currentlySatisfied: satisfiedPath),
+              let sharedFocus = CalendarCoordinator.shared.sharedFocus,
+              sharedFocus.hasForegroundScene else { return }
+        Task {
+            await sharedFocus.remoteDataChanged()
+            await CloudSyncService.shared.remoteDataChanged()
+        }
+    }
+
+    static func isReconnect(previouslySatisfied: Bool?, currentlySatisfied: Bool) -> Bool {
+        previouslySatisfied == false && currentlySatisfied
     }
 }
 

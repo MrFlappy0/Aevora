@@ -118,7 +118,8 @@ import SwiftData
                 persistence = AppPersistence.shared
             }
             .onChange(of: persistence?.container != nil, initial: true) { _, available in
-                guard !Self.isTestHost, available else { return }
+                guard !Self.isTestHost, !Self.isIsolatedValidation, available else { return }
+                CloudReachabilityMonitor.shared.start()
                 if let container = persistence?.container {
                     CalendarCoordinator.shared.configureRuntime(container: container)
                     if !Self.isIsolatedValidation {

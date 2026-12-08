@@ -13,6 +13,13 @@ Les audits UI n’ont pas identifié de défaut code immédiat étayé; les éca
 - Mesure Instruments tentée : trace Time Profiler `xctest` 16,217 s, mais export à un seul échantillon pondéré; aucun hotspot CPU exploitable. Deux mesures du benchmark de capacité rapportent un RSS maximal de 541 523 968 octets pour toute l’invocation SwiftPM; cette valeur inclut le runner et les fixtures, sans isoler les allocations de l’app ni fournir d’avant/après. CKSyncEngine a été évalué contre l’archive monolithique : les lots portent sur des records, et obtenir du différentiel exige une décomposition/migration compatible, non incluse car Production n’est pas autorisée. Le cache reste mémoire seule et n’atomise pas les commits SwiftData/CloudKit.
 - À poursuivre : profilage suffisamment échantillonné, mesures réseau/allocations/énergie, puis CloudKit/APNs signé Development à deux appareils; comparaison avant/après à build identique. Aucun Production ou distribution touché.
 
+## Continuity Engine — ordonnancement par scène, 8 décembre 2026
+
+- `ContentView` transmet l’identité de chaque scène, son cycle actif/inactif et la sélection de Focus à `SharedFocusController`. La boucle de polling se suspend lorsqu’aucune scène n’est au premier plan; reprise et visibilité Focus interrompent la période endormie et réveillent la lecture. `NWPathMonitor` signale aussi le retour d’une route réseau pendant qu’une scène est active et réveille Shared Focus avant CloudSync; ce signal n’atteste pas l’accès CloudKit et respecte les délais `retryAfter`.
+- Secours nominal : 2 s avec commande en attente; 5 s quand Focus est visible (départ distant sans session locale et pause distante si APNs manque); 15 s session active sur une autre route; 60 s repos. Le backoff et le minimum serveur restent appliqués.
+- Preuves : `SharedFocusControllerTests` **20/20**; cible complète `AevoraTests` **284/284 en 32 suites**; build iOS générique Debug non signé **BUILD SUCCEEDED**. Tentative du scheme complet interrompue seulement par `AevoraUITests-Runner` tué avant connexion; les tests applicatifs passent avec sélection de cible.
+- Limites : cycle de vie testé par transport simulé; absence d’appareil de test confirmée par le propriétaire. Pas de preuve de latence CloudKit/APNs, UX multi-fenêtres, trafic ou énergie physiques. Aucun changement de schéma/Production ou release.
+
 ## Site vitrine 3.4 — 7 décembre 2026
 
 - Reprise visuelle de l’accueil sur les codes d’un site produit cinématique : fond sombre, hero à forte échelle, navigation vitrée qui se compacte, éléments révélés au scroll et scène sticky reliant Focus, Tasks et History.

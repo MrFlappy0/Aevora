@@ -187,6 +187,48 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
         #expect(SharedFocusController.automaticPollingIntervalSeconds(
             hasPendingCommand: true, hasActiveSession: false, rejectedCommand: true,
             consecutiveFailures: 0, retryAfter: nil) == 60)
+        #expect(SharedFocusController.automaticPollingIntervalSeconds(
+            hasPendingCommand: false, hasActiveSession: false, hasVisibleFocus: true,
+            rejectedCommand: false, consecutiveFailures: 0, retryAfter: nil) == 5)
+        #expect(SharedFocusController.automaticPollingIntervalSeconds(
+            hasPendingCommand: false, hasActiveSession: true, hasVisibleFocus: true,
+            rejectedCommand: false, consecutiveFailures: 0, retryAfter: nil) == 5)
+        #expect(SharedFocusController.automaticPollingIntervalSeconds(
+            hasPendingCommand: true, hasActiveSession: true, hasVisibleFocus: true,
+            rejectedCommand: false, consecutiveFailures: 0, retryAfter: nil) == 2)
+        #expect(SharedFocusController.automaticPollingIntervalSeconds(
+            hasPendingCommand: false, hasActiveSession: false, hasVisibleFocus: true,
+            rejectedCommand: false, consecutiveFailures: 0, retryAfter: 500) == 500)
+    }
+
+    @Test func networkWakeRequiresOfflineToOnlineTransition() {
+        #expect(!CloudReachabilityMonitor.isReconnect(previouslySatisfied: nil, currentlySatisfied: true))
+        #expect(!CloudReachabilityMonitor.isReconnect(previouslySatisfied: true, currentlySatisfied: true))
+        #expect(!CloudReachabilityMonitor.isReconnect(previouslySatisfied: true, currentlySatisfied: false))
+        #expect(CloudReachabilityMonitor.isReconnect(previouslySatisfied: false, currentlySatisfied: true))
+    }
+
+    @Test func pollingFollowsForegroundFocusSceneLifecycle() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let storage = try container()
+        let transport = SharedFocusTestTransport()
+        let controller = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: true)
+        controller.setEnabled(true)
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(await transport.fetchCount == 0)
+
+        let sceneID = UUID()
+        controller.updateScenePresence(sceneID: sceneID, isActive: true, focusVisible: true)
+        await transport.waitForFetch(after: 0)
+        #expect(await transport.fetchCount == 1)
+        controller.updateScenePresence(sceneID: sceneID, isActive: false, focusVisible: false)
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(await transport.fetchCount == 1)
     }
 
     @Test func serverRetryAfterCannotBeShortenedByJitterOrAnotherTrigger() async throws {

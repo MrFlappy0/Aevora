@@ -27,6 +27,7 @@ struct ContentView: View {
     let calendarCoordinator: CalendarCoordinator
     @State private var showsWelcome = false
     @State private var sceneCoordinator: AppSceneCoordinator
+    @State private var sharedFocusSceneID = UUID()
     #if os(macOS)
     @Environment(\.openSettings) private var openSettings
     @State private var sidebarVisibility: NavigationSplitViewVisibility = .automatic
@@ -204,6 +205,12 @@ struct ContentView: View {
     private var mainTabs: some View {
         appNavigation
             .aevoraSceneTheme(appearanceMode: appearanceMode)
+            .onAppear { updateSharedFocusScenePresence() }
+            .onDisappear {
+                calendarCoordinator.sharedFocus?.updateScenePresence(
+                    sceneID: sharedFocusSceneID, isActive: false, focusVisible: false
+                )
+            }
             .onOpenURL { url in
                 _ = sceneCoordinator.handleOpenURL(url, modelContext: modelContext)
             }
@@ -222,6 +229,7 @@ struct ContentView: View {
                 Task { await sceneCoordinator.syncSpotlight(modelContext: modelContext) }
             }
             .onChange(of: sceneCoordinator.selectedRoute) { previous, current in
+                updateSharedFocusScenePresence()
                 sceneCoordinator.handleRouteChange(from: previous, to: current, modelContext: modelContext)
             }
             #if canImport(CoreSpotlight)
@@ -241,6 +249,7 @@ struct ContentView: View {
             .onChange(of: liveActivitiesEnabled) { _, _ in TimerSurfaces.shared.reconcile(timerSession) }
             .onChange(of: surfaceTaskTitleEnabled) { _, _ in TimerSurfaces.shared.reconcile(timerSession) }
             .onChange(of: scenePhase) { _, phase in
+                updateSharedFocusScenePresence()
                 guard phase == .active else { return }
                 Task { await sceneCoordinator.handleSceneDidBecomeActive(modelContext: modelContext) }
             }
@@ -254,6 +263,15 @@ struct ContentView: View {
             .onChange(of: calendarEnabled) { _, isEnabled in
                 sceneCoordinator.handleCalendarPreferenceChanged(isEnabled: isEnabled)
             }
+    }
+
+    private func updateSharedFocusScenePresence() {
+        let isActive = scenePhase == .active
+        calendarCoordinator.sharedFocus?.updateScenePresence(
+            sceneID: sharedFocusSceneID,
+            isActive: isActive,
+            focusVisible: isActive && sceneCoordinator.selectedRoute == .focus
+        )
     }
 
     var body: some View {

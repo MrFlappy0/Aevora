@@ -48,6 +48,8 @@ final class SharedFocusController {
     private let transport: (any SharedFocusTransporting)?
     private let storageURL: URL
     private let automaticallyPolls: Bool
+    private var activeSceneIDs = Set<UUID>()
+    private var visibleFocusSceneIDs = Set<UUID>()
     private let confirmed: (SharedFocusState) -> Void
     private let accountChanged: () -> Void
     private let timer: TimerSessionModel
@@ -73,6 +75,7 @@ final class SharedFocusController {
         Set([state?.terminal == false ? state?.id : nil, journal.pending?.command.sessionID].compactMap { $0 })
     }
     var available: Bool { transport != nil }
+    var hasForegroundScene: Bool { !activeSceneIDs.isEmpty }
     var canResolveConflict: Bool { rejectedCommand }
     var pending: Bool { journal.pending != nil || journal.archiveReservation != nil }
     var state: SharedFocusState? { journal.state }
@@ -175,15 +178,37 @@ final class SharedFocusController {
         }
     }
 
-    private func beginPolling() {
-        guard automaticallyPolls, polling == nil else { return }
+    /// Keep a scene-aware fallback poll while the app is foregrounded. A visible
+    /// Focus surface gets a shorter fallback for missed CloudKit notifications.
+    func updateScenePresence(sceneID: UUID, isActive: Bool, focusVisible: Bool) {
+        let wasActive = activeSceneIDs.contains(sceneID)
+        let wasFocusVisible = visibleFocusSceneIDs.contains(sceneID)
+        if isActive { activeSceneIDs.insert(sceneID) } else { activeSceneIDs.remove(sceneID) }
+        if isActive && focusVisible { visibleFocusSceneIDs.insert(sceneID) }
+        else { visibleFocusSceneIDs.remove(sceneID) }
+        let becameForeground = isActive && !wasActive
+        let becameFocusVisible = isActive && focusVisible && !wasFocusVisible
+        guard wasActive != isActive || wasFocusVisible != (isActive && focusVisible) else { return }
+
+        polling?.cancel()
+        polling = nil
+        guard !activeSceneIDs.isEmpty else { return }
+        if busy && (becameForeground || becameFocusVisible) { remoteChangePending = true }
+        beginPolling(immediately: becameForeground || becameFocusVisible)
+    }
+
+    private func beginPolling(immediately: Bool = true) {
+        guard automaticallyPolls, polling == nil, enabled, journal.suspended != true,
+              !storageFailed, !activeSceneIDs.isEmpty else { return }
         polling = Task { [weak self] in
+            var shouldSynchronize = immediately
             while !Task.isCancelled {
                 guard let self, self.enabled else { return }
-                await self.synchronize()
+                if shouldSynchronize { await self.synchronize() }
                 let base = Self.automaticPollingIntervalSeconds(
                     hasPendingCommand: self.journal.pending != nil || self.journal.archiveReservation != nil,
                     hasActiveSession: self.journal.state?.terminal == false,
+                    hasVisibleFocus: !self.visibleFocusSceneIDs.isEmpty,
                     rejectedCommand: self.rejectedCommand,
                     consecutiveFailures: self.consecutivePollingFailures,
                     retryAfter: self.cloudRetryAfter
@@ -191,18 +216,20 @@ final class SharedFocusController {
                 let localBackoff = base * Double.random(in: 0.9...1.1)
                 let delay = min(300, max(1, self.cloudRetryAfter.map { max($0, localBackoff) } ?? localBackoff))
                 do { try await Task.sleep(for: .milliseconds(Int(delay * 1_000))) } catch { return }
+                shouldSynchronize = true
             }
         }
     }
 
     static func automaticPollingIntervalSeconds(hasPendingCommand: Bool, hasActiveSession: Bool,
+                                                hasVisibleFocus: Bool = false,
                                                 rejectedCommand: Bool, consecutiveFailures: Int,
                                                 retryAfter: TimeInterval?) -> TimeInterval {
         if let retryAfter, retryAfter.isFinite, retryAfter > 0 {
             return max(1, retryAfter)
         }
         if rejectedCommand { return 60 }
-        let base: TimeInterval = hasPendingCommand ? 2 : (hasActiveSession ? 15 : 60)
+        let base: TimeInterval = hasPendingCommand ? 2 : (hasVisibleFocus ? 5 : (hasActiveSession ? 15 : 60))
         guard consecutiveFailures > 0 else { return base }
         let multiplier = pow(2, Double(min(consecutiveFailures, 7)))
         return min(300, base * multiplier)
