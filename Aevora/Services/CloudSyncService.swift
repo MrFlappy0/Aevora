@@ -40,7 +40,9 @@ actor CloudArchiveTransport: CloudArchiveTransporting {
     private var record: CKRecord?
     private let recordID = CKRecord.ID(recordName: "pomodoro.organization.v1")
     private var subscribedAccount: String?
+    private var recordAccount: String?
     private var nextSubscriptionAttempt = Date.distantPast
+    private var cachedArchive: LocalBackup?
 
     init(identifier: String) { container = CKContainer(identifier: identifier) }
 
@@ -51,6 +53,11 @@ actor CloudArchiveTransport: CloudArchiveTransporting {
         }
         do {
             let account = try await container.userRecordID().recordName
+            if recordAccount != account {
+                record = nil
+                cachedArchive = nil
+            }
+            recordAccount = account
             if subscribedAccount != account, Date.now >= nextSubscriptionAttempt {
                 nextSubscriptionAttempt = .now.addingTimeInterval(300)
                 do {
@@ -72,8 +79,19 @@ actor CloudArchiveTransport: CloudArchiveTransporting {
 
     func fetch() async throws -> LocalBackup? {
         do {
-            let value = try await container.privateCloudDatabase.record(for: recordID)
-            record = nil
+            let metadata = try await fetchMetadata()
+            if let metadata, let changeTag = metadata.recordChangeTag,
+               changeTag == record?.recordChangeTag,
+               let cachedArchive {
+                record = metadata
+                return cachedArchive
+            }
+            guard let metadata else {
+                record = nil
+                cachedArchive = nil
+                return nil
+            }
+            let value = try await container.privateCloudDatabase.record(for: metadata.recordID)
             guard let asset = value["archive"] as? CKAsset, let url = asset.fileURL else {
                 throw CloudTransportError.invalidArchive(String(localized: "Archive iCloud incomplète."))
             }
@@ -83,12 +101,36 @@ actor CloudArchiveTransport: CloudArchiveTransporting {
             }
             let archive = try LocalBackup.decode(Data(contentsOf: url))
             record = value
+            cachedArchive = archive
             return archive
         } catch let error as CKError where error.code == .unknownItem {
             record = nil
+            cachedArchive = nil
             return nil
         } catch let error as CKError {
             throw Self.mapCKError(error)
+        }
+    }
+
+    /// Fetch only CloudKit system fields on the unchanged path; the archive CKAsset is
+    /// downloaded and decoded only when the server change tag differs from our cache.
+    private func fetchMetadata() async throws -> CKRecord? {
+        try await withCheckedThrowingContinuation { continuation in
+            container.privateCloudDatabase.fetch(withRecordIDs: [recordID], desiredKeys: []) { result in
+                switch result {
+                case .failure(let error):
+                    continuation.resume(throwing: error)
+                case .success(let records):
+                    guard let fetched = records[self.recordID] else {
+                        continuation.resume(throwing: CloudTransportError.invalidArchive("Réponse de métadonnées iCloud incomplète."))
+                        return
+                    }
+                    switch fetched {
+                    case .success(let record): continuation.resume(returning: record)
+                    case .failure(let error): continuation.resume(throwing: error)
+                    }
+                }
+            }
         }
     }
 
@@ -107,8 +149,10 @@ actor CloudArchiveTransport: CloudArchiveTransporting {
                 throw CloudTransportError.serverRecordChanged
             }
             record = try saved.get()
+            cachedArchive = archive
         } catch let error as CKError {
             record = nil
+            cachedArchive = nil
             throw Self.mapCKError(error)
         }
     }
@@ -230,12 +274,14 @@ final class CloudSyncService {
     private let defaults: UserDefaults
     private let identifier: String?
     private let canApplyArchive: @MainActor () -> Bool
+    private let uptime: () -> TimeInterval
     private let baselineURL: URL
     private var revision = UUID()
     private var reviewedLocal: LocalBackup?
     private var reviewedRemote: LocalBackup?
     private var consecutiveFailures = 0
     private var nextAutoAttemptAt: Date = .distantPast
+    private var serverRetryNotBeforeUptime: TimeInterval?
 
     private static let enabledKey = "cloudSyncEnabled.v1"
     private static let archiveUpgradeOwnerKey = "cloudSyncArchiveUpgradeOwner.v1"
@@ -245,6 +291,7 @@ final class CloudSyncService {
 
     init(defaults: UserDefaults = .standard, identifier: String? = nil,
          transport: (any CloudArchiveTransporting)? = nil, baselineURL: URL? = nil,
+         uptime: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
          canApplyArchive: @escaping @MainActor () -> Bool = {
              let coordinator = CalendarCoordinator.shared
              return coordinator.canSynchronizeArchive
@@ -253,6 +300,7 @@ final class CloudSyncService {
         let resolvedIdentifier = identifier ?? Self.configuredIdentifier
         self.identifier = resolvedIdentifier
         self.transport = transport
+        self.uptime = uptime
         self.baselineURL = baselineURL ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Pomodoro/CloudBaseline-v1.json")
         self.canApplyArchive = canApplyArchive
@@ -354,7 +402,9 @@ final class CloudSyncService {
         guard isEnabled, isAvailable, container != nil else { return }
         if immediate {
             consecutiveFailures = 0
-            nextAutoAttemptAt = .distantPast
+            nextAutoAttemptAt = serverRetryNotBeforeUptime.map {
+                Date.now.addingTimeInterval(max(0, $0 - uptime()))
+            } ?? .distantPast
         }
         debounceTask?.cancel()
         debounceTask = Task { [weak self] in
@@ -418,7 +468,9 @@ final class CloudSyncService {
     func synchronize(preferRemote: Bool? = nil, source: SyncTrigger) async {
         guard isEnabled, !isSyncing, let transport, let container,
               conflicts.isEmpty || preferRemote != nil else { return }
-        if source != .manual && Date.now < nextAutoAttemptAt {
+        if source != .manual, let serverRetryNotBeforeUptime {
+            if uptime() < serverRetryNotBeforeUptime { return }
+        } else if source != .manual && Date.now < nextAutoAttemptAt {
             return
         }
         if source == .manual {
@@ -626,6 +678,7 @@ final class CloudSyncService {
                 conflictDetails = []
                 consecutiveFailures = 0
                 nextAutoAttemptAt = .distantPast
+                serverRetryNotBeforeUptime = nil
                 let completedAt = Date.now
                 lastSyncedAt = completedAt
                 defaults.set(completedAt, forKey: Self.lastSyncedAtKey)
@@ -658,7 +711,8 @@ final class CloudSyncService {
                 status = transportError.localizedDescription
                 return
             case .rateLimited(let retryAfter):
-                let delay = max(retryAfter ?? 60, 60)
+                let delay = max(retryAfter.flatMap { $0.isFinite && $0 > 0 ? $0 : nil } ?? 0, 60)
+                setServerRetryNotBefore(retryAfter)
                 let retryAt = Date.now.addingTimeInterval(delay)
                 nextAutoAttemptAt = retryAt
                 syncState = .rateLimited(retryAt: retryAt)
@@ -695,7 +749,9 @@ final class CloudSyncService {
                 status = CloudTransportError.quotaExceeded.localizedDescription
                 return
             case .requestRateLimited, .zoneBusy, .serviceUnavailable:
-                let delay = max(ckError.retryAfterSeconds ?? 60, 60)
+                let retryAfter = ckError.retryAfterSeconds
+                let delay = max(retryAfter.flatMap { $0.isFinite && $0 > 0 ? $0 : nil } ?? 0, 60)
+                setServerRetryNotBefore(retryAfter)
                 let retryAt = Date.now.addingTimeInterval(delay)
                 nextAutoAttemptAt = retryAt
                 syncState = .rateLimited(retryAt: retryAt)
@@ -719,6 +775,14 @@ final class CloudSyncService {
         nextAutoAttemptAt = Date.now.addingTimeInterval(backoff)
         syncState = .error(error.localizedDescription)
         status = String(localized: "Synchronisation en attente : \(error.localizedDescription) Les données restent locales ; réessai automatique.")
+    }
+
+    private func setServerRetryNotBefore(_ retryAfter: TimeInterval?) {
+        guard let retryAfter, retryAfter.isFinite, retryAfter > 0 else {
+            serverRetryNotBeforeUptime = nil
+            return
+        }
+        serverRetryNotBeforeUptime = uptime() + retryAfter
     }
 
     private static func isServerRecordChanged(_ error: Error) -> Bool {

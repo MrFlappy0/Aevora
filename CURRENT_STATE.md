@@ -1,3 +1,11 @@
+## Continuity Engine — 8 décembre 2026
+
+Premier lot livré localement sur `codex/aevora-quality-continuity` : les deux chemins CloudSync respectent le minimum serveur `retryAfter` avec échéance monotone; Shared Focus conserve le fast follow des invalidations après réservation; un bail local expiré ne déclenche pas la mutation; l’acquisition rejouée sous le même UUID reçoit un nouveau fence après expiration. Un ancien payload sans fence attend également la fin de son bail historique avant clôture. L’archive CloudSync utilise une lecture limitée aux métadonnées et réutilise son cache **en mémoire** si le `recordChangeTag` n’a pas bougé.
+
+Validation de ce lot : 34 tests ciblés, suite Xcode macOS **281/281 en 32 suites**, build iOS générique non signé réussi. Benchmark SwiftPM Debug : archive synthétique 100k **36 884 935 octets**, dépassant le plafond 20 Mo; décodage ignoré au-dessus du plafond. 50k médiane agrégats/CSV **361/411 ms**, 100k **715/822 ms**. Ces valeurs ne comparent pas directement au benchmark Release précédent.
+
+Le cache conditionnel réduit structurellement le téléchargement de l’asset inchangé, sans mesure CloudKit réelle. Non mesurés : Instruments, RAM/allocation, énergie, latence interappareils et octets réseau. Aucun test CloudKit/APNs/EventKit réel, changement de format, migration Production, installation sur l’iPhone personnel, changement de version, tag ou release. Voir `VALIDATION.md` pour détails et prochaines validations.
+
 ## Récupération du snapshot du minuteur — 8 décembre 2026
 
 Un snapshot local invalide ou d’un format futur n’est plus supprimé au démarrage. Ses octets sont conservés sous une clé `pomodoro.activeTimer.recovery.v1.<UUID>` avant que la clé active soit libérée; les nouvelles sessions ne remplacent pas cette copie. Si la mise en quarantaine ne peut pas être vérifiée, les écritures du snapshot restent bloquées pour préserver l’original. Dans Sauvegarde, chaque copie peut maintenant être exportée en JSON brut; elle n’est ni modifiée ni réimportée par cette version.

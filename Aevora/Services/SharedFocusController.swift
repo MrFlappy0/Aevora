@@ -60,6 +60,8 @@ final class SharedFocusController {
     private var polling: Task<Void, Never>?
     private var consecutivePollingFailures = 0
     private var cloudRetryAfter: TimeInterval?
+    private var cloudRetryNotBeforeUptime: TimeInterval?
+    private let uptime: () -> TimeInterval
     private var generation = UUID()
     private var historyTask: Task<Void, Never>?
     private var remoteChangePending = false
@@ -84,9 +86,11 @@ final class SharedFocusController {
 
     init(timer: TimerSessionModel, context: ModelContext, defaults: UserDefaults,
          transport: (any SharedFocusTransporting)? = nil, storageURL: URL = SharedFocusController.journalURL,
-         automaticallyPolls: Bool = true, accountChanged: @escaping () -> Void = {}, confirmed: @escaping (SharedFocusState) -> Void = { _ in }) {
+         automaticallyPolls: Bool = true, uptime: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
+         accountChanged: @escaping () -> Void = {}, confirmed: @escaping (SharedFocusState) -> Void = { _ in }) {
         self.timer = timer; self.context = context; self.defaults = defaults
         self.storageURL = storageURL; self.automaticallyPolls = automaticallyPolls; self.confirmed = confirmed
+        self.uptime = uptime
         self.accountChanged = accountChanged
         let owner = defaults.string(forKey: "activeSessionDeviceID.v1").flatMap(UUID.init(uuidString:)) ?? UUID()
         defaults.set(owner.uuidString, forKey: "activeSessionDeviceID.v1")
@@ -184,7 +188,8 @@ final class SharedFocusController {
                     consecutiveFailures: self.consecutivePollingFailures,
                     retryAfter: self.cloudRetryAfter
                 )
-                let delay = min(300, max(1, base * Double.random(in: 0.9...1.1)))
+                let localBackoff = base * Double.random(in: 0.9...1.1)
+                let delay = min(300, max(1, self.cloudRetryAfter.map { max($0, localBackoff) } ?? localBackoff))
                 do { try await Task.sleep(for: .milliseconds(Int(delay * 1_000))) } catch { return }
             }
         }
@@ -194,13 +199,23 @@ final class SharedFocusController {
                                                 rejectedCommand: Bool, consecutiveFailures: Int,
                                                 retryAfter: TimeInterval?) -> TimeInterval {
         if let retryAfter, retryAfter.isFinite, retryAfter > 0 {
-            return min(300, max(1, retryAfter))
+            return max(1, retryAfter)
         }
         if rejectedCommand { return 60 }
         let base: TimeInterval = hasPendingCommand ? 2 : (hasActiveSession ? 15 : 60)
         guard consecutiveFailures > 0 else { return base }
         let multiplier = pow(2, Double(min(consecutiveFailures, 7)))
         return min(300, base * multiplier)
+    }
+
+    private func recordServerRetryAfter(_ retryAfter: TimeInterval?) {
+        guard let retryAfter, retryAfter.isFinite, retryAfter > 0 else {
+            cloudRetryAfter = nil
+            cloudRetryNotBeforeUptime = nil
+            return
+        }
+        cloudRetryAfter = retryAfter
+        cloudRetryNotBeforeUptime = uptime() + retryAfter
     }
 
     /// Keep a durable, fenced lease around the synchronous local transaction.
@@ -211,14 +226,25 @@ final class SharedFocusController {
         }
         let currentGeneration = generation
         busy = true
-        defer { busy = false }
+        defer {
+            busy = false
+            if remoteChangePending {
+                remoteChangePending = false
+                Task { [weak self] in await self?.remoteDataChanged() }
+            }
+        }
         let id = UUID()
         var next = journal
         next.archiveReservation = id
         try persist(next)
+        var acquiredLease: SharedFocusCloudStore.ArchiveLease?
         do {
-            let fence = try await transport.reserveArchive(id: id, account: account)
-            next.archiveReservationFence = fence
+            let lease = try await transport.reserveArchive(id: id, account: account)
+            acquiredLease = lease
+            next.archiveReservationFence = lease.fence
+            guard currentGeneration == generation, !Task.isCancelled, lease.isValid(at: uptime()) else {
+                throw SharedFocusError.conflict
+            }
         } catch let error as SharedFocusError where error == .conflict || error == .notApplicable {
             guard currentGeneration == generation else { throw SharedFocusError.accountChanged }
             next.archiveReservation = nil
@@ -232,6 +258,10 @@ final class SharedFocusController {
         try persist(next)
         let result = Result {
             try Task.checkCancellation()
+            guard currentGeneration == generation, let acquiredLease,
+                  acquiredLease.isValid(at: uptime()) else {
+                throw SharedFocusError.conflict
+            }
             try operation()
         }
         // Keep the journal token if release cannot be confirmed. Polling retries the release.
@@ -292,6 +322,7 @@ final class SharedFocusController {
 
     func synchronize(forceClock: Bool = false) async {
         guard !storageFailed, enabled, journal.suspended != true, !busy, let transport else { return }
+        if let retryNotBefore = cloudRetryNotBeforeUptime, uptime() < retryNotBefore { return }
         let currentGeneration = generation
         busy = true
         defer {
@@ -314,7 +345,7 @@ final class SharedFocusController {
                 if journal.archiveReservationConfirmed != true || fence == nil {
                     // Resolve an ambiguous acquisition with the same CAS identity before releasing it.
                     do {
-                        fence = try await transport.reserveArchive(id: id, account: account)
+                        fence = try await transport.reserveArchive(id: id, account: account).fence
                         var next = journal
                         next.archiveReservationFence = fence
                         next.archiveReservationConfirmed = true
@@ -400,6 +431,7 @@ final class SharedFocusController {
             checkedAt = .now; message = nil; blockingMessage = nil; rejectedCommand = false
             consecutivePollingFailures = 0
             cloudRetryAfter = nil
+            cloudRetryNotBeforeUptime = nil
             if let state = receipt.state {
                 let serverNow = receipt.estimatedServerNow
                 if presentedState != state || forceClock {
@@ -418,7 +450,7 @@ final class SharedFocusController {
         } catch let error as CKError where error.code == .changeTokenExpired {
             guard currentGeneration == generation else { return }
             consecutivePollingFailures += 1
-            cloudRetryAfter = error.retryAfterSeconds
+            recordServerRetryAfter(error.retryAfterSeconds)
             do { var next = journal; next.changeToken = nil; try persist(next) }
             catch {
                 storageFailed = true
@@ -442,7 +474,7 @@ final class SharedFocusController {
         } catch {
             guard currentGeneration == generation else { return }
             consecutivePollingFailures += 1
-            cloudRetryAfter = (error as? CKError)?.retryAfterSeconds
+            recordServerRetryAfter((error as? CKError)?.retryAfterSeconds)
             message = pending
                 ? String(localized: "Confirmation iCloud indisponible. La commande reste conservée ; réessayez à la reconnexion.")
                 : String(localized: "La lecture iCloud sera reprise sans modifier les données locales.")

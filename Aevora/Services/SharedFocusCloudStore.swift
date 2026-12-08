@@ -12,11 +12,26 @@ nonisolated protocol SharedFocusTransporting: Sendable {
                organization: SessionOrganizationSnapshot?, plan: SharedFocusPlan?, prepared: Bool, account: String) async throws -> SharedFocusCloudStore.Receipt
     func changes(account: String, since token: CKServerChangeToken?) async throws
         -> (completed: [SharedFocusState], token: CKServerChangeToken?, more: Bool)
-    func reserveArchive(id: UUID, account: String) async throws -> UUID
+    func reserveArchive(id: UUID, account: String) async throws -> SharedFocusCloudStore.ArchiveLease
     func releaseArchive(id: UUID, fence: UUID, account: String) async throws
 }
 
 actor SharedFocusCloudStore: SharedFocusTransporting {
+    struct ArchiveLease: Sendable, Equatable {
+        let fence: UUID
+        let expiresAt: Date
+        let serverNow: Date
+        let receivedUptime: TimeInterval
+        let uncertainty: TimeInterval
+
+        func isValid(at uptime: TimeInterval) -> Bool {
+            guard uptime.isFinite, receivedUptime.isFinite, uptime >= receivedUptime,
+                  uncertainty.isFinite, uncertainty >= 0 else { return false }
+            let conservativeServerNow = serverNow.addingTimeInterval(uptime - receivedUptime - uncertainty)
+            return conservativeServerNow < expiresAt
+        }
+    }
+
     struct ArchiveReservation: Codable, Equatable {
         static let currentFormatVersion = 2
         static let leaseDuration: TimeInterval = 10 * 60
@@ -140,7 +155,7 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
         try await confirm(account)
     }
 
-    func reserveArchive(id: UUID, account: String) async throws -> UUID {
+    func reserveArchive(id: UUID, account: String) async throws -> ArchiveLease {
         try await prepare(account)
         let current = try await record("current")
         let state: SharedFocusState
@@ -150,25 +165,37 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
                 guard reservation.isSupported else { throw SharedFocusError.invalid }
                 if reservation.archiveReservation == id, reservation.ownerID == ownerID,
                    let fence = reservation.fence, reservation.expiresAt != nil {
-                    // The same acquisition token is idempotent after a lost response/relaunch.
-                    return fence
-                }
-                if reservation.archiveReservation == id, reservation.ownerID == nil {
-                    // Upgrade this installation's pre-fencing journal entry in place.
+                    // Same-ID replay is idempotent only while its original lease remains live.
                     let sample = try await serverClock(account: account, force: true)
+                    if !reservation.isExpired(serverNow: sample.0, uncertainty: sample.2,
+                                              recordModifiedAt: current.modificationDate),
+                       let expiresAt = reservation.expiresAt {
+                        return ArchiveLease(fence: fence, expiresAt: expiresAt, serverNow: sample.0,
+                                            receivedUptime: sample.1, uncertainty: sample.2)
+                    }
+                    state = reservation.state
+                } else if reservation.archiveReservation == id, reservation.ownerID == nil {
+                    // A legacy lease has no server expiry; wait out its modification-date lease before fencing it.
+                    let sample = try await serverClock(account: account, force: true)
+                    guard reservation.isExpired(serverNow: sample.0, uncertainty: sample.2,
+                                                recordModifiedAt: current.modificationDate) else {
+                        throw SharedFocusError.conflict
+                    }
                     let fence = UUID()
+                    let expiresAt = sample.0.addingTimeInterval(ArchiveReservation.leaseDuration + sample.2)
                     let upgraded = ArchiveReservation(archiveReservation: id, ownerID: ownerID, fence: fence,
-                        expiresAt: sample.0.addingTimeInterval(ArchiveReservation.leaseDuration + sample.2),
-                        state: reservation.state)
+                        expiresAt: expiresAt, state: reservation.state)
                     try await reserveWrite(current, payload: JSONEncoder().encode(upgraded), account: account)
-                    return fence
+                    return ArchiveLease(fence: fence, expiresAt: expiresAt, serverNow: sample.0,
+                                        receivedUptime: sample.1, uncertainty: sample.2)
+                } else {
+                    let sample = try await serverClock(account: account, force: true)
+                    guard reservation.isExpired(serverNow: sample.0, uncertainty: sample.2,
+                                                recordModifiedAt: current.modificationDate) else {
+                        throw SharedFocusError.conflict
+                    }
+                    state = reservation.state
                 }
-                let sample = try await serverClock(account: account, force: true)
-                guard reservation.isExpired(serverNow: sample.0, uncertainty: sample.2,
-                                            recordModifiedAt: current.modificationDate) else {
-                    throw SharedFocusError.conflict
-                }
-                state = reservation.state
             } else {
                 state = try SharedFocusState.decode(data)
                 guard state.terminal else { throw SharedFocusError.notApplicable }
@@ -184,11 +211,13 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
         // The reservation deliberately has no top-level session fields. Older writers fail closed.
         let sample = try await serverClock(account: account, force: true)
         let fence = UUID()
+        let expiresAt = sample.0.addingTimeInterval(ArchiveReservation.leaseDuration + sample.2)
         let reservation = ArchiveReservation(archiveReservation: id, ownerID: ownerID, fence: fence,
-            expiresAt: sample.0.addingTimeInterval(ArchiveReservation.leaseDuration + sample.2), state: state)
+            expiresAt: expiresAt, state: state)
         let payload = try JSONEncoder().encode(reservation)
         try await reserveWrite(canonical, payload: payload, account: account)
-        return fence
+        return ArchiveLease(fence: fence, expiresAt: expiresAt, serverNow: sample.0,
+                            receivedUptime: sample.1, uncertainty: sample.2)
     }
 
     func releaseArchive(id: UUID, fence: UUID, account: String) async throws {

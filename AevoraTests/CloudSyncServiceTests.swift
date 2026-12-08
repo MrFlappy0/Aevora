@@ -456,6 +456,32 @@ struct CloudSyncServiceTests {
         }
     }
 
+    @Test func serverRetryAfterUsesMonotonicDeadlineForAutomaticTriggers() async throws {
+        let suite = "Aevora.CloudTests.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: directory) }
+        let transport = ControlledCloudTransport(remote: emptyArchive())
+        let retrySeconds: TimeInterval = 500
+        await transport.setNextFetchError(CloudTransportError.rateLimited(retryAfterSeconds: retrySeconds))
+        var fakeUptime: TimeInterval = 10_000
+        let service = CloudSyncService(defaults: defaults, identifier: "iCloud.test", transport: transport,
+            baselineURL: directory.appendingPathComponent("baseline.json"), uptime: { fakeUptime }, canApplyArchive: { true })
+        service.configure(container: try container())
+        defaults.set(true, forKey: "cloudSyncEnabled.v1")
+
+        await service.synchronize(source: .polling)
+        #expect(await transport.fetches == 1)
+        await service.synchronize(source: .event)
+        #expect(await transport.fetches == 1)
+        fakeUptime += retrySeconds - 0.01
+        await service.synchronize(source: .event)
+        #expect(await transport.fetches == 1)
+        fakeUptime += 0.02
+        await service.synchronize(source: .event)
+        #expect(await transport.fetches == 2)
+    }
+
     @Test func notAuthenticatedAndQuotaExceededReportDedicatedStates() async throws {
         let suite = "Aevora.CloudTests.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: suite))

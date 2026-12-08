@@ -8,9 +8,25 @@ import Testing
 private actor SharedFocusTestTransport: SharedFocusTransporting {
     private var fetchContinuation: CheckedContinuation<Void, Never>?
     private var fetchObserver: CheckedContinuation<Void, Never>?
+    private var reservationContinuation: CheckedContinuation<Void, Never>?
+    private var reservationObserver: CheckedContinuation<Void, Never>?
+    private var nextFetchObserver: (after: Int, continuation: CheckedContinuation<Void, Never>)?
     private var suspendNextFetch = false
+    private var suspendNextReservation = false
+    private var leaseUptime: TimeInterval?
     private var fetching = false
     func suspendFetch() { suspendNextFetch = true }
+    func suspendReservation() { suspendNextReservation = true }
+    func setLeaseUptime(_ value: TimeInterval) { leaseUptime = value }
+    func waitForReservation() async {
+        if reservationContinuation != nil { return }
+        await withCheckedContinuation { reservationObserver = $0 }
+    }
+    func resumeReservation() { reservationContinuation?.resume(); reservationContinuation = nil }
+    func waitForFetch(after count: Int) async {
+        if fetchCount > count { return }
+        await withCheckedContinuation { nextFetchObserver = (count, $0) }
+    }
     func waitForFetch() async {
         if fetching { return }
         await withCheckedContinuation { fetchObserver = $0 }
@@ -19,6 +35,8 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
     var current: SharedFocusState?
     var receipts: [SharedFocusState] = []
     var loseNextReply = false
+    var nextFetchError: Error?
+    var fetchCount = 0
     var scope = "account"
     var now = Date(timeIntervalSince1970: 100_000)
     var reservation: UUID?
@@ -32,10 +50,18 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
     func elapse(_ seconds: Double) { now += seconds }
     func setReleaseFailure(_ value: Bool) { failRelease = value }
     func loseReservationReply() { loseNextReservationReply = true }
+    func failNextFetch(_ error: Error) { nextFetchError = error }
 
-    func reserveArchive(id: UUID, account: String) throws -> UUID {
+    func reserveArchive(id: UUID, account: String) async throws -> SharedFocusCloudStore.ArchiveLease {
+        let suspendReply = suspendNextReservation
+        suspendNextReservation = false
         guard current?.terminal != false || current == nil else { throw SharedFocusError.notApplicable }
-        if reservation == id, let reservationFence { return reservationFence }
+        if reservation == id, let reservationFence, let reservationExpiresAt, now < reservationExpiresAt {
+            let lease = SharedFocusCloudStore.ArchiveLease(fence: reservationFence, expiresAt: reservationExpiresAt, serverNow: now,
+                        receivedUptime: leaseUptime ?? ProcessInfo.processInfo.systemUptime, uncertainty: 0)
+            if suspendReply { await suspendReservationResponse() }
+            return lease
+        }
         if reservation != nil {
             guard let reservationExpiresAt, now >= reservationExpiresAt else { throw SharedFocusError.conflict }
         }
@@ -47,7 +73,17 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
             loseNextReservationReply = false
             throw SharedFocusError.unavailable
         }
-        return fence
+        let lease = SharedFocusCloudStore.ArchiveLease(fence: fence, expiresAt: reservationExpiresAt!, serverNow: now,
+                     receivedUptime: leaseUptime ?? ProcessInfo.processInfo.systemUptime, uncertainty: 0)
+        if suspendReply { await suspendReservationResponse() }
+        return lease
+    }
+
+    private func suspendReservationResponse() async {
+        await withCheckedContinuation { continuation in
+            reservationContinuation = continuation
+            reservationObserver?.resume(); reservationObserver = nil
+        }
     }
 
     func releaseArchive(id: UUID, fence: UUID, account: String) throws {
@@ -61,7 +97,16 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
     private func receipt() -> SharedFocusCloudStore.Receipt {
         .init(state: current, serverNow: now, receivedUptime: ProcessInfo.processInfo.systemUptime, uncertainty: 0)
     }
-    func fetch(account: String, resampleClock: Bool) async -> SharedFocusCloudStore.Receipt {
+    func fetch(account: String, resampleClock: Bool) async throws -> SharedFocusCloudStore.Receipt {
+        fetchCount += 1
+        if let waiter = nextFetchObserver, fetchCount > waiter.after {
+            nextFetchObserver = nil
+            waiter.continuation.resume()
+        }
+        if let nextFetchError {
+            self.nextFetchError = nil
+            throw nextFetchError
+        }
         if suspendNextFetch {
             suspendNextFetch = false
             await withCheckedContinuation { continuation in
@@ -122,10 +167,43 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
             consecutiveFailures: 8, retryAfter: nil) == 256)
         #expect(SharedFocusController.automaticPollingIntervalSeconds(
             hasPendingCommand: true, hasActiveSession: false, rejectedCommand: false,
-            consecutiveFailures: 8, retryAfter: 500) == 300)
+            consecutiveFailures: 8, retryAfter: 500) == 500)
         #expect(SharedFocusController.automaticPollingIntervalSeconds(
             hasPendingCommand: true, hasActiveSession: false, rejectedCommand: true,
             consecutiveFailures: 0, retryAfter: nil) == 60)
+    }
+
+    @Test func serverRetryAfterCannotBeShortenedByJitterOrAnotherTrigger() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let storage = try container()
+        let transport = SharedFocusTestTransport()
+        let retrySeconds: TimeInterval = 500
+        await transport.failNextFetch(CKError(.serviceUnavailable, userInfo: [CKErrorRetryAfterKey: retrySeconds]))
+        var fakeUptime: TimeInterval = 1_000
+        let controller = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: false, uptime: { fakeUptime })
+        controller.setEnabled(true)
+        await controller.synchronize()
+        #expect(await transport.fetchCount == 1)
+
+        // A notification or another automatic/manual trigger must retain the user's intent without retrying early.
+        await controller.remoteDataChanged()
+        await controller.synchronize()
+        #expect(await transport.fetchCount == 1)
+        #expect(SharedFocusController.automaticPollingIntervalSeconds(
+            hasPendingCommand: true, hasActiveSession: true, rejectedCommand: false,
+            consecutiveFailures: 0, retryAfter: retrySeconds) == retrySeconds)
+
+        fakeUptime += retrySeconds - 0.01
+        await controller.synchronize()
+        #expect(await transport.fetchCount == 1)
+        fakeUptime += 0.02
+        await controller.synchronize()
+        #expect(await transport.fetchCount == 2)
     }
 
     @Test func commandQueuedDuringFetchSurvivesReadAndRestart() async throws {
@@ -220,11 +298,11 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
     @Test func expiredArchiveReservationCanBeFencedFromItsPreviousOwner() async throws {
         let transport = SharedFocusTestTransport()
         let oldOwnerReservation = UUID()
-        let oldFence = try await transport.reserveArchive(id: oldOwnerReservation, account: "account")
+        let oldFence = try await transport.reserveArchive(id: oldOwnerReservation, account: "account").fence
 
         await transport.elapse(SharedFocusCloudStore.ArchiveReservation.leaseDuration + 1)
         let recoveredReservation = UUID()
-        let recoveredFence = try await transport.reserveArchive(id: recoveredReservation, account: "account")
+        let recoveredFence = try await transport.reserveArchive(id: recoveredReservation, account: "account").fence
         #expect(recoveredFence != oldFence)
 
         try await transport.releaseArchive(id: oldOwnerReservation, fence: oldFence, account: "account")
@@ -237,13 +315,79 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
         #expect(await transport.reservation == nil)
     }
 
+    @Test func sameReservationIdentityGetsNewFenceAfterLeaseExpires() async throws {
+        let transport = SharedFocusTestTransport()
+        let id = UUID()
+        let first = try await transport.reserveArchive(id: id, account: "account")
+        let replay = try await transport.reserveArchive(id: id, account: "account")
+        #expect(replay.fence == first.fence)
+
+        await transport.elapse(SharedFocusCloudStore.ArchiveReservation.leaseDuration + 1)
+        let renewed = try await transport.reserveArchive(id: id, account: "account")
+        #expect(renewed.fence != first.fence)
+        try await transport.releaseArchive(id: id, fence: first.fence, account: "account")
+        #expect(await transport.reservationFence == renewed.fence)
+        try await transport.releaseArchive(id: id, fence: renewed.fence, account: "account")
+        #expect(await transport.reservation == nil)
+    }
+
+    @Test func invalidationDuringArchiveReservationTriggersImmediateFollowUpFetch() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let storage = try container()
+        let transport = SharedFocusTestTransport()
+        let controller = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: false)
+        controller.setEnabled(true)
+        await controller.synchronize()
+
+        await transport.suspendReservation()
+        let transaction = Task { try await controller.withArchiveReservation { } }
+        await transport.waitForReservation()
+        await controller.remoteDataChanged()
+        await transport.resumeReservation()
+        try await transaction.value
+        let fetchCount = await transport.fetchCount
+        await transport.waitForFetch(after: fetchCount)
+        #expect(await transport.fetchCount == fetchCount + 1)
+    }
+
+    @Test func expiredAcquisitionReplyCannotRunLocalMutation() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let storage = try container()
+        let transport = SharedFocusTestTransport()
+        var fakeUptime: TimeInterval = 5_000
+        await transport.setLeaseUptime(fakeUptime)
+        let controller = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: false, uptime: { fakeUptime })
+        controller.setEnabled(true)
+        await controller.synchronize()
+
+        await transport.suspendReservation()
+        var writes = 0
+        let transaction = Task { try await controller.withArchiveReservation { writes += 1 } }
+        await transport.waitForReservation()
+        await transport.elapse(SharedFocusCloudStore.ArchiveReservation.leaseDuration + 1)
+        fakeUptime += SharedFocusCloudStore.ArchiveReservation.leaseDuration + 1
+        await transport.resumeReservation()
+        await #expect(throws: SharedFocusError.conflict) { try await transaction.value }
+        #expect(writes == 0)
+    }
+
     @Test func concurrentArchiveRecoveryHasOneWinner() async throws {
         let transport = SharedFocusTestTransport()
         _ = try await transport.reserveArchive(id: UUID(), account: "account")
         await transport.elapse(SharedFocusCloudStore.ArchiveReservation.leaseDuration + 1)
 
         func acquire(_ id: UUID) async -> (UUID, UUID?, SharedFocusError?) {
-            do { return (id, try await transport.reserveArchive(id: id, account: "account"), nil) }
+            do { return (id, try await transport.reserveArchive(id: id, account: "account").fence, nil) }
             catch let error as SharedFocusError { return (id, nil, error) }
             catch { return (id, nil, .unavailable) }
         }

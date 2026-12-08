@@ -59,7 +59,7 @@ struct HistoryPerformanceTests {
             return Double(d.seconds) * 1000 + Double(d.attoseconds) / 1e15
         }
 
-        for count in [0, 1_000, 10_000, 50_000] {
+        for count in [0, 1_000, 10_000, 50_000, 100_000] {
             let projectIDs = (0..<5).map { _ in UUID() }
             let taskIDs = (0..<20).map { _ in UUID() }
             let sessions = (0..<count).map { index in
@@ -86,7 +86,7 @@ struct HistoryPerformanceTests {
             var aggSamples: [Double] = []
             var csvSamples: [Double] = []
             var csvBytes = 0
-            let iterations = count == 50_000 ? 7 : 5
+            let iterations = count == 100_000 ? 3 : (count == 50_000 ? 7 : 5)
             for _ in 0..<iterations {
                 let s0 = clock.now
                 let interval = HistoryPeriod.month.dateInterval(now: now, calendar: calendar)
@@ -113,8 +113,8 @@ struct HistoryPerformanceTests {
             print("PHASE09_HISTORY count=\(count) agg_median_ms=\(aggMed) csv_median_ms=\(csvMed) csv_bytes=\(csvBytes)")
         }
 
-        // Backup + CloudMerge benchmark at 50k sessions
-        let backupCount = 50_000
+        // Backup + CloudMerge benchmark at 100k sessions to inspect archive headroom.
+        let backupCount = 100_000
         let projIDs = (0..<5).map { _ in UUID() }
         let projects = projIDs.enumerated().map { LocalBackup.Project(id: $0.element, name: "Projet \($0.offset)") }
         let taskIDs = (0..<20).map { _ in UUID() }
@@ -138,18 +138,24 @@ struct HistoryPerformanceTests {
         var payloadBytes = 0
         for _ in 0..<3 {
             let tEnc = clock.now
-            let data = try backup.encoded()
+            try backup.validate()
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            let data = try encoder.encode(backup)
             payloadBytes = data.count
             encSamples.append(ms(tEnc))
 
             let tDec = clock.now
-            _ = try LocalBackup.decode(data)
-            decSamples.append(ms(tDec))
+            if data.count <= 20_000_000 {
+                _ = try LocalBackup.decode(data)
+                decSamples.append(ms(tDec))
+            }
 
             let tMerge = clock.now
             _ = try CloudMerge.merge(local: backup, remote: remote, baseline: backup, preferRemote: true)
             mergeSamples.append(ms(tMerge))
         }
-        print("PHASE09_BACKUP count=\(backupCount) bytes=\(payloadBytes) enc_median_ms=\(encSamples.sorted()[1]) dec_median_ms=\(decSamples.sorted()[1]) merge_median_ms=\(mergeSamples.sorted()[1])")
+        let decodeMedian = decSamples.isEmpty ? "skipped-over-limit" : String(decSamples.sorted()[decSamples.count / 2])
+        print("PHASE09_BACKUP count=\(backupCount) bytes=\(payloadBytes) max_archive_bytes=20000000 exceeds_limit=\(payloadBytes > 20_000_000) enc_median_ms=\(encSamples.sorted()[1]) dec_median_ms=\(decodeMedian) merge_median_ms=\(mergeSamples.sorted()[1])")
     }
 }

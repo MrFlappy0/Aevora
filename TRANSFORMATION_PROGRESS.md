@@ -4,6 +4,14 @@ Audit ciblé : le chemin de restauration supprimait silencieusement les bytes JS
 
 Les audits UI n’ont pas identifié de défaut code immédiat étayé; les écarts restants sont des recettes appareil, une relecture humaine des traductions et la revue responsive du site. La roadmap détaillée garde des statuts antérieurs au 3.4 et doit être réconciliée avant de choisir le prochain lot.
 
+## Continuity Engine — lot initial, 8 décembre 2026
+
+- Corrigés : `retryAfter` CloudKit n’est plus borné à 300 s ou raccourci par jitter; les déclencheurs automatiques, y compris événement/reconnexion/polling, vérifient une échéance monotone. Les commandes locales restent durables en attente.
+- Renforcé : lease partagé retourne expiration/horloge/incertitude; la mutation d’archive vérifie qu’il reste valide avant de démarrer. Un ancien UUID d’acquisition ne récupère pas un fence expiré; le renouvellement CAS retourne un nouveau fence. Un payload v1 sans fence attend aussi l’expiration `modificationDate`. Les invalidations survenant pendant la réservation déclenchent un fast follow.
+- Optimisé sans migration : l’archive CloudSync demande les champs système seulement et saute le download/decode de l’asset si son `recordChangeTag` est celui déjà en mémoire.
+- Preuves : 34 tests ciblés; `AevoraTests` **281/281 (32 suites)**; build iOS générique Debug réussi; benchmark synthétique SwiftPM Debug 0/1k/10k/50k/100k. À 100k, 36,88 Mo dépassent le plafond archive 20 Mo; aucun contenu supprimé.
+- À poursuivre : profilage Instruments et mesure réseau/énergie; CloudKit/APNs signé Development à deux appareils; comparaison avant/après à build identique. Le cache est mémoire seule et ne rend pas atomiques les commits SwiftData/CloudKit. Une synchronisation différentielle ou `CKSyncEngine` ne peut pas être activée sans stratégie de compatibilité/migration du protocole archive existant. Aucun Production ou distribution touché.
+
 ## Site vitrine 3.4 — 7 décembre 2026
 
 - Reprise visuelle de l’accueil sur les codes d’un site produit cinématique : fond sombre, hero à forte échelle, navigation vitrée qui se compacte, éléments révélés au scroll et scène sticky reliant Focus, Tasks et History.

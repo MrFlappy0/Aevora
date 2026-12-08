@@ -4,7 +4,15 @@
 
 `CURRENT_STATE.md` et l’en-tête de `VALIDATION.md` décrivent le checkout courant **3.4 (18)**. Les snapshots invalides/futurs sont préservés et exportables; `TimerSessionTests` 24/24; l’app macOS passe maintenant **276/276 tests en 32 suites**. Une archive synthétique de 50k fait **18 444 935 octets**. La récupération Cloud Shared Focus a un bail versionné de 10 min et un fencing token; tests simulés 13/13. La recette Development multiappareil reste nécessaire, notamment pour la frontière entre mutation SwiftData locale et CloudKit.
 
-Les sections et statuts de livraison ci-dessous conservent leur contexte historique (préparation 3.0/3.2 et jalons de novembre). Ils ne décrivent pas le jalon de release actuel. Les écarts immédiats (réservation abandonnée, polling Shared Focus, notes Calendrier, script de release et libellé Swift 6) ont été corrigés ou clarifiés dans ce lot. Prochaine action : réaliser les validations physiques CloudKit/EventKit/Dynamic Type et la revue responsive qui restent ouvertes; ne pas en déduire une autorisation de release.
+Les sections et statuts de livraison ci-dessous conservent leur contexte historique (préparation 3.0/3.2 et jalons de novembre). Ils ne décrivent pas le jalon de release actuel. Les écarts qualité initiaux et le premier lot Continuity Engine sont consignés ci-dessous et dans `VALIDATION.md`; ils ne ferment pas les validations physiques.
+
+## Continuity Engine — lot initial, 8 décembre 2026
+
+- **Fait, tests simulés** : backoff `retryAfter` minimum monotone dans Shared Focus et CloudSync; drainage d’invalidation après réservation; bail local vérifié avant callback; renouvellement du même UUID avec fence neuf après expiration; tests de concurrence correspondants.
+- **Fait, sans migration** : `CloudArchiveTransport` fait un fetch métadonnées et réutilise l’asset décodé si le change tag reste identique en mémoire. Aucun cache disque, nouveau champ CloudKit ou changement de format.
+- **Mesuré synthétiquement** : benchmarks Debug SwiftPM à 0/1k/10k/50k/100k; l’archive 100k fait 36 884 935 octets et excède le plafond 20 Mo. Pas d’effacement ni d’augmentation du plafond.
+- **Suite** : instrumenter requêtes/bytes et temps avec un transport Development, comparer Instruments/énergie sur appareil, mesurer chaque écran visible et la latence interappareils. Étudier une segmentation compatible pour la capacité archive et l’option `CKSyncEngine` historique; toute transition distante nécessite contrat de compatibilité avant déploiement. Aucun Production autorisé.
+- **Ouvert** : recette deux appareils Development signés, APNs perdu/reconnecté, ancien propriétaire après expiration, conflits non destructifs SwiftData/CloudKit, tests UI et énergie. L’iPhone appairé demeure personnel; aucun produit n’y est installé.
 
 ## 3.2 — application et ergonomie
 
