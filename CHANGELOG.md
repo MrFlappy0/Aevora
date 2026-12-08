@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased — quality consolidation (not distributed)
+
+- Preserve invalid or future timer snapshots for raw export; do not silently replace the saved bytes.
+- Recover abandoned Shared Focus archive reservations with a versioned lease and fencing token; the real multi-device CloudKit Development recipe remains open.
+- Reduce idle Shared Focus polling and back off transient failures while retaining event and foreground refresh paths.
+- Add a separate opt-in for Calendar note export. Existing installations that had already enabled Calendar keep their previous behavior; new installations keep notes out of Calendar by default.
+- The macOS app suite passed 276/276 tests across 32 suites; the generic unsigned iOS build passed. Real CloudKit, EventKit, simulator UI and device checks remain separate. This section does not confirm distribution.
+
+## 3.4 (18) — source milestone (distribution unconfirmed)
+
+- Added the native Mac Focus inspector, a quiet normal sync state, responsive History refinements and clearer Settings/Calendar recovery actions.
+- Added manual History sessions, editable session notes and safer Calendar note updates while preserving session identity.
+- Updated the source site to describe the 3.4 app; a source push does not confirm a public site deployment.
+
+## 3.3 — source milestone (distribution unconfirmed)
+
+- Unified shared-session commands behind the versioned private CloudKit authority, with durable receipts and explicit consent.
+- Added private archive support for session notes and workspace organization, plus manual History sessions and explicit Calendar actions.
+- Retained offline commands for later confirmation and kept Calendar, notification and iCloud permissions optional.
+
 ## 3.2 — internal candidate
 
 - Unified Shared Focus continuity, archive validation for current Calendar statuses, and CloudKit notification invalidation with polling fallback.

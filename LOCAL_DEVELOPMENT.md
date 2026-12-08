@@ -2,6 +2,8 @@
 
 Référence consolidée le 30/11/2026. Ouvrir **Aevora.xcodeproj**, scheme **Aevora**, destination explicite My Mac ou simulateur/appareil iOS. Cibles : app multiplateforme, AevoraWidgets, AevoraTests. Minimums déclarés 27.2 ; Xcode 27.2 dans les preuves historiques. Version courante : CURRENT_STATE ; ne pas recopier un numéro de build dans les procédures.
 
+Les dix configurations Xcode déclarent `SWIFT_VERSION = 5.0`; le mode de langage Swift 6 n’est pas activé globalement. `SWIFT_APPROACHABLE_CONCURRENCY` et `SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY` sont présents dans huit configurations, mais absents de deux configurations de tests. Continuer la migration par composants et traiter les diagnostics réels sans désactiver les vérifications de concurrence.
+
 ## Signature et capacités
 
 | Ressource | Identité |

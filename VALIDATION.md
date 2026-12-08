@@ -41,6 +41,19 @@
 - Tests macOS `CalendarResilienceTests` : **13/13 réussis**, incluant défaut privé, migration du choix historique, création sans note et absence de réécriture après désactivation. Build générique iOS non signé : **BUILD SUCCEEDED**. L’exécution macOS valide aussi la compilation des cibles app/widgets/tests.
 - Les nouvelles chaînes couvrent les 10 locales; les neuf traductions non françaises sont marquées machine-traduction et n’ont pas été relues par des locuteurs natifs. Aucun compte EventKit réel ni calendrier partagé n’a été utilisé; l’étendue de visibilité dépend du calendrier choisi et de ses participants.
 
+## 08/12/2026 — cohérence Swift, changelog et script de livraison
+
+- `Aevora.xcodeproj/project.pbxproj` : les 10 configurations déclarent `SWIFT_VERSION = 5.0`; le mode de langage Swift 6 n’est donc pas globalement activé. `SWIFT_APPROACHABLE_CONCURRENCY` et `SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY` sont configurés sur huit d’entre elles et absents de deux configurations de tests. Aucune migration de mode n’a été tentée dans cette passe.
+- `scripts/release-testflight.sh` : l’option `--with-xcode-tests` exécute uniquement `xcodebuild test -destination 'platform=macOS'`. L’aide anglaise/française annonçait auparavant aussi un simulateur iOS; elle est corrigée pour nommer My Mac seulement. `sh -n` et `--help` réussissent. Aucune option de préflight/release n’a été exécutée.
+- README corrigé sur le mode Swift et le consentement Calendrier; changelog complété pour les jalons source 3.3/3.4 et la consolidation non distribuée. Les jalons source ne prouvent pas une distribution.
+
+## 08/12/2026 — suite consolidée post-changements
+
+- `xcodebuild ... -only-testing:AevoraTests test` sur `platform=macOS`, sans signature : **276/276 tests réussis, 32 suites**, `TEST SUCCEEDED`. Cela couvre notamment `TimerSessionTests`, `CalendarResilienceTests` et `SharedFocusControllerTests`; le résumé XCTest classique affiche 0 pour les suites Swift Testing, dont le runner rapporte ensuite les 276 cas.
+- Build Debug `generic/platform=iOS` sans signature : **BUILD SUCCEEDED** après les changements de confidentialité et l’actualisation finale des textes. Les builds/tests ne couvrent pas les produits signés.
+- Contrôles supplémentaires : trois catalogues app/raccourcis/widgets compilés (`Localizable.xcstrings`, `AppShortcuts.xcstrings`, `AevoraWidgets/Localizable.xcstrings`); `git diff --check` propre; `sh -n scripts/release-testflight.sh` et son affichage `--help` passent. Aucun préflight de release n’a été exécuté.
+- Restent hors preuve : UI Mac/iOS post-changement, CoreSimulator, appareils physiques, livraison APNs, convergence CloudKit Development, EventKit réel/calendrier partagé, signature/archives et Xcode Cloud.
+
 ## Aevora source 3.4 (18) — matrice de validation, 7 décembre 2026
 
 | Surface | Résultat observé | Portée et limite |

@@ -2,9 +2,9 @@
 
 ## Reprise après Aevora 3.4 — 8 décembre 2026
 
-`CURRENT_STATE.md` et l’en-tête de `VALIDATION.md` décrivent le checkout courant **3.4 (18)**. Les snapshots invalides/futurs sont préservés et exportables; `TimerSessionTests` 24/24 et build Debug Mac réussis. Une archive synthétique de 50k fait **18 444 935 octets**. La récupération Cloud Shared Focus a un bail versionné de 10 min et un fencing token; tests simulés 12/12. La recette Development multiappareil reste nécessaire, notamment pour la frontière entre mutation SwiftData locale et CloudKit.
+`CURRENT_STATE.md` et l’en-tête de `VALIDATION.md` décrivent le checkout courant **3.4 (18)**. Les snapshots invalides/futurs sont préservés et exportables; `TimerSessionTests` 24/24; l’app macOS passe maintenant **276/276 tests en 32 suites**. Une archive synthétique de 50k fait **18 444 935 octets**. La récupération Cloud Shared Focus a un bail versionné de 10 min et un fencing token; tests simulés 13/13. La recette Development multiappareil reste nécessaire, notamment pour la frontière entre mutation SwiftData locale et CloudKit.
 
-Les sections et statuts de livraison ci-dessous conservent leur contexte historique (préparation 3.0/3.2 et jalons de novembre). Ils ne décrivent pas le jalon de release actuel. Prochaine sélection de travail : aligner les tâches ouvertes sur les preuves du 7–8 décembre, puis réaliser les validations physiques CloudKit/EventKit/Dynamic Type et la revue responsive qui restent ouvertes; ne pas en déduire une autorisation de release.
+Les sections et statuts de livraison ci-dessous conservent leur contexte historique (préparation 3.0/3.2 et jalons de novembre). Ils ne décrivent pas le jalon de release actuel. Les écarts immédiats (réservation abandonnée, polling Shared Focus, notes Calendrier, script de release et libellé Swift 6) ont été corrigés ou clarifiés dans ce lot. Prochaine action : réaliser les validations physiques CloudKit/EventKit/Dynamic Type et la revue responsive qui restent ouvertes; ne pas en déduire une autorisation de release.
 
 ## 3.2 — application et ergonomie
 

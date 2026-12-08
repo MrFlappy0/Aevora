@@ -7,16 +7,16 @@
   <p>Source version <strong>3.4 (18)</strong> · release distribution is not confirmed.</p>
 </div>
 
-**Current validation:** macOS and generic iOS Debug/Release builds passed with signing disabled. SwiftPM passed **161 tests across 21 suites**; the Xcode macOS app suite passed **268 tests across 32 suites**. The UI test runner was killed before connecting, and CoreSimulator was unavailable. Five string catalogs compiled; static site checks passed. Post-change visual review and physical-device/iCloud/Calendar checks remain open. See [VALIDATION.md](VALIDATION.md).
+**Current validation:** the Xcode macOS app test target passed **276 tests across 32 suites** on 8 December 2026; the generic unsigned iOS build and three affected string catalogs also passed. SwiftPM's **161 tests across 21 suites** and macOS/iOS Debug/Release builds are the 7 December baseline. The UI test runner was killed before connecting, and CoreSimulator is unavailable. Post-change visual review and physical-device/iCloud/Calendar checks remain open. See [VALIDATION.md](VALIDATION.md).
 
-Latest follow-up: Xcode builds passed with signing disabled after sandboxed Preview macro access failed; reruns did not alter Preview macros. The full scheme run passed all 268 app tests, but its UI runner was killed before connection. CoreSimulator was unavailable, so no simulator or device rendering was performed. No CloudKit Production deployment or Xcode Cloud run occurred.
+Latest follow-up: the full app-only Mac test target passed after the Calendar privacy and Shared Focus polling changes. A full-scheme UI runner, simulator, or device rendering was not performed. No CloudKit Production deployment or Xcode Cloud run occurred.
 
 Aevora helps you plan focused work, record manual sessions, and understand where your time went. It combines a deadline-based Pomodoro timer, a searchable activity journal, optional private iCloud sync, and optional Apple integrations. The timer and local history work without iCloud, Calendar, or notifications.
 
 ## Features
 
 - **Focus timer.** Start a 1–180 minute focus interval or short/long break. Pause, resume, adjust the remaining time, and choose whether to save a completed interval. Cycles and automatic starts are optional and default to off.
-- **Session notes.** Keep a note while preparing or working, then retain it with the saved session. Notes stay private to Aevora and are excluded from CSV exports and public system surfaces.
+- **Session notes.** Keep a note while preparing or working, then retain it with the saved session. Notes can sync in the private iCloud archive. Calendar export is a separate opt-in; notes are excluded from CSV exports and public system surfaces.
 - **Manual sessions.** Add work completed outside the timer to History with its title, start time, duration, optional project, and notes. Calendar logging is a separate, explicit action.
 - **Organization.** Group work with categories, activities, projects, tasks, profiles, and goals. Associations are chosen explicitly.
 - **History and review.** Browse sessions, charts, activity breakdowns, and goals. Correct a saved session, use Trash to recover a deletion, and export CSV or a restorable JSON archive.
@@ -33,7 +33,7 @@ CloudKit notifications and foreground polling help refresh state, but Apple cont
 
 ## Calendar and other Apple integrations
 
-Calendar and notifications are optional. Calendar access is requested only for a user-selected integration. Aevora can log sessions and supports an explicit action to add a historical or manual session. Session notes can be included in the details of a newly written or explicitly updated event; existing events are not rewritten in bulk. Calendar and local history are separate stores, so an EventKit failure does not erase the saved session.
+Calendar and notifications are optional. Calendar access is requested only for a user-selected integration. Aevora can log sessions and supports an explicit action to add a historical or manual session. Session notes are included in a new or explicitly updated event only when the separate Calendar note setting is enabled. People with access to a shared calendar may see those notes. Turning the setting off does not rewrite existing events. Calendar and local history are separate stores, so an EventKit failure does not erase the saved session.
 
 | Integration | Platforms and behavior |
 | --- | --- |
@@ -49,7 +49,7 @@ The catalogs cover ten languages: English (`en`), French (`fr`), German (`de`), 
 
 ## Architecture
 
-The app is written in Swift 6 and SwiftUI. SwiftData stores local history and organization data with versioned migrations. One deadline-based timer runtime is the authority for the app, widgets, and Live Activities. Focus commands go through a shared command path to either the local runtime or the revisioned private CloudKit authority. Stable identities make completion persistence and retries idempotent. EventKit is used only for optional, user-authorized Calendar actions.
+The app is written in Swift and SwiftUI. SwiftData stores local history and organization data with versioned migrations. One deadline-based timer runtime is the authority for the app, widgets, and Live Activities. Focus commands go through a shared command path to either the local runtime or the revisioned private CloudKit authority. Stable identities make completion persistence and retries idempotent. EventKit is used only for optional, user-authorized Calendar actions.
 
 ```text
 SwiftUI app · Menu Bar · Mini Player · App Intents · Widgets / Live Activities

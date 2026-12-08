@@ -11,7 +11,7 @@ set -eu
 #   --build <N>           Explicit next CURRENT_PROJECT_VERSION integer (> current & > remote tags; VERSION-001).
 #   --confirm <TAG>       Explicit non-interactive authorization matching computed tag (or AEVORA_CONFIRM_RELEASE).
 #   --with-tests          Also run SwiftPM tests during --dry-run (always run on real release).
-#   --with-xcode-tests    Also run xcodebuild macOS & iOS simulator test suites during preflight.
+#   --with-xcode-tests    Also run the xcodebuild macOS (My Mac) test suite during preflight.
 #   -h, --help            Show help.
 
 DRY_RUN=0
@@ -30,7 +30,7 @@ Options:
   --build <N>           Force le prochain CURRENT_PROJECT_VERSION (entier strictement supérieur aux builds existants).
   --confirm <TAG>       Autorisation explicite non interactive égale au tag calculé (ou env AEVORA_CONFIRM_RELEASE).
   --with-tests          Exécute swift test même en mode --dry-run (toujours exécuté en release réelle).
-  --with-xcode-tests    Exécute aussi xcodebuild test (My Mac + simulateur iOS) durant le préflight.
+  --with-xcode-tests    Exécute aussi la suite xcodebuild macOS (My Mac) durant le préflight.
   -h, --help            Affiche cette aide.
 
 Exemples:
