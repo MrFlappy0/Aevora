@@ -73,6 +73,7 @@ final class CalendarHistoryService {
 
     init(manager: CalendarManager, context: ModelContext, defaults: UserDefaults, allowsCloud: Bool) {
         self.manager = manager; self.context = context; self.defaults = defaults
+        CalendarSessionNotes.migrateIncludeUserNotesPreference(defaults: defaults)
         let installationID = defaults.string(forKey: "activeSessionDeviceID.v1").flatMap(UUID.init(uuidString:)) ?? UUID()
         ownerID = installationID
         defaults.set(installationID.uuidString, forKey: "activeSessionDeviceID.v1")
@@ -122,16 +123,22 @@ final class CalendarHistoryService {
             throw SharedFocusError.unavailable
         }
         let detail = try WorkspaceStore.detail(id, in: context)
-        try manager.storeProvider.updateEventWithNotes(identifier: reference, title: String(localized: "Concentration · \(session.title)"),
-            startDate: session.startedAt, endDate: session.startedAt.addingTimeInterval(Double(session.durationMinutes) * 60),
-            notes: CalendarSessionNotes.contents(id: id, note: detail.notes))
+        if CalendarSessionNotes.migrateIncludeUserNotesPreference(defaults: defaults) {
+            try manager.storeProvider.updateEventWithNotes(identifier: reference, title: String(localized: "Concentration · \(session.title)"),
+                startDate: session.startedAt, endDate: session.startedAt.addingTimeInterval(Double(session.durationMinutes) * 60),
+                notes: CalendarSessionNotes.contents(id: id, note: detail.notes))
+        } else {
+            try manager.storeProvider.updateEvent(identifier: reference, title: String(localized: "Concentration · \(session.title)"),
+                startDate: session.startedAt, endDate: session.startedAt.addingTimeInterval(Double(session.durationMinutes) * 60))
+        }
         try store(.confirmed, id: id, reference: reference)
         messages[id] = String(localized: "Écriture confirmée dans Calendrier. La présence actuelle peut être vérifiée séparément.")
     }
 
     /// Best-effort note sync for an existing event. Never prompts for access or creates an event.
     func updateLinkedEventNotes(for id: UUID, note: String) {
-        guard !busy.contains(id), manager.refreshAuthorizationStatus() else { return }
+        guard CalendarSessionNotes.migrateIncludeUserNotesPreference(defaults: defaults),
+              !busy.contains(id), manager.refreshAuthorizationStatus() else { return }
         do {
             let query = FetchDescriptor<PomodoroSession>(predicate: #Predicate { $0.sessionID == id })
             guard let session = try context.fetch(query).first, !session.isDeleted else { return }
@@ -238,8 +245,9 @@ final class CalendarHistoryService {
             let end = state.completedAt ?? state.deadline ?? Date.now.addingTimeInterval(Double(state.remainingSeconds))
             if let reference = existing?.identifier {
                 let title = String(localized: "Concentration · \(state.title)")
-                let notes = CalendarSessionNotes.contents(id: state.id, note: state.detail?.notes ?? "")
-                if existing?.notes != notes, let existing {
+                let includeUserNotes = CalendarSessionNotes.migrateIncludeUserNotesPreference(defaults: defaults)
+                let notes = CalendarSessionNotes.contents(id: state.id, note: state.detail?.notes ?? "", includeUserNote: includeUserNotes)
+                if includeUserNotes, existing?.notes != notes, let existing {
                     try manager.storeProvider.updateEventWithNotes(identifier: reference, title: title,
                         startDate: existing.startDate, endDate: end, notes: notes)
                 } else {
@@ -288,7 +296,9 @@ final class CalendarHistoryService {
         // Persist uncertainty BEFORE EventKit; a crash between its commit and ours cannot cause a second insertion.
         try store(.uncertain, id: id)
         guard let reference = try manager.storeProvider.createEvent(title: String(localized: "Concentration · \(title)"),
-            notes: CalendarSessionNotes.contents(id: id, note: note), startDate: start, endDate: end, calendarIdentifier: calendar.id),
+            notes: CalendarSessionNotes.contents(id: id, note: note,
+                includeUserNote: CalendarSessionNotes.migrateIncludeUserNotesPreference(defaults: defaults)),
+            startDate: start, endDate: end, calendarIdentifier: calendar.id),
               !reference.isEmpty else { throw SharedFocusError.unavailable }
         try store(.confirmed, id: id, reference: reference)
         messages[id] = String(localized: "Écriture confirmée dans Calendrier. La présence actuelle peut être vérifiée séparément.")

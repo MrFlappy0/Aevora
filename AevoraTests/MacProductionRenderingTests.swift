@@ -35,7 +35,8 @@ struct MacProductionRenderingTests {
         for dark in [false, true] {
             try render(SettingsScreen(focusMinutes: .constant(25), breakMinutes: .constant(5),
                 appearanceMode: .constant(dark ? 2 : 1), calendarEnabled: .constant(false),
-                calendarBreaksEnabled: .constant(false), selectedCalendarIdentifier: .constant(""),
+                calendarBreaksEnabled: .constant(false), calendarIncludeSessionNotes: .constant(false),
+                selectedCalendarIdentifier: .constant(""),
                 calendarManager: CalendarManager(), notificationsEnabled: .constant(false),
                 notificationManager: NotificationManager()), name: "settings_\(dark ? "dark_de" : "light_en")",
                 dark: dark, width: 720, language: dark ? "de" : "en")

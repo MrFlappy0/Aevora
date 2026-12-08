@@ -29,6 +29,18 @@
 - Limite de sûreté : l’écriture locale `BackupStore.apply` n’est pas atomique avec CloudKit. Le fencing protège l’état canonique distant et sa libération CAS; la convergence des changements locaux en cas de propriétaire suspendu puis repris doit encore être éprouvée avec deux produits signés sur le conteneur Development et la fusion CloudSync. Aucun CloudKit réel ni Production touché.
 - Reprise requise : exécuter ICLOUD-032-05 sur deux appareils, y compris propriétaire disparaissant, reprise après expiration, réponse retardée, action ancienne, deuxième récupérateur, conflits/fusion et contrôles de non-perte/absence de doublons.
 
+## 08/12/2026 — cadence adaptative du polling Shared Focus
+
+- Le contrôleur utilisait une cadence fixe de 2 s, y compris lorsque la session était au repos. Les souscriptions CloudKit et l’appel immédiat au retour au premier plan restent les voies événementielles; le polling est un secours.
+- Nouvelle politique : base de 2 s avec commande/lease en attente, 15 s avec session active, 60 s au repos; 60 s lorsqu’une commande a été rejetée et attend une action. Les échecs transitoires doublent l’intervalle de façon bornée (maximum 300 s), avec jitter ±10 %; `CKError.retryAfterSeconds` est respecté et borné à 300 s. Une lecture réussie remet le compteur à zéro.
+- Le test `automaticPollingSlowsAtRestAndBacksOffOnFailures` vérifie les valeurs de base, le backoff, le plafond et l’override retry-after. Il ne valide ni le déclenchement APNs/foreground ni la charge réelle. Exécution du test et builds après ce changement à faire.
+
+## 08/12/2026 — confidentialité des notes Calendrier
+
+- Nouveau réglage distinct pour inclure les notes personnelles aux événements, accompagné d’une explication de visibilité dans un calendrier partagé. À la première migration, une installation qui avait déjà explicitement activé `calendarEnabled` conserve le comportement antérieur; sans préférence historique, la valeur est désactivée. Les notes restent dans Aevora et une désactivation ne réécrit pas les événements existants. Les futures créations contiennent toujours le marqueur UUID d’identité sans texte privé; les mises à jour automatiques laissent les notes déjà présentes intactes lorsque l’option est désactivée.
+- Tests macOS `CalendarResilienceTests` : **13/13 réussis**, incluant défaut privé, migration du choix historique, création sans note et absence de réécriture après désactivation. Build générique iOS non signé : **BUILD SUCCEEDED**. L’exécution macOS valide aussi la compilation des cibles app/widgets/tests.
+- Les nouvelles chaînes couvrent les 10 locales; les neuf traductions non françaises sont marquées machine-traduction et n’ont pas été relues par des locuteurs natifs. Aucun compte EventKit réel ni calendrier partagé n’a été utilisé; l’étendue de visibilité dépend du calendrier choisi et de ses participants.
+
 ## Aevora source 3.4 (18) — matrice de validation, 7 décembre 2026
 
 | Surface | Résultat observé | Portée et limite |

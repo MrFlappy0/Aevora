@@ -24,6 +24,7 @@ struct SettingsScreen: View {
     @Binding var appearanceMode: Int
     @Binding var calendarEnabled: Bool
     @Binding var calendarBreaksEnabled: Bool
+    @Binding var calendarIncludeSessionNotes: Bool
     @Binding var selectedCalendarIdentifier: String
     let calendarManager: CalendarManager
     @Binding var notificationsEnabled: Bool
@@ -602,6 +603,10 @@ struct SettingsScreen: View {
                 Toggle("Ajouter les sessions au calendrier", isOn: $calendarEnabled)
                 Toggle("Proposer l’ajout des pauses", isOn: $calendarBreaksEnabled)
                     .disabled(!calendarEnabled)
+                Toggle("Inclure les notes personnelles", isOn: $calendarIncludeSessionNotes)
+                    .disabled(!calendarEnabled)
+                Text("Les notes ajoutées à un événement peuvent être visibles par les personnes ayant accès à ce calendrier partagé.")
+                    .font(.caption).foregroundStyle(.secondary)
 
                 if calendarManager.hasFullAccess {
                     if calendarManager.calendars.isEmpty {
@@ -880,7 +885,8 @@ struct SettingsScreen: View {
 #Preview {
     SettingsScreen(focusMinutes: .constant(25), breakMinutes: .constant(5),
                    appearanceMode: .constant(0), calendarEnabled: .constant(false),
-                   calendarBreaksEnabled: .constant(true), selectedCalendarIdentifier: .constant(""),
+                   calendarBreaksEnabled: .constant(true), calendarIncludeSessionNotes: .constant(false),
+                   selectedCalendarIdentifier: .constant(""),
                    calendarManager: CalendarManager(), notificationsEnabled: .constant(false),
                    notificationManager: NotificationManager())
         #if os(macOS)
@@ -964,6 +970,7 @@ struct MacSettingsRoot: View {
     @AppStorage("appearanceMode") private var appearanceMode = 0
     @AppStorage("calendarEnabled") private var calendarEnabled = false
     @AppStorage("calendarBreaksEnabled") private var calendarBreaksEnabled = true
+    @AppStorage("calendarIncludeSessionNotes.v1") private var calendarIncludeSessionNotes = false
     @AppStorage("selectedCalendarIdentifier") private var calendarIdentifier = ""
     @AppStorage("notificationsEnabled") private var notificationsEnabled = false
 
@@ -972,6 +979,7 @@ struct MacSettingsRoot: View {
             focusMinutes: $focusMinutes, breakMinutes: $breakMinutes,
             appearanceMode: $appearanceMode, calendarEnabled: $calendarEnabled,
             calendarBreaksEnabled: $calendarBreaksEnabled,
+            calendarIncludeSessionNotes: $calendarIncludeSessionNotes,
             selectedCalendarIdentifier: $calendarIdentifier,
             calendarManager: CalendarCoordinator.shared.calendarManager,
             notificationsEnabled: $notificationsEnabled,

@@ -154,6 +154,52 @@ struct CalendarResilienceTests {
         #expect(!CalendarSessionNotes.matches("Référence client : \(id.uuidString)\nÉvénement sans marqueur", id: id))
         #expect(!CalendarSessionNotes.matches("Préfixe Pomodoro session \(id.uuidString)", id: id))
     }
+
+    @Test func calendarNotePreferenceDefaultsPrivateAndPreservesLegacyCalendarOptIn() throws {
+        let fresh = try makeDefaults()
+        defer { fresh.defaults.removePersistentDomain(forName: fresh.name) }
+        #expect(!CalendarSessionNotes.migrateIncludeUserNotesPreference(defaults: fresh.defaults))
+        #expect(fresh.defaults.bool(forKey: CalendarSessionNotes.includeUserNotesPreferenceKey) == false)
+
+        let legacy = try makeDefaults()
+        defer { legacy.defaults.removePersistentDomain(forName: legacy.name) }
+        legacy.defaults.set(true, forKey: "calendarEnabled")
+        #expect(CalendarSessionNotes.migrateIncludeUserNotesPreference(defaults: legacy.defaults))
+        #expect(CalendarSessionNotes.migrateIncludeUserNotesPreference(defaults: legacy.defaults))
+    }
+
+    @Test func newCalendarEventsOmitPrivateNotesAndLaterEditsDoNotRewriteThem() async throws {
+        let storage = try ModelContainer(for: Schema(PomodoroSchemaV3.models),
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+        let provider = FakeCalendarStoreProvider()
+        provider.authorizationStatus = .fullAccess
+        provider.calendarsByID["target"] = CalendarDescriptor(id: "target", title: "Target", source: "Local", allowsContentModifications: true)
+        let defaultsFixture = try makeDefaults()
+        let defaults = defaultsFixture.defaults
+        defer { defaults.removePersistentDomain(forName: defaultsFixture.name) }
+        let id = UUID(), start = Date.now.addingTimeInterval(-3600)
+        let session = PomodoroSession(title: "Private", startedAt: start, durationMinutes: 25, sessionID: id)
+        storage.mainContext.insert(session)
+        var detail = WorkspaceArchive.Detail(id: id)
+        detail.notes = "Personal note"
+        try WorkspaceStore.stage(detail, in: storage.mainContext)
+        try storage.mainContext.save()
+        let service = CalendarHistoryService(manager: CalendarManager(storeProvider: provider), context: storage.mainContext,
+            defaults: defaults, allowsCloud: false)
+
+        await service.add(session, calendarIdentifier: "target")
+        let eventID = try #require(provider.eventsByID.keys.first)
+        #expect(provider.eventsByID[eventID]?.notes == CalendarSessionNotes.marker(id))
+
+        var event = try #require(provider.eventsByID[eventID])
+        event.notes = CalendarSessionNotes.contents(id: id, note: "Previously exported")
+        provider.eventsByID[eventID] = event
+        try service.updateEvent(for: session)
+        #expect(provider.eventsByID[eventID]?.notes == CalendarSessionNotes.contents(id: id, note: "Previously exported"))
+
+        service.updateLinkedEventNotes(for: id, note: "Personal note changed")
+        #expect(provider.eventsByID[eventID]?.notes == CalendarSessionNotes.contents(id: id, note: "Previously exported"))
+    }
     private func makeDefaults() throws -> (defaults: UserDefaults, name: String) {
         let name = "CalendarResilienceTests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: name))
@@ -821,7 +867,9 @@ struct CalendarResilienceTests {
         provider.calendarsByID["target"] = CalendarDescriptor(id: "target", title: "Target", source: "Local", allowsContentModifications: true)
         provider.defaultCalendarID = "target"
         let suite = UUID().uuidString
-        return (storage, provider, try #require(UserDefaults(suiteName: suite)), suite)
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.set(true, forKey: "calendarEnabled") // Legacy opt-in fixture: preserve prior export behavior.
+        return (storage, provider, defaults, suite)
     }
 
     @Test func legacySessionRequiresPresenceCheckBeforeExplicitAddition() async throws {

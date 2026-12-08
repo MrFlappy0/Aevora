@@ -104,6 +104,30 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
         try ModelContainer(for: Schema(PomodoroSchemaV3.models), configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
     }
 
+    @Test func automaticPollingSlowsAtRestAndBacksOffOnFailures() {
+        #expect(SharedFocusController.automaticPollingIntervalSeconds(
+            hasPendingCommand: true, hasActiveSession: true, rejectedCommand: false,
+            consecutiveFailures: 0, retryAfter: nil) == 2)
+        #expect(SharedFocusController.automaticPollingIntervalSeconds(
+            hasPendingCommand: false, hasActiveSession: true, rejectedCommand: false,
+            consecutiveFailures: 0, retryAfter: nil) == 15)
+        #expect(SharedFocusController.automaticPollingIntervalSeconds(
+            hasPendingCommand: false, hasActiveSession: false, rejectedCommand: false,
+            consecutiveFailures: 0, retryAfter: nil) == 60)
+        #expect(SharedFocusController.automaticPollingIntervalSeconds(
+            hasPendingCommand: true, hasActiveSession: false, rejectedCommand: false,
+            consecutiveFailures: 3, retryAfter: nil) == 16)
+        #expect(SharedFocusController.automaticPollingIntervalSeconds(
+            hasPendingCommand: true, hasActiveSession: false, rejectedCommand: false,
+            consecutiveFailures: 8, retryAfter: nil) == 256)
+        #expect(SharedFocusController.automaticPollingIntervalSeconds(
+            hasPendingCommand: true, hasActiveSession: false, rejectedCommand: false,
+            consecutiveFailures: 8, retryAfter: 500) == 300)
+        #expect(SharedFocusController.automaticPollingIntervalSeconds(
+            hasPendingCommand: true, hasActiveSession: false, rejectedCommand: true,
+            consecutiveFailures: 0, retryAfter: nil) == 60)
+    }
+
     @Test func commandQueuedDuringFetchSurvivesReadAndRestart() async throws {
         let suite = UUID().uuidString
         let defaults = try #require(UserDefaults(suiteName: suite))

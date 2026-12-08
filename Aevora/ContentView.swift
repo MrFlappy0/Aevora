@@ -19,6 +19,7 @@ struct ContentView: View {
     @AppStorage("notificationsEnabled") private var notificationsEnabled = false
     @AppStorage("calendarEnabled") private var calendarEnabled = false
     @AppStorage("calendarBreaksEnabled") private var calendarBreaksEnabled = true
+    @AppStorage("calendarIncludeSessionNotes.v1") private var calendarIncludeSessionNotes = false
     @AppStorage("selectedCalendarIdentifier") private var selectedCalendarIdentifier = ""
     @AppStorage("hapticFeedbackEnabled") private var hapticFeedbackEnabled = false
 
@@ -123,6 +124,7 @@ struct ContentView: View {
             appearanceMode: $appearanceMode,
             calendarEnabled: $calendarEnabled,
             calendarBreaksEnabled: $calendarBreaksEnabled,
+            calendarIncludeSessionNotes: $calendarIncludeSessionNotes,
             selectedCalendarIdentifier: $selectedCalendarIdentifier,
             calendarManager: calendarManager,
             notificationsEnabled: $notificationsEnabled,

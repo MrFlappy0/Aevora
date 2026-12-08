@@ -33,11 +33,23 @@ struct CalendarEventRecord: Equatable, Sendable {
 }
 
 enum CalendarSessionNotes {
+    static let includeUserNotesPreferenceKey = "calendarIncludeSessionNotes.v1"
+
     static func marker(_ id: UUID) -> String { "Pomodoro session \(id.uuidString)" }
 
-    static func contents(id: UUID, note: String) -> String {
+    /// Existing installations that had already enabled Calendar keep their previous note behavior.
+    /// A fresh install has no explicit Calendar choice and therefore starts with private notes off.
+    @discardableResult
+    static func migrateIncludeUserNotesPreference(defaults: UserDefaults) -> Bool {
+        if let stored = defaults.object(forKey: includeUserNotesPreferenceKey) as? Bool { return stored }
+        let legacyCalendarWasEnabled = (defaults.object(forKey: "calendarEnabled") as? Bool) == true
+        defaults.set(legacyCalendarWasEnabled, forKey: includeUserNotesPreferenceKey)
+        return legacyCalendarWasEnabled
+    }
+
+    static func contents(id: UUID, note: String, includeUserNote: Bool = true) -> String {
         let marker = marker(id)
-        return note.isEmpty ? marker : marker + "\n\nNotes:\n" + note
+        return !includeUserNote || note.isEmpty ? marker : marker + "\n\nNotes:\n" + note
     }
 
     static func matches(_ text: String?, id: UUID) -> Bool {

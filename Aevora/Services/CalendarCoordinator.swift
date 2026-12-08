@@ -115,6 +115,7 @@ final class CalendarCoordinator {
         self.timerSession = timerSession ?? TimerSessionModel(defaults: defaults)
         self.calendarManager = calendarManager ?? CalendarManager()
         self.defaults = defaults
+        CalendarSessionNotes.migrateIncludeUserNotesPreference(defaults: defaults)
         self.publishesSurfaces = publishesSurfaces
         self.saveContext = saveContext
         self.commandLedger = FocusCommandLedger(defaults: defaults)
@@ -1026,7 +1027,8 @@ final class CalendarCoordinator {
             let endDate = deadline ?? Date.now.addingTimeInterval(Double(remainingSeconds))
             let eventTitle = String(localized: "Concentration · \(timerSession.sessionTitle.isEmpty ? "Aevora" : timerSession.sessionTitle)")
             let detail = try modelContext.map { try WorkspaceStore.detail(sessionID, in: $0) }
-            let notes = CalendarSessionNotes.contents(id: sessionID, note: detail?.notes ?? "")
+            let notes = CalendarSessionNotes.contents(id: sessionID, note: detail?.notes ?? "",
+                includeUserNote: CalendarSessionNotes.migrateIncludeUserNotesPreference(defaults: defaults))
             let normalizedEndDate = max(endDate, startDate.addingTimeInterval(60))
 
             let sessionCalendarIdentifier = activeSessionCalendarIdentifier ?? selectedCalendarIdentifier

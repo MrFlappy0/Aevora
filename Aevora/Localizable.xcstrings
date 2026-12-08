@@ -69401,6 +69401,198 @@
           }
         }
       }
+    },
+    "Inclure les notes personnelles" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Persönliche Notizen einbeziehen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Include personal notes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Incluir notas personales"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inclure les notes personnelles"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "個人的なメモを含める"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "개인 메모 포함"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Persoonlijke notities opnemen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Incluir notas pessoais"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Bao gồm ghi chú cá nhân"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "包含个人备注"
+          }
+        }
+      }
+    },
+    "Les notes ajoutées à un événement peuvent être visibles par les personnes ayant accès à ce calendrier partagé." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Notizen in einem Ereignis können für Personen sichtbar sein, die Zugriff auf diesen geteilten Kalender haben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Notes added to an event may be visible to people who have access to that shared calendar."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Las notas añadidas a un evento pueden ser visibles para quienes tengan acceso a ese calendario compartido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les notes ajoutées à un événement peuvent être visibles par les personnes ayant accès à ce calendrier partagé."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "イベントに追加したメモは、その共有カレンダーにアクセスできる人に表示される場合があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "이벤트에 추가한 메모는 해당 공유 캘린더에 접근할 수 있는 사람에게 표시될 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Notities bij een gebeurtenis kunnen zichtbaar zijn voor mensen met toegang tot die gedeelde agenda."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "As notas adicionadas a um evento podem ficar visíveis para quem tem acesso a esse calendário compartilhado."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ghi chú thêm vào sự kiện có thể hiển thị với những người có quyền truy cập lịch dùng chung đó."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "添加到事件中的备注可能会对有权访问该共享日历的人可见。"
+          }
+        }
+      }
+    },
+    "Les titres sont masqués par défaut sur les widgets, l’écran verrouillé et Dynamic Island. Les notes ne sont jamais publiées sur ces surfaces ; leur ajout aux événements Calendrier est facultatif dans Réglages, et les personnes ayant accès à un calendrier partagé peuvent les voir." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Titel sind auf Widgets, dem Sperrbildschirm und der Dynamic Island standardmäßig ausgeblendet. Notizen erscheinen nie auf diesen Oberflächen. Du kannst sie optional in den Einstellungen zu Kalenderereignissen hinzufügen; Personen mit Zugriff auf einen geteilten Kalender können sie sehen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Titles are hidden by default on widgets, the Lock Screen, and Dynamic Island. Notes never appear on these surfaces. You can optionally add them to Calendar events in Settings; people with access to a shared calendar may see them."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Los títulos se ocultan por defecto en los widgets, la pantalla bloqueada y Dynamic Island. Las notas nunca aparecen en esas superficies. Puedes añadirlas opcionalmente a los eventos de Calendario desde Ajustes; quienes tengan acceso a un calendario compartido pueden verlas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les titres sont masqués par défaut sur les widgets, l’écran verrouillé et Dynamic Island. Les notes ne sont jamais publiées sur ces surfaces ; leur ajout aux événements Calendrier est facultatif dans Réglages, et les personnes ayant accès à un calendrier partagé peuvent les voir."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "タイトルはウィジェット、ロック画面、Dynamic Islandではデフォルトで非表示です。メモがこれらの画面に表示されることはありません。設定でカレンダーのイベントに追加するか選べます。共有カレンダーにアクセスできる人には表示される場合があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "위젯, 잠금 화면, Dynamic Island에서는 제목이 기본적으로 숨겨집니다. 메모는 이러한 화면에 표시되지 않습니다. 설정에서 메모를 캘린더 이벤트에 추가하도록 선택할 수 있으며, 공유 캘린더에 접근할 수 있는 사람에게 보일 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Titels zijn standaard verborgen op widgets, het vergrendelscherm en Dynamic Island. Notities verschijnen nooit op deze oppervlakken. Je kunt ze optioneel in Instellingen aan agenda-afspraken toevoegen; mensen met toegang tot een gedeelde agenda kunnen ze zien."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Os títulos ficam ocultos por padrão nos widgets, na tela bloqueada e na Dynamic Island. As notas nunca aparecem nessas superfícies. Você pode optar por incluí-las em eventos do Calendário nos Ajustes; pessoas com acesso a um calendário compartilhado podem vê-las."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Tiêu đề được ẩn theo mặc định trên tiện ích, Màn hình khóa và Dynamic Island. Ghi chú không bao giờ xuất hiện trên các bề mặt này. Bạn có thể chọn thêm ghi chú vào sự kiện Lịch trong Cài đặt; người có quyền truy cập lịch dùng chung có thể xem chúng."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "标题默认在小组件、锁定屏幕和灵动岛上隐藏。备注不会显示在这些界面中。你可以在“设置”中选择是否将备注添加到日历事件；有权访问共享日历的人可能会看到这些备注。"
+          }
+        }
+      }
     }
   },
   "version" : "1.3"

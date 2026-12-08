@@ -15,7 +15,7 @@ Les sections et statuts de livraison ci-dessous conservent leur contexte histori
 | Alignement Settings | Ligne native identique aux autres routes, scène Settings et retour à la route précédente conservés. Tests géométrie/ouverture et masquage/restauration de sidebar exécutés et réussis localement. |
 | Icônes | Famille SF Symbols contour, colonne native, symboles disponibles et tokens de contraste contrôlés ; revue clair/sombre et allemand étroit. Contrôle humain exhaustif restant. |
 | Réglages | Sidebar 240–360 pt, titres multilignes, iCloud prioritaire parmi les intégrations ; état/date/action au premier plan. Rendus contrôlés inspectés. |
-| Calendrier | Vérification automatique, états d’accès et actions explicites dans l’inspecteur ; ajout et mise à jour volontaire avec confirmation. Tests simulés ; TCC/EventKit matériel restant. |
+| Calendrier | Vérification automatique, états d’accès et actions explicites dans l’inspecteur ; ajout et mise à jour volontaire avec confirmation. Contrôle séparé des notes personnelles : nouvelles installations désactivées par défaut, choix historiques d’activation conservés, aucune réécriture rétroactive à la désactivation. Tests simulés ; TCC/EventKit matériel et inspection d’un calendrier partagé restant. |
 
 ## 3.2 — continuité iCloud pour tous les appareils compatibles
 
@@ -29,7 +29,7 @@ Implémenté et testé : libellé de durée au lieu de `focusMinutes`, valeurs l
 
 ### ICLOUD-032-03 — Continuité unique et délais
 
-Implémentation logicielle : retrait du client de projection V1, contrôleur Shared Focus canonique, souscriptions silencieuses CloudKit + réception APNs iOS/macOS et polling de secours. Tests simulés de convergence Mac/iPhone/iPad, réponses perdues, conflits et opt-out. Mesurer séparément minuteur et historique sur matériel signé avant/après ; livraison APNs, offline, retour au premier plan et compte restent à valider. L’archive est appliquée au repos, pas pendant un intervalle. Aucune garantie de délai nul.
+Implémentation logicielle : retrait du client de projection V1, contrôleur Shared Focus canonique, souscriptions silencieuses CloudKit + réception APNs iOS/macOS et polling de secours désormais adaptatif (commande en attente 2 s, session active 15 s, repos 60 s; backoff borné/jitter en cas d’erreur et respect de `retryAfter`). Les notifications et la reprise au premier plan déclenchent une lecture immédiate. Tests de politique déterministes; cadence et coût réseau réels restent non mesurés. Mesurer séparément minuteur et historique sur matériel signé avant/après ; livraison APNs, offline, retour au premier plan et compte restent à valider. L’archive est appliquée au repos, pas pendant un intervalle. Aucune garantie de délai nul.
 
 ### ICLOUD-032-04 — Défauts des nouvelles installations
 
