@@ -686,6 +686,14 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
         for device in devices { await device.remoteDataChanged() }
         #expect(timers.allSatisfy { $0.sessionID == id })
 
+        var detail = pad.state?.detail ?? .init(id: id)
+        detail.notes = "Shared note"
+        try pad.updateDetail(detail, expectedRevision: try #require(pad.state).revision)
+        await pad.synchronize()
+        await phone.remoteDataChanged()
+        await mac.remoteDataChanged()
+        #expect(devices.allSatisfy { $0.state?.detail?.notes == "Shared note" })
+
         await transport.elapse(61)
         try mac.enqueue(.pause)
         await mac.synchronize()
@@ -724,6 +732,18 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
             #expect(history.count == 1)
             #expect(history.first?.sessionID == id && history.first?.durationMinutes == 3)
         }
+
+        let abandonedID = UUID()
+        try mac.start(id: abandonedID, title: "Discarded", minutes: 25, detail: nil,
+                      organization: nil, commandID: UUID())
+        await mac.synchronize()
+        await phone.remoteDataChanged()
+        await pad.remoteDataChanged()
+        try pad.enqueue(.abandon)
+        await pad.synchronize()
+        await phone.remoteDataChanged()
+        await mac.remoteDataChanged()
+        #expect(devices.allSatisfy { $0.state?.id == abandonedID && $0.state?.phase == .abandoned })
     }
 
 }
