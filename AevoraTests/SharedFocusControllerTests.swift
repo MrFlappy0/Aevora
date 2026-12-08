@@ -10,19 +10,28 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
     private var fetchObserver: CheckedContinuation<Void, Never>?
     private var reservationContinuation: CheckedContinuation<Void, Never>?
     private var reservationObserver: CheckedContinuation<Void, Never>?
+    private var releaseContinuation: CheckedContinuation<Void, Never>?
+    private var releaseObserver: CheckedContinuation<Void, Never>?
     private var nextFetchObserver: (after: Int, continuation: CheckedContinuation<Void, Never>)?
     private var suspendNextFetch = false
     private var suspendNextReservation = false
+    private var suspendNextRelease = false
     private var leaseUptime: TimeInterval?
     private var fetching = false
     func suspendFetch() { suspendNextFetch = true }
     func suspendReservation() { suspendNextReservation = true }
+    func suspendRelease() { suspendNextRelease = true }
     func setLeaseUptime(_ value: TimeInterval) { leaseUptime = value }
     func waitForReservation() async {
         if reservationContinuation != nil { return }
         await withCheckedContinuation { reservationObserver = $0 }
     }
     func resumeReservation() { reservationContinuation?.resume(); reservationContinuation = nil }
+    func waitForRelease() async {
+        if releaseContinuation != nil { return }
+        await withCheckedContinuation { releaseObserver = $0 }
+    }
+    func resumeRelease() { releaseContinuation?.resume(); releaseContinuation = nil }
     func waitForFetch(after count: Int) async {
         if fetchCount > count { return }
         await withCheckedContinuation { nextFetchObserver = (count, $0) }
@@ -86,7 +95,14 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
         }
     }
 
-    func releaseArchive(id: UUID, fence: UUID, account: String) throws {
+    func releaseArchive(id: UUID, fence: UUID, account: String) async throws {
+        if suspendNextRelease {
+            suspendNextRelease = false
+            await withCheckedContinuation { continuation in
+                releaseContinuation = continuation
+                releaseObserver?.resume(); releaseObserver = nil
+            }
+        }
         guard !failRelease else { throw SharedFocusError.unavailable }
         if reservation == id, reservationFence == fence {
             reservation = nil
@@ -351,6 +367,30 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
         await transport.resumeReservation()
         try await transaction.value
         let fetchCount = await transport.fetchCount
+        await transport.waitForFetch(after: fetchCount)
+        #expect(await transport.fetchCount == fetchCount + 1)
+    }
+
+    @Test func invalidationDuringArchiveReleaseTriggersImmediateFollowUpFetch() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let storage = try container()
+        let transport = SharedFocusTestTransport()
+        let controller = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: false)
+        controller.setEnabled(true)
+        await controller.synchronize()
+
+        let fetchCount = await transport.fetchCount
+        await transport.suspendRelease()
+        let transaction = Task { try await controller.withArchiveReservation { } }
+        await transport.waitForRelease()
+        await controller.remoteDataChanged()
+        await transport.resumeRelease()
+        try await transaction.value
         await transport.waitForFetch(after: fetchCount)
         #expect(await transport.fetchCount == fetchCount + 1)
     }
