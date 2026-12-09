@@ -539,6 +539,8 @@ Le défaut macOS `Démarrer` (enabled mais non hittable à 918×766) est corrig�
 Pipeline `quick|standard|full|release-preflight` enrichie : identité SHA/diff, intégrité assets/localisations/privacy/docs, tests SwiftPM/Xcode, builds Debug/Release, UI simulateurs, benchmark et profilage Time Profiler. `.build` et `build/XCBuildData` supprimés après preuve qu’ils sont ignorés/régénérables (~374 Mio); scratch, Delivery, Archives, changements locaux utilisateur préexistants et données conservés.
 
 Revue Continuity indépendante sans défaut bloquant démontré. Les mesures synthétiques varient selon le run; aucune régression Swift 6 n’est attribuée. Limite archive 100k compacte toujours ouverte: 27,68 Mo face au cap 20 Mo. CloudKit/APNs/EventKit réels, énergie et appareils restent à valider; aucun iPhone personnel, Production, version bump, release, tag ou main.
+
+Commit de clôture `246f5b49123f40fe2677cb77550336be4b22127a` poussé et relu sur `origin/codex/aevora-quality-continuity`. `quick` relancé après commit: 162/162 SwiftPM. Les changements préexistants `ContentView`, CloudSync, tests et suppressions locales `.agents/skills` restent non committés et préservés.
 # Notes / Calendrier 3.3 — 07/12/2026
 
 Travail local non livré : accès Notes étendu, notes ajoutées aux nouvelles écritures Calendrier et à la mise à jour explicite depuis l'historique ; marqueur reconnu sur sa première ligne complète. Validation partielle seulement : voir VALIDATION.md et HANDOFF.md. Le chantier iCloud préexistant reste à auditer avant livraison.

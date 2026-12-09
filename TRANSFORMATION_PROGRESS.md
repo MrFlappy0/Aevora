@@ -556,7 +556,9 @@ Correction `FocusScreen` après preuve de hit-testing: commandes macOS séparée
 
 Nettoyage vérifié: seuls `.build` et `build/XCBuildData` supprimés (sorties ignorées/régénérables); preuves `scratch`, 51 fichiers Delivery, 10 archives et données préexistantes conservés. Revue indépendante Continuity sans défaut bloquant démontré. Mesures CPU/temps synthétiques établies, non physiques; limite d’archive compacte 100k >20 MB reste ouverte.
 
-Prochaine action exacte: résoudre/mesurer le plafond d’archive 100k avant d’annoncer cette capacité; effectuer plus tard les recettes CloudKit/APNs/EventKit/énergie sur appareils et comptes de test autorisés. Ne pas utiliser l’iPhone personnel, CloudKit Production ou release sans instruction de jalon. Lot courant autorisé à commit/push sur `codex/aevora-quality-continuity`; aucun changement `main`.
+Commit `246f5b49123f40fe2677cb77550336be4b22127a` poussé sur `codex/aevora-quality-continuity`; remote confirmé au même SHA. Les modifications préexistantes du propriétaire restent locales et exclues.
+
+Prochaine action exacte: résoudre/mesurer le plafond d’archive 100k avant d’annoncer cette capacité; effectuer plus tard les recettes CloudKit/APNs/EventKit/énergie sur appareils et comptes de test autorisés. Ne pas utiliser l’iPhone personnel, CloudKit Production ou release sans instruction de jalon; aucun changement `main`.
 ## 09/12/2026 — migration Swift 6 et contrôle initial du dépôt
 
 - Les quatre targets (`Aevora`, `AevoraWidgets`, `AevoraTests`, `AevoraUITests`) sont réglées sur Swift 6 (`SWIFT_VERSION = 6.0`) et `SWIFT_STRICT_CONCURRENCY = complete` en Debug/Release. SwiftPM conserve `swift-tools-version: 6.0` et compile en mode Swift 6. Aucun minimum iOS/macOS, schéma de persistance ou format CloudKit n’a changé.
