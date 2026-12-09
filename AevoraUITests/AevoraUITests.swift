@@ -123,6 +123,12 @@ final class AevoraUITests: XCTestCase {
         #else
         app.launchArguments = ["-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
         #endif
+        // Keep first-run UI tests deterministic without persisting onboarding choices
+        // into the developer's standard defaults domain.
+        app.launchArguments += [
+            "-welcome31.status", "existing",
+            "-onboardingGuideDismissed.v1", "YES"
+        ]
         var env: [String: String] = [
             "AEVORA_ISOLATED_VALIDATION_DIR": dirName,
             "AEVORA_ISOLATED_DEFAULTS_SUITE": suite
@@ -232,7 +238,13 @@ final class AevoraUITests: XCTestCase {
             RunLoop.current.run(until: Date().addingTimeInterval(0.1))
         }
         let visible = app.buttons.allElementsBoundByIndex.map(\.label)
-        XCTFail("Aucun bouton activable trouvé parmi \(labels). Boutons visibles : \(visible)")
+        let matches = labels.flatMap { label in
+            app.buttons.matching(identifier: label).allElementsBoundByIndex.map { button in
+                "\(label): enabled=\(button.isEnabled), hittable=\(button.isHittable), frame=\(button.frame)"
+            }
+        }
+        let windows = app.windows.allElementsBoundByIndex.map { String(describing: $0.frame) }
+        XCTFail("Aucun bouton activable trouvé parmi \(labels). Candidats : \(matches). Fenêtres : \(windows). Boutons visibles : \(visible)")
     }
 
     @MainActor
