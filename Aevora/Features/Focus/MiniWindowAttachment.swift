@@ -71,7 +71,7 @@ struct MiniWindowAttachment: NSViewRepresentable {
             window.setFrame(adjusted, display: true)
         }
 
-        deinit {
+        isolated deinit {
             if let observer { NotificationCenter.default.removeObserver(observer) }
             if let resizeObserver { NotificationCenter.default.removeObserver(resizeObserver) }
         }

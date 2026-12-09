@@ -2299,7 +2299,7 @@ extension FocusPresentation {
         compactStatusDescription(locale: .current)
     }
 
-    func compactStatusDescription(locale: Locale = .current) -> String {
+    nonisolated func compactStatusDescription(locale: Locale = .current) -> String {
         let bundle = Bundle.aevoraLocalized(for: locale)
         switch phase {
         case .pendingCompletionSave: return String(localized: "Enregistrement à réessayer", bundle: bundle, locale: locale)

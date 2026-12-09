@@ -19,10 +19,10 @@ struct AppSceneEffects {
     var publishProfiles: () -> Void
     var syncSpotlight: (Bool, Data, ModelContext) async -> Void
     var currentFocusFilter: () async -> FocusFilterState?
-    var synchronizeCloud: () async -> Void
-    var synchronizeRemoteSession: () async -> Void
+    var synchronizeCloud: @MainActor @Sendable () async -> Void
+    var synchronizeRemoteSession: @MainActor @Sendable () async -> Void
     var loadCalendarIfAuthorized: (CalendarManager) -> Void
-    var processPendingCalendarWork: (CalendarCoordinator) async -> Void
+    var processPendingCalendarWork: @MainActor @Sendable (CalendarCoordinator) async -> Void
 
     static let live = AppSceneEffects(
         configureRuntime: { coordinator, container in
@@ -432,9 +432,15 @@ final class AppSceneCoordinator {
         }
 
         await withTaskGroup(of: Void.self) { group in
-            group.addTask { await self.syncSpotlight(modelContext: modelContext) }
-            group.addTask { await self.refreshFocusFilter(modelContext: modelContext) }
-            group.addTask { await self.effects.processPendingCalendarWork(self.calendarCoordinator) }
+            let coordinator = calendarCoordinator
+            let processCalendarWork = effects.processPendingCalendarWork
+            group.addTask { await processCalendarWork(coordinator) }
+
+            // Both operations use the scene's live ModelContext. Keep them on the
+            // main actor and sequential instead of transferring that context to
+            // concurrent child tasks.
+            await syncSpotlight(modelContext: modelContext)
+            await refreshFocusFilter(modelContext: modelContext)
         }
         if timerSession.shouldRecommendBreak() {
             showBreakRecommendation = true
@@ -453,11 +459,18 @@ final class AppSceneCoordinator {
         scheduleMissingCalendarEventIfNeeded()
 
         await withTaskGroup(of: Void.self) { group in
-            group.addTask { await self.syncSpotlight(modelContext: modelContext) }
-            group.addTask { await self.refreshFocusFilter(modelContext: modelContext) }
-            group.addTask { await self.effects.synchronizeCloud() }
-            group.addTask { await self.effects.synchronizeRemoteSession() }
-            group.addTask { await self.effects.processPendingCalendarWork(self.calendarCoordinator) }
+            let coordinator = calendarCoordinator
+            let synchronizeCloud = effects.synchronizeCloud
+            let synchronizeRemoteSession = effects.synchronizeRemoteSession
+            let processCalendarWork = effects.processPendingCalendarWork
+            group.addTask { await synchronizeCloud() }
+            group.addTask { await synchronizeRemoteSession() }
+            group.addTask { await processCalendarWork(coordinator) }
+
+            // A ModelContext remains confined to its owning actor. Cloud, shared
+            // session, and Calendar work can still progress in structured tasks.
+            await syncSpotlight(modelContext: modelContext)
+            await refreshFocusFilter(modelContext: modelContext)
         }
     }
 
