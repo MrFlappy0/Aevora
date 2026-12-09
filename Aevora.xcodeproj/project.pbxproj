@@ -42,6 +42,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		C00000000000000000001001 /* DEVELOPER_TOOLCHAIN.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = DEVELOPER_TOOLCHAIN.md; sourceTree = "<group>"; };
+		C00000000000000000001002 /* CODEBASE_MAP.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CODEBASE_MAP.md; sourceTree = "<group>"; };
 		120A1A99EE039A717FC77169 /* Configuration */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Configuration; sourceTree = "<group>"; };
 		2AF963A636F0EB829C39F730 /* PROJECT_CONTEXT.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = PROJECT_CONTEXT.md; sourceTree = "<group>"; };
 		3918CD6832A8657773A5258B /* Package.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Package.swift; sourceTree = "<group>"; };
@@ -143,6 +145,8 @@
 			isa = PBXGroup;
 			children = (
 				B10C10D00000000000000001 /* Aevora-Debug.xcconfig */,
+				C00000000000000000001001 /* DEVELOPER_TOOLCHAIN.md */,
+				C00000000000000000001002 /* CODEBASE_MAP.md */,
 				C53B2DC5DCA1D152FD2DD73E /* Aevora */,
 				5FFD219C33DBE5F45F930F18 /* AevoraWidgets */,
 				FDE27960F432239541ED4F90 /* AevoraTests */,
