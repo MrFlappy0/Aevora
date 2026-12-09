@@ -500,12 +500,12 @@ Gates produit : démarrer sans tâche ni permission en une action ; menu Mac cap
 
 ### ARCH-003 — Durcir la concurrence là où les mesures le justifient
 
-- Statut : Validé (02/12/2026, périmètre logiciel, diagnostics Xcode 0 + suites 137/137 SwiftPM & 268/268 Mac/iPad) — conformité `Sendable` ciblée sur les modèles de valeurs immuables (`RemoteSessionInbox`, `FocusPresentation`, `LocalBackup.ConflictPolicy`/`Conflict`/`Preview`, `PreparedSyncStep`, `CloudMerge`), capture de snapshots `Sendable` côté `@MainActor` (`BackupStore.snapshot(in:)`) sans jamais déplacer `ModelContext` entre actors, garde de génération/annulation sur les tâches asynchrones (`BackupScreen`, `CloudSyncService`, `AppSceneCoordinator`), et remplacement des attentes arbitraires dans les tests par vérifications déterministes.
+- Statut : **Swift 6 activé le 09/12/2026 sur les quatre cibles Xcode**, avec `SWIFT_STRICT_CONCURRENCY = complete` en Debug/Release. Les builds Debug macOS/iOS générique et Release macOS/iOS générique passent. Le run Xcode a 411/417 réussites; trois tests UI échouent avant le démarrage et trois tests de rendu iOS/iPadOS restent sans résultat sur My Mac. Les corrections de concurrence de ce lot gardent `ModelContext` sur son acteur et retirent les diagnostics d’observer cleanup sans `@unchecked Sendable`.
 - Priorité : P2. Plateforme : Toutes.
-- Objectif / contexte : W12 : isolation Swift 5/minimal et effets imbriqués ; détecter les violations réelles progressivement.
+- Objectif / contexte : W12 : renforcer l’isolation Swift et détecter les transferts concurrents réels sans déplacer les contextes SwiftData.
 - Dépendances : PERF-001, ARCH-001. Fichiers concernés : CloudSyncService ; ActiveSessionSync ; TimerSurfaces ; CalendarCoordinator ; tests (symboles exacts à relire au début du lot).
 - Complexité : élevé. Risque : moyen. Impact utilisateur : moyen. Coût de maintenance : moyen.
-- Critères d’acceptation : Analyse ciblée diagnostics Sendable/actors et frontières ; réponses obsolètes rejetées ; sérialisation surfaces/cloud préservée ; remplacer attentes arbitraires des tests par signaux ; pas de migration Swift 6 globale par principe.
+- Critères d’acceptation : Toutes les cibles compatibles en mode Swift 6 et concurrence stricte complète ; diagnostics corrigés sans contournement dangereux ; frontières SwiftData conservées ; réponses obsolètes rejetées ; tests et limites réelles documentés.
 - Validation : Courses déterministes compte/consentement/upload/transition ; builds et diagnostics avant/après ; pas de déplacement de ModelContext entre actors.
 
 ## Phase 10 — Accessibilité et localisation
@@ -822,14 +822,14 @@ IDs sans tiret = audit 30/11, à ne pas confondre avec les IDs historiques de l�
 | W09 | Intégrée après mesures | PERF-004 JSON |
 | W10 | Intégrée | SYS-004 + TEST-005 diagnostics facultatifs |
 | W11 | Fusionnée | ARCH-001 + SYS-003 avec B11 |
-| W12 | Intégrée progressivement | ARCH-003 ; migration Swift 6 intégrale écartée faute de bénéfice démontré |
+| W12 | Swift 6 intégral activé le 09/12/2026 | ARCH-003 ; diagnostics de concurrence corrigés, contrôles UI/Appareils encore ouverts |
 | W13 | Reportée | FUT-009 ; CI de parité conservée, package supplémentaire non justifié |
 
 ## Arbitrages produit et technique
 
 Conserver sans reconstruction : moteur/machine à états, runtime, migrations, fins idempotentes, profils/cycles/immersion, sauvegarde/fusion et calculs historiques. Perfectionner présentations, navigation, commandes et intégrations déjà codées. Corriger B01/B02/B03/B08/B09/B15/B16/B18 ; sécuriser/reproduire les risques B10/B11/B12/B17 ; mesurer B06 et les coûts ; valider B04 et les intégrations. B05 demande une décision de sémantique, B07 une décision de préférence, B13 des diagnostics et B14 un meilleur découpage vérifié.
 
-Étudier séparément les options Mac (MAC-004), protocoles cloud/Watch/Flow/planification/purge (Future Backlog). Écarter pour ce programme : reconstruction du moteur, seconde machine de présentation persistée, duplication Mac/iOS des services, migration Swift 6 globale « pour moderniser », package pour chaque dossier, gamification obligatoire, nouveau gestionnaire de projets généraliste. Réévaluer seulement sur problème et bénéfice démontrés.
+Étudier séparément les options Mac (MAC-004), protocoles cloud/Watch/Flow/planification/purge (Future Backlog). La migration Swift 6 intégrale est maintenant réalisée; ne pas modifier le schéma SwiftData, les minimums de déploiement, les contrats CloudKit ou l’architecture sans problème et bénéfice démontrés. Écarter pour ce programme : reconstruction du moteur, seconde machine de présentation persistée, duplication Mac/iOS des services, package pour chaque dossier, gamification obligatoire, nouveau gestionnaire de projets généraliste.
 
 ## Chaînes de dépendances et risques
 

@@ -1,8 +1,8 @@
 # Développement local Aevora
 
-Référence consolidée le 30/11/2026. Ouvrir **Aevora.xcodeproj**, scheme **Aevora**, destination explicite My Mac ou simulateur/appareil iOS. Cibles : app multiplateforme, AevoraWidgets, AevoraTests. Minimums déclarés 27.2 ; Xcode 27.2 dans les preuves historiques. Version courante : CURRENT_STATE ; ne pas recopier un numéro de build dans les procédures.
+Référence consolidée le 09/12/2026. Ouvrir **Aevora.xcodeproj**, scheme **Aevora**, destination explicite My Mac ou destination générique iOS pour compiler sans simulateur. Xcode stable vérifié : **27.2 (27B52)** ; compilateur Apple Swift : **6.4.2** ; SDK macOS/iOS/iOS Simulator : **27.2**. Les quatre cibles Xcode utilisent le mode de langage **Swift 6** (`SWIFT_VERSION = 6.0`) et `SWIFT_STRICT_CONCURRENCY = complete` en Debug et Release. `Package.swift` utilise Swift Tools 6.0 et son harness compile en mode Swift 6. Minimums déclarés iOS/macOS : 27.2, inchangés. Version courante : CURRENT_STATE ; ne pas recopier un numéro de build dans les procédures.
 
-Les dix configurations Xcode déclarent `SWIFT_VERSION = 5.0`; le mode de langage Swift 6 n’est pas activé globalement. `SWIFT_APPROACHABLE_CONCURRENCY` et `SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY` sont présents dans huit configurations, mais absents de deux configurations de tests. Continuer la migration par composants et traiter les diagnostics réels sans désactiver les vérifications de concurrence.
+Les paramètres effectifs ont été relus avec Xcode et `xcodebuild -showBuildSettings` pour les quatre targets en Debug et Release. L’isolation par défaut reste `MainActor` pour l’app et `nonisolated` pour widgets et tests; elle n’a pas été élargie arbitrairement. `SWIFT_APPROACHABLE_CONCURRENCY` reste activé. Xcode Cloud n’a pas été lancé; la dernière confirmation visuelle disponible de son workflow Default (3 décembre) indiquait Xcode 27.2, à recontrôler dans Xcode avant une release.
 
 ## Signature et capacités
 
@@ -26,6 +26,8 @@ Le blocage historique de signature Mac est levé par les builds Apple Developmen
 CLANG_MODULE_CACHE_PATH=/private/tmp/aevora-validation/cache SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/aevora-validation/cache swift test --disable-sandbox --scratch-path /private/tmp/aevora-validation/build
 ./ci_scripts/ci_post_clone.sh
 ```
+
+Niveaux réutilisables : `./scripts/validate.sh quick` exécute diff + SwiftPM; `standard` ajoute les builds Debug Mac/iOS générique et la suite Xcode sur My Mac; `full` ajoute les builds Release et le contrôle de parité Xcode Cloud. `./scripts/validate.sh release-preflight <version> <build>` lance le préflight existant en dry-run. Les logs vont dans `/private/tmp/aevora-validation/logs`. Le parcours UI macOS peut révéler les limites de destination documentées dans VALIDATION.md; aucune étape ne lance Xcode Cloud.
 
 Pour le benchmark seulement, préfixer swift test par `POMODORO_BENCHMARK=1` et filtrer HistoryPerformanceTests. Sans cette variable, succès du test ≠ mesure exécutée. Aucun CPU/mémoire/énergie déduit de ce benchmark.
 

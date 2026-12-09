@@ -2306,3 +2306,37 @@ Reçu Git de reprise : `8b0e619` puis `00910af0b8c838cc466194080cc5dda7297d8e1a`
 - Build iOS générique (`generic/platform=iOS`), signature désactivée : **BUILD SUCCEEDED**, `/private/tmp/aevora-3.3-docs-ios-build.log`. Aucun test iPhone/simulateur tenté, car aucune destination/runtime compatible n’est disponible. Ces builds non signés ne valident ni signature/archive/distribution ni le rendu appareil.
 - Cinq catalogues `.xcstrings` compilés avec `xcrun xcstringstool compile`; 80 fichiers de sortie produits sous `/private/tmp/aevora-3.3-docs-validation/xcstrings`. Site : `node --check website/assets/site.js` réussi; 52 références `href`/`src` locales et fragments dans 3 pages vérifiés sans erreur; 3 SVG analysés comme XML valides. `git diff --check` global propre. Aucun aperçu navigateur contrôlé.
 - Limites : les tests utilisent des transports et fixtures de test; ils ne constituent pas une recette manuelle, Dynamic Type réel, convergence CloudKit, permissions/EventKit, rendu interactif, validation signature ou recette entre appareils. Aucun Xcode Cloud, tag, version bump, push app, déploiement CloudKit Production ou distribution lancé.
+## 09/12/2026 — Swift 6, concurrence stricte et inventaire
+
+### Toolchain et configurations effectives
+
+- `xcodebuild -version` : Xcode **27.2 (27B52)**. `swift --version` et `xcrun swift --version` : Apple Swift **6.4.2**, `swift-driver 1.168.6`. Les release notes Apple indiquent que Xcode 27.2 inclut Swift 6.4 et les SDK 27.2; Xcode 27.3 est bêta et n’a pas été utilisé. Références officielles : [Xcode 27.2 Release Notes](https://developer.apple.com/documentation/xcode-release-notes/xcode-27_2-release-notes), [SDKs and system requirements](https://developer.apple.com/xcode/system-requirements).
+- Cibles vérifiées avec MCP Xcode (`GetTargetBuildSettings`) et `xcodebuild -showBuildSettings` en Debug et Release : `Aevora`, `AevoraWidgets`, `AevoraTests`, `AevoraUITests`. Toutes déclarent `SWIFT_VERSION = 6.0`, `EFFECTIVE_SWIFT_VERSION = 6`, `SWIFT_STRICT_CONCURRENCY = complete`; l’isolation par défaut reste `MainActor` pour l’app et `nonisolated` pour widgets/tests. Les SDK macOS, iOS et iOS Simulator sont 27.2; minimums iOS/macOS 27.2 conservés.
+- SwiftPM reste en `swift-tools-version: 6.0`; un `swift build -v` propre confirme `-swift-version 6`. Le manifeste ne fixe pas une sous-version du compilateur.
+- Compatibilité Xcode Cloud : workflow Default non déclenché. `ci_post_clone.sh` contrôle la parité d’un snapshot, pas la version Xcode serveur. Le dernier relevé visuel du propriétaire (3 décembre) disait Xcode 27.2; l’état serveur courant n’a pas été recontrôlé par API.
+
+### Corrections de concurrence
+
+- `AppSceneCoordinator` ne passe plus le `ModelContext` vivant à des closures de `TaskGroup`. Spotlight et le rafraîchissement du filtre, qui utilisent tous deux le même contexte SwiftData, sont séquencés sur `MainActor`; les services Cloud, Shared Focus et Calendrier restent des tâches structurées indépendantes.
+- Les closures async d’effets système indiquent leur isolation `@MainActor @Sendable`. L’observer cleanup du mini-player est devenu `isolated deinit`, qui a été type-checké avec le compilateur installé. Le formateur local de statut reste explicitement non isolé.
+- Aucun `@unchecked Sendable`, `nonisolated(unsafe)`, `@preconcurrency`, désactivation de concurrence, changement de modèle SwiftData ou changement de protocole CloudKit ajouté.
+
+### Builds et tests
+
+- MCP Xcode `BuildProject` : Debug My Mac **BUILD SUCCEEDED** et destination générique Any iOS Device **BUILD SUCCEEDED**.
+- Builds non signés hors sandbox : Release générique macOS et iOS **2/2 BUILD SUCCEEDED**. Les tentatives sandboxées de ces deux builds échouaient uniquement pendant le chargement de `PreviewsMacros.Common` (`swift-plugin-server` réponse mal formée); relance hors sandbox réussie. Pas de diagnostic de concurrence dans les logs Release.
+- MCP Xcode `RunAllTests` après migration : **417 cas, 411 réussis, 3 échoués, 3 sans résultat**. Les trois échecs UI (`testHistoryDateSelectionRequiresClickAndSurvivesHover`, `testPrepareStartPauseResumeFinishKeepTrashAndRestoreWorkflow`, `testPendingCompletionSaveErrorAndRetryRecovery`) échouent avant toute commande minuteur : `Démarrer` enabled=true, hittable=false, fenêtre My Mac 918×766 pt. La même erreur était présente dans le run pré-migration (411/417). Trois tests de rendu `iPhoneProductionRenderingTests` sont sans résultat sur My Mac/CoreSimulator indisponible. Ce résultat ne prouve pas une régression Swift 6; la cause de hittability reste ouverte.
+- SwiftPM avant migration du projet et après le changement de fichiers Xcode (sources modifiées exclues du harness) : **162 tests en 21 suites réussis**. Le nouveau build clean confirme le mode Swift 6; les seuls warnings sont de cache SwiftPM non accessible/non inscriptible, pas des diagnostics du code.
+- Aucun test interactif appareil, recette CloudKit/APNs/EventKit, rendu après changement, bench Release, RSS isolé, énergie ou réseau réel n’a été réalisé. Les trois échecs UI et les recettes matérielles restent des limites de clôture.
+
+### Inventaire en lecture seule / deep clean
+
+- `git ls-files`: **264** fichiers versionnés; aucun non-suivi; **15 entrées ignorées**. Dossier projet hors `.git`: **3 811 fichiers réguliers**, environ **634 392 Kio**. `.git`: **144,69 Mio packé**.
+- Volumes ignorés mesurés : `.build` **381 296 Kio**, `scratch` **186 212 Kio**, `build` **2 380 Kio**. `.build` et `build` sont régénérables; `scratch` contient captures et diagnostics de revue et reste conservé. `.DS_Store` et `xcuserdata` sont ignorés. `GEMINI.md` est le seul lien symbolique et pointe vers `AGENTS.md` dans le dépôt.
+- Fichiers versionnés notables : `Delivery` **51 fichiers/~52 Mo**, sources `Aevora` **92/~6,76 Mo**, `AevoraWidgets` **25/~3,29 Mo**, `Archives` **10/~259 Kio**, `docs` **9/~702 Kio**, `website` **14/~586 Kio**. Les archives historiques restent KEEP/ARCHIVE.
+- Quatorze groupes d’empreintes identiques hors `.build`/`scratch` ont été relevés, majoritairement assets app/widget attendus (dont parité exigée par CI) et variantes de livrables App Store. Aucun REMOVE confirmé. `Delivery/App Store 2` reste REVIEW tant que son statut de livrable n’est pas établi. Aucun fichier supprimé par cette revue.
+- Les deux suppressions `.agents/skills/...` et les modifications Continuity préexistantes au début de la mission ont été préservées. Aucune modification du site ni suppression d’archive/donnée utilisateur.
+
+### Pipeline réutilisable
+
+`scripts/validate.sh` expose `quick` (diff + SwiftPM), `standard` (quick + Debug macOS/iOS générique + tests Xcode My Mac), `full` (standard + Release macOS/iOS + contrôle de parité Xcode Cloud), et `release-preflight <version> <build>` (contrôle d’assets + script release `--dry-run`, sans déclencher le Cloud). Tous les logs sont isolés sous `/private/tmp/aevora-validation/logs`. C’est le pipeline automatisé initial : les recettes d’appareils, accessibilité visuelle, benchmarks et profilage ne sont pas encore automatisés. `release-testflight.sh` conserve ses propres gardes Git/tags/versions.

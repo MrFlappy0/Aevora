@@ -7,9 +7,9 @@
   <p>Source version <strong>3.4 (18)</strong> · release distribution is not confirmed.</p>
 </div>
 
-**Current validation:** the Xcode macOS app test target passed **276 tests across 32 suites** on 8 December 2026; the generic unsigned iOS build and three affected string catalogs also passed. SwiftPM's **161 tests across 21 suites** and macOS/iOS Debug/Release builds are the 7 December baseline. The UI test runner was killed before connecting, and CoreSimulator is unavailable. Post-change visual review and physical-device/iCloud/Calendar checks remain open. See [VALIDATION.md](VALIDATION.md).
+**Current validation (9 December 2026):** Xcode 27.2 builds with Swift 6.4.2 in Swift 6 language mode and complete strict concurrency on all four Xcode targets. Debug macOS and generic iOS builds passed through MCP Xcode; unsigned Release macOS and iOS builds passed from an unrestricted local shell. SwiftPM passed **162 tests in 21 suites**. Xcode ran **417 tests: 411 passed, 3 UI tests failed before starting the timer, and 3 iPhone/iPad rendering tests had no result**. The UI failure was also present before the migration. CoreSimulator and physical CloudKit/EventKit validation remain unavailable. Details and limits are in [VALIDATION.md](VALIDATION.md).
 
-Latest follow-up: the full app-only Mac test target passed after the Calendar privacy and Shared Focus polling changes. A full-scheme UI runner, simulator, or device rendering was not performed. No CloudKit Production deployment or Xcode Cloud run occurred.
+Latest follow-up: Xcode strict concurrency exposed and fixed an unsafe `ModelContext` transfer in scene lifecycle work and a nonisolated observer cleanup in the Mac mini window. No CloudKit Production deployment, Xcode Cloud run, or distribution occurred.
 
 Aevora helps you plan focused work, record manual sessions, and understand where your time went. It combines a deadline-based Pomodoro timer, a searchable activity journal, optional private iCloud sync, and optional Apple integrations. The timer and local history work without iCloud, Calendar, or notifications.
 
@@ -111,7 +111,7 @@ xcodebuild -project Aevora.xcodeproj -scheme Aevora \
 - Run real CloudKit and EventKit recipes across devices, including offline recovery, account changes, permission denial, and Calendar edits.
 - Profile Release builds with large History datasets and record memory and responsiveness results.
 - Extract focused adapters progressively from `SharedFocusController` and `CalendarCoordinator` where this reduces coupling and improves testability.
-- Move the project toward stricter Swift 6 concurrency checking in small, validated steps.
+- Keep all four Xcode targets in Swift 6 language mode with complete strict concurrency; resolve new diagnostics without unsafe escape hatches.
 - Continue native UI and widget refinements based on device review and accessibility findings.
 
 ## Project status and references

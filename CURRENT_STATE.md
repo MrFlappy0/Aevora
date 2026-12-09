@@ -534,3 +534,14 @@ Premier lot MAC-002/MAC-003 en cours : composition Focus macOS séparée de la c
 # Notes / Calendrier 3.3 — 07/12/2026
 
 Travail local non livré : accès Notes étendu, notes ajoutées aux nouvelles écritures Calendrier et à la mise à jour explicite depuis l'historique ; marqueur reconnu sur sa première ligne complète. Validation partielle seulement : voir VALIDATION.md et HANDOFF.md. Le chantier iCloud préexistant reste à auditer avant livraison.
+## Swift 6 et revue qualité — 9 décembre 2026
+
+Xcode stable local **27.2 (27B52)** sélectionne Apple Swift **6.4.2** et les SDK **27.2**; Xcode 27.3 est encore en bêta et n’a pas été choisi. Les quatre cibles Xcode compilent désormais en mode de langage Swift 6 avec concurrence stricte complète, sur Debug et Release. Les minimums iOS/macOS restent 27.2. SwiftPM Tools 6.0 compile également en Swift 6.
+
+Défauts de concurrence corrigés : les tâches de cycle de vie ne transfèrent plus un `ModelContext` vivant hors de `MainActor`; elles gardent ce contexte et séquencent ses deux usages, pendant que les services réseau et Calendrier restent des enfants structurés. L’observer cleanup AppKit utilise `isolated deinit`; une méthode pure de formatage est `nonisolated`. Aucun `@unchecked Sendable`, `nonisolated(unsafe)`, schéma de données ou contrat de synchro ajouté.
+
+Validation de ce checkout : Debug macOS et iOS générique via MCP Xcode **2/2**; Release macOS et iOS générique non signés **2/2**; Xcode **411/417 réussis**, **3 échecs UI** avant le démarrage du minuteur et **3 tests iOS/iPadOS de rendu sans résultat** sur My Mac; SwiftPM **162/162 en 21 suites**. Les mêmes trois tests UI échouaient avant l’activation Swift 6. Le bouton `Démarrer` était activé mais non hittable dans une fenêtre de 918×766 pt; la cause UI n’est pas encore isolée. Aucun test appareil, CloudKit/EventKit réel, rendu après modification ou profilage énergie/réseau.
+
+Inventaire en lecture seule : 264 fichiers versionnés, aucun non-suivi; 15 entrées ignorées; 3 811 fichiers réguliers hors `.git` (~634 392 Kio), `.git` 144,69 Mio packé. `.build` (381 296 Kio), `scratch` (186 212 Kio) et `build` (2 380 Kio) sont des artefacts ignorés. `scratch` contient des preuves de revue et reste intact. Delivery (51 fichiers, ~52 Mo) et les dix archives historiques restent conservés. Les groupes de doublons observés proviennent surtout d’assets app/widget et de livrables; aucun retrait sans risque n’est démontré. Les deux suppressions `.agents/skills` préexistantes sont conservées comme modifications locales.
+
+Le workflow Xcode Cloud Default n’a pas été lancé; Xcode 27.2 était la dernière confirmation visuelle propriétaire du 3 décembre, pas une vérification serveur faite aujourd’hui. Aucune signature, version, tag, distribution, déploiement CloudKit Production, installation personnelle ou push n’a été effectué.
