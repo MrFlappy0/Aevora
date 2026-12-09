@@ -113,7 +113,7 @@ def check_documentation() -> int:
         content = source.read_text(encoding="utf-8")
         for match in pattern.finditer(content):
             target = match.group(1).strip().split()[0].strip("<>")
-            if not target or target.startswith(("#", "http:", "https:", "mailto:", "data:")):
+            if not target or target.startswith("#") or re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", target):
                 continue
             path_part = unquote(target.split("#", 1)[0].split("?", 1)[0])
             if not path_part:

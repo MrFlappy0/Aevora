@@ -50,6 +50,13 @@
 - Commit/push de développement ordinaire autorisé après validation ; aucun tag, TestFlight, release, upload ou déploiement CloudKit Production sans autorisation explicite du jalon et du canal.
 - Ne pas supprimer d’ancienne app, donnée, zone CloudKit ni préférence ; ne pas faire de reset destructif, force push, réécriture d’historique ou changement de signature/version hors procédure autorisée.
 
+## Routage des skills Codex
+
+- Pour toute tâche significative, commencer par `CODEBASE_MAP.md`, puis lire uniquement les skills pertinents sous `.agents/skills/` : un skill de domaine et, si utile, un skill Aevora. Actualiser la carte avec `python3 scripts/generate-codebase-map.py` si son checkout ou sa fraîcheur ne correspond pas.
+- Lire les instructions des skills réellement sélectionnés avant l’analyse; vérifier leurs pointeurs dans les sources, appels et tests actuels. Ne pas charger tous les skills par défaut.
+- `AGENTS.md`, les contrats produit, le SDK et le code/tests actuels priment sur les recommandations génériques. Pour Swift/Xcode, privilégier les outils MCP Apple Xcode et la toolchain présente; pour le site, garder l’architecture statique et inspecter un rendu navigateur quand l’accès est disponible.
+- Appliquer les validations ciblées et consigner preuves et limites dans `VALIDATION.md` lorsqu’un changement au projet l’exige. Un skill, un build ou un aperçu ne constitue pas à lui seul une validation complète.
+
 ## Protocole de passation (Handoff)
 
 Lorsque l'utilisateur demande un relais ou en fin de session, mets à jour `HANDOFF.md` avec les fichiers modifiés, l'état d'avancement et la prochaine action exacte, puis arrête-toi.

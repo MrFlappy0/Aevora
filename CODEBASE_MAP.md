@@ -1,6 +1,13 @@
 # Carte du code Aevora
 
-Générée par `python3 scripts/generate-codebase-map.py`. Cette carte liste des chemins présents dans le checkout; les sources et documents référencés font autorité.
+Générée par `python3 scripts/generate-codebase-map.py`. Cette carte facilite la navigation; confirmez toute responsabilité ou relation dans les fichiers sources et tests avant de modifier le comportement.
+
+## Fraîcheur et provenance
+
+- Générée en UTC : `2026-12-09T17:38:55+00:00`.
+- Checkout : branche `codex/aevora-quality-continuity`, commit `0cd8ff88c3d3`, arbre de travail modifié (état des fichiers suivis au moment du scan).
+- Empreinte SHA-256 des entrées cartographiées : `4a04b28b2dde026b6bfec6bd1fe39b66f48eb959166541eb4bd8c28e76247bd8` (hors `CODEBASE_MAP.md`, donc vérifiable après commit).
+- Provenance : noms de cibles et groupes synchronisés depuis `Aevora.xcodeproj/project.pbxproj`; modules, symboles et chemins depuis les fichiers présents; liens SwiftPM déclarés depuis `Package.swift`.
 
 ## Cibles et modules
 
@@ -8,27 +15,18 @@ Générée par `python3 scripts/generate-codebase-map.py`. Cette carte liste des
 - Cible Xcode : `AevoraTests`
 - Cible Xcode : `AevoraUITests`
 - Cible Xcode : `AevoraWidgets`
-- Harness SwiftPM : `Package.swift` (module `AevoraCore`).
+- Cible SwiftPM : `AevoraCore`
+- Cible de tests SwiftPM : `AevoraTests`
+- Groupes synchronisés Xcode : `Aevora/`, `AevoraWidgets/`, `AevoraTests/`, `AevoraUITests/` (déclarés dans le projet; vérifier les exceptions et réglages par cible avant d’en déduire une compilation).
 
-## Entrées et surfaces
+## Entrées, état et navigation
 
 - `Aevora/AevoraApp.swift`
 - `Aevora/ContentView.swift`
-- `AevoraWidgets/AevoraDesignTokens.swift`
-- `AevoraWidgets/AevoraLiveActivity.swift`
-- `AevoraWidgets/AevoraWidgets.swift`
-- `AevoraWidgets/AevoraWidgetsBundle.swift`
-- `AevoraWidgets/TimerSurfaceSnapshot.swift`
-- `Aevora/Features/Focus/FocusScreen.swift`
-- `Aevora/Features/Focus/MacFocusControls.swift`
-- `Aevora/Features/Focus/SharedFocusViews.swift`
-- `Aevora/Features/Focus/TaskQueueScreen.swift`
-- `Aevora/Features/History/HistoryProjectSummary.swift`
-- `Aevora/Features/History/HistoryScreen.swift`
-- `Aevora/Features/History/HistorySummary.swift`
-- `Aevora/Features/Settings/SettingsScreen.swift`
+- `Aevora/Services/AppSceneCoordinator.swift`
+- `Aevora/Services/FocusPresentation.swift`
 
-## Services, modèles, migrations et tests
+## Services, continuité et synchronisation
 
 - `Aevora/Services/CalendarCoordinator.swift`
 - `Aevora/Services/CalendarHistoryService.swift`
@@ -48,42 +46,133 @@ Générée par `python3 scripts/generate-codebase-map.py`. Cette carte liste des
 - `Aevora/Services/SharedFocusController.swift`
 - `Aevora/Services/SharedFocusProtocol.swift`
 - `Aevora/Services/TimerRuntime.swift`
+- `Aevora/Services/TimerSurfaceSnapshot.swift`
+- `Aevora/Services/TimerSurfaces.swift`
+
+### Déclarations d’acteurs repérées
+
+- `CloudArchiveTransport` — `Aevora/Services/CloudSyncService.swift`
+- `SharedFocusCloudStore` — `Aevora/Services/SharedFocusCloudStore.swift`
+
+## Modèles et persistance
+
+- `Aevora/Models/OrganizationModels.swift`
 - `Aevora/Models/PomodoroSession.swift`
-- `AevoraTests/CalendarResilienceTests.swift`
-- `AevoraTests/CloudSyncServiceTests.swift`
-- `AevoraTests/SharedFocusControllerTests.swift`
-- `AevoraTests/SharedFocusProtocolTests.swift`
-- `AevoraTests/TimerSessionTests.swift`
-- `AevoraTests/TimerSurfaceTests.swift`
-- `AevoraTests/WorkspaceMigrationTests.swift`
+- `Aevora/Models/WorkspaceModels.swift`
 
-### Repères de continuité et d’intégrité
+### Modèles SwiftData et migrations repérés
 
+- `FocusActivity` — `Aevora/Models/WorkspaceModels.swift`
+- `FocusCategory` — `Aevora/Models/WorkspaceModels.swift`
+- `FocusProject` — `Aevora/Models/OrganizationModels.swift`
+- `FocusTask` — `Aevora/Models/OrganizationModels.swift`
+- `PomodoroSession` — `Aevora/Models/PomodoroSession.swift`
+- `SessionDetail` — `Aevora/Models/WorkspaceModels.swift`
+- `SessionOrganization` — `Aevora/Models/OrganizationModels.swift`
+- `PomodoroMigrationPlan` — `Aevora/Models/OrganizationModels.swift`
+
+## Fonctionnalités, interface et identité visuelle
+
+- `Aevora/Features/Focus/ActivitySuggestionsView.swift`
+- `Aevora/Features/Focus/BreakRecommendationScreen.swift`
+- `Aevora/Features/Focus/DurationDial.swift`
 - `Aevora/Features/Focus/FocusScreen.swift`
 - `Aevora/Features/Focus/MacFocusControls.swift`
+- `Aevora/Features/Focus/MenuDailySummary.swift`
+- `Aevora/Features/Focus/MenuPreparationView.swift`
 - `Aevora/Features/Focus/MenuTimerView.swift`
+- `Aevora/Features/Focus/MiniWindowAttachment.swift`
+- `Aevora/Features/Focus/SessionPreparation.swift`
+- `Aevora/Features/Focus/SessionPreparationViews.swift`
 - `Aevora/Features/Focus/SharedFocusViews.swift`
+- `Aevora/Features/Focus/TaskQueueScreen.swift`
 - `Aevora/Features/Focus/TimerSessionModel.swift`
+- `Aevora/Features/Focus/WorkspaceScreen.swift`
 - `Aevora/Features/History/CalendarSessionPanel.swift`
+- `Aevora/Features/History/HistoryProjectSummary.swift`
+- `Aevora/Features/History/HistoryScreen.swift`
+- `Aevora/Features/History/HistorySummary.swift`
+- `Aevora/Features/History/SessionRecordedDetails.swift`
+- `Aevora/Features/History/WeeklyReviewScreen.swift`
 - `Aevora/Features/Settings/BackupScreen.swift`
 - `Aevora/Features/Settings/CloudSyncScreen.swift`
-- `Aevora/Services/CalendarCoordinator.swift`
-- `Aevora/Services/CalendarHistoryService.swift`
-- `Aevora/Services/CalendarManager.swift`
-- `Aevora/Services/CloudSyncService.swift`
-- `Aevora/Services/FocusCommands.swift`
-- `Aevora/Services/FocusContinuity.swift`
-- `Aevora/Services/FocusLaunchRequest.swift`
-- `Aevora/Services/FocusPresentation.swift`
-- `Aevora/Services/FocusSelectionIntents.swift`
-- `Aevora/Services/LocalBackup.swift`
-- `Aevora/Services/SharedFocusCloudStore.swift`
-- `Aevora/Services/SharedFocusController.swift`
-- `Aevora/Services/SharedFocusProtocol.swift`
-- `Aevora/Services/TimerRuntime.swift`
+- `Aevora/Features/Settings/OnboardingGuideView.swift`
+- `Aevora/Features/Settings/SettingsScreen.swift`
+- `Aevora/Features/Settings/WelcomeExperience.swift`
+- `Aevora/DesignLab/DesignLabDial.swift`
+- `Aevora/DesignLab/DesignLabDirections.swift`
+- `Aevora/DesignLab/DesignLabFixtures.swift`
+- `Aevora/DesignLab/DesignLabMacWorkspace.swift`
+- `Aevora/DesignLab/DesignLabMenuAndMini.swift`
+- `Aevora/DesignLab/DesignLabMobileAndPad.swift`
+- `Aevora/DesignLab/DesignLabRenderSupport.swift`
+- `Aevora/DesignLab/DesignLabSharedComponents.swift`
+- `Aevora/DesignLab/DesignLabSystemSurfaces.swift`
+- `Aevora/DesignLab/DesignLabTokens.swift`
+- `Aevora/DesignSystem/AevoraDesignMetrics.swift`
+- `Aevora/DesignSystem/AevoraDesignTokens.swift`
+- `Aevora/DesignSystem/AevoraSharedComponents.swift`
 
-## Site et outillage
+## Widgets, App Intents et localisations
 
+- `AevoraWidgets/AevoraDesignTokens.swift`
+- `AevoraWidgets/AevoraLiveActivity.swift`
+- `AevoraWidgets/AevoraWidgets.swift`
+- `AevoraWidgets/AevoraWidgetsBundle.swift`
+- `AevoraWidgets/TimerSurfaceSnapshot.swift`
+- `Aevora/Aevora-InfoPlist.xcstrings`
+- `Aevora/AppShortcuts.xcstrings`
+- `Aevora/Localizable.xcstrings`
+- `AevoraWidgets/InfoPlist.xcstrings`
+- `AevoraWidgets/Localizable.xcstrings`
+
+### Types App Intents repérés
+
+- `AevoraShortcuts` — `Aevora/Services/AevoraIntents.swift`
+- `FocusControlToggleIntent` — `Aevora/Services/TimerSurfaceSnapshot.swift`
+- `FocusControlToggleIntent` — `AevoraWidgets/TimerSurfaceSnapshot.swift`
+- `FocusProfileEntity` — `Aevora/Services/FocusSelectionIntents.swift`
+- `FocusProjectEntity` — `Aevora/Services/FocusSelectionIntents.swift`
+- `FocusStatusIntent` — `Aevora/Services/AevoraIntents.swift`
+- `FocusTaskEntity` — `Aevora/Services/FocusSelectionIntents.swift`
+- `PauseFocusIntent` — `Aevora/Services/AevoraIntents.swift`
+- `ResumeFocusIntent` — `Aevora/Services/AevoraIntents.swift`
+- `StartFocusIntent` — `Aevora/Services/AevoraIntents.swift`
+- `StartProfileFocusIntent` — `Aevora/Services/FocusSelectionIntents.swift`
+- `StartProjectFocusIntent` — `Aevora/Services/FocusSelectionIntents.swift`
+- `StartTaskFocusIntent` — `Aevora/Services/FocusSelectionIntents.swift`
+- `TimerProvider` — `AevoraWidgets/AevoraWidgets.swift`
+- `WidgetFocusProfile` — `AevoraWidgets/AevoraWidgets.swift`
+
+## Tests, scripts et site
+
+- `AevoraTests/AppPersistenceTests.swift`
+- `AevoraTests/CalendarResilienceTests.swift`
+- `AevoraTests/CloudSyncServiceTests.swift`
+- `AevoraTests/DesignSystemTests.swift`
+- `AevoraTests/EcosystemTests.swift`
+- `AevoraTests/FocusCommandTests.swift`
+- `AevoraTests/FocusPresentationTests.swift`
+- `AevoraTests/HistoryPerformanceTests.swift`
+- `AevoraTests/HistorySummaryTests.swift`
+- `AevoraTests/LocalizationTests.swift`
+- `AevoraTests/MacFocusSurfaceTests.swift`
+- `AevoraTests/MacProductionRenderingTests.swift`
+- `AevoraTests/NotificationManagerTests.swift`
+- `AevoraTests/OrganizationDataTests.swift`
+- `AevoraTests/Phase11ResilienceAndEnduranceTests.swift`
+- `AevoraTests/SessionHistoryStoreTests.swift`
+- `AevoraTests/SessionLifecycleTests.swift`
+- `AevoraTests/SessionPreparationTests.swift`
+- `AevoraTests/SharedFocusControllerTests.swift`
+- `AevoraTests/SharedFocusProtocolTests.swift`
+- `AevoraTests/SpotlightIndexerTests.swift`
+- `AevoraTests/TimerSessionTests.swift`
+- `AevoraTests/TimerSurfaceTests.swift`
+- `AevoraTests/TitleValidationTests.swift`
+- `AevoraTests/WorkspaceMigrationTests.swift`
+- `AevoraTests/iPhoneProductionRenderingTests.swift`
+- `AevoraUITests/AevoraUITests.swift`
 - `ci_scripts/ci_post_clone.sh`
 - `scripts/generate-codebase-map.py`
 - `scripts/release-testflight.sh`
@@ -106,6 +195,12 @@ Générée par `python3 scripts/generate-codebase-map.py`. Cette carte liste des
 - `website/privacy.html`
 - `website/support.html`
 
+## Relations démontrées et limites
+
+- SwiftPM tests `AevoraTests` dépendent de `"AevoraCore"`.
+- Les relations entre symboles Swift, l’injection d’état, les frontières d’acteur et la portée effective des targets Xcode ne sont pas déduites des noms de fichiers. Vérifier les définitions, appels, phases et exceptions dans le code ou Xcode.
+- Les listes repérées par symbole/nom sont des pointeurs de navigation, pas une analyse exhaustive du graphe d’appels.
+
 ## Documents de contrat
 
 - `AGENTS.md`
@@ -118,3 +213,4 @@ Générée par `python3 scripts/generate-codebase-map.py`. Cette carte liste des
 - `RELEASE_WORKFLOW.md`
 - `ROADMAP.md`
 - `VALIDATION.md`
+- `DEVELOPER_TOOLCHAIN.md`

@@ -1,3 +1,10 @@
+## Environnement de développement Codex — 9 décembre 2026
+
+- Terminé : inventaire/revue des skills déjà présents, intégration du routage concis à `AGENTS.md`, carte déterministe des points d’entrée et empreinte de fraîcheur, consigne documentée des sources, outils, licences et limites.
+- Validé : génération de carte, contrôle structurel des 31 skills, aperçu `Cadran AX5` sur iPhone 18 Pro / iOS 27.2 en contraste accru, recherche de documentation SwiftUI.
+- À compléter : confirmation d’un rechargement dans une nouvelle session Codex; audit web exhaustif clavier/lecteur d’écran, contrastes et Core Web Vitals. L’URL publiée a été trouvée via CNAME et inspectée à 320/390/768/1280 px; aucun débordement horizontal, mais le menu 320 px est tassé et ses cibles petites. Pas de test CloudKit physique ni de nouvelle campagne applicative dans ce lot.
+- Périmètre livré : uniquement routage, skills ciblés, carte et documentation d’environnement; modifications locales `ContentView`, CloudSync, tests, `HANDOFF.md` et suppressions de skills préexistantes conservées hors de ce lot.
+
 ## Continuity Engine — compactage de l’asset CloudKit, 8 décembre 2026
 
 - L’upload CloudKit encode maintenant `LocalBackup` en JSON trié sans espaces. Les clés et valeurs Codable restent identiques; les décodeurs existants acceptent ce JSON. L’export/restauration de l’utilisateur conserve l’encodeur indenté. Validation et plafond 20 000 000 octets s’appliquent aux deux chemins; aucune suppression, hausse de limite, migration ou changement de schéma.
