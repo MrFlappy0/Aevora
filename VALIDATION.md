@@ -2329,7 +2329,7 @@ Reçu Git de reprise : `8b0e619` puis `00910af0b8c838cc466194080cc5dda7297d8e1a`
 - SwiftPM avant migration du projet et après le changement de fichiers Xcode (sources modifiées exclues du harness) : **162 tests en 21 suites réussis**. Le nouveau build clean confirme le mode Swift 6; les seuls warnings sont de cache SwiftPM non accessible/non inscriptible, pas des diagnostics du code.
 - Aucun test interactif appareil, recette CloudKit/APNs/EventKit, rendu après changement, bench Release, RSS isolé, énergie ou réseau réel n’a été réalisé. Les trois échecs UI et les recettes matérielles restent des limites de clôture.
 
-### Inventaire en lecture seule / deep clean
+### Photo initiale de l’inventaire en lecture seule / deep clean
 
 - `git ls-files`: **264** fichiers versionnés; aucun non-suivi; **15 entrées ignorées**. Dossier projet hors `.git`: **3 811 fichiers réguliers**, environ **634 392 Kio**. `.git`: **144,69 Mio packé**.
 - Volumes ignorés mesurés : `.build` **381 296 Kio**, `scratch` **186 212 Kio**, `build` **2 380 Kio**. `.build` et `build` sont régénérables; `scratch` contient captures et diagnostics de revue et reste conservé. `.DS_Store` et `xcuserdata` sont ignorés. `GEMINI.md` est le seul lien symbolique et pointe vers `AGENTS.md` dans le dépôt.
