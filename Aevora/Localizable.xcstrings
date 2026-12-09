@@ -54491,7 +54491,68 @@
       }
     },
     "réglages généraux démarrage ouverture connexion lancement mac" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Allgemein Einstellungen Start Anmeldung Öffnen Mac"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "General settings startup sign in open launch Mac"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "General ajustes inicio sesión abrir Mac"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "réglages généraux démarrage ouverture connexion lancement mac"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "一般 設定 起動 サインイン ログイン Mac"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "일반 설정 시작 로그인 Mac"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Algemeen instellingen opstarten inloggen openen Mac"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Geral ajustes início sessão abrir Mac"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Chung cài đặt khởi động đăng nhập mở Mac"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "通用 设置 启动 登录 打开 Mac"
+          }
+        }
+      }
     },
     "Réglez une durée de 1 à 180 minutes. Un titre, une activité ou une tâche restent facultatifs. Choisir une tâche prépare la session ; seul Démarrer lance le minuteur." : {
       "localizations" : {

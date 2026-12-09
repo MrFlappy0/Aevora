@@ -43,6 +43,10 @@ Sauvegardes historiques Mac : `/Users/theo/Library/Application Support/AevoraMig
 
 Le candidat Development historique, ses dSYM et sa vérification sont documentés dans [Delivery/README.md](Delivery/README.md), avec la commande de récupération du ZIP depuis Git. Extraire hors iCloud Drive : FileProvider peut ajouter FinderInfo aux bundles et invalider codesign. Vérifier app et extension par `codesign --verify --deep --strict`, profils, droits et concordance des UUID dSYM ; ne pas resigner pour masquer une altération.
 
+## Pipeline QA et Deep Clean
+
+`./scripts/validate.sh quick` enregistre le SHA et les empreintes des changements, contrôle le diff, assets, catalogues, plists/privacy, liens Markdown et settings Swift puis lance SwiftPM. `standard` ajoute les builds Debug Mac/iOS générique, unitaires sur Mac/iPhone/iPad simulateur et UI sur iPhone/iPad. `full` ajoute builds Release macOS/iOS, benchmark Release, simulation isolée du post-clone CI et Time Profiler du bundle XCTest. `release-preflight <version> <build>` lance `full`, puis seulement le script Release existant en `--dry-run`; il ne signe ni ne distribue rien. Journaux et traces sous `/private/tmp/aevora-validation`. Les commandes ont besoin d’accéder aux macros Swift/Xcode, CoreSimulator et Instruments; si le sandbox les refuse, les lancer depuis un terminal autorisé. Aucun niveau ne déclenche Xcode Cloud. La matrice et les limites sont dans `VALIDATION.md`.
+
 ## Cloud et systèmes réels
 
 Recettes et critères : VALIDATION et TEST-003/004/005 dans ROADMAP. Archive PomodoroArchive/record pomodoro.organization.v1 ; archive V2 et protocole Shared Focus distinct. Voir ACTIVE_SESSION_PROTOCOL et ICLOUD_PRODUCTION pour les frontières 3.0/3.1 et les recettes restantes.

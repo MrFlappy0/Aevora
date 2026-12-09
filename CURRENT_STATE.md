@@ -531,6 +531,14 @@ Résultats **nouvellement exécutés** (repris et complétés ci-dessous en repr
 Le propriétaire rapporte un premier essai manuel favorable de la phase 04 (« semble fonctionnelle ») et autorise explicitement la phase 05. Aucun scénario précis n’est attesté par ce retour. Les recettes physiques, VoiceOver, multi-écrans/Spaces/veille et énergie Release de la phase 04 restent ouvertes.
 
 Premier lot MAC-002/MAC-003 en cours : composition Focus macOS séparée de la composition mobile, AnyLayout conservant l’identité du champ de préparation pendant le reflow, sidebar pilotée par largeur, scène Settings indépendante avec catégories natives et mêmes clés de préférences. Moteur et runtime inchangés. BuildProject macOS réussi ; 204/204 tests Xcode macOS réussis. Une preview étroite de Focus a été générée et inspectée, sans validation interactive revendiquée.
+
+## Autonomous QA & Deep Clean — clôture logicielle, 9 décembre 2026
+
+Le défaut macOS `Démarrer` (enabled mais non hittable à 918×766) est corrigé : les commandes épinglées sont maintenant sœurs du ScrollView et leur hauteur est réservée. Les trois parcours UI précédemment échoués réussissent avec MCP Xcode; tests unitaires Mac/iPhone/iPad sans échec, et UI mobiles 2/2 par destination. Aucun ajustement artificiel des tests.
+
+Pipeline `quick|standard|full|release-preflight` enrichie : identité SHA/diff, intégrité assets/localisations/privacy/docs, tests SwiftPM/Xcode, builds Debug/Release, UI simulateurs, benchmark et profilage Time Profiler. `.build` et `build/XCBuildData` supprimés après preuve qu’ils sont ignorés/régénérables (~374 Mio); scratch, Delivery, Archives, changements locaux utilisateur préexistants et données conservés.
+
+Revue Continuity indépendante sans défaut bloquant démontré. Les mesures synthétiques varient selon le run; aucune régression Swift 6 n’est attribuée. Limite archive 100k compacte toujours ouverte: 27,68 Mo face au cap 20 Mo. CloudKit/APNs/EventKit réels, énergie et appareils restent à valider; aucun iPhone personnel, Production, version bump, release, tag ou main.
 # Notes / Calendrier 3.3 — 07/12/2026
 
 Travail local non livré : accès Notes étendu, notes ajoutées aux nouvelles écritures Calendrier et à la mise à jour explicite depuis l'historique ; marqueur reconnu sur sa première ligne complète. Validation partielle seulement : voir VALIDATION.md et HANDOFF.md. Le chantier iCloud préexistant reste à auditer avant livraison.

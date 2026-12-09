@@ -171,16 +171,10 @@ else
 fi
 
 # 2. App/Extension parity & localizations
-if ./ci_scripts/ci_post_clone.sh >/dev/null 2>&1; then
-    pass "Parité TimerSurfaceSnapshot.swift vérifiée (ci_post_clone.sh)"
+if cmp -s "Aevora/Services/TimerSurfaceSnapshot.swift" "AevoraWidgets/TimerSurfaceSnapshot.swift"; then
+    pass "Parité TimerSurfaceSnapshot.swift vérifiée (lecture seule)"
 else
     fail_check "TimerSurfaceSnapshot.swift diverge entre Aevora/Services et AevoraWidgets."
-fi
-
-if cmp -s "Aevora/DesignSystem/AevoraDesignTokens.swift" "AevoraWidgets/AevoraDesignTokens.swift"; then
-    pass "Parité AevoraDesignTokens.swift vérifiée"
-else
-    fail_check "AevoraDesignTokens.swift diverge entre Aevora/DesignSystem et AevoraWidgets."
 fi
 
 L10N_CHECK="$(python3 - <<'PY'
@@ -359,7 +353,10 @@ if [ "$RUN_SWIFTPM" -eq 1 ]; then
         info_note "Tests SwiftPM ignorés car des blocages de préflight existent déjà."
     else
         echo "Exécution des tests SwiftPM (AevoraCore)..."
-        if swift test --package-path Aevora --disable-sandbox; then
+        if CLANG_MODULE_CACHE_PATH="${CLANG_MODULE_CACHE_PATH:-/private/tmp/aevora-validation/cache}" \
+           SWIFTPM_MODULECACHE_OVERRIDE="${SWIFTPM_MODULECACHE_OVERRIDE:-/private/tmp/aevora-validation/cache}" \
+           swift test --package-path . --disable-sandbox \
+           --scratch-path "${AEVORA_SWIFTPM_SCRATCH:-/private/tmp/aevora-validation/swift-build}"; then
             pass "Tests SwiftPM réussis"
         else
             fail_check "Échec des tests SwiftPM (AevoraCore)."

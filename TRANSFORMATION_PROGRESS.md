@@ -549,6 +549,14 @@ Tests logiciels ciblés terminés : 62/62 sur 7 suites macOS ; trois nouvelles c
 # Finition visuelle — 7 décembre 2026
 
 Statut iCloud en attente compacté et débarrassé de son bouton de relance désactivé; graphiques Historique harmonisés avec une surface de tracé discrète et une hauteur commune mobile/Mac. Live Activity conserve le compte à rebours, la fin prévue, la progression et les commandes existantes. Build Debug macOS réussi et `git diff --check` propre. Rendu appareil/Dynamic Type non rejoué; voir `VALIDATION.md`.
+
+## Autonomous QA & Deep Clean — clôture logicielle, 9 décembre 2026
+
+Correction `FocusScreen` après preuve de hit-testing: commandes macOS séparées du ScrollView et hauteur réservée; trois échecs UI initiaux résolus, diagnostics Xcode à zéro, rendus et UI iPhone/iPad réussis. Pipeline Quick/Standard/Full couvre contrôles d’intégrité, tests et builds Mac/iPhone/iPad, UI simulateurs, benchmark, configuration CI temporaire et Instruments. Voir la matrice et les logs dans `VALIDATION.md`.
+
+Nettoyage vérifié: seuls `.build` et `build/XCBuildData` supprimés (sorties ignorées/régénérables); preuves `scratch`, 51 fichiers Delivery, 10 archives et données préexistantes conservés. Revue indépendante Continuity sans défaut bloquant démontré. Mesures CPU/temps synthétiques établies, non physiques; limite d’archive compacte 100k >20 MB reste ouverte.
+
+Prochaine action exacte: résoudre/mesurer le plafond d’archive 100k avant d’annoncer cette capacité; effectuer plus tard les recettes CloudKit/APNs/EventKit/énergie sur appareils et comptes de test autorisés. Ne pas utiliser l’iPhone personnel, CloudKit Production ou release sans instruction de jalon. Lot courant autorisé à commit/push sur `codex/aevora-quality-continuity`; aucun changement `main`.
 ## 09/12/2026 — migration Swift 6 et contrôle initial du dépôt
 
 - Les quatre targets (`Aevora`, `AevoraWidgets`, `AevoraTests`, `AevoraUITests`) sont réglées sur Swift 6 (`SWIFT_VERSION = 6.0`) et `SWIFT_STRICT_CONCURRENCY = complete` en Debug/Release. SwiftPM conserve `swift-tools-version: 6.0` et compile en mode Swift 6. Aucun minimum iOS/macOS, schéma de persistance ou format CloudKit n’a changé.

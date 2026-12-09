@@ -11,6 +11,7 @@ struct FocusScreen: View {
     #if os(macOS)
     @Environment(\.openSettings) private var openSettings
     @State private var showsMacFocusInspector = true
+    @State private var macPinnedControlsHeight: CGFloat = 0
     #endif
     #if os(iOS)
     @Environment(\.supportsMultipleWindows) private var supportsMultipleWindows
@@ -1171,68 +1172,68 @@ struct FocusScreen: View {
             let showsActiveMetaRow = (isIntervalStarted && !hasPendingCompletion)
                 && (pinsControls && !isBreak || (!isImmersed && ((deadline != nil && isRunning) || isPaused)))
 
-            ScrollView {
-                VStack(spacing: isImmersed ? 18 : AevoraSpacing.lg) {
-                    if isImmersed {
-                        HStack {
-                            statusPill
-                            Spacer(minLength: AevoraSpacing.sm)
-                            Button {
-                                immersionOverride = false
-                            } label: {
-                                Label("Quitter l’immersion", systemImage: "arrow.down.right.and.arrow.up.left")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(palette.textPrimary)
-                                    .padding(.horizontal, 13)
-                                    .padding(.vertical, 7)
-                                    .aevoraFloatingChrome(in: Capsule())
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(spacing: isImmersed ? 18 : AevoraSpacing.lg) {
+                        if isImmersed {
+                            HStack {
+                                statusPill
+                                Spacer(minLength: AevoraSpacing.sm)
+                                Button {
+                                    immersionOverride = false
+                                } label: {
+                                    Label("Quitter l’immersion", systemImage: "arrow.down.right.and.arrow.up.left")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(palette.textPrimary)
+                                        .padding(.horizontal, 13)
+                                        .padding(.vertical, 7)
+                                        .aevoraFloatingChrome(in: Capsule())
+                                }
+                                .buttonStyle(.plain)
                             }
-                            .buttonStyle(.plain)
+                        } else {
+                            SharedSessionStatusView()
                         }
-                    } else {
-                        SharedSessionStatusView()
+                        Spacer(minLength: 0)
+                        header
+                        if isIntervalStarted, !hasPendingCompletion, (!showsMacFocusInspector || isImmersed) {
+                            sessionNotesCard.id("macActiveNotes")
+                        }
+                        DurationDial(
+                            minutes: $focusMinutes,
+                            displayedSeconds: displayedSeconds,
+                            isAdjustable: presentation.isFocusDurationAdjustable,
+                            isBreak: isBreak,
+                            isIntervalStarted: isIntervalStarted,
+                            isPaused: isPaused,
+                            hasPendingCompletion: hasPendingCompletion,
+                            activeProgress: activeProgress,
+                            prominence: isImmersed ? 1.65 : 1.45,
+                            liveTimer: liveTimer,
+                            breakMinutes: breakMinutes
+                        )
+                        .frame(
+                            width: dynamicTypeSize >= .accessibility3 ? nil : diameter,
+                            height: dynamicTypeSize >= .accessibility3 ? nil : diameter
+                        )
+                        .frame(maxWidth: dynamicTypeSize >= .accessibility3 ? 520 : nil)
+                        if showsActiveMetaRow { activeMetaRow(includeExtendButton: pinsControls) }
+                        if !pinsControls {
+                            controls(fullWidth: false, includeExtendButton: showsInlineExtend)
+                        }
+                        Spacer(minLength: 0)
+                        if isImmersed && !pinsControls {
+                            Text("Échap pour quitter l’immersion")
+                                .font(.caption)
+                                .foregroundStyle(palette.textTertiary)
+                        }
                     }
-                    Spacer(minLength: 0)
-                    header
-                    if isIntervalStarted, !hasPendingCompletion, (!showsMacFocusInspector || isImmersed) {
-                        sessionNotesCard.id("macActiveNotes")
-                    }
-                    DurationDial(
-                        minutes: $focusMinutes,
-                        displayedSeconds: displayedSeconds,
-                        isAdjustable: presentation.isFocusDurationAdjustable,
-                        isBreak: isBreak,
-                        isIntervalStarted: isIntervalStarted,
-                        isPaused: isPaused,
-                        hasPendingCompletion: hasPendingCompletion,
-                        activeProgress: activeProgress,
-                        prominence: isImmersed ? 1.65 : 1.45,
-                        liveTimer: liveTimer,
-                        breakMinutes: breakMinutes
-                    )
-                    .frame(
-                        width: dynamicTypeSize >= .accessibility3 ? nil : diameter,
-                        height: dynamicTypeSize >= .accessibility3 ? nil : diameter
-                    )
-                    .frame(maxWidth: dynamicTypeSize >= .accessibility3 ? 520 : nil)
-                    if showsActiveMetaRow { activeMetaRow(includeExtendButton: pinsControls) }
-                    if !pinsControls {
-                        controls(fullWidth: false, includeExtendButton: showsInlineExtend)
-                    }
-                    Spacer(minLength: 0)
-                    if isImmersed && !pinsControls {
-                        Text("Échap pour quitter l’immersion")
-                            .font(.caption)
-                            .foregroundStyle(palette.textTertiary)
-                    }
+                    .padding(.horizontal, isImmersed ? AevoraSpacing.xl : AevoraSpacing.lg)
+                    .padding(.vertical, isImmersed ? AevoraSpacing.md : AevoraSpacing.lg)
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: max(0, geometry.size.height - (pinsControls ? macPinnedControlsHeight : 0)))
+                    .animation(stateAnimation, value: transitionToken)
                 }
-                .padding(.horizontal, isImmersed ? AevoraSpacing.xl : AevoraSpacing.lg)
-                .padding(.vertical, isImmersed ? AevoraSpacing.md : AevoraSpacing.lg)
-                .frame(maxWidth: .infinity)
-                .frame(minHeight: max(0, geometry.size.height))
-                .animation(stateAnimation, value: transitionToken)
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
                 if pinsControls {
                     controls(fullWidth: true)
                         .padding(.horizontal, AevoraSpacing.xl)
@@ -1253,8 +1254,12 @@ struct FocusScreen: View {
                                     .allowsHitTesting(false)
                             }
                         }
-                } else {
-                    Color.clear.frame(height: 0)
+                        .onGeometryChange(for: CGFloat.self) { proxy in
+                            proxy.size.height
+                        } action: { newHeight in
+                            guard abs(macPinnedControlsHeight - newHeight) > 0.5 else { return }
+                            macPinnedControlsHeight = newHeight
+                        }
                 }
             }
         }

@@ -72,3 +72,11 @@ Site : aperçu statistique interactif, accès à la FAQ et trois SVG sur mesure.
 Compteurs précédents conservés : suite Mac complète rapportée 273/273 ; build iOS générique réussi. iPad, Dynamic Type min/défaut/max, rendu visuel, langues machine et recettes réelles CloudKit/EventKit restent à vérifier. Version **3.2 (16)** ; aucun bump, tag, commit, push, CloudKit Production ou Xcode Cloud.
 
 Prochaine action exacte : vérifier le rendu app/site sur Mac, iPhone et iPad ; mesurer les transitions du statut Focus et corriger le layout mobile seulement avec validation visuelle ; poursuivre les recettes matérielles décrites dans `VALIDATION.md`.
+
+## Passation — Autonomous QA & Deep Clean, 9 décembre 2026
+
+Fichiers de ce lot: `Aevora/Features/Focus/FocusScreen.swift`, `Aevora/Localizable.xcstrings`, `scripts/validate.sh`, `scripts/validate-static.py`, `scripts/release-testflight.sh`, `VALIDATION.md`, `CURRENT_STATE.md`, `TRANSFORMATION_PROGRESS.md`, `LOCAL_DEVELOPMENT.md` et cette entrée HANDOFF. Les deux suppressions `.agents/skills/...` et les modifications locales antérieures `ContentView.swift`, `CloudSyncService.swift`, tests Cloud/Shared Focus et HANDOFF préexistant sont conservés sans staging. `.build` et `build/XCBuildData` régénérables supprimés; `scratch`, Delivery, Archives, données utilisateur préservés.
+
+État: défaut Start macOS isolé/corrigé; trois tests UI anciens passent via MCP Xcode; tests/builds Quick/Standard/Full passent (voir VALIDATION.md); Continuity revu indépendamment; profil XCTest Release sous `/private/tmp/aevora-validation/history-xctest-profile.trace`. Archive compacte synthétique 100k reste à 27,68 Mo, au-dessus du seuil 20 Mo. CloudKit/EventKit réel, énergie, appareil physique, Xcode Cloud et Release Preflight complet restent non exécutés.
+
+Prochaine action exacte: traiter séparément la limite d’archive compacte 100k avant d’annoncer cette capacité; planifier les recettes CloudKit/APNs/EventKit/énergie lorsqu’un compte et des appareils de test autorisés seront disponibles. Aucun changement de version/tag/release, main, données personnelles ou CloudKit Production.
