@@ -1,3 +1,11 @@
+## README et site mis à jour — 11 décembre 2026
+
+- **Site associé :** `MrFlappy0/Aevora-site:main` pointe sur `6ed99b685d057ed2fbe54b3e850407b4c566047e`. Le `CNAME` `aevora.mrflappy.com` et l’asset historique distant ont été conservés. Après le push, le domaine public a servi les pages révisées, vérifié dans le navigateur : accueil, confidentialité, assistance et FAQ.
+- **Interactions publiques exercées :** aperçu Focus Start → Pause → Resume → Reset; History Year montre 12 mois et son libellé AX décrit les valeurs; la FAQ sur le bouton iCloud indisponible explique comment finir la session et résoudre la commande en attente.
+- **Inspection visuelle :** navigateur à 721 × 854 pt. Le rendu public correspond aux nouvelles captures Focus iPhone et History Mac. Pas de matrice post-publication complète 320/390/768/1280, audit VoiceOver du site ou mesure formelle de contraste dans cette passe.
+- **Contrôles du checkout :** `python3 scripts/validate-static.py` PASS (1 158 clés, 8 asset catalogs, 13 fichiers de configuration et liens Markdown requis); `python3 scripts/validate-agent-skills.py` PASS (31 skills); `node --check website/assets/site.js` PASS; validation de liens/assets HTML, XML sitemap et `git diff --check` exécutés après les changements.
+- **Portée :** seul le README, la documentation d’état, la carte du code et les fichiers statiques du site ont changé; aucun Swift. Les résultats Xcode 459/460, build iOS, SwiftPM 168/168 et CloudSync/Shared Focus 73/73 ci-dessous restent les preuves du commit code `40214f4`, pas des tests relancés sur les fichiers documentaires. CloudKit/APNs réel, appareils physiques et distribution restent non validés/non réalisés.
+
 ## Validation du commit intégré à main — 11 décembre 2026
 
 Commit d’implémentation `40214f4f56a8c341bbea4fc7b8b3fb86d84b72f5` poussé par fast-forward; `origin/main` a été relu via GitHub et confirmait ce SHA au moment du push. Les résultats ci-dessous concernent ce même état de code; cette note constitue le suivi documentaire du résultat. Aucun tag, upload, publication du site ni déploiement CloudKit Production.

@@ -1,12 +1,20 @@
+## README et site mis à jour — 11 décembre 2026
+
+- README réorganisé autour du produit réel, des plateformes, de la confidentialité, des versions et des commandes locales; preuves Xcode datées et limites iCloud explicites.
+- Accueil, Support, Confidentialité, styles et interactions du site actualisés. Nouvelles captures authentiques Focus iPhone/History Mac, graphique annuel de 12 mois, aide sur le réglage iCloud, focus clavier et métadonnées/SEO; pages robots et sitemap ajoutées.
+- Quatre sous-agents de revue ont trouvé des affirmations de migration obsolètes, un positionnement trop proche d’un gestionnaire d’équipe, un hero iPad trop vide et des informations de disponibilité trop affirmatives. Les changements ont retiré ces écarts et conservé les assets/CNAME du dépôt web.
+- Dépôt associé `MrFlappy0/Aevora-site`, branche `main`, commit `6ed99b685d057ed2fbe54b3e850407b4c566047e`; la version actuelle a été observée sur `https://aevora.mrflappy.com/` après le push. Pas de publication App Store ou release applicative.
+- Le navigateur a confirmé le parcours Focus Start/Pause/Resume/Reset, l’état annuel à 12 mois et la FAQ d’iCloud. Les validations statiques passent. L’inspection visuelle de ce tour s’est faite à 721 × 854 pt; d’autres largeurs, VoiceOver et appareil physique restent à contrôler.
+
 ## Intégration source sur main terminée — 11 décembre 2026
 
 - Revue de l’arbre, du diff, des actifs, des livrables et de l’ascendance distante : avant le commit, la branche candidate était 26 commits devant `main`; le SHA distant n’avait aucun commit propre. Commit d’implémentation `40214f4f56a8c341bbea4fc7b8b3fb86d84b72f5` poussé en fast-forward; GitHub l’a confirmé sur `origin/main` au moment du push. Les caches `.codex-validation-temporary/`, les deux répertoires `scripts/__pycache__/` et les `.pyc` sont restés hors commit. La présente mise à jour est documentaire seule.
 - Deux défauts de test découverts avant intégration ont été corrigés : l’assertion du message History comparait du français malgré la locale anglaise; le test d’annulation du feed attendait une requête sans avoir activé la synchronisation. Les deux tests ciblés passent.
 - Run Xcode complet exact sur My Mac : **459 réussis, 0 échec, 1 ignoré**, dont 8 tests UI réussis. Build générique iOS via Xcode réussi. CloudSync + Shared Focus **73/73**; SwiftPM **168/168**.
 - Validation structurelle : `validate-static.py` PASS (1 158 clés, Swift 6 strict sur quatre cibles), `validate-agent-skills.py` PASS (31 skills), `git diff --check` PASS, catalogue JSON valide.
-- Validation navigateur responsive déjà consignée dans le rapport site; les modifications de ce tour ne touchent pas aux pages. Le site et les visuels restent locaux; aucun déploiement.
+- À cette étape de l’intégration du code, le site n’avait pas encore été synchronisé. La mise à jour postérieure du README et du site est consignée dans la section prioritaire en tête de ce fichier.
 - Restent partiels/non testés : transaction réelle CloudKit/APNs et convergence entre appareils, VoiceOver/haptique physiques, recette iPad physique, profilage Release signé. Aucune promesse de validation réelle n’est faite à partir des transports simulés.
-- Le propriétaire a explicitement autorisé l’intégration à `main`; commit et vérification distante sont terminés. La suite est la recette manuelle Mac+iPhone Development, puis VoiceOver, Dynamic Type et haptique physiques. Aucun tag, Xcode Cloud lancé manuellement, TestFlight, upload, publication de site ou CloudKit Production.
+- Le propriétaire a explicitement autorisé l’intégration à `main`; commit et vérification distante sont terminés. La suite est la recette manuelle Mac+iPhone Development, puis VoiceOver, Dynamic Type et haptique physiques. Aucun tag, Xcode Cloud lancé manuellement, TestFlight, upload applicatif ou CloudKit Production.
 
 ## Audit iCloud ciblé et correction du retry History — 11 décembre 2026
 

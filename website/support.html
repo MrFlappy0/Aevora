@@ -3,13 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Get help with Aevora, including timer controls, iCloud, Calendar, backups and restoring sessions.">
+  <meta name="description" content="Practical help for Aevora Focus, History, optional iCloud sync, Calendar, backups and exports.">
   <meta name="theme-color" content="#070910">
   <meta property="og:title" content="Aevora Support">
-  <meta property="og:description" content="Get help with Aevora, including timer controls, iCloud, Calendar, backups and restoring sessions.">
+  <meta property="og:description" content="Practical help for Aevora Focus, History, iCloud and Calendar.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://aevora.mrflappy.com/support.html">
   <title>Aevora Support</title>
+  <link rel="canonical" href="https://aevora.mrflappy.com/support.html">
   <link rel="icon" href="assets/icon.png" type="image/png">
-  <link rel="stylesheet" href="assets/site.css?v=3.4-visual-renaissance">
+  <link rel="stylesheet" href="assets/site.css?v=2026-12-11">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -19,20 +22,21 @@
   </div></header>
   <main id="main">
     <section class="shell subpage">
-      <div class="subpage-intro"><p class="eyebrow">Aevora 3.4 · source release</p><h1>Aevora Support</h1><p class="lead">Get help with your timer, history, Calendar and iCloud settings. Version 3.4 is the current source version; device and service validation is tracked separately.</p><a class="button primary" href="mailto:aevora@mrflappy.com?subject=Aevora%20support">Email support</a><p class="address"><a href="mailto:aevora@mrflappy.com">aevora@mrflappy.com</a></p></div>
+      <div class="subpage-intro"><p class="eyebrow">Help for your focus flow</p><h1>Aevora Support</h1><p class="lead">Find practical help with Focus, History, iCloud, and Calendar. For a faster answer, include your app version, device, system version, and the steps that led to the issue.</p><a class="button primary" href="mailto:aevora@mrflappy.com?subject=Aevora%20support">Email support</a><p class="address"><a href="mailto:aevora@mrflappy.com">aevora@mrflappy.com</a></p></div>
       <div class="support-layout">
-        <aside class="contact-card"><h2>Reporting a problem?</h2><p>Tell us your Aevora version, device model and system version. Include what you expected and the steps that reproduce the problem.</p><p>Keep private notes, backups and credentials out of support requests.</p></aside>
+        <aside class="contact-card"><h2>Reporting a problem?</h2><p>Tell us what you expected, what happened, and the steps that reproduce it. A screenshot of the message can help.</p><p>Please leave private session notes, backups, Apple Account details, and credentials out of support requests.</p></aside>
         <section class="faq" id="faq" aria-labelledby="faq-title"><h2 id="faq-title">Common questions</h2>
-          <details open><summary>How do I adjust a running session?</summary><p>Use −5 or +5 minutes in Focus. The −5 control is available when more than five minutes remain. Changing the remaining time preserves the time already spent focusing.</p></details>
-          <details><summary>Can I use Aevora offline?</summary><p>Yes. The local timer, tasks and history work offline. Synced changes wait for a connection. A Shared Focus command can remain pending until iCloud confirms it.</p></details>
-          <details><summary>How does shared-session continuity work?</summary><p>In version 3.4, shared-session continuity is part of the optional iCloud setup. Compatible devices must use the same Apple Account and supported app versions. A command remains pending until Aevora confirms the canonical state; opening the app can reconcile after a connection returns. Delivery timing and offline reconnection still depend on the devices and Apple services.</p></details>
-          <details id="sync-delay" open><summary>Why hasn’t another device updated yet?</summary><p>CloudKit and Apple operating systems control network delivery and background execution, so instant updates cannot be guaranteed. Aevora uses local state, change notifications and in-app refresh to reconcile when possible. Shared-session commands need confirmation; do not repeat one while it is pending.</p><p>Open Aevora on both devices, check that they use the same iCloud account and review the sync status and any conflict or error under Settings → iCloud. For saved data, make a JSON backup before changing settings. If an error persists, <a href="mailto:aevora@mrflappy.com?subject=Aevora%20iCloud%20sync">contact support</a> with app versions, device models and the error message. Real-device timing and offline reconnection are part of the 3.4 validation.</p></details>
-          <details><summary>Aevora asks me to upgrade my iCloud archive. What should I do?</summary><p>Finish any active session and save a JSON backup on each device. Update your devices before confirming the archive upgrade. After conversion, older versions that cannot read the new archive keep their changes locally until updated.</p></details>
-          <details><summary>How do I restore a session from Trash?</summary><p>Open History and select Trash. On a smaller layout, it may be in the toolbar’s More menu. Open the deleted session’s menu, then choose Restore.</p></details>
-          <details><summary>Which export should I use?</summary><p>Use CSV to analyze session history in a spreadsheet. Use JSON for a restorable backup. JSON can include private notes. Keep the file somewhere you control.</p></details>
-          <details><summary>Can I record work without starting the Pomodoro timer?</summary><p>Version 3.4 includes a manual session flow in History, with a chosen start time, duration and optional project or note. It saves locally as a normal history entry. Calendar is a separate, voluntary action and does not determine whether the local session is saved.</p></details>
-          <details><summary>Can I add a note to a Calendar event?</summary><p>Version 3.4 can include session notes in Calendar event details when you explicitly add or update an event. Existing events are not rewritten in bulk. Check the session’s Calendar action and permission before relying on an event update; EventKit behavior depends on your device and permissions.</p></details>
-          <details><summary>Why is a session missing from Calendar?</summary><p>Check that Calendar is enabled in Aevora, that the app has system permission and that the expected calendar is selected. If logging is available for that session, open its History details to review the status or add it manually.</p></details>
+          <details><summary>How do I adjust a running session?</summary><p>Use −5 or +5 minutes in Focus. The −5 control is available when more than five minutes remain. Changing the remaining time preserves the time already spent focusing.</p></details>
+          <details><summary>Can I use Aevora offline?</summary><p>Yes. The local timer, tasks, and History work offline. Changes that use iCloud wait for a connection. A cross-device Focus command can remain pending until Aevora confirms it.</p></details>
+          <details><summary>How does continuity between my devices work?</summary><p>Turn on optional iCloud sync on compatible devices using the same Apple Account. A command remains pending until Aevora confirms the resulting state. This feature follows your own devices; it is not team collaboration. Delivery timing depends on your network, device use, and Apple services.</p></details>
+          <details id="sync-delay" open><summary>Why hasn’t another device updated yet?</summary><p>Apple controls network delivery and background execution, so instant updates cannot be guaranteed. Open Aevora on both devices, check that they use the same Apple Account, and review Settings → iCloud for an actionable error or conflict. Do not repeat a command while it is pending.</p><p>Before changing sync settings, make a JSON backup on the devices that hold important data. If a message persists, <a href="mailto:aevora@mrflappy.com?subject=Aevora%20iCloud%20sync">contact support</a> with the app versions, device models, system versions, and the exact message. Keep local app data in place while investigating.</p></details>
+          <details><summary>Why is the iCloud switch unavailable?</summary><p>Aevora can require you to finish the current session and resolve pending cross-device commands before changing sync. Complete or save the active work, wait for a pending command to be confirmed, and then return to Settings → iCloud.</p></details>
+          <details><summary>What should I check before changing iCloud settings?</summary><p>Save a current JSON backup from each device that contains important data, make sure your devices use the intended Apple Account, and keep Aevora up to date. If you see a conflict or account warning, preserve local data and contact support before reinstalling the app or resetting anything.</p></details>
+          <details><summary>How do I restore a session from Trash?</summary><p>Open History and select Trash. On a smaller layout, Trash may be in the toolbar’s More menu. Open the deleted session’s menu, then choose Restore.</p></details>
+          <details><summary>Which export should I use?</summary><p>Use CSV to analyze session history in a spreadsheet. Use JSON for a restorable backup. JSON can include private notes; CSV excludes them. Keep exported files somewhere you control.</p></details>
+          <details><summary>Can I record work without starting the timer?</summary><p>Yes. Add a manual session in History with its start time, duration, and optional project or note. It saves as a normal History entry. Calendar is a separate, optional action.</p></details>
+          <details><summary>Can I add a note to a Calendar event?</summary><p>A session note can be included in Calendar event details through an explicit add or update action and setting. Existing events are not rewritten in bulk. People who can view the selected calendar may be able to read the note.</p></details>
+          <details><summary>Why is a session missing from Calendar?</summary><p>Check that Calendar is enabled in Aevora, that system permission is granted, and that the expected calendar is selected. If a Calendar action is available for that session, open its History details to review the status or add it manually.</p></details>
         </section>
       </div>
     </section>

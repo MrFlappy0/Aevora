@@ -4,9 +4,9 @@ Générée par `python3 scripts/generate-codebase-map.py`. Cette carte facilite 
 
 ## Fraîcheur et provenance
 
-- Générée en UTC : `2026-12-10T22:08:49+00:00`.
-- Checkout : branche `codex/aevora-quality-continuity`, commit `a986bec825cb`, arbre de travail modifié (état des fichiers suivis au moment du scan).
-- Empreinte SHA-256 des entrées cartographiées : `c3e07b67a57f5da239183966204c63c84941560807a683274eeb5c855fb09914` (hors `CODEBASE_MAP.md`, donc vérifiable après commit).
+- Générée en UTC : `2026-12-11T21:19:38+00:00`.
+- Checkout : branche `main`, commit `791329bb5169`, arbre de travail propre (état des fichiers suivis au moment du scan).
+- Empreinte SHA-256 des entrées cartographiées : `c6b104fb31f8dba3a374cee043c0527e043e6cbd88dfbd4d4a5043fec974d2be` (hors `CODEBASE_MAP.md`, donc vérifiable après commit).
 - Provenance : noms de cibles et groupes synchronisés depuis `Aevora.xcodeproj/project.pbxproj`; modules, symboles et chemins depuis les fichiers présents; liens SwiftPM déclarés depuis `Package.swift`.
 
 ## Cibles et modules

@@ -1,3 +1,13 @@
+## README et site synchronisés — 11 décembre 2026
+
+Le README a été refait pour présenter le produit 3.4 (18), ses trois plateformes, ses limites de synchronisation, ses commandes de développement et les validations réellement exécutées. Le site statique a été actualisé avec des captures authentiques, une présentation Mac/iPhone/iPad, une démonstration explicitement illustrative, un graphique annuel à 12 mois, des pages Support et Confidentialité corrigées, ainsi que `robots.txt` et `sitemap.xml`.
+
+Le site source est synchronisé sur `MrFlappy0/Aevora-site:main`, commit `6ed99b685d057ed2fbe54b3e850407b4c566047e`. Le `CNAME` a été conservé; l’ancien visuel distant non référencé a aussi été préservé. Après le push, le domaine public a servi les nouvelles pages. Le navigateur a exercé Focus Start/Pause/Resume/Reset, sélectionné l’année (12 mois) et ouvert la FAQ sur l’interrupteur iCloud indisponible.
+
+Quatre sous-agents en lecture seule ont audité le README, les affirmations produit, le rendu/copy du site et le dépôt web dédié. Leurs retours ont conduit à retirer les instructions de migration iCloud obsolètes, clarifier l’absence de collaboration en équipe et de disponibilité App Store confirmée, améliorer la composition avec les captures iPhone/Mac, et préserver le `CNAME` ainsi que les fichiers distants inconnus.
+
+Contrôles du changement documentaire/web : `validate-static.py`, `validate-agent-skills.py`, `node --check website/assets/site.js`, liens/assets locaux et `git diff --check` passent. La page publique a été inspectée dans le navigateur à 721 × 854 pt; une matrice responsive complète aux autres largeurs et une recette VoiceOver restent à faire. Aucun Swift ni binaire n’a changé, donc le run Xcode/SwiftPM consigné ci-dessous reste celui du code `40214f4`; il n’a pas été relancé pour ces seules pages et documents. Aucun tag, Xcode Cloud, TestFlight, upload applicatif ni déploiement CloudKit Production n’a été déclenché.
+
 ## État après le push autorisé — 11 décembre 2026
 
 Le propriétaire a demandé la réanalyse complète et autorisé le push du travail sur `main`. Le commit d’implémentation `40214f4f56a8c341bbea4fc7b8b3fb86d84b72f5` (`feat(aevora): refine core experience and continuity`) a été poussé en fast-forward; l’API GitHub a confirmé `origin/main` sur ce SHA au moment du push. Il couvre 350 chemins, dont Focus, Tasks, History, CloudKit, tests, documentation et visuels. Cette mise à jour de l’état est un suivi documentaire seul.

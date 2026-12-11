@@ -136,12 +136,12 @@
     const chart = history.querySelector('.history-bars');
     if (!total || !label || !chart) return;
     const bars = [...chart.children];
-    if (bars.length !== 7 || bars.some(bar => !bar.querySelector('i'))) return;
+    if (bars.length !== 12 || bars.some(bar => !bar.querySelector('i'))) return;
 
     const samples = {
-      day: { total: '1h 45m', label: 'Today · illustrative', axis: ['8a', '9a', '10a', '11a', '12p', '1p', '2p'], values: [12, 42, 70, 50, 20, 82, 34] },
+      day: { total: '1h 45m', label: 'Day view · illustrative', axis: ['8a', '9a', '10a', '11a', '12p', '1p', '2p'], values: [12, 42, 70, 50, 20, 82, 34] },
       week: { total: '8h 35m', label: 'This week · illustrative', axis: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], values: [38, 66, 48, 82, 60, 24, 16] },
-      year: { total: '142h', label: 'This year · illustrative', axis: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'], values: [36, 48, 57, 43, 72, 60, 84] }
+      year: { total: '142h', label: 'This year · illustrative', axis: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], values: [36, 48, 57, 43, 72, 60, 84, 55, 67, 45, 76, 63] }
     };
     const controls = [...history.querySelectorAll('[data-period]')];
     controls.forEach(button => {
@@ -151,8 +151,13 @@
         controls.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
         total.textContent = sample.total;
         label.textContent = sample.label;
-        chart.setAttribute('aria-label', `${sample.label}: illustrative focus time`);
+        chart.style.setProperty('--bar-count', sample.axis.length);
+        chart.dataset.period = button.dataset.period;
+        const accessibleValues = sample.axis.map((period, index) => period + ': level ' + sample.values[index] + ' of 100').join('; ');
+        chart.setAttribute('aria-label', sample.label + '. Relative illustrative focus-time levels on a 0 to 100 scale: ' + accessibleValues + '. Total sample: ' + sample.total + '.');
         bars.forEach((bar, index) => {
+          bar.hidden = index >= sample.axis.length;
+          if (bar.hidden) return;
           bar.style.setProperty('--bar', `${sample.values[index]}%`);
           bar.querySelector('i').textContent = sample.axis[index];
         });

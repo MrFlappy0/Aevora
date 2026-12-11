@@ -1,94 +1,81 @@
 <div align="center">
-  <img src="Aevora/Assets.xcassets/AppIcon.appiconset/AppIcon-mac-128@1x.png" width="100" alt="Aevora app icon">
+  <img src="Aevora/Assets.xcassets/AppIcon.appiconset/AppIcon-mac-128@1x.png" width="88" alt="Aevora app icon">
   <h1>Aevora</h1>
-  <p>A native focus timer and activity journal for Mac, iPhone, and iPad.</p>
-  <p><em>Quiet Sophistication — Minimal on the surface. Powerful underneath.</em></p>
-  <p><strong>macOS · iOS · iPadOS</strong></p>
-  <p>Source version <strong>3.4 (18)</strong> · release distribution is not confirmed.</p>
+  <p><strong>Make room for focused work.</strong></p>
+  <p>A native focus timer and time journal for Mac, iPhone, and iPad.</p>
+  <p><a href="https://aevora.mrflappy.com/">Product site</a> · <a href="https://aevora.mrflappy.com/privacy.html">Privacy</a> · <a href="https://aevora.mrflappy.com/support.html">Support</a></p>
+  <p><code>Source version 3.4 (18)</code> · Public App Store availability has not been confirmed.</p>
 </div>
 
-**Current validation (9 December 2026):** Xcode 27.2 builds with Swift 6.4.2 in Swift 6 language mode and complete strict concurrency on all four Xcode targets. Debug macOS and generic iOS builds passed through MCP Xcode; unsigned Release macOS and iOS builds passed from an unrestricted local shell. SwiftPM passed **162 tests in 21 suites**. Xcode ran **417 tests: 411 passed, 3 UI tests failed before starting the timer, and 3 iPhone/iPad rendering tests had no result**. The UI failure was also present before the migration. CoreSimulator and physical CloudKit/EventKit validation remain unavailable. Details and limits are in [VALIDATION.md](VALIDATION.md).
+## A calmer way to keep your time
 
-Latest follow-up: Xcode strict concurrency exposed and fixed an unsafe `ModelContext` transfer in scene lifecycle work and a nonisolated observer cleanup in the Mac mini window. No CloudKit Production deployment, Xcode Cloud run, or distribution occurred.
+Aevora helps individual Apple users start a focused interval, keep the next task close, and understand the time they chose to spend. It works as a lightweight personal workspace for study, independent work, and creative projects—not as a full project-management suite.
 
-Aevora helps you plan focused work, record manual sessions, and understand where your time went. It combines a deadline-based Pomodoro timer, a searchable activity journal, optional private iCloud sync, and optional Apple integrations. The timer and local history work without iCloud, Calendar, or notifications.
+<div align="center">
+  <img src="website/assets/visual-renaissance-focus-iphone.jpg" width="145" alt="Aevora Focus screen ready to start on iPhone">
+  <img src="website/assets/visual-renaissance-focus-ipad.jpg" width="210" alt="Aevora Focus screen ready to start on iPad">
+  <img src="website/assets/tasks-ipad.jpg" width="210" alt="Aevora task list on iPad with sample tasks">
+  <img src="website/assets/history-mac.jpg" width="260" alt="Aevora History on Mac with sample session data">
+  <p><sub>Current product captures. The sample names and session records shown are illustrative.</sub></p>
+</div>
 
-## Features
+## What you can do
 
-- **Focus timer.** Start a 1–180 minute focus interval or short/long break. Pause, resume, adjust the remaining time, and choose whether to save a completed interval. Cycles and automatic starts are optional and default to off.
-- **Session notes.** Keep a note while preparing or working, then retain it with the saved session. Notes can sync in the private iCloud archive. Calendar export is a separate opt-in; notes are excluded from CSV exports and public system surfaces.
-- **Manual sessions.** Add work completed outside the timer to History with its title, start time, duration, optional project, and notes. Calendar logging is a separate, explicit action.
-- **Organization.** Group work with categories, activities, projects, tasks, profiles, and goals. Associations are chosen explicitly.
-- **History and review.** Browse sessions, charts, activity breakdowns, and goals. Correct a saved session, use Trash to recover a deletion, and export CSV or a restorable JSON archive.
-- **Multi-device use.** Aevora has native Mac, iPhone, and iPad interfaces. Widgets and Live Activities reflect the same timer engine; they do not run a separate timer.
-- **Accessibility.** Native controls support keyboard and assistive technologies, Dynamic Type, light and dark appearance, and Reduce Motion. Layouts adapt to compact and expanded device sizes.
+- **Focus:** Start a 1–180 minute focus interval or choose a short or long break. Pause, resume, or adjust the remaining time without losing the time already focused. Cycles and automatic starts are optional and off by default.
+- **Keep context nearby:** Prepare a task, project, activity, profile, or private session note. Tasks provide just enough direction for a focus block; they do not turn Aevora into a general task manager.
+- **Record work manually:** Add a session to History when the work happened outside the timer, with its start time, duration, and optional project or note.
+- **Understand your rhythm:** Review saved sessions, summaries, charts, activity breakdowns, and progress goals. Correct a saved entry, restore it from Trash, or export CSV or a restorable JSON backup.
+- **Continue across Apple devices:** Optional private iCloud sync can carry supported history, organization, notes, and settings. Shared Focus continuity is for compatible devices using the same Apple Account; it is not team collaboration. A command remains pending until Aevora receives confirmation.
 
-## iCloud and shared sessions
+## Platforms and integrations
 
-iCloud is optional and uses the user's private CloudKit data. The archive can synchronize supported history, organization, notes, and preferences across devices. Changes are queued locally while offline and reconciled when the app can connect again. A sync run does not replace the active timer or an unfinished edit; destructive archive restore remains guarded during an interval.
-
-Shared-session continuity is part of the iCloud experience. Shared Focus uses a versioned CloudKit protocol, revision checks, and durable command receipts. A command remains pending until the server confirms it; retrying a completed command must not create duplicate history. When iCloud is enabled, devices can continue a shared focus session through the same authority as the timer. The status stays quiet during normal synchronization and surfaces actionable information for a blocking error or conflict.
-
-CloudKit notifications and foreground polling help refresh state, but Apple controls background delivery and network timing. The project has simulator-backed tests; real multi-device latency, offline recovery, and background behavior still require device validation. No fixed sync time or continuous background execution is promised.
-
-## Calendar and other Apple integrations
-
-Calendar and notifications are optional. Calendar access is requested only for a user-selected integration. Aevora can log sessions and supports an explicit action to add a historical or manual session. Session notes are included in a new or explicitly updated event only when the separate Calendar note setting is enabled. People with access to a shared calendar may see those notes. Turning the setting off does not rewrite existing events. Calendar and local history are separate stores, so an EventKit failure does not erase the saved session.
-
-| Integration | Platforms and behavior |
+| Surface | What it provides |
 | --- | --- |
-| Calendar and notifications | EventKit and local timer notifications on Mac, iPhone, and iPad; permission is optional. |
-| Widgets | WidgetKit surfaces on Mac, iPhone, and iPad. Timer commands route through the app and its shared state. |
-| Live Activities | Supported iPhone and iPad configurations; Dynamic Island on compatible iPhones. Open Aevora after a force quit to reconcile state. |
-| Shortcuts and App Intents | Focus actions and selectable profiles, projects, and tasks where supported by the OS. |
-| macOS surfaces | Menu bar and Mini Player controls use the same app command path as the main window. |
+| **Mac** | Native Focus and History screens, menu bar controls, Mini Player, and an in-session note editor. |
+| **iPhone** | Native Focus, Tasks, and History, widgets, and Live Activities on supported devices. |
+| **iPad** | Native Focus, Tasks, and History, widgets, and Live Activities on supported devices. |
+| **Shortcuts and App Intents** | Focus actions and selectable profiles, projects, and tasks where supported by the system version. |
+| **Calendar and notifications** | Optional system integrations. Calendar access is requested only when the user enables or invokes a Calendar action. |
 
-## Languages
+The local timer and History remain available without iCloud or Calendar. CloudKit delivery depends on the network, the device, and Apple’s services; Aevora does not promise instant or uninterrupted background sync. Normal polling stays quiet, while actionable errors and conflicts can be surfaced.
 
-The catalogs cover ten languages: English (`en`), French (`fr`), German (`de`), Spanish (`es`), Dutch (`nl`), Vietnamese (`vi`), Simplified Chinese (`zh-Hans`), Brazilian Portuguese (`pt-BR`), Japanese (`ja`), and Korean (`ko`). The `pt-BR`, `ja`, and `ko` translations were machine-generated and still need review by native speakers. Catalog compilation does not establish that the wording or layout has been reviewed on each platform and at different text sizes.
+Calendar is a separate destination from local History. A session note is added to a Calendar event only through an explicit action and setting; people with access to that calendar may see it. CSV exports exclude notes. JSON backups can contain private notes, so choose their save location carefully.
 
-## Architecture
+The app has localization catalogs for English, French, German, Spanish, Dutch, Vietnamese, Simplified Chinese, Brazilian Portuguese, Japanese, and Korean. Brazilian Portuguese, Japanese, and Korean are machine-translated and still need native-speaker review.
 
-The app is written in Swift and SwiftUI. SwiftData stores local history and organization data with versioned migrations. One deadline-based timer runtime is the authority for the app, widgets, and Live Activities. Focus commands go through a shared command path to either the local runtime or the revisioned private CloudKit authority. Stable identities make completion persistence and retries idempotent. EventKit is used only for optional, user-authorized Calendar actions.
+## Privacy and accessibility
 
-```text
-SwiftUI app · Menu Bar · Mini Player · App Intents · Widgets / Live Activities
-                              │
-                       Focus commands
-                        /           \
-             Local timer runtime   Shared Focus authority
-                        \           /       (private CloudKit)
-                     Confirmed completion
-                              │
-                    SwiftData history
-                       /           \
-             iCloud archive     Optional EventKit
-```
+Aevora stores your work locally and uses your private CloudKit space only when you enable iCloud sync. Calendar, notifications, and system surfaces remain optional. Read the [privacy policy](https://aevora.mrflappy.com/privacy.html) for storage, permissions, exports, Calendar notes, and support contact details.
 
-| Repository path | Contents |
-| --- | --- |
-| `Aevora/Features/` · `Aevora/DesignSystem/` | App screens, feature flows, and shared UI tokens/components |
-| `Aevora/Models/` · `Aevora/Services/` | Data models, timer commands, persistence, synchronization, and Apple integrations |
-| `Aevora/Assets.xcassets/` · `Aevora/Localizable.xcstrings` | App assets and localized strings |
-| `AevoraWidgets/` | Widgets, App Intents, and Live Activities |
-| `AevoraTests/` · `AevoraUITests/` | Integration and UI test targets |
-| `Package.swift` | Independent SwiftPM harness for `AevoraCore` |
-| `Aevora.xcodeproj/` · `Configuration/` | Xcode targets, build settings, entitlements, and export configuration |
-| `website/` | Static product and support website |
-| `docs/` · `Delivery/` | Project documentation and App Store materials |
-| `scripts/` · `ci_scripts/` | Local validation, release preflight, and Xcode Cloud scripts |
+The app uses native SwiftUI controls and adapts to supported screen sizes and text settings. Physical VoiceOver, large-text, haptics, and full keyboard reviews are still part of release validation; this README does not claim those device checks are complete.
 
-## Build and run locally
+## Availability and current validation
+
+Version **3.4 (18)** is the current source version. A public App Store listing or download link has not been confirmed. This repository is private and does not publish an open-source license.
+
+The latest recorded app-code validation is from **11 December 2026**, on commit `40214f4`:
+
+- Xcode on My Mac: **459 passed, 0 failed, 1 iPad-specific test skipped**; all 8 UI tests passed.
+- Generic iOS build: **passed**.
+- SwiftPM: **168 tests passed in 21 suites**.
+- CloudSync and Shared Focus targeted suites: **73/73 passed**.
+- Real paired-device CloudKit/APNs delivery, offline convergence, account changes, and server quota or `retryAfter` behavior: **not validated**.
+
+The owner manually deployed the CloudKit Production schema on 3 December 2026. No schema deployment, TestFlight upload, or Xcode Cloud run was part of the 11 December validation. See [VALIDATION.md](VALIDATION.md) for run evidence and limits, and [ROADMAP.md](ROADMAP.md) for remaining product work.
+
+## Build and run
 
 ### Requirements
 
-- A Mac with Xcode 27.2 or later and the Apple platform SDKs selected by the project.
-- Open `Aevora.xcodeproj`, choose the **Aevora** scheme, then select **My Mac**, an iOS simulator, or a provisioned device and use **Product → Run**.
-- For signed device builds, configure the existing team, app identifiers, entitlements, and matching app group. For CloudKit development, use the Development environment and test data.
+- macOS 27.2 or later for Mac; iOS/iPadOS 27.2 or later for iPhone and iPad.
+- Xcode 27.2 or later. The verified toolchain is Xcode 27.2 with Swift 6.4.2; the project uses Swift 6 language mode and complete strict concurrency on all four Xcode targets.
+- Open `Aevora.xcodeproj`, choose the **Aevora** scheme, then select **My Mac**, an iOS simulator, or a provisioned device and choose **Product → Run**.
 
-### SwiftPM checks
+For a signed device build, use the existing team, bundle identifiers, entitlements, and App Group. CloudKit Development uses test data separate from Production; real-service validation requires an authorized Development account and devices.
 
-The standalone core test harness has no external package dependencies:
+### SwiftPM core checks
+
+`Package.swift` is a standalone, dependency-free harness for `AevoraCore`. It does not build the SwiftUI app or Xcode UI tests.
 
 ```sh
 CLANG_MODULE_CACHE_PATH=/private/tmp/aevora-validation/cache \
@@ -96,35 +83,57 @@ SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/aevora-validation/cache \
 swift test --disable-sandbox --scratch-path /private/tmp/aevora-validation/build
 ```
 
-In Xcode, use **Product → Test** or select affected suites in the Test navigator. Example command for the macOS scheme:
+### Xcode build and tests
 
 ```sh
+xcodebuild -project Aevora.xcodeproj -scheme Aevora \
+  -destination 'platform=macOS' build
+
 xcodebuild -project Aevora.xcodeproj -scheme Aevora \
   -destination 'platform=macOS' test
 ```
 
-`./ci_scripts/ci_post_clone.sh` checks build assets for the existing Xcode Cloud workflow; it does not launch a Cloud build. A successful build, a simulator test, a rendered preview, and a real-device integration check are distinct evidence. See [Local development](LOCAL_DEVELOPMENT.md) and [Validation](VALIDATION.md) for procedures and current results.
+Use an explicit iOS destination for an iOS build or test. `./ci_scripts/ci_post_clone.sh` validates Xcode Cloud build assets; it does not start a Cloud build. A compile, a simulator test, a screenshot, and a real-device or CloudKit transaction are different evidence.
 
-## Roadmap
+## How the code is organized
 
-- Complete final visual and accessibility checks on physical Mac, iPhone, and iPad, including large Dynamic Type sizes.
-- Run real CloudKit and EventKit recipes across devices, including offline recovery, account changes, permission denial, and Calendar edits.
-- Profile Release builds with large History datasets and record memory and responsiveness results.
-- Extract focused adapters progressively from `SharedFocusController` and `CalendarCoordinator` where this reduces coupling and improves testability.
-- Keep all four Xcode targets in Swift 6 language mode with complete strict concurrency; resolve new diagnostics without unsafe escape hatches.
-- Continue native UI and widget refinements based on device review and accessibility findings.
+```text
+SwiftUI app · widgets · Live Activities · App Intents
+                         │
+              Shared Focus command path
+                         │
+                 TimerRuntime
+                         │
+                  SwiftData history
+                /          |          \
+        CloudKit archive  EventKit    local use
+        (optional)       (optional)
 
-## Project status and references
+Shared Focus authority and receipts use the private CloudKit container when enabled.
+```
 
-Aevora's source is prepared as version 3.4 (18); Git release status is recorded in [Validation](VALIDATION.md). Local builds and test suites, real-device checks, and distribution each have separate status. CloudKit Production deployment and Xcode Cloud execution are outside this source release. The app has a native Mac inspector, editable in-session notes, widgets and Live Activities backed by the same timer engine, and a quiet iCloud continuity state. Its static site now pairs the product previews with scroll-revealed storytelling, a pinned Focus/Tasks/History device stage, and interactive timer, sync, notes, and statistics examples. See the [Roadmap](ROADMAP.md) and [Validation](VALIDATION.md) for what remains.
+| Path | Responsibility |
+| --- | --- |
+| `Aevora/Features/` · `Aevora/DesignSystem/` | App screens, feature flows, and shared UI components. |
+| `Aevora/Models/` · `Aevora/Services/` | SwiftData models, timer commands, synchronization, and Apple integrations. |
+| `AevoraWidgets/` | Widgets, App Intents, and Live Activities backed by the app timer state. |
+| `AevoraTests/` · `AevoraUITests/` | Integration and interface test targets. |
+| `Package.swift` | Independent SwiftPM harness for `AevoraCore`. |
+| `Aevora.xcodeproj/` · `Configuration/` | Xcode targets, build settings, entitlements, and export configuration. |
+| `website/` | Static product, support, and privacy pages; mirrored to the dedicated website repository. |
+| `docs/` · `Delivery/` | Project documentation and App Store materials. |
+| `scripts/` · `ci_scripts/` | Validation and release-preflight tools. |
 
-- [Current state](CURRENT_STATE.md)
-- [Validation record and open device checks](VALIDATION.md)
-- [3.3 enhancement brief](3.3enhance.md)
+## Project references
+
+- [Current project state](CURRENT_STATE.md)
+- [Validation record](VALIDATION.md)
 - [Roadmap](ROADMAP.md)
 - [Design system](DESIGN_SYSTEM.md)
+- [Local development](LOCAL_DEVELOPMENT.md)
+- [iCloud Production schema record](ICLOUD_PRODUCTION.md)
 - [Project context](PROJECT_CONTEXT.md)
 - [Release workflow](RELEASE_WORKFLOW.md)
 - [Transformation progress](TRANSFORMATION_PROGRESS.md)
-
-Aevora is maintained in a private repository; no open-source license is published here.
+- [Support and common questions](https://aevora.mrflappy.com/support.html)
+- [Privacy policy](https://aevora.mrflappy.com/privacy.html)

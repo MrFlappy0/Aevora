@@ -1,14 +1,16 @@
-# Handoff — recette iPhone, site et CloudKit, 11 décembre 2026
+# Handoff — README, site et validations manuelles, 11 décembre 2026
 
-## État après push sur main — 11 décembre 2026
+## État après la mise à jour README/site — 11 décembre 2026
 
-La réanalyse et les validations du code sont terminées. Le commit d’implémentation `40214f4f56a8c341bbea4fc7b8b3fb86d84b72f5` (`feat(aevora): refine core experience and continuity`) est poussé en fast-forward; GitHub l’a confirmé sur `origin/main` au moment du push. Xcode My Mac : **459/460, 0 échec, 1 test iPad ignoré**, 8 tests UI passés; build générique iOS réussi; SwiftPM **168/168**; CloudSync + Shared Focus **73/73**; validateurs statique/skills et `git diff --check` passés. Le test de récupération History a été rendu indépendant de la locale; le test d’annulation du feed active maintenant le contrôleur avant d’attendre sa requête. La présente passation est une mise à jour documentaire seule.
+Le README et la présentation statique ont été entièrement repris. Le site associé est synchronisé dans `MrFlappy0/Aevora-site:main` au commit `6ed99b685d057ed2fbe54b3e850407b4c566047e`; le `CNAME` a été conservé et le domaine public a servi les nouvelles pages après le push. Les quatre revues indépendantes ont mené à corriger les instructions iCloud obsolètes, cadrer Aevora comme espace individuel, actualiser la composition visuelle et préserver les fichiers distants.
 
-Xcode voit `My Mac` et `Théo’s iPhone`; aucun iPad ni second appareil. Le test iCloud du propriétaire est rapporté comme fonctionnel sans liste de scénarios; CloudKit réel, APNs, convergence 60/38/hors ligne et tests physiques VoiceOver/haptique restent à documenter. L’écart de politique V1→V2 reste ouvert avant distribution. Les captures responsive du site et leurs interactions sont déjà documentées; aucun déploiement du site.
+Le navigateur public a exercé Focus Start/Pause/Resume/Reset, History Year sur 12 mois et la FAQ sur l’interrupteur iCloud indisponible. Les validateurs statiques, liens et sitemap passent. L’inspection visuelle de ce tour a couvert le viewport 721 × 854 pt, pas une matrice responsive complète ni VoiceOver.
 
-**Prochaine action exacte :** exécuter les scénarios réels Mac+iPhone Development de `MANUAL_DEVICE_VALIDATION.md` (60/38, hors ligne/reprise, changement de compte, relance et commandes retardées/répétées), puis VoiceOver, Dynamic Type, apparence claire/sombre et haptique sur appareil. Aucun second appareil iOS n’est disponible pour l’instant; ne pas assimiler l’essai rapporté du propriétaire aux cas non détaillés. Pas de tag, changement de version, TestFlight, upload, publication du site ni déploiement CloudKit Production. Les caches temporaires restent hors commit.
+Le code applicatif n’a pas changé dans cette passe; les résultats Xcode My Mac **459/460, 0 échec, 1 ignoré**, 8 tests UI, build iOS générique, SwiftPM **168/168** et CloudSync/Shared Focus **73/73** restent ceux du commit `40214f4f56a8c341bbea4fc7b8b3fb86d84b72f5`. Les contrôles statiques du README/site ont été relancés. Xcode voit `My Mac` et `Théo’s iPhone`; aucun iPad ni second appareil. Le retour iCloud du propriétaire reste rapporté sans scénario détaillé; la paire réelle, APNs, conflit 60/38, convergence hors ligne, VoiceOver et haptique physiques restent à documenter. L’écart de politique V1→V2 demeure ouvert avant distribution.
 
-Les sections plus bas sont un journal chronologique de l’avancement; leurs mentions d’un push non réalisé décrivent l’état à leur date et sont remplacées par cette passation.
+**Prochaine action exacte :** suivre `MANUAL_DEVICE_VALIDATION.md` sur Mac et iPhone Development pour propagation, 60/38, hors ligne/reprise, changement de compte, relance et commandes retardées/répétées; puis vérifier VoiceOver, Dynamic Type, clair/sombre et haptique physiques. Refaire aussi la matrice responsive du site si une validation de release est demandée. Aucun tag, Xcode Cloud manuel, TestFlight, upload, distribution App Store ou déploiement CloudKit Production.
+
+Les sections plus bas sont le journal chronologique; leurs mentions de site local ou de push non réalisé décrivent l’état à leur date et sont remplacées par cette passation.
 
 ## Dernière passe iCloud — 11 décembre 2026
 
