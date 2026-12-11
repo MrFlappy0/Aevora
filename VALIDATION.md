@@ -1,4 +1,6 @@
-## Validation finale avant push autorisé — 11 décembre 2026, 21:40–21:44 CET
+## Validation du commit intégré à main — 11 décembre 2026
+
+Commit d’implémentation `40214f4f56a8c341bbea4fc7b8b3fb86d84b72f5` poussé par fast-forward; `origin/main` a été relu via GitHub et confirmait ce SHA au moment du push. Les résultats ci-dessous concernent ce même état de code; cette note constitue le suivi documentaire du résultat. Aucun tag, upload, publication du site ni déploiement CloudKit Production.
 
 - **Xcode, scheme `Aevora`, destination My Mac : 459/460 réussis, 0 échec, 1 ignoré, 0 non exécuté.** Le test ignoré est `iPhoneProductionRenderingTests/ipadImmersionStageAndSplitSettingsAdaptWithoutRegression()` (spécifique iPad, destination My Mac). Les 8 tests UI ont réussi. Résumé : `/var/folders/nn/d8b6264x38l1tx7x8bnghnhr0000gn/T/ActionArtifacts/default/RunAllTests/2BDA8855-136F-484C-A803-F7A6DB1A0FF9.txt`; console : `/var/folders/nn/d8b6264x38l1tx7x8bnghnhr0000gn/T/ActionArtifacts/default/RunAllTests/test-console-log-2026-12-11T21-40-10+01-00.txt`; `.xcresult` : `/var/folders/nn/d8b6264x38l1tx7x8bnghnhr0000gn/T/ActionArtifacts/default/RunAllTests/Test-Aevora-2026.12.11_21-40-10-+0100.xcresult`.
 - **Build iOS générique, non signé : BUILD SUCCEEDED** via Xcode MCP, destination `Any iOS Device (arm64)`, 14,695 s; journal `/var/folders/nn/d8b6264x38l1tx7x8bnghnhr0000gn/T/ActionArtifacts/default/BuildProject/BuildProject-Log-20261211-213829.txt`. La tentative terminal précédente a échoué avant compilation utile à `sandbox-exec: sandbox_apply: Operation not permitted`; le build MCP est le résultat retenu.
@@ -28,7 +30,7 @@ Cette section est le relevé de la première passe, avant compilation et tests c
 
 ## Retour manuel du propriétaire — iCloud fonctionne
 
-Le propriétaire indique avoir testé iCloud et que cela fonctionne. Le scénario exact et les appareils utilisés ne sont pas précisés; le résultat est classé **validation manuelle rapportée**, et ne prouve pas indépendamment la propagation entre appareils, le conflit 60/38, la reprise hors ligne, le redémarrage avec commande en attente, APNs, le quota ou `retryAfter` serveur. L’ancienne sonde physique `noAccount` précède ce retour. Xcode ne liste actuellement plus l’iPhone; le `CKAccountStatus(rawValue: 3)` lu après le retour ciblait le simulateur et ne contredit pas cet essai. Pour des preuves instrumentées supplémentaires, reconnecter l’iPhone et noter les scénarios réellement exécutés dans `MANUAL_DEVICE_VALIDATION.md`.
+Le propriétaire indique avoir testé iCloud et que cela fonctionne. Le scénario exact et les appareils utilisés ne sont pas précisés; le résultat est classé **validation manuelle rapportée**, et ne prouve pas indépendamment la propagation entre appareils, le conflit 60/38, la reprise hors ligne, le redémarrage avec commande en attente, APNs, le quota ou `retryAfter` serveur. L’ancienne sonde physique `noAccount` précède ce retour. Xcode liste actuellement `My Mac` et `Théo’s iPhone`; le `CKAccountStatus(rawValue: 3)` lu après le retour ciblait le simulateur et ne contredit pas cet essai. Pour des preuves instrumentées supplémentaires, exécuter les scénarios restants de `MANUAL_DEVICE_VALIDATION.md` et noter ceux réellement réalisés.
 
 ## Mise à jour après le correctif iCloud — 11 décembre 2026
 

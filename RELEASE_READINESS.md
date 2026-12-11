@@ -1,12 +1,12 @@
 # Aevora — release readiness
 
-## Revalidation du code avant push autorisé — 11 décembre 2026, 21:44 CET
+## État après intégration source — 11 décembre 2026
 
 Le plan Xcode `Aevora` exécuté sur My Mac passe **459/460, 0 échec, 1 test iPad ignoré**; les **8 tests UI** passent. Le build Xcode générique iOS non signé réussit. CloudSync/Shared Focus passent **73/73**, SwiftPM **168/168**. Les validateurs statiques, catalogue, 31 skills et `git diff --check` passent. La sélection My Mac expose actuellement aussi l’iPhone physique `Théo’s iPhone`, mais aucun iPad physique ni deuxième appareil.
 
-**Prêt pour intégration source sur `main` après la revue d’index; pas prêt pour distribution.** La validation réelle CloudKit/APNs et la convergence sur deux appareils restent ouvertes; l’essai iCloud du propriétaire est rapporté sans scénario précis. VoiceOver/haptique physiques et la décision sur la migration V1→V2 restent à traiter avant publication. Aucun tag, bump de version, archive signée, TestFlight, upload App Store Connect, déploiement du site ou CloudKit Production n’est autorisé par cette demande.
+**Intégré à `main`; pas prêt pour distribution.** Le commit `40214f4f56a8c341bbea4fc7b8b3fb86d84b72f5` a été poussé en fast-forward et vérifié sur GitHub. La validation réelle CloudKit/APNs et la convergence sur deux appareils restent ouvertes; l’essai iCloud du propriétaire est rapporté sans scénario précis. VoiceOver/haptique physiques et la décision sur la migration V1→V2 restent à traiter avant publication. Aucun tag, bump de version, archive signée, TestFlight, upload App Store Connect, déploiement du site ou CloudKit Production n’a été effectué.
 
-**État vérifié le 11 décembre 2026.** Ce rapport décrit le checkout local `codex/aevora-quality-continuity`, HEAD `a986bec825cb2b1563fb2455188dcfc5abc79e1a`. Le dépôt reste modifié localement.
+**État vérifié le 11 décembre 2026.** Le lot d’implémentation `40214f4f56a8c341bbea4fc7b8b3fb86d84b72f5` a été vérifié sur `origin/main` lors de son push. Cette mise à jour rapporte l’état de livraison après cette intégration; elle ne modifie pas les sources exécutées par les tests.
 
 ## Mise à jour ciblée iCloud — 11 décembre, 17:56 CET
 

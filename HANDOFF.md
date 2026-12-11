@@ -1,12 +1,14 @@
 # Handoff — recette iPhone, site et CloudKit, 11 décembre 2026
 
-## État final avant intégration autorisée — 11 décembre 2026, 21:44 CET
+## État après push sur main — 11 décembre 2026
 
-La réanalyse et les validations du code sont terminées. Xcode My Mac : **459/460, 0 échec, 1 test iPad ignoré**, 8 tests UI passés; build générique iOS réussi; SwiftPM **168/168**; CloudSync + Shared Focus **73/73**; validateurs statique/skills et `git diff --check` passés. Le test de récupération History a été rendu indépendant de la locale; le test d’annulation du feed active maintenant le contrôleur avant d’attendre sa requête.
+La réanalyse et les validations du code sont terminées. Le commit d’implémentation `40214f4f56a8c341bbea4fc7b8b3fb86d84b72f5` (`feat(aevora): refine core experience and continuity`) est poussé en fast-forward; GitHub l’a confirmé sur `origin/main` au moment du push. Xcode My Mac : **459/460, 0 échec, 1 test iPad ignoré**, 8 tests UI passés; build générique iOS réussi; SwiftPM **168/168**; CloudSync + Shared Focus **73/73**; validateurs statique/skills et `git diff --check` passés. Le test de récupération History a été rendu indépendant de la locale; le test d’annulation du feed active maintenant le contrôleur avant d’attendre sa requête. La présente passation est une mise à jour documentaire seule.
 
 Xcode voit `My Mac` et `Théo’s iPhone`; aucun iPad ni second appareil. Le test iCloud du propriétaire est rapporté comme fonctionnel sans liste de scénarios; CloudKit réel, APNs, convergence 60/38/hors ligne et tests physiques VoiceOver/haptique restent à documenter. L’écart de politique V1→V2 reste ouvert avant distribution. Les captures responsive du site et leurs interactions sont déjà documentées; aucun déploiement du site.
 
-**Prochaine action exacte :** vérifier l’index précis, commit les changements produit/docs/assets (hors caches temporaires), fast-forwarder et pousser `main`, puis confirmer que `origin/main` pointe au commit obtenu. Pas de tag, changement de version, TestFlight, upload, publication du site ni déploiement CloudKit Production. Les deux suppressions de skills existantes et la suppression de l’ancienne image Mac restent préservées, sans nettoyage destructif.
+**Prochaine action exacte :** exécuter les scénarios réels Mac+iPhone Development de `MANUAL_DEVICE_VALIDATION.md` (60/38, hors ligne/reprise, changement de compte, relance et commandes retardées/répétées), puis VoiceOver, Dynamic Type, apparence claire/sombre et haptique sur appareil. Aucun second appareil iOS n’est disponible pour l’instant; ne pas assimiler l’essai rapporté du propriétaire aux cas non détaillés. Pas de tag, changement de version, TestFlight, upload, publication du site ni déploiement CloudKit Production. Les caches temporaires restent hors commit.
+
+Les sections plus bas sont un journal chronologique de l’avancement; leurs mentions d’un push non réalisé décrivent l’état à leur date et sont remplacées par cette passation.
 
 ## Dernière passe iCloud — 11 décembre 2026
 
