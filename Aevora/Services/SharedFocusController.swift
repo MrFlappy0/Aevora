@@ -9,6 +9,8 @@ import UIKit
 /// Durable, serialized commands. A network failure retains the exact command and revision.
 @Observable @MainActor
 final class SharedFocusController {
+    nonisolated static let maximumAutomaticFailures = 8
+
     struct Pending: Codable, Equatable {
         var command: SharedFocusCommand
         var title: String?
@@ -24,12 +26,28 @@ final class SharedFocusController {
         var unifiedConsentVersion: Int?
         var suspended: Bool?
         var account: String?
+        var containerIdentifier: String?
         var state: SharedFocusState?
         var pending: Pending?
         var changeToken: Data?
         var archiveReservation: UUID?
         var archiveReservationFence: UUID?
         var archiveReservationConfirmed: Bool?
+        var retryFailureCount: Int?
+        var retryObservedUptime: TimeInterval?
+        var retryDeadlineUptime: TimeInterval?
+        var serverRetryObservedUptime: TimeInterval?
+        var serverRetryDeadlineUptime: TimeInterval?
+        var automaticRetryPaused: Bool?
+        var retryFailureMessage: String?
+        var historyRetryFailureCount: Int?
+        var historyRetryObservedUptime: TimeInterval?
+        var historyRetryDeadlineUptime: TimeInterval?
+        var historyRetryPaused: Bool?
+        var historyFailureMessage: String?
+        var commandNeedsReview: Bool?
+        var suspensionReason: String?
+        var accountAvailabilityFailure: Bool?
     }
 
     static let authorityKey = "sharedFocusAuthority.v2"
@@ -54,18 +72,27 @@ final class SharedFocusController {
     private let accountChanged: () -> Void
     private let timer: TimerSessionModel
     private let context: ModelContext
+    private let journalWriter: ((URL, Data) throws -> Void)?
     private var journal: Journal
     private(set) var busy = false
     private(set) var message: String?
     private(set) var blockingMessage: String?
     private(set) var checkedAt: Date?
     private var polling: Task<Void, Never>?
-    private var consecutivePollingFailures = 0
+    private var consecutivePollingFailures: Int { journal.retryFailureCount ?? 0 }
+    private var transientRetryNotBeforeUptime: TimeInterval?
     private var cloudRetryAfter: TimeInterval?
     private var cloudRetryNotBeforeUptime: TimeInterval?
+    private var historyRetryNotBeforeUptime: TimeInterval?
+    private var historyRetryStoppedInMemory = false
+    private(set) var historyFailureMessage: String?
     private let uptime: () -> TimeInterval
+    private let retryJitter: () -> Double
     private var generation = UUID()
     private var historyTask: Task<Void, Never>?
+    /// Identifies the task currently occupying the history slot. A cancelled task from
+    /// an older generation must never clear a handle that belongs to a newer task.
+    private var historyTaskToken: UUID?
     private var remoteChangePending = false
     private var storageFailed = false
     private var rejectedCommand = false
@@ -75,29 +102,66 @@ final class SharedFocusController {
         Set([state?.terminal == false ? state?.id : nil, journal.pending?.command.sessionID].compactMap { $0 })
     }
     var available: Bool { transport != nil }
+    var canStartFocus: Bool {
+        enabled && transport != nil && journal.suspended != true && !storageFailed && !busy && !pending
+            && checkedAt != nil && journal.account != nil
+            && journal.containerIdentifier == transport?.containerIdentifier
+            && state?.terminal != false
+    }
     var hasForegroundScene: Bool { !activeSceneIDs.isEmpty }
     var canResolveConflict: Bool { rejectedCommand }
+    var accountOwner: String? { journal.account }
+    var requiresOriginalAccountReactivation: Bool {
+        journal.enabled && journal.suspended == true && journal.account != nil && transport != nil
+    }
+    var canVerifyOriginalAccountReactivation: Bool {
+        requiresOriginalAccountReactivation
+            && journal.containerIdentifier == transport?.containerIdentifier
+    }
+    var automaticRetryExhausted: Bool {
+        consecutivePollingFailures >= Self.maximumAutomaticFailures && journal.automaticRetryPaused != true
+    }
+    var canManuallyRetrySync: Bool {
+        journal.suspended != true && !rejectedCommand
+            && !(cloudRetryNotBeforeUptime.map { uptime() < $0 } ?? false)
+            && (hasPendingCommand || automaticRetryExhausted || automaticRetryPaused)
+    }
+    var canManuallyRetryHistory: Bool {
+        enabled && journal.suspended != true && historyFailureMessage != nil && historyTask == nil
+            && !(cloudRetryNotBeforeUptime.map { uptime() < $0 } ?? false)
+            && !(historyRetryNotBeforeUptime.map { uptime() < $0 } ?? false)
+    }
+    var canManuallyRetry: Bool { canManuallyRetrySync || canManuallyRetryHistory }
+    var automaticRetryPaused: Bool { journal.automaticRetryPaused == true }
     var pending: Bool { journal.pending != nil || journal.archiveReservation != nil }
+    var hasPendingCommand: Bool { journal.pending != nil }
     var state: SharedFocusState? { journal.state }
     var status: String {
         if let message { return message }
-        if pending { return String(localized: "Commande en attente de confirmation iCloud") }
+        if hasPendingCommand { return String(localized: "Commande en attente de confirmation iCloud") }
         if !available { return String(localized: "iCloud indisponible") }
         if checkedAt != nil { return String(localized: "État confirmé par iCloud") }
-        return String(localized: "Une session commune sur vos appareils")
+        return String(localized: "Vérification de la session commune sur iCloud…")
     }
 
     init(timer: TimerSessionModel, context: ModelContext, defaults: UserDefaults,
          transport: (any SharedFocusTransporting)? = nil, storageURL: URL = SharedFocusController.journalURL,
          automaticallyPolls: Bool = true, uptime: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
-         accountChanged: @escaping () -> Void = {}, confirmed: @escaping (SharedFocusState) -> Void = { _ in }) {
+         retryJitter: @escaping () -> Double = { Double.random(in: 0...1) },
+         accountChanged: @escaping () -> Void = {}, confirmed: @escaping (SharedFocusState) -> Void = { _ in },
+         journalWriter: ((URL, Data) throws -> Void)? = nil) {
         self.timer = timer; self.context = context; self.defaults = defaults
         self.storageURL = storageURL; self.automaticallyPolls = automaticallyPolls; self.confirmed = confirmed
+        self.journalWriter = journalWriter
         self.uptime = uptime
+        self.retryJitter = retryJitter
         self.accountChanged = accountChanged
         let owner = defaults.string(forKey: "activeSessionDeviceID.v1").flatMap(UUID.init(uuidString:)) ?? UUID()
         defaults.set(owner.uuidString, forKey: "activeSessionDeviceID.v1")
-        self.transport = transport ?? CloudSyncService.configuredIdentifier.map { SharedFocusCloudStore(identifier: $0, ownerID: owner) }
+        let resolvedTransport = transport ?? CloudSyncService.configuredIdentifier.map {
+            SharedFocusCloudStore(identifier: $0, ownerID: owner)
+        }
+        self.transport = resolvedTransport
         if FileManager.default.fileExists(atPath: storageURL.path) {
             do { journal = try JSONDecoder().decode(Journal.self, from: Data(contentsOf: storageURL)) }
             catch {
@@ -108,41 +172,193 @@ final class SharedFocusController {
                 return
             }
         } else { journal = Journal() }
+        historyFailureMessage = journal.historyFailureMessage
+        if let scope = resolvedTransport?.containerIdentifier {
+            let legacyOwner = defaults.string(forKey: "cloudSyncOwner.v1")
+            if journal.containerIdentifier == nil {
+                // Older journals did not record the container. Their only supported
+                // CloudKit container was the app's configured container; pin it now.
+                // If a surviving archive owner explicitly names another scope, fail closed.
+                if journal.account == nil || legacyOwner == nil
+                    || legacyOwner == "\(scope):\(journal.account ?? "")" {
+                    journal.containerIdentifier = scope
+                    do { try persist(journal) }
+                    catch {
+                        storageFailed = true
+                        message = String(localized: "Le journal de la session commune ne peut pas enregistrer son conteneur iCloud. Il reste conservé et la session est verrouillée.")
+                        blockingMessage = message
+                    }
+                } else {
+                    defaults.set(true, forKey: "unifiedCloudReactivationRequired.v1")
+                    journal.suspended = true
+                    journal.suspensionReason = String(localized: "Le conteneur iCloud d’origine de cette session ne peut pas être vérifié. Sa commande reste conservée sur cet appareil ; restaurez la configuration iCloud d’origine avant de reprendre.")
+                    do { try persist(journal) }
+                    catch { storageFailed = true }
+                }
+            } else if journal.containerIdentifier != scope {
+                defaults.set(true, forKey: "unifiedCloudReactivationRequired.v1")
+                journal.suspended = true
+                journal.suspensionReason = String(localized: "Le conteneur iCloud a changé. La session et sa commande restent conservées pour le conteneur d’origine ; restaurez cette configuration avant de reprendre.")
+                do { try persist(journal) }
+                catch { storageFailed = true }
+            }
+        }
+        rejectedCommand = journal.commandNeedsReview == true
+        restoreRetryDeadlines()
+        if rejectedCommand {
+            message = String(localized: "La session a changé sur un autre appareil. Actualisez avant de renouveler votre commande.")
+            blockingMessage = message
+        } else if automaticRetryExhausted {
+            message = String(localized: "Les tentatives automatiques sont suspendues. Vos données locales sont conservées ; appuyez sur Réessayer pour continuer.")
+            blockingMessage = message
+        } else if automaticRetryPaused {
+            message = journal.retryFailureMessage ?? String(localized: "Erreur permanente de synchronisation. Vérifie le compte, les droits ou la configuration avant de relancer ; les données locales et commandes en attente sont conservées.")
+            blockingMessage = message
+        }
         if transport == nil, let identifier = CloudSyncService.configuredIdentifier,
            let owner = defaults.string(forKey: "cloudSyncOwner.v1"), !owner.hasPrefix(identifier + ":") {
             defaults.set(true, forKey: "unifiedCloudReactivationRequired.v1")
         }
         if defaults.bool(forKey: "unifiedCloudReactivationRequired.v1")
             || (transport == nil && !defaults.bool(forKey: "cloudSyncEnabled.v1")) { journal.suspended = true }
+        if journal.suspended == true, let suspensionReason = journal.suspensionReason {
+            message = suspensionReason
+            blockingMessage = suspensionReason
+        }
+        if let historyFailureMessage {
+            if message == nil { message = historyFailureMessage }
+            if blockingMessage == nil { blockingMessage = historyFailureMessage }
+        }
         if enabled && journal.suspended != true { beginPolling() }
     }
 
-    private func persist(_ next: Journal) throws {
-        guard next != journal || !FileManager.default.fileExists(atPath: storageURL.path) else { return }
+    private func persist(_ next: Journal, force: Bool = false) throws {
+        guard force || next != journal || !FileManager.default.fileExists(atPath: storageURL.path) else { return }
         let url = storageURL
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try JSONEncoder().encode(next).write(to: url, options: .atomic)
+        let data = try JSONEncoder().encode(next)
+        if let journalWriter {
+            try journalWriter(url, data)
+        } else {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try data.write(to: url, options: .atomic)
+        }
         journal = next
         defaults.set(next.enabled, forKey: Self.authorityKey)
     }
 
     /// Preserve authority and the durable intent, but stop every old-account response.
     func suspendForAccountChange() {
+        suspend(message: String(localized: "Compte iCloud modifié. La session et sa commande sont conservées pour le compte d’origine."),
+                clearServerRetryDeadline: true)
+    }
+
+    /// An explicit opt-out releases shared authority after the UI confirms an idle
+    /// shared state. Keep CloudKit's server retry minimum for a later opt-in.
+    func suspendForCloudOptOut() {
+        // The UI allows opt-out only after iCloud confirmed that no shared session
+        // or command is active. Release shared authority so the local timer remains usable.
+        // This is a consent change, not an account change: retain server retryAfter,
+        // but do not require original-account recovery on the next launch.
+        setEnabled(false)
+    }
+
+    private func suspend(message: String, clearServerRetryDeadline: Bool) {
         generation = UUID()
         historyTask?.cancel(); historyTask = nil
+        historyTaskToken = nil
         polling?.cancel(); polling = nil
         remoteChangePending = false
         checkedAt = nil
         defaults.set(true, forKey: "unifiedCloudReactivationRequired.v1")
-        message = String(localized: "Compte iCloud modifié. La session et sa commande sont conservées pour le compte d’origine.")
+        self.message = message
         blockingMessage = message
-        var next = journal; next.suspended = true
+        var next = journal
+        next.suspended = true
+        next.suspensionReason = message
+        next.commandNeedsReview = false
+        clearLocalRetryFields(in: &next)
+        if clearServerRetryDeadline {
+            next.serverRetryObservedUptime = nil
+            next.serverRetryDeadlineUptime = nil
+            cloudRetryAfter = nil
+            cloudRetryNotBeforeUptime = nil
+        }
         do { try persist(next) }
         catch { journal.suspended = true; storageFailed = true }
     }
 
+    /// Explicitly resume only after the transport confirms that the original account is active.
+    /// A different account never receives the retained command.
+    func resumeOnOriginalAccount() async {
+        guard requiresOriginalAccountReactivation, !busy, !storageFailed,
+              let transport, let originalAccount = journal.account else { return }
+        guard journal.containerIdentifier == transport.containerIdentifier else {
+            setSuspensionMessage(String(localized: "Le conteneur iCloud de cette session est différent ou inconnu. Sa commande reste conservée ; restaurez la configuration iCloud d’origine avant de reprendre."))
+            return
+        }
+        let expectedGeneration = generation
+        busy = true
+        do {
+            let currentAccount = try await transport.account()
+            guard expectedGeneration == generation, !Task.isCancelled else { busy = false; return }
+            guard currentAccount == originalAccount else {
+                setSuspensionMessage(String(localized: "Reconnecte le compte iCloud d’origine pour reprendre la session. La commande reste conservée sur cet appareil."))
+                busy = false
+                return
+            }
+            defaults.removeObject(forKey: "unifiedCloudReactivationRequired.v1")
+            var next = journal
+            next.suspended = false
+            next.suspensionReason = nil
+            clearLocalRetryFields(in: &next)
+            try persist(next)
+            message = nil
+            blockingMessage = nil
+            busy = false
+            await synchronize()
+        } catch {
+            guard expectedGeneration == generation else { busy = false; return }
+            setSuspensionMessage(String(localized: "Le compte iCloud d’origine n’est pas accessible. Reconnecte-le pour reprendre ; la session et la commande restent conservées."))
+            busy = false
+        }
+    }
+
+    /// A CloudKit account-availability notification may signal recovery of the same identity.
+    /// This resumes existing consent only when the stored owner matches the verified owner.
+    func resumeAfterVerifiedAccountAvailability(account: String) async {
+        guard enabled, journal.suspended != true, journal.account == account,
+              !defaults.bool(forKey: "unifiedCloudReactivationRequired.v1"), !storageFailed else { return }
+        let shouldRestart = automaticRetryExhausted || journal.accountAvailabilityFailure == true
+        if shouldRestart {
+            var next = journal
+            clearLocalRetryFields(in: &next)
+            next.accountAvailabilityFailure = false
+            do { try persist(next) }
+            catch {
+                storageFailed = true
+                message = String(localized: "Le journal de la session commune ne peut pas être enregistré. La commande reste conservée ; vérifie le stockage avant de reprendre.")
+                blockingMessage = message
+                return
+            }
+            message = nil
+            blockingMessage = nil
+        }
+        await synchronize(automatic: true)
+    }
+
+    private func setSuspensionMessage(_ value: String) {
+        var next = journal
+        next.suspended = true
+        next.suspensionReason = value
+        do { try persist(next) }
+        catch { storageFailed = true }
+        message = value
+        blockingMessage = value
+    }
+
     func activateUnifiedIfIdle() {
         guard !defaults.bool(forKey: "unifiedCloudReactivationRequired.v1"),
+              journal.containerIdentifier == transport?.containerIdentifier,
               !timer.hasStarted, timer.pendingCompletion == nil,
               !busy, !pending, state?.terminal != false else { return }
         if enabled && journal.suspended != true && journal.unifiedConsentVersion == 1 { return }
@@ -156,6 +372,8 @@ final class SharedFocusController {
             return
         }
         guard !value || available else { return }
+        guard !value || !defaults.bool(forKey: "unifiedCloudReactivationRequired.v1"),
+              !value || journal.containerIdentifier == transport?.containerIdentifier else { return }
         do {
             var next = journal; next.enabled = value
             if value {
@@ -163,9 +381,17 @@ final class SharedFocusController {
                 if next.suspended == true {
                     next.account = nil; next.state = nil; next.changeToken = nil
                 }
-                next.unifiedConsentVersion = 1; next.suspended = false
+                next.unifiedConsentVersion = 1; next.suspended = false; next.suspensionReason = nil
+                next.accountAvailabilityFailure = false
+                clearLocalRetryFields(in: &next)
+                next.commandNeedsReview = false
+            } else {
+                clearLocalRetryFields(in: &next)
             }
             generation = UUID()
+            historyTask?.cancel()
+            historyTask = nil
+            historyTaskToken = nil
             try persist(next)
             if value {
                 beginPolling()
@@ -199,12 +425,17 @@ final class SharedFocusController {
 
     private func beginPolling(immediately: Bool = true) {
         guard automaticallyPolls, polling == nil, enabled, journal.suspended != true,
+              !automaticRetryPaused, !automaticRetryExhausted,
               !storageFailed, !activeSceneIDs.isEmpty else { return }
         polling = Task { [weak self] in
             var shouldSynchronize = immediately
             while !Task.isCancelled {
                 guard let self, self.enabled else { return }
-                if shouldSynchronize { await self.synchronize() }
+                if shouldSynchronize { await self.synchronize(automatic: true) }
+                if self.automaticRetryPaused || self.automaticRetryExhausted || self.rejectedCommand {
+                    self.polling = nil
+                    return
+                }
                 let base = Self.automaticPollingIntervalSeconds(
                     hasPendingCommand: self.journal.pending != nil || self.journal.archiveReservation != nil,
                     hasActiveSession: self.journal.state?.terminal == false,
@@ -239,10 +470,302 @@ final class SharedFocusController {
         guard let retryAfter, retryAfter.isFinite, retryAfter > 0 else {
             cloudRetryAfter = nil
             cloudRetryNotBeforeUptime = nil
+            var next = journal
+            next.serverRetryObservedUptime = nil
+            next.serverRetryDeadlineUptime = nil
+            do { try persist(next) }
+            catch {
+                storageFailed = true
+                message = String(localized: "Le journal de la session commune est illisible. Il reste conservé ; le minuteur local est verrouillé.")
+                blockingMessage = message
+            }
             return
         }
         cloudRetryAfter = retryAfter
-        cloudRetryNotBeforeUptime = uptime() + retryAfter
+        let observed = uptime()
+        let deadline = observed + retryAfter
+        cloudRetryNotBeforeUptime = deadline
+        var next = journal
+        next.serverRetryObservedUptime = observed
+        next.serverRetryDeadlineUptime = deadline
+        do { try persist(next) }
+        catch {
+            storageFailed = true
+            message = String(localized: "Le journal de la session commune est illisible. Il reste conservé ; le minuteur local est verrouillé.")
+            blockingMessage = message
+        }
+    }
+
+    private func restoreRetryDeadlines() {
+        let now = uptime()
+        var next = journal
+        if let observed = next.retryObservedUptime, let deadline = next.retryDeadlineUptime,
+           now < observed, deadline > observed {
+            next.retryObservedUptime = now
+            next.retryDeadlineUptime = now + (deadline - observed)
+        }
+        if let observed = next.serverRetryObservedUptime, let deadline = next.serverRetryDeadlineUptime,
+           now < observed, deadline > observed {
+            next.serverRetryObservedUptime = now
+            next.serverRetryDeadlineUptime = now + (deadline - observed)
+        }
+        if let observed = next.historyRetryObservedUptime, let deadline = next.historyRetryDeadlineUptime,
+           now < observed, deadline > observed {
+            next.historyRetryObservedUptime = now
+            next.historyRetryDeadlineUptime = now + (deadline - observed)
+        }
+        if let observed = next.retryObservedUptime, let deadline = next.retryDeadlineUptime,
+           observed.isFinite, deadline.isFinite, deadline > now {
+            transientRetryNotBeforeUptime = deadline
+        } else {
+            transientRetryNotBeforeUptime = nil
+            if next.retryDeadlineUptime != nil { next.retryObservedUptime = nil; next.retryDeadlineUptime = nil }
+        }
+        if let observed = next.serverRetryObservedUptime, let deadline = next.serverRetryDeadlineUptime,
+           observed.isFinite, deadline.isFinite, deadline > now {
+            cloudRetryNotBeforeUptime = deadline
+            cloudRetryAfter = deadline - now
+        } else {
+            cloudRetryNotBeforeUptime = nil
+            cloudRetryAfter = nil
+            next.serverRetryObservedUptime = nil
+            next.serverRetryDeadlineUptime = nil
+        }
+        if let observed = next.historyRetryObservedUptime, let deadline = next.historyRetryDeadlineUptime,
+           observed.isFinite, deadline.isFinite, deadline > now {
+            historyRetryNotBeforeUptime = deadline
+        } else {
+            historyRetryNotBeforeUptime = nil
+            next.historyRetryObservedUptime = nil
+            next.historyRetryDeadlineUptime = nil
+        }
+        if next != journal {
+            do { try persist(next) }
+            catch {
+                storageFailed = true
+                message = String(localized: "Le journal de la session commune est illisible. Il reste conservé ; le minuteur local est verrouillé.")
+                blockingMessage = message
+            }
+        }
+    }
+
+    private func clearRetryFields(in journal: inout Journal) {
+        clearLocalRetryFields(in: &journal)
+        journal.accountAvailabilityFailure = false
+        journal.serverRetryObservedUptime = nil
+        journal.serverRetryDeadlineUptime = nil
+        cloudRetryAfter = nil
+        cloudRetryNotBeforeUptime = nil
+    }
+
+    private func clearHistoryRetryFields(in journal: inout Journal) {
+        journal.historyRetryFailureCount = nil
+        journal.historyRetryObservedUptime = nil
+        journal.historyRetryDeadlineUptime = nil
+        journal.historyRetryPaused = nil
+        journal.historyFailureMessage = nil
+        historyRetryNotBeforeUptime = nil
+        historyRetryStoppedInMemory = false
+    }
+
+    private func clearVisibleHistoryFailure(_ previousMessage: String?) {
+        historyFailureMessage = nil
+        if message == previousMessage { message = nil }
+        if blockingMessage == previousMessage { blockingMessage = nil }
+    }
+
+    private func recordHistoryFailure(_ error: Error, permanent: Bool? = nil, message override: String? = nil) {
+        let isPermanent = permanent ?? Self.isPermanent(error)
+        var next = journal
+        let failureCount = max(0, next.historyRetryFailureCount ?? 0) + 1
+        next.historyRetryFailureCount = failureCount
+        let retryAfter = (error as? CKError).flatMap(CloudKitErrorRetryClassifier.retryAfterSeconds(in:))
+
+        let failureMessage: String
+        if let override {
+            next.historyRetryPaused = true
+            next.historyRetryObservedUptime = nil
+            next.historyRetryDeadlineUptime = nil
+            historyRetryNotBeforeUptime = nil
+            failureMessage = override
+        } else if isPermanent {
+            next.historyRetryPaused = true
+            next.historyRetryObservedUptime = nil
+            next.historyRetryDeadlineUptime = nil
+            historyRetryNotBeforeUptime = nil
+            failureMessage = String(localized: "Historique iCloud indisponible : le curseur est conservé et le minuteur local continue. Corrigez le problème, puis réessayez.")
+        } else if failureCount >= Self.maximumAutomaticFailures {
+            next.historyRetryPaused = true
+            if let retryAfter {
+                let observed = uptime()
+                let deadline = observed + retryAfter
+                next.historyRetryObservedUptime = observed
+                next.historyRetryDeadlineUptime = deadline
+                historyRetryNotBeforeUptime = deadline
+            } else {
+                next.historyRetryObservedUptime = nil
+                next.historyRetryDeadlineUptime = nil
+                historyRetryNotBeforeUptime = nil
+            }
+            failureMessage = String(localized: "Les nouvelles tentatives de l’historique iCloud sont suspendues. Aucune session n’a été ignorée. Vous pouvez réessayer.")
+        } else {
+            next.historyRetryPaused = false
+            let observed = uptime()
+            let exponent = min(max(failureCount - 1, 0), 6)
+            let nominalDelay = min(300, 5 * pow(2, Double(exponent)))
+            let jitterValue = retryJitter()
+            let jitter = jitterValue.isFinite ? min(max(jitterValue, 0), 1) : 0.5
+            let delay = max(nominalDelay * (0.9 + jitter * 0.2), retryAfter ?? 0)
+            let deadline = observed + delay
+            next.historyRetryObservedUptime = observed
+            next.historyRetryDeadlineUptime = deadline
+            historyRetryNotBeforeUptime = deadline
+            failureMessage = String(localized: "Lecture de l’historique iCloud temporairement indisponible. Aucune session n’a été ignorée ; une nouvelle tentative automatique est prévue.")
+        }
+        next.historyFailureMessage = failureMessage
+        let previousMessage = historyFailureMessage
+        do {
+            try persist(next, force: true)
+            historyRetryStoppedInMemory = false
+            historyFailureMessage = failureMessage
+        } catch {
+            // A history-feed bookkeeping failure must not take ownership of or stop
+            // the local timer. Stop automatic cursor work in this process and explain
+            // that the persisted cursor remains untouched.
+            historyRetryStoppedInMemory = true
+            historyFailureMessage = String(localized: "Historique iCloud indisponible : le curseur est conservé et le minuteur local continue. Corrigez le problème, puis réessayez.")
+        }
+        if blockingMessage == nil || blockingMessage == previousMessage { blockingMessage = historyFailureMessage }
+        if message == nil || message == previousMessage { message = historyFailureMessage }
+    }
+
+    func retryHistory() async {
+        guard canManuallyRetryHistory, !busy, journal.account != nil, transport != nil else { return }
+        let previousMessage = historyFailureMessage
+        var next = journal
+        clearHistoryRetryFields(in: &next)
+        do {
+            try persist(next, force: true)
+            clearVisibleHistoryFailure(previousMessage)
+            await synchronize()
+        } catch {
+            recordHistoryFailure(error, permanent: true,
+                message: String(localized: "Historique iCloud indisponible : le curseur est conservé et le minuteur local continue. Corrigez le problème, puis réessayez."))
+        }
+    }
+
+    private func clearLocalRetryFields(in journal: inout Journal) {
+        journal.retryFailureCount = 0
+        journal.retryObservedUptime = nil
+        journal.retryDeadlineUptime = nil
+        journal.automaticRetryPaused = false
+        journal.retryFailureMessage = nil
+        journal.accountAvailabilityFailure = false
+        transientRetryNotBeforeUptime = nil
+        rejectedCommand = false
+    }
+
+    private func recordTransientFailure(_ error: Error, retryAfter: TimeInterval? = nil) {
+        if Self.isPermanent(error) {
+            var next = journal
+            clearRetryFields(in: &next)
+            next.automaticRetryPaused = true
+            next.accountAvailabilityFailure = Self.isAccountAvailabilityFailure(error)
+            let diagnostic: String
+            if let cloud = error as? CKError, cloud.code == .quotaExceeded {
+                diagnostic = CloudTransportError.quotaExceeded.localizedDescription
+            } else if let cloud = error as? CKError, cloud.code == .notAuthenticated {
+                diagnostic = CloudTransportError.notAuthenticated.localizedDescription
+            } else {
+                diagnostic = error.localizedDescription
+            }
+            next.retryFailureMessage = String(localized: "Erreur permanente de synchronisation. Vérifie le compte, les droits ou la configuration avant de relancer ; les données locales et commandes en attente sont conservées.")
+                + " " + diagnostic
+            do { try persist(next) }
+            catch {
+                storageFailed = true
+                message = String(localized: "Le journal de la session commune est illisible. Il reste conservé ; le minuteur local est verrouillé.")
+                blockingMessage = message
+                return
+            }
+            message = next.retryFailureMessage
+            blockingMessage = message
+            return
+        }
+
+        let failures = consecutivePollingFailures + 1
+        let observed = uptime()
+        let base: TimeInterval = journal.pending != nil || journal.archiveReservation != nil
+            ? 2 : (journal.state?.terminal == false ? 15 : 60)
+        let nominal = min(300, base * pow(2, Double(min(max(failures - 1, 0), 7))))
+        let jitterValue = retryJitter()
+        let jitter = jitterValue.isFinite ? min(max(jitterValue, 0), 1) : 0.5
+        let delay = min(300, nominal * (0.9 + jitter * 0.2))
+        var next = journal
+        next.retryFailureCount = failures
+        next.retryFailureMessage = error.localizedDescription
+        next.automaticRetryPaused = false
+        if failures >= Self.maximumAutomaticFailures {
+            next.retryObservedUptime = nil
+            next.retryDeadlineUptime = nil
+            transientRetryNotBeforeUptime = nil
+        } else {
+            let deadline = observed + delay
+            next.retryObservedUptime = observed
+            next.retryDeadlineUptime = deadline
+            transientRetryNotBeforeUptime = deadline
+        }
+        next.accountAvailabilityFailure = false
+        if let retryAfter, retryAfter.isFinite, retryAfter > 0 {
+            next.serverRetryObservedUptime = observed
+            next.serverRetryDeadlineUptime = observed + retryAfter
+            cloudRetryAfter = retryAfter
+            cloudRetryNotBeforeUptime = observed + retryAfter
+        }
+        do { try persist(next) }
+        catch {
+            storageFailed = true
+            message = String(localized: "Le journal de la session commune est illisible. Il reste conservé ; le minuteur local est verrouillé.")
+            blockingMessage = message
+            return
+        }
+        if failures >= Self.maximumAutomaticFailures {
+            message = String(localized: "Les tentatives automatiques sont suspendues. Vos données locales sont conservées ; appuyez sur Réessayer pour continuer.")
+            blockingMessage = message
+        } else {
+            message = journal.pending != nil
+                ? String(localized: "Confirmation iCloud indisponible. La commande reste conservée ; réessayez à la reconnexion.")
+                : String(localized: "La lecture iCloud sera reprise sans modifier les données locales.")
+            blockingMessage = journal.pending == nil ? nil : message
+        }
+    }
+
+    private nonisolated static func isPermanent(_ error: Error) -> Bool {
+        if let transport = error as? CloudTransportError {
+            switch transport {
+            case .notAuthenticated, .accountRestricted, .accountChanged, .quotaExceeded, .invalidArchive:
+                return true
+            case .rateLimited, .networkUnavailable, .serverRecordChanged:
+                return false
+            }
+        }
+        if let shared = error as? SharedFocusError {
+            switch shared {
+            case .invalid: return true
+            case .accountChanged, .conflict, .staleSession, .staleCommand, .notApplicable: return true
+            case .unavailable, .uncertainClock: return false
+            }
+        }
+        guard let cloud = error as? CKError else { return true }
+        return !CloudKitErrorRetryClassifier.isRetryable(cloud)
+    }
+
+    private nonisolated static func isAccountAvailabilityFailure(_ error: Error) -> Bool {
+        if let transport = error as? CloudTransportError {
+            return transport == .notAuthenticated || transport == .accountRestricted
+        }
+        guard let cloud = error as? CKError else { return false }
+        return cloud.code == .notAuthenticated || cloud.code == .managedAccountRestricted
     }
 
     /// Keep a durable, fenced lease around the synchronous local transaction.
@@ -344,12 +867,38 @@ final class SharedFocusController {
     func remoteDataChanged() async {
         guard enabled else { return }
         if busy { remoteChangePending = true; return }
-        await synchronize()
+        await synchronize(automatic: true)
     }
 
     func synchronize(forceClock: Bool = false) async {
+        await synchronize(forceClock: forceClock, automatic: false)
+    }
+
+    private func synchronize(forceClock: Bool = false, automatic: Bool) async {
         guard !storageFailed, enabled, journal.suspended != true, !busy, let transport else { return }
-        if let retryNotBefore = cloudRetryNotBeforeUptime, uptime() < retryNotBefore { return }
+        if let retryNotBefore = cloudRetryNotBeforeUptime {
+            if uptime() < retryNotBefore { return }
+            recordServerRetryAfter(nil)
+        }
+        if automatic {
+            guard !automaticRetryPaused, !automaticRetryExhausted, !rejectedCommand else { return }
+            if let transientRetryNotBeforeUptime, uptime() < transientRetryNotBeforeUptime { return }
+        } else {
+            var next = journal
+            next.retryFailureCount = 0
+            next.retryObservedUptime = nil
+            next.retryDeadlineUptime = nil
+            next.automaticRetryPaused = false
+            next.retryFailureMessage = nil
+            do { try persist(next) }
+            catch {
+                storageFailed = true
+                message = String(localized: "Le journal de la session commune est illisible. Il reste conservé ; le minuteur local est verrouillé.")
+                blockingMessage = message
+                return
+            }
+            transientRetryNotBeforeUptime = nil
+        }
         let currentGeneration = generation
         busy = true
         defer {
@@ -365,7 +914,10 @@ final class SharedFocusController {
             guard currentGeneration == generation, !Task.isCancelled else { return }
             guard journal.account == nil || journal.account == account else { throw SharedFocusError.accountChanged }
             if journal.account == nil {
-                var next = journal; next.account = account; try persist(next)
+                var next = journal
+                next.account = account
+                next.containerIdentifier = transport.containerIdentifier
+                try persist(next)
             }
             if let id = journal.archiveReservation {
                 var fence = journal.archiveReservationFence
@@ -443,6 +995,8 @@ final class SharedFocusController {
             if next.pending?.command.id == submitted?.command.id { next.pending = nil }
             next.state = receipt.state
             next.changeToken = try token.map { try NSKeyedArchiver.archivedData(withRootObject: $0, requiringSecureCoding: true) }
+            clearRetryFields(in: &next)
+            next.commandNeedsReview = false
             try persist(next)
             if let submitted, submitted.title != nil, let state = acknowledgement.state,
                state.id == submitted.command.sessionID,
@@ -455,8 +1009,10 @@ final class SharedFocusController {
                     defaults.removeObject(forKey: "selectedFocusActivityID.v1")
                 }
             }
-            checkedAt = .now; message = nil; blockingMessage = nil; rejectedCommand = false
-            consecutivePollingFailures = 0
+            checkedAt = .now
+            message = historyFailureMessage
+            blockingMessage = historyFailureMessage
+            rejectedCommand = false
             cloudRetryAfter = nil
             cloudRetryNotBeforeUptime = nil
             if let state = receipt.state {
@@ -474,22 +1030,37 @@ final class SharedFocusController {
                 }
             }
             scheduleHistory(account: account, generation: currentGeneration, token: token)
-        } catch let error as CKError where error.code == .changeTokenExpired {
+        } catch let expiredError as CKError where expiredError.code == .changeTokenExpired {
             guard currentGeneration == generation else { return }
-            consecutivePollingFailures += 1
-            recordServerRetryAfter(error.retryAfterSeconds)
-            do { var next = journal; next.changeToken = nil; try persist(next) }
+            do { var next = journal; next.changeToken = nil; try persist(next, force: true) }
             catch {
-                storageFailed = true
-                message = String(localized: "Le journal de la session commune ne peut pas être actualisé. Il reste conservé ; le minuteur local est verrouillé.")
-                blockingMessage = message
+                recordHistoryFailure(error, permanent: true,
+                    message: String(localized: "Historique iCloud indisponible : le curseur est conservé et le minuteur local continue. Corrigez le problème, puis réessayez."))
+                recordTransientFailure(expiredError, retryAfter: CloudKitErrorRetryClassifier.retryAfterSeconds(in: expiredError))
                 return
             }
-            message = String(localized: "La lecture iCloud sera reprise sans modifier les données locales.")
-            blockingMessage = nil
+            recordTransientFailure(expiredError, retryAfter: CloudKitErrorRetryClassifier.retryAfterSeconds(in: expiredError))
         } catch let error as SharedFocusError where [.conflict, .staleSession, .staleCommand, .notApplicable].contains(error) {
             guard currentGeneration == generation else { return }
             rejectedCommand = true
+            var next = journal
+            next.commandNeedsReview = true
+            next.automaticRetryPaused = false
+            next.retryFailureCount = 0
+            next.retryObservedUptime = nil
+            next.retryDeadlineUptime = nil
+            next.serverRetryObservedUptime = nil
+            next.serverRetryDeadlineUptime = nil
+            do { try persist(next) }
+            catch {
+                storageFailed = true
+                message = String(localized: "Le journal de la session commune ne peut pas être enregistré. La commande reste conservée ; vérifie le stockage avant de reprendre.")
+                blockingMessage = message
+                return
+            }
+            cloudRetryAfter = nil
+            cloudRetryNotBeforeUptime = nil
+            transientRetryNotBeforeUptime = nil
             message = String(localized: "La session a changé sur un autre appareil. Actualisez avant de renouveler votre commande.")
             blockingMessage = message
         } catch SharedFocusError.accountChanged {
@@ -500,24 +1071,50 @@ final class SharedFocusController {
             blockingMessage = message
         } catch {
             guard currentGeneration == generation else { return }
-            consecutivePollingFailures += 1
-            recordServerRetryAfter((error as? CKError)?.retryAfterSeconds)
-            message = pending
-                ? String(localized: "Confirmation iCloud indisponible. La commande reste conservée ; réessayez à la reconnexion.")
-                : String(localized: "La lecture iCloud sera reprise sans modifier les données locales.")
-            blockingMessage = pending ? message : nil
+            recordTransientFailure(error, retryAfter: (error as? CKError).flatMap(CloudKitErrorRetryClassifier.retryAfterSeconds(in:)))
         }
     }
 
     private func scheduleHistory(account: String, generation expected: UUID, token initialToken: CKServerChangeToken?) {
-        guard historyTask == nil, let transport else { return }
+        guard historyTask == nil, let transport, !historyRetryStoppedInMemory,
+              journal.historyRetryPaused != true,
+              !(historyRetryNotBeforeUptime.map { uptime() < $0 } ?? false) else { return }
+        let taskToken = UUID()
+        historyTaskToken = taskToken
         historyTask = Task { [weak self] in
             guard let self else { return }
-            defer { if generation == expected { historyTask = nil } }
+            defer {
+                if historyTaskToken == taskToken {
+                    historyTask = nil
+                    historyTaskToken = nil
+                }
+            }
             var token = initialToken
+            var didResetExpiredToken = false
             do {
-                repeat {
-                    let page = try await transport.changes(account: account, since: token)
+                while true {
+                    let page: (completed: [SharedFocusState], token: CKServerChangeToken?, more: Bool)
+                    do {
+                        page = try await transport.changes(account: account, since: token)
+                    } catch let error as CKError where error.code == .changeTokenExpired {
+                        guard generation == expected, !Task.isCancelled else { return }
+                        guard !didResetExpiredToken else {
+                            recordHistoryFailure(error, permanent: true,
+                                message: String(localized: "Historique iCloud indisponible : le curseur est conservé et le minuteur local continue. Corrigez le problème, puis réessayez."))
+                            return
+                        }
+                        var updated = journal
+                        updated.changeToken = nil
+                        do { try persist(updated, force: true) }
+                        catch {
+                            recordHistoryFailure(error, permanent: true,
+                                message: String(localized: "Historique iCloud indisponible : le curseur est conservé et le minuteur local continue. Corrigez le problème, puis réessayez."))
+                            return
+                        }
+                        token = nil
+                        didResetExpiredToken = true
+                        continue
+                    }
                     guard generation == expected, !Task.isCancelled else { return }
                     for completed in page.completed { try materialize(completed); confirmed(completed) }
                     token = page.token
@@ -525,12 +1122,22 @@ final class SharedFocusController {
                     updated.changeToken = try token.map { try NSKeyedArchiver.archivedData(withRootObject: $0, requiringSecureCoding: true) }
                     try persist(updated)
                     if !page.more { break }
-                } while true
-            } catch let error as CKError where error.code == .changeTokenExpired {
-                guard generation == expected else { return }
-                var updated = journal; updated.changeToken = nil
-                try? persist(updated)
-            } catch { /* Retry at the next poll; canonical acknowledgement remains confirmed. */ }
+                }
+                guard generation == expected, !Task.isCancelled else { return }
+                let previousMessage = historyFailureMessage
+                var updated = journal
+                clearHistoryRetryFields(in: &updated)
+                do {
+                    try persist(updated)
+                    clearVisibleHistoryFailure(previousMessage)
+                } catch {
+                    recordHistoryFailure(error, permanent: true,
+                        message: String(localized: "Historique iCloud indisponible : le curseur est conservé et le minuteur local continue. Corrigez le problème, puis réessayez."))
+                }
+            } catch {
+                guard generation == expected, !Task.isCancelled else { return }
+                recordHistoryFailure(error)
+            }
         }
     }
 
@@ -555,7 +1162,7 @@ final class SharedFocusController {
     func resolveConflict() async {
         guard !busy, rejectedCommand else { return }
         do {
-            var next = journal; next.pending = nil; try persist(next)
+            var next = journal; next.pending = nil; next.commandNeedsReview = false; try persist(next)
             message = nil; blockingMessage = nil; rejectedCommand = false
             await synchronize()
         } catch {

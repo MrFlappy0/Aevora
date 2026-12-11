@@ -109,26 +109,48 @@ final class AevoraUITests: XCTestCase {
     }
 
     @MainActor
-    private func launchIsolatedApp(failSave: Bool = false) throws -> XCUIApplication {
+    private func launchIsolatedApp(
+        failSave: Bool = false,
+        languageCode: String = "fr",
+        localeCode: String? = nil,
+        interfaceStyle: String? = nil,
+        appearanceMode: Int? = nil,
+        preferredContentSizeCategory: String? = nil
+    ) throws -> XCUIApplication {
         let dirName = try XCTUnwrap(isolatedDirName)
         let suite = try XCTUnwrap(isolatedDefaultsSuite)
+        if let appearanceMode {
+            UserDefaults(suiteName: suite)?.set(appearanceMode, forKey: "appearanceMode")
+        }
+        let selectedLocale = localeCode ?? (languageCode == "en" ? "en_US" : "fr_FR")
         let app = XCUIApplication(bundleIdentifier: "com.theonoel.Aevora")
         #if os(macOS)
         app.launchArguments = [
-            "-AppleLanguages", "(fr)",
-            "-AppleLocale", "fr_FR",
+            "-AppleLanguages", "(\(languageCode))",
+            "-AppleLocale", selectedLocale,
             "-NSQuitAlwaysKeepsWindows", "NO",
             "-ApplePersistenceIgnoreState", "YES"
         ]
         #else
-        app.launchArguments = ["-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launchArguments = ["-AppleLanguages", "(\(languageCode))", "-AppleLocale", selectedLocale]
         #endif
+        // ContentView also reads the standard defaults domain. The argument domain
+        // keeps that read deterministic without writing to the developer's defaults.
+        if let appearanceMode {
+            app.launchArguments += ["-appearanceMode", "\(appearanceMode)"]
+        }
         // Keep first-run UI tests deterministic without persisting onboarding choices
         // into the developer's standard defaults domain.
         app.launchArguments += [
             "-welcome31.status", "existing",
             "-onboardingGuideDismissed.v1", "YES"
         ]
+        if let interfaceStyle {
+            app.launchArguments += ["-AppleInterfaceStyle", interfaceStyle]
+        }
+        if let preferredContentSizeCategory {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", preferredContentSizeCategory]
+        }
         var env: [String: String] = [
             "AEVORA_ISOLATED_VALIDATION_DIR": dirName,
             "AEVORA_ISOLATED_DEFAULTS_SUITE": suite
@@ -143,6 +165,45 @@ final class AevoraUITests: XCTestCase {
         _ = app.wait(for: .runningForeground, timeout: 5)
         #endif
         return app
+    }
+
+    @MainActor
+    private func saveVisualCapture(_ app: XCUIApplication, named name: String, collection: String? = nil) throws {
+#if os(macOS)
+        let screenshot = app.windows.firstMatch.screenshot()
+#else
+        let screenshot = app.screenshot()
+#endif
+        let attachment = XCTAttachment(screenshot: screenshot)
+        let appearance = collection.map { URL(fileURLWithPath: $0).lastPathComponent.lowercased() }
+        attachment.name = appearance.map { "product-\($0)-\(name)" } ?? name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+
+#if os(macOS)
+        // The macOS UI test runner is sandboxed away from the iCloud checkout.
+        // Keep the screenshot in the .xcresult attachment; the host can export it afterward.
+        print("Visual capture attached to XCTest result: \(name)")
+#else
+        let repositoryRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+let environment = ProcessInfo.processInfo.environment
+let deviceName = environment["SIMULATOR_DEVICE_NAME"] ?? "iOS Simulator"
+let runtimeVersion = environment["SIMULATOR_RUNTIME_VERSION"] ?? ProcessInfo.processInfo.operatingSystemVersionString
+let captureFolder = "\(deviceName)/iOS \(runtimeVersion)/en"
+        let collectionFolder = collection.map { "/\($0)" } ?? ""
+        let outputDirectory = repositoryRoot
+            .appendingPathComponent("Delivery/Visual Renaissance/Original Captures/\(captureFolder)\(collectionFolder)", isDirectory: true)
+        try FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
+
+        let outputURL = outputDirectory.appendingPathComponent("\(name).png")
+        if collection != nil, FileManager.default.fileExists(atPath: outputURL.path) {
+            throw NSError(domain: "AevoraUITests.VisualCapture", code: 1, userInfo: [NSLocalizedDescriptionKey: "Refusing to overwrite an existing reinvention capture: \(outputURL.path)"])
+        }
+        try screenshot.pngRepresentation.write(to: outputURL, options: .atomic)
+        print("Visual capture written to \(outputURL.path)")
+#endif
     }
 
     @MainActor
@@ -253,15 +314,26 @@ final class AevoraUITests: XCTestCase {
         let deadline = Date().addingTimeInterval(5)
         var openedOverflow = false
         while Date() < deadline {
-            let actions = [app.buttons.matching(identifier: label), app.menuItems.matching(identifier: label)]
-            if let action = actions.lazy.flatMap(\.allElementsBoundByIndex).first(where: \.isHittable) {
+            let actions = [
+                app.buttons.matching(identifier: label),
+                app.buttons.matching(NSPredicate(format: "label == %@", label)),
+                app.menuItems.matching(identifier: label),
+                app.menuItems.matching(NSPredicate(format: "label == %@", label))
+            ]
+            let candidates = actions.lazy.flatMap(\.allElementsBoundByIndex)
+            if let action = candidates.first(where: \.isHittable) {
                 action.tap()
                 return
             }
             if !openedOverflow {
-                let navigationOverflow = app.navigationBars.buttons["Plus"].firstMatch
-                let overflow = navigationOverflow.exists ? navigationOverflow : app.buttons["Plus"].firstMatch
-                if overflow.exists && overflow.isHittable {
+                let overflowLabels = ["Plus", "More"]
+                let navigationOverflow = overflowLabels
+                    .map { app.navigationBars.buttons[$0].firstMatch }
+                    .first(where: { $0.exists && $0.isHittable })
+                let generalOverflow = overflowLabels
+                    .map { app.buttons[$0].firstMatch }
+                    .first(where: { $0.exists && $0.isHittable })
+                if let overflow = navigationOverflow ?? generalOverflow, overflow.exists && overflow.isHittable {
                     overflow.tap()
                     openedOverflow = true
                 }
@@ -278,27 +350,47 @@ final class AevoraUITests: XCTestCase {
     @MainActor
     private func openHistorySessions(in app: XCUIApplication) {
         #if os(macOS)
-        let sidebarItem = app.outlines.staticTexts["Historique"].firstMatch
-        if sidebarItem.waitForExistence(timeout: 3) {
+        let historyLabels = ["Historique", "History"]
+        let sidebarItem = historyLabels
+            .map { app.outlines.staticTexts[$0].firstMatch }
+            .first(where: { $0.exists })
+        if let sidebarItem {
             clickOrTap(sidebarItem)
         } else {
-            let textItem = app.staticTexts["Historique"].firstMatch
-            if textItem.exists {
+            let textItem = historyLabels
+                .map { app.staticTexts[$0].firstMatch }
+                .first(where: { $0.exists })
+            if let textItem {
                 clickOrTap(textItem)
             } else {
-                let outlineBtn = app.outlines.buttons["Historique"].firstMatch
-                XCTAssertTrue(outlineBtn.waitForExistence(timeout: 5))
-                clickOrTap(outlineBtn)
+                let outlineBtn = historyLabels
+                    .map { app.outlines.buttons[$0].firstMatch }
+                    .first(where: { $0.exists })
+                if let outlineBtn {
+                    clickOrTap(outlineBtn)
+                } else {
+                    XCTFail("Onglet Historique/History introuvable")
+                    return
+                }
             }
         }
         #else
-        let tabBarButton = app.tabBars.buttons["Historique"].firstMatch
-        if tabBarButton.exists {
+        let historyLabels = ["Historique", "History"]
+        let tabBarButton = historyLabels
+            .map { app.tabBars.buttons[$0].firstMatch }
+            .first(where: { $0.exists })
+        if let tabBarButton {
             clickOrTap(tabBarButton)
         } else {
-            let navButton = app.buttons["Historique"].firstMatch
-            XCTAssertTrue(navButton.waitForExistence(timeout: 5))
-            clickOrTap(navButton)
+            let navButton = historyLabels
+                .map { app.buttons[$0].firstMatch }
+                .first(where: { $0.exists })
+            if let navButton {
+                clickOrTap(navButton)
+            } else {
+                XCTFail("Onglet Historique/History introuvable")
+                return
+            }
         }
         #endif
 
@@ -481,6 +573,280 @@ final class AevoraUITests: XCTestCase {
         tapHistoryToolbarAction("Voir l’historique", in: app)
         XCTAssertTrue(sessionTextMatches(taskTitle, in: app).firstMatch.waitForExistence(timeout: 5), "La session restaurée doit réapparaître dans l’historique actif")
     }
+
+    @MainActor
+    func testCaptureVisualKitFocusStates() throws {
+        let app = try launchIsolatedApp(languageCode: "en", localeCode: "en_US", interfaceStyle: "Light")
+        let start = app.buttons["Start"].firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 8), app.debugDescription)
+#if os(macOS)
+        let collection = "Product Reinvention Final 2026-12-10 v8/Mac"
+#else
+        let collection = "Runtime Visual Kit 2026-12-10 v8"
+#endif
+#if os(macOS)
+        // A Mac screenshot is the final action because the XCTest capture temporarily
+        // deactivates the app. Mac interaction is covered separately below.
+        XCTAssertTrue(start.isEnabled)
+        XCTAssertTrue(start.isHittable)
+        XCTAssertTrue(app.staticTexts["PREPARATION"].waitForExistence(timeout: 5), app.debugDescription)
+        try saveVisualCapture(app, named: "focus-ready", collection: collection)
+#else
+        try saveVisualCapture(app, named: "focus-ready", collection: collection)
+
+        start.tap()
+        let pause = app.buttons["Pause"].firstMatch
+        XCTAssertTrue(pause.waitForExistence(timeout: 5), app.debugDescription)
+        try saveVisualCapture(app, named: "focus-active", collection: collection)
+
+        pause.tap()
+        let resume = app.buttons["Resume"].firstMatch
+        XCTAssertTrue(resume.waitForExistence(timeout: 5), app.debugDescription)
+        try saveVisualCapture(app, named: "focus-paused", collection: collection)
+#endif
+    }
+
+#if os(macOS)
+    @MainActor
+    func testMacFocusStartRemainsClickableAt918x766WithInspector() throws {
+        let app = try launchIsolatedApp(languageCode: "en", localeCode: "en_US", interfaceStyle: "Light")
+        let window = app.windows.firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertEqual(window.frame.width, 918, accuracy: 1)
+        XCTAssertEqual(window.frame.height, 766, accuracy: 1)
+        XCTAssertTrue(app.staticTexts["PREPARATION"].waitForExistence(timeout: 5), app.debugDescription)
+
+        let start = app.buttons["Start"].firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(start.isEnabled)
+        XCTAssertTrue(start.isHittable)
+        start.click()
+        XCTAssertTrue(app.buttons["Pause"].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+    }
+#endif
+
+    @MainActor
+    private func openWorkspaceSection(_ title: String, in app: XCUIApplication) {
+        #if os(macOS)
+        let label = app.outlines.staticTexts[title].firstMatch
+        if label.exists && label.isHittable {
+            label.click()
+            return
+        }
+        let text = app.staticTexts[title].firstMatch
+        if text.exists && text.isHittable {
+            text.click()
+            return
+        }
+        let button = app.outlines.buttons[title].firstMatch
+        if button.exists && button.isHittable {
+            button.click()
+            return
+        }
+        XCTFail("Sidebar item not available: \(title). \(app.debugDescription)")
+        #else
+        tapButton([title], in: app)
+        #endif
+    }
+
+    @MainActor
+    func testCaptureVisualKitWorkspaceScreens() throws {
+        let app = try launchIsolatedApp(languageCode: "en", localeCode: "en_US", interfaceStyle: "Light")
+#if os(macOS)
+        let collection = "Product Reinvention Final 2026-12-10 v8/Mac"
+#else
+        let collection = "Runtime Visual Kit 2026-12-10 v8"
+#endif
+        openWorkspaceSection("Tasks", in: app)
+        for title in ["Prepare launch brief", "Review weekly insights", "Plan tomorrow’s focus"] {
+            tapButton(["Add Task"], in: app)
+            #if os(macOS)
+            let titleField = app.textFields["focus.task.editor.title"].firstMatch
+            #else
+            let titleField = app.textFields["Task Title"].firstMatch
+            #endif
+            XCTAssertTrue(titleField.waitForExistence(timeout: 5), app.debugDescription)
+            XCTAssertTrue(titleField.isHittable, "The task editor title field must be visible.")
+            #if os(macOS)
+            titleField.click()
+            #else
+            titleField.tap()
+            #endif
+            titleField.typeText(title)
+            tapButton(["Save"], in: app)
+            XCTAssertTrue(app.staticTexts[title].firstMatch.waitForExistence(timeout: 5), "The saved task must return to the visible queue. \(app.debugDescription)")
+        }
+        let firstTask = app.staticTexts["Prepare launch brief"].firstMatch
+        let secondTask = app.staticTexts["Review weekly insights"].firstMatch
+        let thirdTask = app.staticTexts["Plan tomorrow’s focus"].firstMatch
+        XCTAssertTrue(firstTask.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(firstTask.isHittable, "The first Tasks row must be visible and hit-testable. \(app.debugDescription)")
+        XCTAssertTrue(secondTask.isHittable, "The next Tasks row must also be visible. \(app.debugDescription)")
+        XCTAssertTrue(thirdTask.isHittable, "The third Tasks row must settle before the overview is captured. \(app.debugDescription)")
+        XCTAssertLessThan(firstTask.frame.minY, secondTask.frame.minY, "Tasks should retain their visible first-row order.")
+        XCTAssertLessThan(secondTask.frame.minY, thirdTask.frame.minY, "Tasks should retain the third row after the first two.")
+        try saveVisualCapture(app, named: "tasks-overview", collection: collection)
+        clickOrTap(firstTask)
+        let prepare = app.buttons["Prepare"].firstMatch
+        XCTAssertTrue(prepare.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(prepare.isHittable, "The selected task inspector action must be reachable.")
+        clickOrTap(prepare)
+        XCTAssertTrue(app.buttons["Start"].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        let preparedTitle = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS[c] %@", "Prepare launch brief"))
+            .firstMatch
+        XCTAssertTrue(preparedTitle.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(preparedTitle.isHittable, "The prepared task title must be visible in Focus.")
+
+        openWorkspaceSection("History", in: app)
+        tapHistoryToolbarAction("Add session", in: app)
+        let sessionTitleField = app.textFields["history.manualSession.title"].firstMatch
+        XCTAssertTrue(sessionTitleField.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(sessionTitleField.isHittable, "The manual session title field must be visible.")
+        #if os(macOS)
+        clickOrTap(sessionTitleField)
+        #else
+        sessionTitleField.tap()
+        #endif
+        sessionTitleField.typeText("Review product direction")
+        tapButton(["Save"], in: app)
+        tapButton(["Finish"], in: app)
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label CONTAINS[c] %@ OR value CONTAINS[c] %@", "1 session", "1 session")
+            ).firstMatch.waitForExistence(timeout: 5),
+            "The singular History count must use its localized form. \(app.debugDescription)"
+        )
+        try saveVisualCapture(app, named: "history-overview", collection: collection)
+
+        openHistorySessions(in: app)
+        try saveVisualCapture(app, named: "history-sessions", collection: collection)
+
+        openWorkspaceSection("Settings", in: app)
+        try saveVisualCapture(app, named: "settings-overview", collection: collection)
+    }
+
+#if os(iOS)
+    @MainActor
+    func testCaptureProductReinventionScreens() throws {
+        let appearances = [(mode: 1, name: "Light"), (mode: 2, name: "Dark")]
+        for appearance in appearances {
+            let app = try launchIsolatedApp(
+                languageCode: "en",
+                localeCode: "en_US",
+                interfaceStyle: appearance.name,
+                appearanceMode: appearance.mode
+            )
+
+            if appearance.mode == 1 {
+                openWorkspaceSection("Tasks", in: app)
+                for title in ["Prepare launch brief", "Review weekly insights", "Plan tomorrow’s focus"] {
+                    tapButton(["Add Task"], in: app)
+                    let titleField = app.textFields["Task Title"].firstMatch
+                    XCTAssertTrue(titleField.waitForExistence(timeout: 5), app.debugDescription)
+                    titleField.tap()
+                    titleField.typeText(title)
+                    tapButton(["Save"], in: app)
+                }
+
+                openWorkspaceSection("History", in: app)
+                tapHistoryToolbarAction("Add session", in: app)
+                let sessionTitleField = app.textFields["history.manualSession.title"].firstMatch
+                XCTAssertTrue(sessionTitleField.waitForExistence(timeout: 5), app.debugDescription)
+                sessionTitleField.tap()
+                sessionTitleField.typeText("Review product direction")
+                tapButton(["Save"], in: app)
+                tapButton(["Finish"], in: app)
+
+                // Reset transient List scroll position after fixture creation while
+                // keeping the isolated SwiftData store and defaults suite intact.
+                app.terminate()
+                app.launch()
+                XCTAssertTrue(app.buttons["Start"].firstMatch.waitForExistence(timeout: 8), app.debugDescription)
+            }
+
+            let collection = "Product Reinvention Final 2026-12-10 v7/\(appearance.name)"
+            openWorkspaceSection("Focus", in: app)
+            XCTAssertTrue(app.buttons["Start"].firstMatch.waitForExistence(timeout: 8), app.debugDescription)
+            try saveVisualCapture(app, named: "focus-overview", collection: collection)
+
+            openWorkspaceSection("Tasks", in: app)
+            XCTAssertTrue(app.staticTexts["Prepare launch brief"].firstMatch.waitForExistence(timeout: 8), app.debugDescription)
+            try saveVisualCapture(app, named: "tasks-overview", collection: collection)
+
+            openWorkspaceSection("History", in: app)
+            XCTAssertTrue(app.staticTexts["TODAY"].firstMatch.waitForExistence(timeout: 8), app.debugDescription)
+            try saveVisualCapture(app, named: "history-overview", collection: collection)
+            tapHistoryToolbarAction("Weekly review", in: app)
+            XCTAssertTrue(app.staticTexts["Your week"].firstMatch.waitForExistence(timeout: 8), app.debugDescription)
+            tapButton(["Next week"], in: app)
+            XCTAssertTrue(app.staticTexts["25 min"].firstMatch.waitForExistence(timeout: 8), app.debugDescription)
+            try saveVisualCapture(app, named: "weekly-review", collection: collection)
+
+            app.terminate()
+        }
+    }
+
+    @MainActor
+    func testCaptureHistoryAnnualAccessibilitySize() throws {
+        let app = try launchIsolatedApp(
+            languageCode: "en",
+            localeCode: "en_US",
+            interfaceStyle: "Light",
+            appearanceMode: 1,
+            preferredContentSizeCategory: "UICTContentSizeCategoryAccessibilityXXXL"
+        )
+
+        openWorkspaceSection("History", in: app)
+        tapHistoryToolbarAction("Add session", in: app)
+        let sessionTitleField = app.textFields["history.manualSession.title"].firstMatch
+        XCTAssertTrue(sessionTitleField.waitForExistence(timeout: 8), app.debugDescription)
+        sessionTitleField.tap()
+        sessionTitleField.typeText("Annual accessibility sample")
+        tapButton(["Save"], in: app)
+        tapButton(["Finish"], in: app)
+
+        let annualActivity = app.buttons.matching(
+            NSPredicate(format: "label CONTAINS %@", "Annual activity")
+        ).firstMatch
+        let deadline = Date().addingTimeInterval(8)
+        while Date() < deadline && (!annualActivity.exists || !annualActivity.isHittable) {
+            app.swipeUp()
+        }
+        XCTAssertTrue(annualActivity.exists && annualActivity.isHittable, app.debugDescription)
+        annualActivity.tap()
+
+        let annualHeading = app.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS %@", "Annual activity ·")
+        ).firstMatch
+        XCTAssertTrue(annualHeading.waitForExistence(timeout: 8), app.debugDescription)
+        let collection = "Product Reinvention AX5 Quarter Grid 2026-12-10 v4"
+        for quarter in 1...4 {
+            let shortcut = app.buttons["history.annual.quarter.\(quarter)"].firstMatch
+            XCTAssertTrue(shortcut.waitForExistence(timeout: 8), app.debugDescription)
+            XCTAssertTrue(shortcut.isHittable, "Quarter shortcut Q\(quarter) is not fully reachable. \(app.debugDescription)")
+        }
+        try saveVisualCapture(app, named: "history-annual-ax5-grid", collection: collection)
+
+        app.buttons["history.annual.quarter.4"].tap()
+        let octoberDay = app.buttons.matching(
+            NSPredicate(format: "label CONTAINS[c] %@", "October")
+        ).firstMatch
+        XCTAssertTrue(octoberDay.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertTrue(octoberDay.isHittable, "Q4 did not bring an October date into the accessible viewport. \(app.debugDescription)")
+        try saveVisualCapture(app, named: "history-annual-ax5-q4", collection: collection)
+
+        let legendDescription = app.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS %@", "Levels: 0, 1–29")
+        ).firstMatch
+        let legendDeadline = Date().addingTimeInterval(8)
+        while Date() < legendDeadline && (!legendDescription.exists || !legendDescription.isHittable) {
+            app.swipeUp()
+        }
+        XCTAssertTrue(legendDescription.exists && legendDescription.isHittable, app.debugDescription)
+        try saveVisualCapture(app, named: "history-annual-ax5-legend", collection: collection)
+    }
+#endif
 
     @MainActor
     func testPendingCompletionSaveErrorAndRetryRecovery() throws {

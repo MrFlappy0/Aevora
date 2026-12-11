@@ -1,3 +1,58 @@
+## Contrôle complet avant intégration sur main — 11 décembre 2026, 21:44 CET
+
+- Revue de l’arbre, du diff, des actifs, des livrables et de l’ascendance distante : branche candidate 26 commits devant `main`, aucun commit propre à `main` au dernier relevé. Les caches `.codex-validation-temporary/` et `scripts/__pycache__/` sont exclus du commit.
+- Deux défauts de test découverts avant intégration ont été corrigés : l’assertion du message History comparait du français malgré la locale anglaise; le test d’annulation du feed attendait une requête sans avoir activé la synchronisation. Les deux tests ciblés passent.
+- Run Xcode complet exact sur My Mac : **459 réussis, 0 échec, 1 ignoré**, dont 8 tests UI réussis. Build générique iOS via Xcode réussi. CloudSync + Shared Focus **73/73**; SwiftPM **168/168**.
+- Validation structurelle : `validate-static.py` PASS (1 158 clés, Swift 6 strict sur quatre cibles), `validate-agent-skills.py` PASS (31 skills), `git diff --check` PASS, catalogue JSON valide.
+- Validation navigateur responsive déjà consignée dans le rapport site; les modifications de ce tour ne touchent pas aux pages. Le site et les visuels restent locaux; aucun déploiement.
+- Restent partiels/non testés : transaction réelle CloudKit/APNs et convergence entre appareils, VoiceOver/haptique physiques, recette iPad physique, profilage Release signé. Aucune promesse de validation réelle n’est faite à partir des transports simulés.
+- Le propriétaire a explicitement autorisé l’intégration à `main`. Prochaine action : indexer les seuls livrables examinés, créer un commit conventionnel, pousser par fast-forward et relire le SHA de `origin/main`.
+
+## Audit iCloud ciblé et correction du retry History — 11 décembre 2026
+
+- **Quatre missions Luna Max effectivement déléguées :** CloudSync a vérifié la borne automatique, la persistance et l’échéance monotone; Shared Focus a vérifié les commandes et `retryAfter`; l’architecte lifecycle a trouvé une course possible au premier affichage et ajouté un nouvel enregistrement de présence après initialisation; le reviewer indépendant a contrôlé History, les chaînes et les contrats de migration.
+- **Correction prioritaire :** après huit erreurs du feed History, l’échéance `retryAfter` serveur est conservée malgré la suspension du retry automatique. Le bouton et `retryHistory()` attendent cette échéance; elle est enregistrée/restaurée, et aucun nouvel appel `changes()` ne part avant sa fin. Le délai s’applique à ce feed; les lectures canoniques Shared Focus demeurent indépendantes.
+- **Finition :** chaînes History et bouton traduits dans dix locales; assertions de tests rendues indépendantes de la langue; binding Swift corrigé dans la gestion du token expiré. Aucun changement de compte, suppression de données ou écriture CloudKit réelle.
+- **Validation exacte :** Xcode MCP, My Mac, **6/6 tests ciblés**; `python3 scripts/validate-static.py` passe (1 158 clés, concurrence stricte Swift 6 sur 4 cibles); `git diff --check` passe. Aucun test global n’a été relancé.
+- **À arbitrer/documenté :** la documentation 3.1 exige une confirmation de migration V1→V2, mais le code actuel migre automatiquement sous le consentement iCloud déjà activé. Aucun changement de politique appliqué. CloudKit réel, APNs et convergence interappareils restent non vérifiés.
+
+## Correction iCloud et contrôles finaux — 11 décembre 2026
+
+Les paragraphes ci-dessous décrivent l’étape précédant l’audit ciblé en tête de fichier; leurs mentions de tests non lancés sont historiques et remplacées par le run 6/6 final documenté dans `VALIDATION.md`.
+
+### Petite passe corrective suivante
+
+- Feed History Shared Focus : annulation et libération du slot au changement de génération, avec jeton de propriété afin qu’une tâche ancienne ne libère pas la place de sa remplaçante; test déterministe ajouté, non exécuté.
+- Erreur transitoire : état périmé signalé dans Focus avec la dernière lecture confirmée, sans bloquer le minuteur local; état de désactivation décrit correctement.
+- iOS : le lien ouvre les réglages Aevora, et le texte donne le chemin manuel vers iCloud.
+- **Quatre agents Luna Max utilisés :** l’architecte Swift a corrigé le slot du feed History et ajouté son test; l’agent fiabilité produit a rendu les erreurs transitoires visibles sans bloquer Focus local; l’agent iOS a clarifié l’accès aux réglages; le reviewer indépendant n’a trouvé aucun défaut critique et son point UX d’affichage dans Focus a été corrigé. Skills consultés : `aevora-architecture`, `aevora-continuity`, `aevora-design`, `aevora-quality`, `swift-concurrency-pro` et `swift-testing-pro`.
+- Aucun build/test, essai CloudKit réel, commit ou publication n’a été fait dans cette passe; la campagne a été volontairement différée. Voir `VALIDATION.md` pour les contrôles réellement faits et la prochaine étape.
+
+**Retour propriétaire postérieur :** le propriétaire rapporte que son test iCloud fonctionne. Le scénario/appareil n’étant pas précisé, cela confirme son essai manuel sans établir séparément propagation, conflit 60/38, reprise hors ligne ou APNs. L’ancienne sonde physique `noAccount` date d’avant ce retour; la sonde `noAccount` postérieure ciblait un simulateur, Xcode ne listant plus l’iPhone physique. Si une preuve détaillée est nécessaire, reconnecter l’iPhone à Xcode et consigner les scénarios réellement exercés dans `MANUAL_DEVICE_VALIDATION.md`.
+
+- **Audits réellement délégués** : quatre sous-agents ont examiné indépendamment le transport/compte, Shared Focus, les commandes d’erreur et la qualité CloudKit. La revue a trouvé la confusion entre retour du même compte et changement réel, une session partagée suspendue sans chemin fiable de reprise, un bouton manuel affiché avant `retryAfter`, des commandes d’interface sans effet et une aide inexacte pour l’archive illisible. Les missions et arbitrages sont détaillés dans `CLOUDKIT_RELIABILITY_REPORT.md`.
+- **Corrigé** : classification plus précise des statuts et erreurs partielles; validation du propriétaire autour des opérations; reprise automatique quand la même identité revient; réactivation explicite si le compte a vraiment changé; motif de suspension Shared Focus conservé après relance et reprise possible uniquement après vérification du compte d’origine; commande conservée; bouton manuel absent durant `retryAfter`; erreurs permanentes expliquées sans faux recours.
+- **Correctifs après les captures utilisateur** : le toggle iCloud peut lancer une vérification explicite du compte d’origine après un changement; son journal est aussi lié au conteneur. Focus ne sauvegarde plus l’attribution d’une tâche/projet avant confirmation du Shared Focus. L’opt-out ne déclenche plus une récupération de compte, et le délai serveur n’est pas effacé.
+- **Validation** : `python3 scripts/validate-static.py` et `git diff --check` passent (1 153 clés, Swift 6 strict sur 4 cibles). Les tests iCloud ciblés passent **6/6**, l’UI annuelle AX5 **1/1** séparément. Le plan complet sur `My Mac` passe **451/452, 0 échec, 1 test iPad ignoré**; le test complet a donc une preuve actuelle sur l’état final du code.
+- **Partiellement validé / non testé** : les tests de code iCloud sont simulés. La sonde physique en lecture seule du 11/12 (avant le retour positif du propriétaire) indiquait Mac `available`, iPhone `noAccount`; aucune transaction CloudKit/APNs n’a été instrumentée dans cette reprise. Le propriétaire rapporte depuis un essai fonctionnel, mais sans scénario détaillé; latence, quota, `retryAfter` serveur, APNs et convergence restent sans preuve indépendante.
+- **Prochaine action** : connecter manuellement l’iPhone au compte Development du Mac, confirmer `available` sur les deux, puis exécuter les étapes 60/38, hors ligne/reprise, relance et Shared Focus de `MANUAL_DEVICE_VALIDATION.md`. Aucun compte n’a été modifié; aucune écriture CloudKit Production ou publication n’a eu lieu.
+
+## Reprise finale — 11 décembre 2026
+
+- **Implémenté / préservé** : Focus prêt et contrôles hiérarchisés; Tasks comme intentions légères; History avec synthèse hebdomadaire/annuelle et navigation trimestrielle; retry CloudKit borné, persistant, respectant `retryAfter`; contrôle de provenance du compte. Aucun modèle tâche ni donnée utilisateur supprimé ou migré.
+- **Parcours exercés** : Mac XCUITest **444/444**, 0 omis, le 10/12 à 22:59; clic Start réellement exécuté à 918 × 766 pt puis Pause. iPad Air M4 **438/442**, 0 échec et quatre tests Mac non exécutés à 22:54. iPhone 18 Pro **437/442**, 0 échec, quatre tests Mac non exécutés et un test iPad ignoré à 22:49; le fallback AX `label`/`value` est inclus dans ce run final. SwiftPM **168/168 en 21 suites** à 22:29.
+- **Avant → après, supports** : dimensions exportées corrigées aux pixels réels; History iPhone utilise Sessions v7, iPad Summary v7; neuf compositions App Store aux tailles listées, sources et empreintes vérifiées; 11 anciens visuels déplacés sans altération sous Archive avec manifeste.
+- **Documentation** : quatre rapports release/design/CloudKit/appareils ajoutés; `CURRENT_STATE`, `TRANSFORMATION_PROGRESS`, `VALIDATION`, `CODEBASE_MAP` et cette passation alignés sur les preuves finales. Les résumés Xcode et limites sont détaillés dans `VALIDATION.md`.
+- **Ouvert / non prouvé** : appareils physiques; VoiceOver et Dynamic Type manuels; haptique; deux appareils CloudKit Development, APNs et convergence; Release signé, profilage, mémoire/fuites/énergie; revue propriétaire du texte et des captures; champs éditeur/support/URLs publics.
+- **Livraison** : changements gardés localement. Pas de commit, push, tag, versionnement, upload, publication du site, TestFlight ou CloudKit Production.
+
+## Suivi des recettes — 11 décembre 2026
+
+- **iPhone physique** : iPhone 18 Pro / iOS 27.2.1 autorisé par le propriétaire. Le scénario XCTest Focus→History, corbeille/restauration passe **1/1** sur stockage synthétique isolé. Le test de file Tasks/captures puis la tentative AX5 ont été interrompus sans résultat et ne sont pas comptés comme réussis.
+- **CloudKit réel — état de la sonde avant retour propriétaire** : le compte de test était annoncé prêt, mais le contrôle de conteneur donnait alors `available` sur My Mac et `noAccount` sur l’iPhone. Aucun changement de compte ni enregistrement n’a été fait. Depuis, le propriétaire rapporte que son essai fonctionne; Xcode liste actuellement `My Mac` et l’iPhone physique `Théo’s iPhone`. La lecture postérieure `noAccount` visait un simulateur.
+- **Site** : Chrome a inspecté Accueil, Support et Privacy en `file://` à 320/390/768/1280 px; aucun débordement horizontal ou message console. Les interactions principales et liens ont fonctionné. Pas d’audit HTTP, VoiceOver ou clavier complet; aucun fichier/site déployé.
+- **Suite** : gestes Mac manuels (inspecteur, redimensionnement, clavier), VoiceOver/Dynamic Type/haptique restent ouverts. La grille mise à jour est dans `MANUAL_DEVICE_VALIDATION.md`; preuves et limites détaillées dans `VALIDATION.md`.
+
 ## Environnement de développement Codex — 9 décembre 2026
 
 - Terminé : inventaire/revue des skills déjà présents, intégration du routage concis à `AGENTS.md`, carte déterministe des points d’entrée et empreinte de fraîcheur, consigne documentée des sources, outils, licences et limites.
@@ -577,3 +632,104 @@ Prochaine action exacte: résoudre/mesurer le plafond d’archive 100k avant d�
 ## Toolchain développeur Aevora — 9 décembre 2026
 
 Environnement Codex spécialisé configuré au niveau projet : dix skills Aevora et 21 skills tiers installés après audit de structure, scripts, compatibilité et licence; aucune configuration MCP, dépendance de site ou source applicative modifiée. Les routes de sélection et les limites sont documentées dans [DEVELOPER_TOOLCHAIN.md](DEVELOPER_TOOLCHAIN.md). Carte du code générable avec `python3 scripts/generate-codebase-map.py`. Vérification structurelle : 31 skills valides, dont dix personnalisés. Les suppressions locales antérieures sous `.agents/skills/` restent intactes.
+
+## Renaissance visuelle — reprise du 9 décembre 2026
+
+### Réalisé
+
+- Build macOS de baseline réussi et suite SwiftPM 162/162; preview Focus rendue et examinée sur Mac/iPhone. La direction de production existante reprend les principes DS-004 : cadran 300°, palette bleue mesurée, préparation latérale Mac, action principale évidente.
+- Corrigée localement la navigation du site aux largeurs ≤520 px : deux rangées, liens d’au moins 44 px de haut, état courant explicite et focus clavier visible. Cache CSS accueil/support mis à jour.
+- Ajout du test reproductible `testCaptureVisualKitFocusStates()` et de trois captures iPhone 18 Pro/iOS 27.2 exécutées en anglais avec stockage isolé : Focus prêt, actif et suspendu, 1206×2622 PNG. Galerie HTML locale et inventaire JSON/Markdown avec hashes générés par `scripts/generate-visual-assets.py`.
+
+### Reste à faire
+
+- Inspecter le site dans un navigateur à 320, 390, 768, 1280 et 1440 px; contrôler les liens, le menu, clavier, console et captures avant/après. Le navigateur a refusé l’ouverture `file:`; aucune recette visuelle web n’est revendiquée.
+- Revoir les écrans de production Focus, Tasks, History, Settings, onboarding, Menu Bar, Mini Player, widgets et Live Activities sur Mac/iPhone/iPad; valider layouts iPadOS en portrait/paysage et redimensionnement avec recettes adaptées.
+- Produire les captures originales de l’application réellement exécutée et les kits Website, App Store, Press, plus galerie locale, sources reproductibles et inventaire d’assets. Les previews observées ne sont pas déclarées captures marketing.
+
+La première série iPhone et la galerie sont maintenant présentes, mais ne constituent pas encore les séries iPad/Mac ni les compositions marketing finales. L’essai UI `My Mac` a échoué à initialiser l’automatisation; le résumé contradictoire du runner ne sert pas de preuve. Les captures Mac restent à obtenir avec un parcours Xcode valide.
+
+Le site publié a été observé à 320 et 390 px : la navigation chevauche les liens, ce qui correspond au défaut visé par la correction CSS locale, encore absente de la version publiée. La navigation `file:` du site local reste refusée; ne pas servir ces fichiers sous localhost pour contourner ce refus. Les vues locales à 320/390/768/1280/1440 px, clavier et console restent à vérifier dans une surface autorisée.
+
+Prochaine action exacte : faire examiner le site local dans une surface navigateur explicitement autorisée, valider la correction responsive aux cinq largeurs demandées et ses états clavier, puis poursuivre les previews par surface et les captures authentiques avant de produire les kits marketing.
+
+Après les éditions, `node --check website/assets/site.js` et `git diff --check` réussissent. `./scripts/validate.sh quick` atteint le contrôle statique puis s’arrête sur une traduction allemande absente dans `Aevora/Localizable.xcstrings`. Ce catalogue, non modifié lors du statut de reprise et hors de mon lot, reste intact; provenance à établir avant réexécution.
+
+### Complément de reprise — captures et intégration du site — 9 décembre 2026
+
+- Trois captures iPad Air 13-inch (M4) / iPadOS 27.2 ont rejoint les trois captures iPhone 18 Pro / iOS 27.2. Le test XCTest identifie maintenant le simulateur et runtime depuis son environnement au lieu d’écrire sous un chemin iPhone fixe.
+- La galerie/inventaire régénérés couvrent six originaux et une dérivation JPEG web. Chaque fichier original a un SHA-256, dimension, orientation, plateforme et indication de résolution App Store. La conversion iPhone 603 × 1311, ~93 Ko, est référencée dans le hero du site statique.
+- Les dimensions acceptées ont été vérifiées dans la documentation App Store Connect Apple actuelle et consignées dans le kit. Les captures iPhone/iPad correspondent à une taille listée et sont sans canal alpha; aucun habillage final App Store n’est validé.
+- Mac, autres surfaces natives, contenus Website/App Store/Press finalisés, site local en navigateur, audit accessibilité/performance web et livraison distante demeurent à faire.
+
+Prochaine action exacte : obtenir le rendu visuel du site local dans une surface navigateur explicitement autorisée; créer ensuite des compositions de kits fondées sur les originaux iPhone/iPad et reprendre la capture Mac avec un runner Xcode UI fonctionnel.
+
+### Couverture des vues principales — 9 décembre 2026
+
+Le second test UI de capture `testCaptureVisualKitWorkspaceScreens()` a été exécuté et réussi séparément sur iPhone 18 Pro puis iPad Air 13-inch (M4), OS 27.2. La galerie compte maintenant douze originaux : Focus prêt/actif/suspendu et états de première utilisation Tasks, History et Settings pour chaque appareil. Les vues de première utilisation n’illustrent pas encore des données de démonstration métier et ne constituent pas les séries App Store finales. L’essai déclenché avec `My Mac` actif a expiré avant l’automatisation; après sélection explicite d’iPhone, les deux destinations mobiles ont réussi.
+
+### Renaissance visuelle — production locale partielle, 9 décembre 2026
+
+- Captures réelles par XCTest isolé : Focus prêt/actif/suspendu, Tasks, History et Settings sur iPhone 18 Pro et iPad Air 13-inch (M4), soit 12 PNG originaux.
+- Série App Store composée et source Swift éditable : trois JPEG iPhone et trois iPad aux dimensions vérifiées; galerie et manifeste séparés, sans upload.
+- Press & Launch : exports horizontale, carrée et verticale réalisés depuis l’original Focus-ready; empreintes documentées, brouillons pour revue propriétaire.
+- Website Kit : hero de la page d’accueil branché sur une dérivation JPEG; le CSS du header mobile ≤520 px a été corrigé localement.
+- À poursuivre : déverrouillage physique puis capture native du Mac; inspection navigateur autorisée du checkout local; tailles 320/390/768/1280/1440 px, clavier, console et performance; compositions desktop/iPad, données non vides et comparatifs avant/après; rapport indépendant et validation consolidée.
+- La direction native existante a été inspectée en preview/captures, mais aucune refonte générale de vues Swift n’est établie dans cette passe. Ne pas revendiquer une renaissance complète de l’app avant une revue comparative qui justifie et valide tout ajustement produit.
+
+- Complément QA du site : inspection Playwright locale autorisée terminée sur 320/390/768/1280/1440 px; aucune largeur excédentaire, liens de navigation 44 px jusqu’à 768 px, skip link clavier et FAQ vérifiés, aperçu web Focus démarré, console sans erreurs ni avertissements. Captures de contrôle temporaires sous `/private/tmp/`; le point navigateur est clos. Mesures de performance, tests sur appareil et déploiement restent hors validation.
+
+- Mac : écran déverrouillé et fenêtre Focus inspectée dans CUA; aucun changement au compte iCloud. L’utilitaire de capture n’a produit aucun fichier (« could not create image from display »); la série Mac reste absente et l’avertissement de changement de compte empêche d’utiliser ce rendu comme marketing.
+- Destination Xcode restaurée et relue : scheme Aevora, iPhone 18 Pro / iOS 27.2.
+
+- Le contrôle Playwright couvre désormais accueil, Support et Privacy aux cinq largeurs; les trois pages n’ont pas de débordement ni erreur/avertissement console. Navigation clavier et FAQ exercées sur le parcours support. Revue de code SwiftUI Focus/Dial avec swiftui-accessibility-auditor sans défaut confirmé; recette VoiceOver réelle et Accessibility Inspector restent ouvertes.
+
+- Mise à jour visible du site : le hero est recomposé autour des nouvelles captures authentiques iPad + iPhone. Les dérivations JPEG optimisées, leurs sources/hashes, le README et les manifestes de galerie sont raccordés. Rendu contrôlé sur 320/768/1440, mesures sur les cinq largeurs, images chargées et console sans erreur; aucun déploiement.
+
+- Comparatifs avant/après Web créés et conservés pour 320 × 900 et 1440 × 900; before provient d’une archive read-only du HEAD initial, after du checkout courant. Ils documentent le défaut de nav mobile corrigé et le hero refait avec les captures authentiques iPad/iPhone.
+
+
+- Clôture de la tentative Mac : permission Terminal accordée temporairement par l’utilisateur, puis désactivée et vérifiée après échec de `screencapture -x -w` (code 134, erreur `dispatch_source_create`). Aucun PNG Mac ni composition Mac marketing; aucune modification de compte iCloud. Le dossier temporaire vide est retiré.
+- État de mission : livrables Website, App Store, Press & Launch, comparatifs et 12 captures simulées iPhone/iPad disponibles localement. Pas de refonte SwiftUI généralisée démontrée ni de captures Mac; les vues de Tasks/History restent des états initiaux. La validation `quick` conserve son échec de traduction allemande dans le diff préexistant du catalogue. Voir `VALIDATION.md` pour preuves et limites.
+
+
+## Visual Renaissance — clôture de la passe locale — 9 décembre 2026
+
+**Réalisé :** site et kits locaux raccordés à des visuels réels; comparatifs Web 320/1440 px; galerie/inventaire régénérés (14 captures); données synthétiques Tasks/History/Settings capturées sous XCTest isolé sur iPhone/iPad; correction de compression de la ligne History; validations finales quick, build macOS et contrôles syntaxiques réussis.
+
+**Skills effectivement appliqués :** `aevora-design` et `swiftui-pro` pour la revue et la correction de ligne History; les skills Web/Playwright documentés dans les entrées précédentes pour le site; `swiftui-accessibility-auditor` pour la revue code Focus/Dial.
+
+**À faire avant clôture globale :** conduire une comparaison et une harmonisation natives plus larges sur iPhone/iPad/Mac; produire et inspecter une capture Mac avec une méthode compatible sans élargir les permissions; valider sur matériel physique, VoiceOver et performances mesurées; consigner une revue indépendante complète. La capture macOS actuelle a échoué (code 134) et la permission Terminal est revenue à `off`. Aucun déploiement.
+
+
+## Mise à jour Visual Renaissance — captures Mac et kit App Store — 9 décembre 2026
+
+- Une capture Mac native a été obtenue par `AevoraUITests.testCaptureVisualKitFocusStates()` puis extraite de la pièce jointe XCTest dans `Delivery/Visual Renaissance/Original Captures/MacBook Pro/macOS 27.2.1/en/focus-ready.png`. Le PNG représente la seule fenêtre Aevora, en mode sombre, 1836 × 1532 px (918 × 766 pt à 2×). Il ne s’agit pas d’une capture du bureau. Les tests Mac ciblés de capture et d’action Start ont réussi séparément (1/1 chacun). L’accès Enregistrement de l’écran de Terminal est resté désactivé; aucun compte/réglage iCloud n’a été modifié.
+- Les exports App Store iPhone/iPad ont été actualisés : Focus, Tasks avec trois tâches synthétiques, et History avec une session synthétique. Le renderer Swift a produit six JPEG puis la galerie/manifeste ont été régénérés; dimensions et chemins source sont consignés. Mac n’a pas de composition App Store, car la capture 1836 × 1532 n’est pas au ratio 16:10 listé par Apple (ex. 1280 × 800).
+- `python3 scripts/generate-visual-assets.py` indexe 15 originaux; l’inventaire indique `Dark`, provenance `XCUIElement.screenshot(window)` et aucune correspondance App Store pour Mac. Le site et les kits restent locaux/non publiés.
+- Restent ouverts : série de captures/compositions Mac aux dimensions App Store, complétion des visuels Website/Press et variantes localisées, comparaison/inspection native plus large, validation physique, VoiceOver réelle et profilage mesuré. Les captures iPhone/iPad sont simulées, et l’avertissement de changement de compte vu dans la session interactive Mac n’a pas été traité.
+
+
+## Suite créative — Mac App Store et Press multi-appareil — 9 décembre 2026
+
+Le générateur `render-mac-app-store.swift` produit une composition Mac 1280 × 800 px à partir du PNG réel de fenêtre XCTest (18×1532, 918×766 pt à 2×). La galerie App Store comporte maintenant 7 exports : trois iPhone, trois iPad et un Mac Focus. `render-press-kit.swift` compose le visuel horizontal 2400 × 1350 avec les captures authentiques Mac sombre, iPad et iPhone; les exports carré et vertical restent centrés sur iPhone. Les trois tailles presse sont conservées. Les rendus et galeries ont été régénérés, puis l’horizontal et le Mac App Store ont été inspectés visuellement.
+
+La composition Mac d’App Store utilise la taille listée 1280 × 800, mais un seul état Mac Focus est actuellement disponible; la série Mac n’est pas encore narrative ou variée. Garder les copies en revue et aucune publication.
+
+
+## Website Kit — captures authentiques intégrées au parcours — 9 décembre 2026
+
+Les trois images de parcours auparavant visibles dans `website/index.html` ont été remplacées par les captures authentiques Focus Mac (fenêtre sombre), Tasks iPad (trois tâches synthétiques) et History iPad (une session synthétique). Le site utilise ainsi cinq exports JPEG liés au PNG source par `scripts/generate-website-assets.sh` et `scripts/generate-visual-assets.py`; l’inventaire contient leurs chemins et SHA-256. Les PNG originaux restent préservés. README Website Kit et textes alternatifs indiquent la plateforme et les données de démonstration. La section de parcours a été observée dans le navigateur local avec les slides Tasks et History visibles; les images se chargent. Le serveur loopback a été arrêté après l’inspection.
+
+Le navigateur Playwright CLI n’est pas installé; l’inspection visuelle de cette passe a utilisé CUA sur le site statique local, autorisé auparavant par l’utilisateur. Les mesures détaillées multi-largeurs et tests clavier/console sont celles de la QA Playwright antérieure; le CSS n’a pas changé dans cette retouche.
+
+
+## Captures Mac multi-surface — 9 décembre 2026
+
+`testCaptureVisualKitWorkspaceScreens()` exécute maintenant également les flux macOS à partir du stockage synthétique isolé. Le premier essai Xcode échouait car le champ Task Title n’avait pas de libellé de champ sur macOS; le champ de la feuille y est sélectionné via `app.textFields.firstMatch`, et les entrées sont renaviguées par la sidebar. La seconde exécution MCP Xcode a réussi **1/1**. Le résultat `.xcresult` contient quatre pièces jointes dont les noms et dimensions sont validés, extraites par `extract-mac-ui-captures.py` vers les originaux Mac. La capture Settings de fenêtre dédiée fait 1640 × 1240 (820 × 620 pt); les autres font 1836 × 1532 (918 × 766 pt).
+
+Le set Mac App Store contient désormais trois compositions Focus/Tasks/History en **1280 × 800**; la série complète App Store compte **9** exports. La galerie et son manifeste ont été reconstruits à partir des sources, et les compositions Tasks/History Mac ont été inspectées visuellement. La destination Xcode a été restaurée à iPhone 18 Pro / iOS 27.2.
+
+### Fermeture de la revue visuelle locale — 9 décembre 2026
+
+Le tableau Tasks Mac a reçu des minima de colonnes plus souples pour réduire la troncature dans les fenêtres compactes; le résumé sans estimation peut s’enrouler. Le test Workspace UI passe sur My Mac, iPhone 18 Pro et iPad Air 13-inch (M4), 1/1 par destination; `validate.sh quick` passe 162/162. Après extraction de la pièce jointe XCTest, la capture Mac Tasks et sa composition App Store ont été renouvelées et inspectées; une légère coupe supérieure du premier rang reste visible dans la capture et doit être revue en interaction. Les kits restent locaux. Restent hors preuve : recette physique, VoiceOver réelle, profilage Instruments et validation de service réel.

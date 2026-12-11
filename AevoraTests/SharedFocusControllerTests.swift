@@ -6,6 +6,7 @@ import Testing
 @testable import Aevora
 
 private actor SharedFocusTestTransport: SharedFocusTransporting {
+    nonisolated let containerIdentifier: String
     private var fetchContinuation: CheckedContinuation<Void, Never>?
     private var fetchObserver: CheckedContinuation<Void, Never>?
     private var reservationContinuation: CheckedContinuation<Void, Never>?
@@ -13,7 +14,12 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
     private var releaseContinuation: CheckedContinuation<Void, Never>?
     private var releaseObserver: CheckedContinuation<Void, Never>?
     private var nextFetchObserver: (after: Int, continuation: CheckedContinuation<Void, Never>)?
+    private var nextChangesObserver: (after: Int, continuation: CheckedContinuation<Void, Never>)?
+    private var changesContinuations: [CheckedContinuation<Void, Never>] = []
     private var suspendNextFetch = false
+    private var suspendedChanges = 0
+    private var nextChangesError: Error?
+    private var persistentChangesError: Error?
     private var suspendNextReservation = false
     private var suspendNextRelease = false
     private var leaseUptime: TimeInterval?
@@ -41,11 +47,27 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
         await withCheckedContinuation { fetchObserver = $0 }
     }
     func resumeFetch() { fetchContinuation?.resume(); fetchContinuation = nil }
+    func suspendNextChanges(count: Int = 1) { suspendedChanges += max(0, count) }
+    func waitForChanges(after count: Int) async {
+        if changesCount > count { return }
+        await withCheckedContinuation { nextChangesObserver = (count, $0) }
+    }
+    func resumeNextChanges() {
+        guard !changesContinuations.isEmpty else { return }
+        changesContinuations.removeFirst().resume()
+    }
+    func setChanges(_ states: [SharedFocusState]) { changeResults = states }
+    func failNextChanges(_ error: Error) { nextChangesError = error }
+    func setPersistentChangesError(_ error: Error?) { persistentChangesError = error }
     var current: SharedFocusState?
     var receipts: [SharedFocusState] = []
+    private var sentCommands: [(id: UUID, account: String)] = []
     var loseNextReply = false
     var nextFetchError: Error?
+    var nextSendError: Error?
     var fetchCount = 0
+    private(set) var changesCount = 0
+    private var changeResults: [SharedFocusState]?
     var scope = "account"
     var now = Date(timeIntervalSince1970: 100_000)
     var reservation: UUID?
@@ -53,13 +75,21 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
     var reservationExpiresAt: Date?
     var failRelease = false
     var loseNextReservationReply = false
+    init(containerIdentifier: String = "iCloud.test.aevora") {
+        self.containerIdentifier = containerIdentifier
+    }
     func account() -> String { scope }
     func changeAccount() { scope = "other" }
+    func setAccount(_ value: String) { scope = value }
+    func sentCommandCount(id: UUID, account: String) -> Int {
+        sentCommands.filter { $0.id == id && $0.account == account }.count
+    }
     func loseReply() { loseNextReply = true }
     func elapse(_ seconds: Double) { now += seconds }
     func setReleaseFailure(_ value: Bool) { failRelease = value }
     func loseReservationReply() { loseNextReservationReply = true }
     func failNextFetch(_ error: Error) { nextFetchError = error }
+    func failNextSend(_ error: Error) { nextSendError = error }
 
     func reserveArchive(id: UUID, account: String) async throws -> SharedFocusCloudStore.ArchiveLease {
         let suspendReply = suspendNextReservation
@@ -144,6 +174,11 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
         return receipt()
     }
     func send(_ command: SharedFocusCommand, account: String) throws -> SharedFocusCloudStore.Receipt {
+        sentCommands.append((command.id, account))
+        if let nextSendError {
+            self.nextSendError = nil
+            throw nextSendError
+        }
         guard let state = current else { throw SharedFocusError.staleSession }
         if state.id != command.sessionID,
            let finished = receipts.first(where: { $0.id == command.sessionID && $0.acceptedCommandIDs.contains(command.id) }) {
@@ -155,14 +190,271 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
         if loseNextReply { loseNextReply = false; throw SharedFocusError.unavailable }
         return receipt()
     }
-    func changes(account: String, since token: CKServerChangeToken?) -> (completed: [SharedFocusState], token: CKServerChangeToken?, more: Bool) {
-        (receipts, nil, false)
+    func changes(account: String, since token: CKServerChangeToken?) async throws -> (completed: [SharedFocusState], token: CKServerChangeToken?, more: Bool) {
+        changesCount += 1
+        if let observer = nextChangesObserver, changesCount > observer.after {
+            nextChangesObserver = nil
+            observer.continuation.resume()
+        }
+        if suspendedChanges > 0 {
+            suspendedChanges -= 1
+            await withCheckedContinuation { continuation in
+                changesContinuations.append(continuation)
+            }
+        }
+        if let persistentChangesError { throw persistentChangesError }
+        if let nextChangesError {
+            self.nextChangesError = nil
+            throw nextChangesError
+        }
+        return (changeResults ?? receipts, nil, false)
     }
 }
 
 @MainActor struct SharedFocusControllerTests {
     private func container() throws -> ModelContainer {
         try ModelContainer(for: Schema(PomodoroSchemaV3.models), configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+    }
+
+    @Test func legacyJournalDecodesWithoutRetryFields() throws {
+        let legacy = Data(#"{"enabled":true}"#.utf8)
+        let journal = try JSONDecoder().decode(SharedFocusController.Journal.self, from: legacy)
+        #expect(journal.enabled)
+        #expect(journal.retryFailureCount == nil)
+        #expect(journal.serverRetryDeadlineUptime == nil)
+        #expect(journal.automaticRetryPaused == nil)
+        #expect(journal.containerIdentifier == nil)
+    }
+
+    @Test func transientRetrySurvivesJournalRestartAndUptimeReset() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let storage = try container()
+        let transport = SharedFocusTestTransport()
+        var fakeUptime: TimeInterval = 10_000
+        let first = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: false, uptime: { fakeUptime }, retryJitter: { 0.5 })
+        first.setEnabled(true)
+        await first.synchronize()
+        await transport.failNextFetch(CKError(.networkUnavailable))
+        await first.remoteDataChanged()
+        #expect(await transport.fetchCount == 2)
+
+        fakeUptime = 5
+        let reopened = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: false, uptime: { fakeUptime }, retryJitter: { 0.5 })
+        await reopened.remoteDataChanged()
+        #expect(await transport.fetchCount == 2)
+        fakeUptime += 59.99
+        await reopened.remoteDataChanged()
+        #expect(await transport.fetchCount == 2)
+        fakeUptime += 0.02
+        await reopened.remoteDataChanged()
+        #expect(await transport.fetchCount == 3)
+        let journal = try JSONDecoder().decode(SharedFocusController.Journal.self, from: Data(contentsOf: url))
+        #expect(journal.retryFailureCount == 0)
+    }
+
+    @Test func retryAfterSurvivesJournalRestartAndRemainsServerMinimum() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let storage = try container()
+        let transport = SharedFocusTestTransport()
+        let retrySeconds: TimeInterval = 500
+        await transport.failNextFetch(CKError(.serviceUnavailable, userInfo: [CKErrorRetryAfterKey: retrySeconds]))
+        var fakeUptime: TimeInterval = 10_000
+        let first = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: false, uptime: { fakeUptime }, retryJitter: { 0 })
+        first.setEnabled(true)
+        await first.synchronize()
+        #expect(await transport.fetchCount == 1)
+
+        fakeUptime = 10
+        let reopened = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: false, uptime: { fakeUptime }, retryJitter: { 0 })
+        await reopened.remoteDataChanged()
+        await reopened.synchronize()
+        #expect(await transport.fetchCount == 1)
+        fakeUptime += retrySeconds - 0.01
+        await reopened.synchronize()
+        #expect(await transport.fetchCount == 1)
+        fakeUptime += 0.02
+        await reopened.synchronize()
+        #expect(await transport.fetchCount == 2)
+    }
+
+    @Test func retryAfterSurvivesSharedFocusOptOutAndReactivation() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let storage = try container()
+        let transport = SharedFocusTestTransport()
+        let retrySeconds: TimeInterval = 90
+        await transport.failNextFetch(CKError(.serviceUnavailable, userInfo: [CKErrorRetryAfterKey: retrySeconds]))
+        var fakeUptime: TimeInterval = 1_000
+        let controller = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: false, uptime: { fakeUptime }, retryJitter: { 0.5 })
+        controller.setEnabled(true)
+        await controller.synchronize()
+        #expect(await transport.fetchCount == 1)
+
+        controller.suspendForCloudOptOut()
+        let suspendedJournal = try JSONDecoder().decode(SharedFocusController.Journal.self, from: Data(contentsOf: url))
+        #expect(suspendedJournal.serverRetryDeadlineUptime == 1_000 + retrySeconds)
+        defaults.removeObject(forKey: "unifiedCloudReactivationRequired.v1")
+        controller.setEnabled(true)
+        await controller.synchronize()
+        #expect(await transport.fetchCount == 1)
+
+        fakeUptime += retrySeconds + 0.01
+        await controller.synchronize()
+        #expect(await transport.fetchCount == 2)
+    }
+
+    @Test func cloudOptOutReleasesSharedAuthorityAndKeepsLocalFocusUsable() async throws {
+        let suite = "SharedFocusOptOutLocal.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let storage = try container()
+        let timer = TimerSessionModel(defaults: defaults)
+        let controller = SharedFocusController(timer: timer, context: storage.mainContext,
+            defaults: defaults, transport: SharedFocusTestTransport(), storageURL: url,
+            automaticallyPolls: false)
+        controller.setEnabled(true)
+        await controller.synchronize()
+        #expect(controller.canStartFocus)
+
+        controller.suspendForCloudOptOut()
+
+        #expect(!controller.enabled)
+        #expect(!defaults.bool(forKey: "unifiedCloudReactivationRequired.v1"))
+        #expect(!timer.hasSharedAuthority)
+        #expect(timer.startOrPause(focusMinutes: 25, breakMinutes: 5,
+                                   taskTitle: "Local après opt-out", calendarIdentifier: "") != nil)
+    }
+
+    @Test func containerChangeFencesRetainedSharedCommand() async throws {
+        let suite = "SharedFocusContainerFence.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let storage = try container()
+        let originalTransport = SharedFocusTestTransport(containerIdentifier: "iCloud.original")
+        let original = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: originalTransport,
+            storageURL: url, automaticallyPolls: false)
+        original.setEnabled(true)
+        await original.synchronize()
+        let commandID = UUID()
+        try original.start(id: UUID(), title: "Retenue", minutes: 25, detail: nil,
+                           organization: nil, commandID: commandID)
+
+        let changedTransport = SharedFocusTestTransport(containerIdentifier: "iCloud.changed")
+        let restored = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: changedTransport,
+            storageURL: url, automaticallyPolls: false)
+        await restored.resumeOnOriginalAccount()
+
+        #expect(restored.requiresOriginalAccountReactivation)
+        #expect(!restored.canVerifyOriginalAccountReactivation)
+        #expect(restored.hasPendingCommand)
+        #expect(defaults.bool(forKey: "unifiedCloudReactivationRequired.v1"))
+        #expect(await changedTransport.sentCommandCount(id: commandID, account: "account") == 0)
+    }
+
+    @Test func unconfirmedSharedStartDoesNotSaveTaskAttribution() throws {
+        let suite = "SharedFocusStartPreflight.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let storage = try container()
+        let timer = TimerSessionModel(defaults: defaults)
+        let controller = SharedFocusController(timer: timer, context: storage.mainContext,
+            defaults: defaults, transport: SharedFocusTestTransport(), storageURL: url,
+            automaticallyPolls: false)
+        controller.setEnabled(true)
+        let coordinator = CalendarCoordinator(timerSession: timer, defaults: defaults,
+            publishesSurfaces: false, sharedFocusController: controller)
+        let task = FocusTask(title: "À conserver")
+        storage.mainContext.insert(task)
+        try storage.mainContext.save()
+
+        #expect(throws: SharedFocusError.unavailable) {
+            try coordinator.startFocus(attribution: .task(task.id), fallbackTitle: task.title,
+                                       in: storage.mainContext)
+        }
+        #expect(try storage.mainContext.fetchCount(FetchDescriptor<SessionOrganization>()) == 0)
+        #expect(try storage.mainContext.fetchCount(FetchDescriptor<SessionDetail>()) == 0)
+    }
+
+    @Test func automaticRetryBoundPersistsAndManualRetryResumes() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let storage = try container()
+        let retryMessage = String(localized: String.LocalizationValue(
+            "Les tentatives automatiques sont suspendues. Vos données locales sont conservées ; appuyez sur Réessayer pour continuer."),
+            bundle: Bundle.aevoraLocalized(for: .current), locale: .current)
+        let transport = SharedFocusTestTransport()
+        var fakeUptime: TimeInterval = 10_000
+        let controller = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: false, uptime: { fakeUptime }, retryJitter: { 0.5 })
+        controller.setEnabled(true)
+        await controller.synchronize()
+        for failure in 1...SharedFocusController.maximumAutomaticFailures {
+            await transport.failNextFetch(CKError(.networkUnavailable))
+            await controller.remoteDataChanged()
+            if failure < SharedFocusController.maximumAutomaticFailures { fakeUptime += 300 }
+        }
+        let exhaustedFetchCount = await transport.fetchCount
+        #expect(controller.automaticRetryExhausted)
+        #expect(controller.canManuallyRetry)
+        #expect(controller.blockingMessage?.contains(retryMessage) == true)
+        let reopened = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: false, uptime: { fakeUptime }, retryJitter: { 0.5 })
+        #expect(reopened.automaticRetryExhausted)
+        await reopened.remoteDataChanged()
+        #expect(await transport.fetchCount == exhaustedFetchCount)
+        await reopened.synchronize()
+        #expect(await transport.fetchCount == exhaustedFetchCount + 1)
+        #expect(!reopened.automaticRetryExhausted)
+    }
+
+    @Test func permanentReadFailureStopsPollingButOffersManualRetry() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let storage = try container()
+        let permanentErrorMessage = String(localized: String.LocalizationValue(
+            "Erreur permanente de synchronisation. Vérifie le compte, les droits ou la configuration avant de relancer ; les données locales et commandes en attente sont conservées."),
+            bundle: Bundle.aevoraLocalized(for: .current), locale: .current)
+        let transport = SharedFocusTestTransport()
+        let controller = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: false)
+        controller.setEnabled(true)
+        await transport.failNextFetch(CKError(.permissionFailure))
+        await controller.synchronize()
+        #expect(controller.automaticRetryPaused)
+        #expect(controller.canManuallyRetry)
+        #expect(controller.blockingMessage?.contains(permanentErrorMessage) == true)
+        await controller.remoteDataChanged()
+        #expect(await transport.fetchCount == 1)
     }
 
     @Test func automaticPollingSlowsAtRestAndBacksOffOnFailures() {
@@ -231,6 +523,284 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
         #expect(await transport.fetchCount == 1)
     }
 
+    @Test func cancelledHistoryTaskCannotClearReactivatedHistorySlot() async throws {
+        let suite = "SharedFocusHistoryGeneration.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
+        }
+
+        let storage = try container()
+        let transport = SharedFocusTestTransport()
+        let controller = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: false)
+        await transport.suspendNextChanges(count: 2)
+        controller.setEnabled(true)
+
+        let firstSync = Task { await controller.synchronize() }
+        await transport.waitForChanges(after: 0)
+        await firstSync.value
+
+        controller.setEnabled(false)
+        controller.setEnabled(true)
+        let startedAt = Date(timeIntervalSince1970: 100_000)
+        let finished = SharedFocusState(id: UUID(), originID: UUID(), originDevice: "Mac",
+            title: "Historique", startedAt: startedAt, phase: .completed, remainingSeconds: 0,
+            accumulatedSeconds: 60, completedAt: startedAt.addingTimeInterval(60))
+        await transport.setChanges([finished])
+
+        let secondSync = Task { await controller.synchronize() }
+        await transport.waitForChanges(after: 1)
+        await transport.resumeNextChanges() // Release the cancelled task first.
+        for _ in 0..<4 { await Task.yield() }
+
+        // A still-running new history task owns the slot. A stale completion must not
+        // make this synchronization start a third history request.
+        await controller.synchronize()
+        #expect(await transport.changesCount == 2)
+
+        await transport.resumeNextChanges()
+        await secondSync.value
+        for _ in 0..<4 { await Task.yield() }
+        let sessions = try storage.mainContext.fetch(FetchDescriptor<PomodoroSession>())
+        #expect(sessions.count == 1)
+        #expect(sessions.first?.sessionID == finished.id)
+    }
+
+    @Test func historyFeedTransientFailurePersistsBackoffAndResumes() async throws {
+        let suite = "SharedFocusHistoryRetry.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
+        }
+
+        let storage = try container()
+        let transport = SharedFocusTestTransport()
+        await transport.failNextChanges(CKError(.networkUnavailable))
+        var fakeUptime: TimeInterval = 10_000
+        let controller = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: false, uptime: { fakeUptime }, retryJitter: { 0 })
+        controller.setEnabled(true)
+        await controller.synchronize()
+        await transport.waitForChanges(after: 0)
+        for _ in 0..<32 {
+            if controller.historyFailureMessage != nil { break }
+            await Task.yield()
+        }
+
+        let failure = try #require(controller.historyFailureMessage)
+        #expect(!failure.isEmpty)
+        let persisted = try JSONDecoder().decode(SharedFocusController.Journal.self, from: Data(contentsOf: url))
+        #expect(persisted.historyRetryFailureCount == 1)
+        let deadline = try #require(persisted.historyRetryDeadlineUptime)
+
+        // A newly constructed controller restores both the warning and its backoff.
+        let reopened = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: false, uptime: { fakeUptime }, retryJitter: { 0 })
+        #expect(reopened.historyFailureMessage == failure)
+        fakeUptime = deadline + 1
+        await reopened.remoteDataChanged()
+        await transport.waitForChanges(after: 1)
+        for _ in 0..<32 {
+            if reopened.historyFailureMessage == nil { break }
+            await Task.yield()
+        }
+        #expect(await transport.changesCount == 2)
+        #expect(reopened.historyFailureMessage == nil)
+        let recovered = try JSONDecoder().decode(SharedFocusController.Journal.self, from: Data(contentsOf: url))
+        #expect(recovered.historyRetryFailureCount == nil)
+        #expect(recovered.historyRetryPaused != true)
+    }
+
+    @Test func exhaustedHistoryRetriesStillHonorServerRetryAfter() async throws {
+        let suite = "SharedFocusHistoryRetryAfter.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
+        }
+
+        let storage = try container()
+        let transport = SharedFocusTestTransport()
+        var fakeUptime: TimeInterval = 20_000
+        let controller = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: false, uptime: { fakeUptime }, retryJitter: { 0 })
+        controller.setEnabled(true)
+
+        for attempt in 1...SharedFocusController.maximumAutomaticFailures {
+            if attempt > 1 {
+                let previous = try JSONDecoder().decode(SharedFocusController.Journal.self,
+                    from: Data(contentsOf: url))
+                fakeUptime = try #require(previous.historyRetryDeadlineUptime) + 1
+                for _ in 0..<128 {
+                    if controller.canManuallyRetryHistory { break }
+                    await Task.yield()
+                }
+                #expect(controller.canManuallyRetryHistory)
+            }
+            let error: CKError
+            if attempt == SharedFocusController.maximumAutomaticFailures {
+                error = CKError(.serviceUnavailable, userInfo: [CKErrorRetryAfterKey: 500.0])
+            } else {
+                error = CKError(.networkUnavailable)
+            }
+            await transport.failNextChanges(error)
+            await controller.synchronize()
+            await transport.waitForChanges(after: attempt - 1)
+            for _ in 0..<128 {
+                let current = try JSONDecoder().decode(SharedFocusController.Journal.self,
+                    from: Data(contentsOf: url))
+                if current.historyRetryFailureCount == attempt { break }
+                await Task.yield()
+            }
+            let current = try JSONDecoder().decode(SharedFocusController.Journal.self,
+                from: Data(contentsOf: url))
+            #expect(current.historyRetryFailureCount == attempt)
+            if attempt < SharedFocusController.maximumAutomaticFailures {
+                #expect(!controller.canManuallyRetryHistory)
+            }
+        }
+
+        let exhausted = try JSONDecoder().decode(SharedFocusController.Journal.self,
+            from: Data(contentsOf: url))
+        let deadline = try #require(exhausted.historyRetryDeadlineUptime)
+        #expect(exhausted.historyRetryPaused == true)
+        #expect(deadline - fakeUptime == 500)
+        let reopened = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: false, uptime: { fakeUptime }, retryJitter: { 0 })
+        #expect(reopened.historyFailureMessage == controller.historyFailureMessage)
+        #expect(!reopened.canManuallyRetryHistory)
+        await reopened.remoteDataChanged()
+        #expect(await transport.changesCount == SharedFocusController.maximumAutomaticFailures)
+        fakeUptime = deadline - 0.01
+        #expect(!reopened.canManuallyRetryHistory)
+        fakeUptime = deadline + 0.01
+        #expect(reopened.canManuallyRetryHistory)
+    }
+
+    @Test func malformedHistoryFeedPausesWithoutBlockingFocusAndCanBeRetried() async throws {
+        let suite = "SharedFocusHistoryPermanent.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
+        }
+
+        let storage = try container()
+        let transport = SharedFocusTestTransport()
+        await transport.setPersistentChangesError(SharedFocusError.invalid)
+        let controller = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: false)
+        controller.setEnabled(true)
+        await controller.synchronize()
+        await transport.waitForChanges(after: 0)
+        for _ in 0..<32 {
+            if controller.historyFailureMessage != nil { break }
+            await Task.yield()
+        }
+
+        #expect(controller.historyFailureMessage != nil)
+        #expect(controller.canManuallyRetry)
+        #expect(controller.canStartFocus)
+        let persisted = try JSONDecoder().decode(SharedFocusController.Journal.self, from: Data(contentsOf: url))
+        #expect(persisted.historyRetryPaused == true)
+        await controller.remoteDataChanged()
+        #expect(await transport.changesCount == 1) // The permanent page is not hammered by polling.
+
+        await transport.setPersistentChangesError(nil)
+        await controller.retryHistory()
+        await transport.waitForChanges(after: 1)
+        for _ in 0..<32 {
+            if controller.historyFailureMessage == nil { break }
+            await Task.yield()
+        }
+        #expect(controller.historyFailureMessage == nil)
+        #expect(await transport.changesCount == 2)
+        #expect(controller.canStartFocus)
+    }
+
+    @Test func expiredHistoryTokenTriggersOneResetAndRetry() async throws {
+        let suite = "SharedFocusHistoryCursorReset.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
+        }
+
+        let storage = try container()
+        let transport = SharedFocusTestTransport()
+        await transport.failNextChanges(CKError(.changeTokenExpired))
+        let controller = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: false)
+        controller.setEnabled(true)
+        await controller.synchronize()
+        await transport.waitForChanges(after: 0)
+        await transport.waitForChanges(after: 1)
+        for _ in 0..<32 { await Task.yield() }
+
+        #expect(await transport.changesCount == 2)
+        #expect(controller.historyFailureMessage == nil)
+    }
+
+    @Test func failedHistoryCursorResetSurfacesRecoveryWithoutBlockingFocus() async throws {
+        let suite = "SharedFocusHistoryCursorWrite.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
+        }
+
+        let storage = try container()
+        let transport = SharedFocusTestTransport()
+        await transport.failNextChanges(CKError(.changeTokenExpired))
+        await transport.suspendNextChanges()
+        var failCursorReset = false
+        let writer: (URL, Data) throws -> Void = { destination, data in
+            let candidate = try JSONDecoder().decode(SharedFocusController.Journal.self, from: data)
+            if failCursorReset && candidate.changeToken == nil && candidate.historyFailureMessage == nil {
+                throw CocoaError(.fileWriteNoPermission)
+            }
+            try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(),
+                withIntermediateDirectories: true)
+            try data.write(to: destination, options: .atomic)
+        }
+        let controller = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: false, journalWriter: writer)
+        controller.setEnabled(true)
+        let synchronization = Task { await controller.synchronize() }
+        await transport.waitForChanges(after: 0)
+        failCursorReset = true
+        await transport.resumeNextChanges()
+        await synchronization.value
+        for _ in 0..<32 {
+            if controller.historyFailureMessage != nil { break }
+            await Task.yield()
+        }
+
+        let expectedRecoveryMessage = String(localized: "Historique iCloud indisponible : le curseur est conservé et le minuteur local continue. Corrigez le problème, puis réessayez.")
+        #expect(controller.historyFailureMessage == expectedRecoveryMessage)
+        #expect(controller.canStartFocus)
+        let persisted = try JSONDecoder().decode(SharedFocusController.Journal.self, from: Data(contentsOf: url))
+        #expect(persisted.historyFailureMessage == expectedRecoveryMessage)
+        #expect(await transport.changesCount == 1)
+    }
+
     @Test func serverRetryAfterCannotBeShortenedByJitterOrAnotherTrigger() async throws {
         let suite = UUID().uuidString
         let defaults = try #require(UserDefaults(suiteName: suite))
@@ -262,6 +832,43 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
         fakeUptime += 0.02
         await controller.synchronize()
         #expect(await transport.fetchCount == 2)
+    }
+
+    @Test func manualRetryWaitsForServerRetryAfterWithPendingCommand() async throws {
+        let suite = "SharedFocusManualRetryAfter.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let storage = try container()
+        let transport = SharedFocusTestTransport()
+        let retrySeconds: TimeInterval = 90
+        var fakeUptime: TimeInterval = 10_000
+        let controller = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: false, uptime: { fakeUptime }, retryJitter: { 0.5 })
+        controller.setEnabled(true)
+        await controller.synchronize()
+
+        let sessionID = UUID()
+        try controller.start(id: sessionID, title: "Focus", minutes: 25, detail: nil,
+            organization: nil, commandID: UUID())
+        await controller.synchronize()
+        let commandID = UUID()
+        try controller.enqueue(.pause, id: commandID)
+        await transport.failNextSend(CKError(.serviceUnavailable,
+            userInfo: [CKErrorRetryAfterKey: retrySeconds]))
+        await controller.synchronize()
+
+        #expect(controller.hasPendingCommand)
+        #expect(!controller.canManuallyRetry)
+        #expect(await transport.sentCommandCount(id: commandID, account: "account") == 1)
+
+        fakeUptime += retrySeconds - 0.01
+        #expect(!controller.canManuallyRetry)
+        fakeUptime += 0.02
+        #expect(controller.canManuallyRetry)
+        #expect(controller.hasPendingCommand)
+        #expect(await transport.sentCommandCount(id: commandID, account: "account") == 1)
     }
 
     @Test func commandQueuedDuringFetchSurvivesReadAndRestart() async throws {
@@ -506,6 +1113,7 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
             try await controller.withArchiveReservation { writes += 1 }
         }
         #expect(controller.pending)
+        #expect(!controller.hasPendingCommand)
         #expect(writes == 0)
 
         let restored = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
@@ -515,6 +1123,41 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
         #expect(!restored.pending)
         #expect(await transport.reservation == nil)
         #expect(writes == 0)
+    }
+
+    @Test func invalidationDuringRestoredReservationReleaseTriggersImmediateFollowUpFetch() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let transport = SharedFocusTestTransport()
+        let storage = try container()
+        let original = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: false)
+        original.setEnabled(true)
+        await original.synchronize()
+
+        await transport.loseReservationReply()
+        await #expect(throws: SharedFocusError.unavailable) {
+            try await original.withArchiveReservation { }
+        }
+        #expect(original.pending)
+        #expect(!original.hasPendingCommand)
+        let initialFetchCount = await transport.fetchCount
+
+        let restored = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: transport,
+            storageURL: url, automaticallyPolls: false)
+        await transport.suspendRelease()
+        let recovery = Task { await restored.synchronize() }
+        await transport.waitForRelease()
+        await restored.remoteDataChanged()
+        await transport.resumeRelease()
+        await recovery.value
+        await transport.waitForFetch(after: initialFetchCount + 1)
+        #expect(await transport.fetchCount == initialFetchCount + 2)
+        #expect(!restored.pending)
     }
 
     @Test func archiveLeaseUsesConservativeServerClockUncertaintyAndLegacyDate() throws {
@@ -655,12 +1298,58 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
         await controller.synchronize()
         #expect(controller.pending)
         #expect(controller.message != nil)
+        #expect(!controller.canManuallyRetry)
+        #expect(controller.requiresOriginalAccountReactivation)
         #expect(controller.checkedAt == nil)
         #expect(defaults.bool(forKey: "unifiedCloudReactivationRequired.v1"))
+        let restored = SharedFocusController(timer: TimerSessionModel(defaults: defaults), context: storage.mainContext,
+            defaults: defaults, transport: transport, storageURL: url, automaticallyPolls: false)
+        #expect(restored.blockingMessage == controller.blockingMessage)
+        #expect(restored.requiresOriginalAccountReactivation)
         #expect(timer.startOrPause(focusMinutes: 10, breakMinutes: 5, taskTitle: "Local", calendarIdentifier: "") == nil)
         #expect(timer.advance(to: .distantFuture, focusMinutes: 10, breakMinutes: 5) == nil)
         #expect(timer.pendingCompletion == nil)
         #expect(try storage.mainContext.fetchCount(FetchDescriptor<PomodoroSession>()) == 0)
+    }
+
+    @Test func retainedCommandResumesOnlyAfterExplicitOriginalAccountVerification() async throws {
+        let suite = "shared-focus-recovery-" + UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let storage = try container()
+        let transport = SharedFocusTestTransport()
+        let controller = SharedFocusController(timer: TimerSessionModel(defaults: defaults), context: storage.mainContext,
+            defaults: defaults, transport: transport, storageURL: url, automaticallyPolls: false)
+        controller.setEnabled(true)
+        await controller.synchronize()
+        let sessionID = UUID()
+        try controller.start(id: sessionID, title: "Focus", minutes: 10, detail: nil, organization: nil, commandID: UUID())
+        await controller.synchronize()
+        #expect(controller.state?.terminal == false)
+
+        let commandID = UUID()
+        try controller.enqueue(.pause, id: commandID)
+        await transport.changeAccount()
+        await controller.synchronize()
+        #expect(controller.requiresOriginalAccountReactivation)
+        #expect(controller.hasPendingCommand)
+
+        let restored = SharedFocusController(timer: TimerSessionModel(defaults: defaults), context: storage.mainContext,
+            defaults: defaults, transport: transport, storageURL: url, automaticallyPolls: false)
+        await restored.resumeOnOriginalAccount()
+        #expect(restored.requiresOriginalAccountReactivation)
+        #expect(restored.canVerifyOriginalAccountReactivation)
+        #expect(restored.hasPendingCommand)
+        #expect(await transport.sentCommandCount(id: commandID, account: "other") == 0)
+        #expect(defaults.bool(forKey: "unifiedCloudReactivationRequired.v1"))
+
+        await transport.setAccount("account")
+        await restored.resumeOnOriginalAccount()
+        #expect(!restored.requiresOriginalAccountReactivation)
+        #expect(!restored.hasPendingCommand)
+        #expect(await transport.sentCommandCount(id: commandID, account: "account") == 1)
+        #expect(defaults.bool(forKey: "unifiedCloudReactivationRequired.v1") == false)
     }
     @Test func threeDevicesConvergeDespiteStaleCommandsAndLostReply() async throws {
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)

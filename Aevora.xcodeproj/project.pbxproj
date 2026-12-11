@@ -42,13 +42,12 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		C00000000000000000001001 /* DEVELOPER_TOOLCHAIN.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = DEVELOPER_TOOLCHAIN.md; sourceTree = "<group>"; };
-		C00000000000000000001002 /* CODEBASE_MAP.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CODEBASE_MAP.md; sourceTree = "<group>"; };
 		120A1A99EE039A717FC77169 /* Configuration */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Configuration; sourceTree = "<group>"; };
 		2AF963A636F0EB829C39F730 /* PROJECT_CONTEXT.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = PROJECT_CONTEXT.md; sourceTree = "<group>"; };
 		3918CD6832A8657773A5258B /* Package.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Package.swift; sourceTree = "<group>"; };
 		6126950D10B7B650292D1D05 /* Aevora.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Aevora.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		692472AD49E104E7BA8720B8 /* ROADMAP.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = ROADMAP.md; sourceTree = "<group>"; };
+		9F0000000000000000000001 /* VISUAL_RENAISSANCE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = VISUAL_RENAISSANCE.md; sourceTree = "<group>"; };
 		A17D1700C000000000000001 /* AUDIT_PROGRESS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AUDIT_PROGRESS.md; sourceTree = "<group>"; };
 		A17D1700C000000000000002 /* ICLOUD_PRODUCTION.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = ICLOUD_PRODUCTION.md; sourceTree = "<group>"; };
 		A17D1700C000000000000101 /* DESIGN_SYSTEM.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = DESIGN_SYSTEM.md; sourceTree = "<group>"; };
@@ -66,6 +65,12 @@
 		A33E0C000000000000000002 /* docs/3.3enhance/RECETTE_APPAREILS_3_3.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = docs/3.3enhance/RECETTE_APPAREILS_3_3.md; sourceTree = SOURCE_ROOT; };
 		B10C10D00000000000000001 /* Aevora-Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = "Aevora-Debug.xcconfig"; path = "Configuration/Aevora-Debug.xcconfig"; sourceTree = SOURCE_ROOT; };
 		BEBC35C7AC1D06F4EBA0117B /* AevoraWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AevoraWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		C00000000000000000001001 /* DEVELOPER_TOOLCHAIN.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = DEVELOPER_TOOLCHAIN.md; sourceTree = "<group>"; };
+		C00000000000000000001002 /* CODEBASE_MAP.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CODEBASE_MAP.md; sourceTree = "<group>"; };
+		C00000000000000000001003 /* RELEASE_READINESS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = RELEASE_READINESS.md; sourceTree = "<group>"; };
+		C00000000000000000001004 /* DESIGN_AUDIT.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = DESIGN_AUDIT.md; sourceTree = "<group>"; };
+		C00000000000000000001005 /* CLOUDKIT_RELIABILITY_REPORT.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CLOUDKIT_RELIABILITY_REPORT.md; sourceTree = "<group>"; };
+		C00000000000000000001006 /* MANUAL_DEVICE_VALIDATION.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = MANUAL_DEVICE_VALIDATION.md; sourceTree = "<group>"; };
 		D267D9F44A173D80BED2E3AF /* AevoraTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AevoraTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		DD4F34BE1538C115C0B88825 /* AGENTS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AGENTS.md; sourceTree = "<group>"; };
 		E44AF84B30C06B4000CEB08D /* AevoraUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AevoraUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -147,6 +152,11 @@
 				B10C10D00000000000000001 /* Aevora-Debug.xcconfig */,
 				C00000000000000000001001 /* DEVELOPER_TOOLCHAIN.md */,
 				C00000000000000000001002 /* CODEBASE_MAP.md */,
+				C00000000000000000001003 /* RELEASE_READINESS.md */,
+				C00000000000000000001004 /* DESIGN_AUDIT.md */,
+				C00000000000000000001005 /* CLOUDKIT_RELIABILITY_REPORT.md */,
+				C00000000000000000001006 /* MANUAL_DEVICE_VALIDATION.md */,
+				9F0000000000000000000001 /* VISUAL_RENAISSANCE.md */,
 				C53B2DC5DCA1D152FD2DD73E /* Aevora */,
 				5FFD219C33DBE5F45F930F18 /* AevoraWidgets */,
 				FDE27960F432239541ED4F90 /* AevoraTests */,

@@ -1,0 +1,116 @@
+{
+  "generated_by": "Delivery/Visual Renaissance/scripts/generate-app-store-gallery.py",
+  "app_version": "3.4 (18)",
+  "generated_on": "2026-12-10",
+  "composition_count": 9,
+  "compositions": [
+    {
+      "path": "Delivery/Visual Renaissance/App Store Kit/Compositions/iPhone/01-focus.jpg",
+      "format": "JPEG",
+      "width": 1206,
+      "height": 2622,
+      "device": "iPhone 18 Pro",
+      "language": "English (en_US)",
+      "source_capture": "Delivery/Visual Renaissance/Original Captures/iPhone 18 Pro/iOS 27.2/en/Product Reinvention Final 2026-12-10 v6/Light/focus-overview.png",
+      "sha256": "c62cd789668ceef1937bd29fbe4e7adf50990ecde49aee3edb1885678dd854ac",
+      "uploaded": false,
+      "status": "current XCTest simulator composition from Light; source is authentic; copy and App Store presentation need owner review"
+    },
+    {
+      "path": "Delivery/Visual Renaissance/App Store Kit/Compositions/iPhone/02-tasks.jpg",
+      "format": "JPEG",
+      "width": 1206,
+      "height": 2622,
+      "device": "iPhone 18 Pro",
+      "language": "English (en_US)",
+      "source_capture": "Delivery/Visual Renaissance/Original Captures/iPhone 18 Pro/iOS 27.2/en/Product Reinvention Final 2026-12-10 v6/Light/tasks-overview.png",
+      "sha256": "97a5d6927791278ce2c831015e7e362e752bdb5be929b4e60fa512ed07775a2e",
+      "uploaded": false,
+      "status": "current XCTest simulator composition from Light; source is authentic; copy and App Store presentation need owner review"
+    },
+    {
+      "path": "Delivery/Visual Renaissance/App Store Kit/Compositions/iPhone/03-history.jpg",
+      "format": "JPEG",
+      "width": 1206,
+      "height": 2622,
+      "device": "iPhone 18 Pro",
+      "language": "English (en_US)",
+      "source_capture": "Delivery/Visual Renaissance/Original Captures/iPhone 18 Pro/iOS 27.2/en/Runtime Visual Kit 2026-12-10 v7/history-sessions.png",
+      "sha256": "3caa850eb626ce442bfd83fde664d3e08975aae290e397e9cc7f92cc5768bd7b",
+      "uploaded": false,
+      "status": "current XCTest simulator composition from Runtime Visual Kit 2026-12-10 v7; source is authentic; copy and App Store presentation need owner review"
+    },
+    {
+      "path": "Delivery/Visual Renaissance/App Store Kit/Compositions/iPad/01-focus.jpg",
+      "format": "JPEG",
+      "width": 2048,
+      "height": 2732,
+      "device": "iPad Air 13-inch (M4)",
+      "language": "English (en_US)",
+      "source_capture": "Delivery/Visual Renaissance/Original Captures/iPad Air 13-inch (M4)/iOS 27.2/en/Product Reinvention Final 2026-12-10 v6/Light/focus-overview.png",
+      "sha256": "5f487387ee121a85822be35924a45fe0d01d416fa39e9258e61f4abc96dda7a6",
+      "uploaded": false,
+      "status": "current XCTest simulator composition from Light; source is authentic; copy and App Store presentation need owner review"
+    },
+    {
+      "path": "Delivery/Visual Renaissance/App Store Kit/Compositions/iPad/02-tasks.jpg",
+      "format": "JPEG",
+      "width": 2048,
+      "height": 2732,
+      "device": "iPad Air 13-inch (M4)",
+      "language": "English (en_US)",
+      "source_capture": "Delivery/Visual Renaissance/Original Captures/iPad Air 13-inch (M4)/iOS 27.2/en/Product Reinvention Final 2026-12-10 v6/Light/tasks-overview.png",
+      "sha256": "e9bc20a7b0d5fa1611e9c8a8a143f1e93a4c18d2e94bedcaf1bfea30be11ef2e",
+      "uploaded": false,
+      "status": "current XCTest simulator composition from Light; source is authentic; copy and App Store presentation need owner review"
+    },
+    {
+      "path": "Delivery/Visual Renaissance/App Store Kit/Compositions/iPad/03-history.jpg",
+      "format": "JPEG",
+      "width": 2048,
+      "height": 2732,
+      "device": "iPad Air 13-inch (M4)",
+      "language": "English (en_US)",
+      "source_capture": "Delivery/Visual Renaissance/Original Captures/iPad Air 13-inch (M4)/iOS 27.2/en/Runtime Visual Kit 2026-12-10 v7/history-overview.png",
+      "sha256": "2895ce8e8e3e7a53b0ac6e58441a5418285195412caa67f727f0668aafd40068",
+      "uploaded": false,
+      "status": "current XCTest simulator composition from Runtime Visual Kit 2026-12-10 v7; source is authentic; copy and App Store presentation need owner review"
+    },
+    {
+      "path": "Delivery/Visual Renaissance/App Store Kit/Compositions/Mac/01-focus.jpg",
+      "format": "JPEG",
+      "width": 2560,
+      "height": 1600,
+      "device": "MacBook Pro",
+      "language": "English (en_US)",
+      "source_capture": "Delivery/Visual Renaissance/Original Captures/MacBook Pro/macOS 27.2.1/en/Product Reinvention Final 2026-12-10 v7/Mac/focus-ready.png",
+      "sha256": "c70650535649bfaed870e5032a4b90988df45cf15e500ab34a184d31a2057451",
+      "uploaded": false,
+      "status": "current v7 Mac XCTest window composition; owner review required"
+    },
+    {
+      "path": "Delivery/Visual Renaissance/App Store Kit/Compositions/Mac/02-tasks.jpg",
+      "format": "JPEG",
+      "width": 2560,
+      "height": 1600,
+      "device": "MacBook Pro",
+      "language": "English (en_US)",
+      "source_capture": "Delivery/Visual Renaissance/Original Captures/MacBook Pro/macOS 27.2.1/en/Product Reinvention Final 2026-12-10 v7/Mac/tasks-overview.png",
+      "sha256": "fa2953e31c5b635bc46261e4e34cf31ac37125c7af6ddbc5089f619059fec611",
+      "uploaded": false,
+      "status": "current v7 Mac XCTest window composition; owner review required"
+    },
+    {
+      "path": "Delivery/Visual Renaissance/App Store Kit/Compositions/Mac/03-history.jpg",
+      "format": "JPEG",
+      "width": 2560,
+      "height": 1600,
+      "device": "MacBook Pro",
+      "language": "English (en_US)",
+      "source_capture": "Delivery/Visual Renaissance/Original Captures/MacBook Pro/macOS 27.2.1/en/Product Reinvention Final 2026-12-10 v7/Mac/history-overview.png",
+      "sha256": "41a258729a678a1f873b8ce0052e08ecad95d5b8d4554ea65d6b6b3e0272b7d8",
+      "uploaded": false,
+      "status": "current v7 Mac XCTest window composition; owner review required"
+    }
+  ]
+}

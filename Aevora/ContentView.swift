@@ -210,6 +210,7 @@ struct ContentView: View {
                 calendarCoordinator.sharedFocus?.updateScenePresence(
                     sceneID: sharedFocusSceneID, isActive: false, focusVisible: false
                 )
+                CloudSyncService.shared.updateScenePresence(sceneID: sharedFocusSceneID, isActive: false)
             }
             .onOpenURL { url in
                 _ = sceneCoordinator.handleOpenURL(url, modelContext: modelContext)
@@ -272,6 +273,7 @@ struct ContentView: View {
             isActive: isActive,
             focusVisible: isActive && sceneCoordinator.selectedRoute == .focus
         )
+        CloudSyncService.shared.updateScenePresence(sceneID: sharedFocusSceneID, isActive: isActive)
     }
 
     var body: some View {
@@ -315,6 +317,7 @@ struct ContentView: View {
             .sheet(isPresented: $showsWelcome) { WelcomeExperience() }
             .task {
                 await sceneCoordinator.handleInitialAppearance(modelContext: modelContext)
+                updateSharedFocusScenePresence()
                 showsWelcome = calendarCoordinator.defaults.string(forKey: "welcome31.status") == "pending"
                     && !timerSession.hasStarted && timerSession.pendingCompletion == nil
             }

@@ -12,6 +12,18 @@ import CoreGraphics
 
 @Suite @MainActor
 struct MacFocusSurfaceTests {
+    #if !SWIFT_PACKAGE
+    @Test func durationDialMilestonesFollowTheSignatureScale() {
+        #expect(DurationDialMilestones.minutes == [15, 30, 45, 60, 90, 120, 150, 180])
+        let fractions = DurationDialMilestones.minutes.map(AevoraDialScale.fraction(forMinutes:))
+        #expect(fractions == fractions.sorted())
+        #expect(abs(fractions[3] - AevoraDialScale.pivotFraction) < 0.0001)
+        #expect(abs(AevoraDialScale.angleDegrees(forFraction: fractions[0]) - 165) < 0.0001)
+        #expect(abs(AevoraDialScale.angleDegrees(forFraction: fractions[7]) - 420) < 0.0001)
+    }
+
+    #endif
+
     @Test func preparationIsLocalAndResolvesEditedProfileAtStart() throws {
         let first = FocusProfile(id: "work", name: "Work", focusMinutes: 25, breakMinutes: 5)
         var draft = FocusPreparationDraft(title: "Plan", profileID: first.id, minutes: 25)

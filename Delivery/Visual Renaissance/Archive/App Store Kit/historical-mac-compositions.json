@@ -1,0 +1,44 @@
+{
+  "generated_by": "Archived from Delivery/Visual Renaissance/App Store Kit/compositions.json on 2026-12-10",
+  "app_version": "3.4 (18)",
+  "generated_on": "2026-12-10",
+  "composition_count": 3,
+  "compositions": [
+    {
+      "path": "Delivery/Visual Renaissance/Archive/App Store Kit/Compositions/Mac/01-focus.jpg",
+      "format": "JPEG",
+      "width": 1280,
+      "height": 800,
+      "device": "MacBook Pro",
+      "language": "English (en_US)",
+      "source_capture": "Delivery/Visual Renaissance/Original Captures/MacBook Pro/macOS 27.2.1/en/focus-ready.png",
+      "sha256": "1972086195ecda9d5864451b87a60b6f42d7abc7c449f4345f65fbab9059157b",
+      "uploaded": false,
+      "status": "historical Mac composition; source predates the final product reinvention and must be recaptured before use"
+    },
+    {
+      "path": "Delivery/Visual Renaissance/Archive/App Store Kit/Compositions/Mac/02-tasks.jpg",
+      "format": "JPEG",
+      "width": 1280,
+      "height": 800,
+      "device": "MacBook Pro",
+      "language": "English (en_US)",
+      "source_capture": "Delivery/Visual Renaissance/Original Captures/MacBook Pro/macOS 27.2.1/en/tasks-overview.png",
+      "sha256": "a3ded6eb695a903535ed94c8a983a8df25c455c11b0a02e95f5ea0e1468fb137",
+      "uploaded": false,
+      "status": "historical Mac composition; source predates the final product reinvention and must be recaptured before use"
+    },
+    {
+      "path": "Delivery/Visual Renaissance/Archive/App Store Kit/Compositions/Mac/03-history.jpg",
+      "format": "JPEG",
+      "width": 1280,
+      "height": 800,
+      "device": "MacBook Pro",
+      "language": "English (en_US)",
+      "source_capture": "Delivery/Visual Renaissance/Original Captures/MacBook Pro/macOS 27.2.1/en/history-overview.png",
+      "sha256": "0ab2a5ae70716f7296d65b0aca3d84beb44b6eae722f0dd3781925f3b9ed7af6",
+      "uploaded": false,
+      "status": "historical Mac composition; source predates the final product reinvention and must be recaptured before use"
+    }
+  ]
+}

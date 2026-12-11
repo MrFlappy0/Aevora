@@ -4,9 +4,9 @@ Générée par `python3 scripts/generate-codebase-map.py`. Cette carte facilite 
 
 ## Fraîcheur et provenance
 
-- Générée en UTC : `2026-12-09T17:38:55+00:00`.
-- Checkout : branche `codex/aevora-quality-continuity`, commit `0cd8ff88c3d3`, arbre de travail modifié (état des fichiers suivis au moment du scan).
-- Empreinte SHA-256 des entrées cartographiées : `4a04b28b2dde026b6bfec6bd1fe39b66f48eb959166541eb4bd8c28e76247bd8` (hors `CODEBASE_MAP.md`, donc vérifiable après commit).
+- Générée en UTC : `2026-12-10T22:08:49+00:00`.
+- Checkout : branche `codex/aevora-quality-continuity`, commit `a986bec825cb`, arbre de travail modifié (état des fichiers suivis au moment du scan).
+- Empreinte SHA-256 des entrées cartographiées : `c3e07b67a57f5da239183966204c63c84941560807a683274eeb5c855fb09914` (hors `CODEBASE_MAP.md`, donc vérifiable après commit).
 - Provenance : noms de cibles et groupes synchronisés depuis `Aevora.xcodeproj/project.pbxproj`; modules, symboles et chemins depuis les fichiers présents; liens SwiftPM déclarés depuis `Package.swift`.
 
 ## Cibles et modules
@@ -175,6 +175,7 @@ Générée par `python3 scripts/generate-codebase-map.py`. Cette carte facilite 
 - `AevoraUITests/AevoraUITests.swift`
 - `ci_scripts/ci_post_clone.sh`
 - `scripts/generate-codebase-map.py`
+- `scripts/generate-visual-assets.py`
 - `scripts/release-testflight.sh`
 - `scripts/test-cloud-test-configuration.py`
 - `scripts/validate-agent-skills.py`
@@ -184,13 +185,15 @@ Générée par `python3 scripts/generate-codebase-map.py`. Cette carte facilite 
 - `website/assets/device-continuity.svg`
 - `website/assets/focus-dial.svg`
 - `website/assets/focus-iphone.jpg`
-- `website/assets/focus-mac.jpg`
+- `website/assets/history-ipad.jpg`
 - `website/assets/history-mac.jpg`
 - `website/assets/icon.png`
 - `website/assets/session-context.svg`
 - `website/assets/site.css`
 - `website/assets/site.js`
 - `website/assets/tasks-ipad.jpg`
+- `website/assets/visual-renaissance-focus-ipad.jpg`
+- `website/assets/visual-renaissance-focus-iphone.jpg`
 - `website/index.html`
 - `website/privacy.html`
 - `website/support.html`

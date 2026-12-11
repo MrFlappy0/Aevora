@@ -70,6 +70,12 @@ struct FocusScreen: View {
     private var isPaused: Bool { presentation.isPaused }
     private var sessionContextID: UUID? { isBreak ? liveTimer?.lastCompletion?.id : liveTimer?.sessionID }
     private var hasPendingCompletion: Bool { presentation.isPendingCompletionSave }
+    private var sharedStartBlocked: Bool {
+        guard !isIntervalStarted,
+              let shared = CalendarCoordinator.shared.sharedFocus,
+              shared.enabled else { return false }
+        return !shared.canStartFocus
+    }
     private var activeProgress: Double { presentation.progress }
     private var isImmersed: Bool {
         isIntervalStarted && !hasPendingCompletion && (immersionOverride ?? immersionAutomatically)
@@ -99,6 +105,15 @@ struct FocusScreen: View {
         return projects.first(where: { $0.id == projectID })
     }
     private var profiles: [FocusProfile] { FocusProfile.read(storedProfiles) }
+    @ViewBuilder
+    private var sharedFocusAttention: some View {
+        if let shared = CalendarCoordinator.shared.sharedFocus,
+           shared.enabled,
+           shared.blockingMessage != nil || shared.message != nil || shared.pending
+            || !shared.available || shared.checkedAt == nil {
+            SharedFocusStatusView(controller: shared)
+        }
+    }
     private var activeMatchingProfile: FocusProfile? {
         profiles.first(where: { $0.focusMinutes == focusMinutes && $0.breakMinutes == breakMinutes })
     }
@@ -207,28 +222,20 @@ struct FocusScreen: View {
                         .accessibilityLabel(isImmersed ? "Quitter le mode immersion" : "Mode immersion")
                     }
                 }
-                if !isImmersed {
-                    ToolbarItem(placement: .automatic) {
-                        Button {
-                            showOnboardingGuide = true
-                        } label: {
-                            Image(systemName: "questionmark.circle")
+                ToolbarItem(placement: .automatic) {
+                    Menu {
+                        Button("Notes et activité", systemImage: "note.text") { showsSessionContext = true }
+                        if !isImmersed {
+                            Button("Guide d’accueil", systemImage: "questionmark.circle") {
+                                showOnboardingGuide = true
+                            }
                         }
-                        .help("Guide d’accueil")
-                        .accessibilityLabel("Guide d’accueil")
+                    } label: {
+                        Label("Plus d’options", systemImage: "ellipsis")
+                            .labelStyle(.iconOnly)
                     }
-                }
-                ToolbarItem(placement: .automatic) {
-                    Button("Notes et activité", systemImage: "note.text") { showsSessionContext = true }
-                }
-                ToolbarItem(placement: .automatic) {
-                    #if os(macOS)
-                    SettingsLink { Image(systemName: "gearshape") }
-                        .accessibilityLabel("Réglages")
-                    #else
-                    Button(action: onOpenSettings) { Image(systemName: "gearshape") }
-                        .accessibilityLabel("Réglages")
-                    #endif
+                    .help("Plus d’options")
+                    .accessibilityLabel("Plus d’options")
                 }
             }
             .sheet(isPresented: $showsSessionContext) {
@@ -428,7 +435,7 @@ struct FocusScreen: View {
                     ScrollViewReader { scrollProxy in
                         ScrollView {
                             VStack(spacing: stackSpacing) {
-                                SharedSessionStatusView()
+                                sharedFocusAttention
                                 if !usesCompactTimer { header }
                                 if hasPendingCompletion {
                                     AevoraErrorBanner(
@@ -485,7 +492,8 @@ struct FocusScreen: View {
                                     mobileContentHeight = newHeight
                                 }
                             }
-                            .frame(minHeight: requiresVerticalScroll ? 0 : availableViewportHeight, alignment: .center)
+                            .frame(minHeight: requiresVerticalScroll ? 0 : availableViewportHeight,
+                                   alignment: isIntervalStarted ? .center : .top)
                             .frame(maxWidth: .infinity)
                             .id("focusTopAnchor")
                             .animation(stateAnimation, value: transitionToken)
@@ -587,7 +595,7 @@ struct FocusScreen: View {
                 layout {
                     VStack(spacing: showsImmersedStage ? 18 : AevoraSpacing.lg) {
                         if !showsImmersedStage {
-                            SharedSessionStatusView()
+                            sharedFocusAttention
                         }
                         if showsImmersedStage {
                             HStack {
@@ -670,7 +678,8 @@ struct FocusScreen: View {
                 .padding(.horizontal, AevoraSpacing.xl)
                 .padding(.vertical, AevoraSpacing.md)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { padContentHeight = $0 }
-                .frame(minHeight: isTaskFocused ? nil : max(0, size.height))
+                .frame(minHeight: isTaskFocused ? nil : max(0, size.height),
+                       alignment: needsScroll ? .top : .center)
                 .id("padFocusTop")
             }
             .scrollDisabled(!needsScroll && !isTaskFocused)
@@ -714,7 +723,7 @@ struct FocusScreen: View {
             && landscapeTrailingContentHeight > landscapeTrailingViewportHeight + 1
         return HStack(spacing: 0) {
             VStack(spacing: AevoraSpacing.sm) {
-                SharedSessionStatusView()
+                sharedFocusAttention
                 Spacer(minLength: 4)
                 header
                 DurationDial(
@@ -1192,7 +1201,7 @@ struct FocusScreen: View {
                                 .buttonStyle(.plain)
                             }
                         } else {
-                            SharedSessionStatusView()
+                            sharedFocusAttention
                         }
                         Spacer(minLength: 0)
                         header
@@ -1420,7 +1429,9 @@ struct FocusScreen: View {
                     Text("À ton rythme.")
                 }
             }
-            .font(.title2.weight(.semibold))
+            .font(isIntervalStarted || isBreak || hasPendingCompletion || selectedTask != nil
+                  ? .title2.weight(.semibold)
+                  : .largeTitle.weight(.semibold))
             .foregroundStyle(palette.textPrimary)
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
             .multilineTextAlignment(.center)
@@ -2065,6 +2076,10 @@ struct FocusScreen: View {
             }
             .buttonStyle(AevoraPrimaryButtonStyle(role: semanticRole, fullWidth: fullWidth))
             .keyboardShortcut(.return, modifiers: .command)
+            .disabled(sharedStartBlocked)
+            .accessibilityHint(sharedStartBlocked
+                ? String(localized: "Attendez la confirmation iCloud avant de démarrer la session.")
+                : "")
             #if os(iOS)
             .hoverEffect(.highlight)
             #endif
@@ -2438,6 +2453,36 @@ private struct LiveFocusProgressTrack: View {
     .frame(width: 400, height: 600)
     .aevoraThemed()
 }
+
+#if os(iOS)
+#Preview("iPad portrait — Focus prêt") {
+    FocusScreen(
+        focusMinutes: .constant(25),
+        deadline: nil,
+        presentation: FocusPresentation(
+            state: .ready,
+            hasPendingCompletion: false,
+            remainingSeconds: 1_500,
+            deadline: nil,
+            focusMinutes: 25,
+            breakMinutes: 5,
+            progress: 1
+        ),
+        cycle: nil,
+        completedFocusCount: 0,
+        completion: nil,
+        taskName: .constant(""),
+        onStartPause: {},
+        onReset: {},
+        onNewFocus: {},
+        onSelectProfile: { _ in },
+        onOpenSettings: {}
+    )
+    .modelContainer(for: PomodoroSchemaV2.models, inMemory: true)
+    .frame(width: 1_032, height: 1_376)
+    .aevoraThemed()
+}
+#endif
 
 private struct FocusPreparationNotesField: View {
     @AppStorage("focusPreparationNote.v1") private var note = ""

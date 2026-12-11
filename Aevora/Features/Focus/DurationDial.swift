@@ -1,5 +1,9 @@
 import SwiftUI
 
+enum DurationDialMilestones {
+    static let minutes = [15, 30, 45, 60, 90, 120, 150, 180]
+}
+
 /// Aevora Signature 300° Interrupted Chronograph Dial.
 /// Sweeps 300° clockwise from 7 o'clock (120°) to 5 o'clock (420° / 60°),
 /// leaving a calm 60° aperture at 6 o'clock without permanent decorative halos.
@@ -416,6 +420,26 @@ struct DurationDial: View {
                     .offset(y: -innerTickR)
                     .rotationEffect(.degrees(deg + 90))
             }
+
+            if diameter >= 240 {
+                readinessScaleLabels(diameter: diameter, trackRadius: trackRadius, strokeWidth: strokeWidth)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func readinessScaleLabels(diameter: CGFloat, trackRadius: CGFloat, strokeWidth: CGFloat) -> some View {
+        let labelRadius = trackRadius - strokeWidth * 0.85 - (diameter >= 320 ? 22 : 18)
+
+        return ZStack {
+            ForEach(DurationDialMilestones.minutes, id: \.self) { minute in
+                let angle = AevoraDialScale.angleDegrees(forFraction: AevoraDialScale.fraction(forMinutes: minute))
+                let radians = angle * .pi / 180
+                Text(verbatim: String(minute))
+                    .font(.system(size: diameter >= 320 ? 9 : 8, weight: minute == AevoraDialScale.pivotMinutes ? .semibold : .medium).monospacedDigit())
+                    .foregroundStyle(minute == AevoraDialScale.pivotMinutes ? palette.statusText(for: .focus) : palette.textTertiary)
+                    .offset(x: cos(radians) * labelRadius, y: sin(radians) * labelRadius)
+            }
         }
         .accessibilityHidden(true)
     }
@@ -452,7 +476,6 @@ struct DurationDial: View {
         let pivotDeg = AevoraDialScale.angleDegrees(forFraction: AevoraDialScale.pivotFraction)
         let rad = pivotDeg * .pi / 180
         let outerSpan = trackRadius + strokeWidth * 0.65 + 4
-        let labelR = trackRadius - strokeWidth * 0.85 - (diameter >= 240 ? 18 : 14)
 
         ZStack {
             Capsule()
@@ -465,13 +488,6 @@ struct DurationDial: View {
                 .fill(ringTint)
                 .frame(width: 4.5, height: 4.5)
                 .offset(x: cos(rad) * outerSpan, y: sin(rad) * outerSpan)
-
-            if diameter >= 160 {
-                Text(verbatim: "60")
-                    .font(.system(size: diameter >= 260 ? 10.5 : 8.5, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(palette.statusText(for: .focus))
-                    .offset(x: cos(rad) * labelR, y: sin(rad) * labelR)
-            }
         }
         .accessibilityHidden(true)
     }

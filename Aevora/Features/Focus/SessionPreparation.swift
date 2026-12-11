@@ -257,6 +257,11 @@ nonisolated struct TaskWorkspaceFilter {
     var onlyUnassigned = false
     var status = 0
 
+    static func validProjectID(_ selectedID: UUID?, availableProjectIDs: [UUID]) -> UUID? {
+        guard let selectedID, availableProjectIDs.contains(selectedID) else { return nil }
+        return selectedID
+    }
+
     func matches(title: String, projectName: String?, taskProjectID: UUID?, completed: Bool) -> Bool {
         let search = query.trimmingCharacters(in: .whitespacesAndNewlines)
         return (status == 2 || (status == 0 ? !completed : completed))
@@ -264,5 +269,29 @@ nonisolated struct TaskWorkspaceFilter {
             && (!onlyUnassigned || taskProjectID == nil)
             && (search.isEmpty || title.localizedStandardContains(search)
                 || projectName?.localizedStandardContains(search) == true)
+    }
+}
+
+nonisolated enum TaskWorkspaceContentState: Equatable {
+    case emptyQueue
+    case filteredEmpty
+    case results(pending: Bool, finished: Bool)
+
+    static func resolve(totalTaskCount: Int, visiblePendingCount: Int, visibleFinishedCount: Int) -> Self {
+        guard totalTaskCount > 0 else { return .emptyQueue }
+        let showsPending = visiblePendingCount > 0
+        let showsFinished = visibleFinishedCount > 0
+        guard showsPending || showsFinished else { return .filteredEmpty }
+        return .results(pending: showsPending, finished: showsFinished)
+    }
+
+    var showsPending: Bool {
+        guard case .results(let pending, _) = self else { return false }
+        return pending
+    }
+
+    var showsFinished: Bool {
+        guard case .results(_, let finished) = self else { return false }
+        return finished
     }
 }

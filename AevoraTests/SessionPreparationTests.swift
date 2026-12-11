@@ -325,6 +325,27 @@ struct SessionPreparationTests {
 }
 
 struct TaskWorkspaceFilterTests {
+    @Test func contentStateDistinguishesAnEmptyQueueFromFiltersWithNoMatches() {
+        #expect(TaskWorkspaceContentState.resolve(totalTaskCount: 0, visiblePendingCount: 0, visibleFinishedCount: 0) == .emptyQueue)
+        #expect(TaskWorkspaceContentState.resolve(totalTaskCount: 2, visiblePendingCount: 0, visibleFinishedCount: 0) == .filteredEmpty)
+        #expect(TaskWorkspaceContentState.resolve(totalTaskCount: 2, visiblePendingCount: 1, visibleFinishedCount: 0) == .results(pending: true, finished: false))
+    }
+
+    @Test func deletedProjectSelectionFallsBackToAllProjects() {
+        let deletedProjectID = UUID()
+        let remainingProjectID = UUID()
+        #expect(TaskWorkspaceFilter.validProjectID(nil, availableProjectIDs: [remainingProjectID]) == nil)
+        #expect(TaskWorkspaceFilter.validProjectID(deletedProjectID, availableProjectIDs: [remainingProjectID]) == nil)
+        #expect(TaskWorkspaceFilter.validProjectID(remainingProjectID, availableProjectIDs: [remainingProjectID]) == remainingProjectID)
+    }
+
+    @Test func finishedMatchesKeepTheFinishedSectionVisibleWithoutPendingTasks() {
+        let state = TaskWorkspaceContentState.resolve(totalTaskCount: 3, visiblePendingCount: 0, visibleFinishedCount: 3)
+        #expect(state == .results(pending: false, finished: true))
+        #expect(state.showsPending == false)
+        #expect(state.showsFinished)
+    }
+
     @Test func searchMatchesTitleAndProjectWithoutChangingAttribution() {
         let projectID = UUID()
         let filter = TaskWorkspaceFilter(query: "  equipe  ", projectID: projectID, status: 2)
@@ -333,11 +354,25 @@ struct TaskWorkspaceFilterTests {
         #expect(!filter.matches(title: "Équipe", projectName: nil, taskProjectID: UUID(), completed: false))
     }
 
+    @Test func renamedProjectUsesCurrentNameWithoutChangingTaskIdentity() {
+        let projectID = UUID()
+        let filter = TaskWorkspaceFilter(query: "nouveau projet", projectID: projectID, status: 2)
+        #expect(filter.matches(title: "Préparer le rapport", projectName: "Nouveau projet", taskProjectID: projectID, completed: false))
+        #expect(!filter.matches(title: "Préparer le rapport", projectName: "Ancien projet", taskProjectID: projectID, completed: false))
+        #expect(!filter.matches(title: "Préparer le rapport", projectName: "Nouveau projet", taskProjectID: UUID(), completed: false))
+    }
+
     @Test func unassignedAndCompletionFiltersAreIndependent() {
         let pending = TaskWorkspaceFilter(onlyUnassigned: true)
         #expect(pending.matches(title: "自由标题", projectName: nil, taskProjectID: nil, completed: false))
         #expect(!pending.matches(title: "Libre", projectName: nil, taskProjectID: UUID(), completed: false))
         #expect(!pending.matches(title: "Libre", projectName: nil, taskProjectID: nil, completed: true))
         #expect(TaskWorkspaceFilter(status: 1).matches(title: "Terminée", projectName: nil, taskProjectID: nil, completed: true))
+    }
+
+    @Test func allStatusesFilterIncludesPendingAndFinishedTasks() {
+        let filter = TaskWorkspaceFilter(status: 2)
+        #expect(filter.matches(title: "À faire", projectName: nil, taskProjectID: nil, completed: false))
+        #expect(filter.matches(title: "Terminée", projectName: nil, taskProjectID: nil, completed: true))
     }
 }

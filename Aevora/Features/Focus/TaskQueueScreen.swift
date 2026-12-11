@@ -36,8 +36,7 @@ struct TaskQueueScreen: View {
     private var pending: [FocusTask] { tasks.filter { $0.completedAt == nil } }
     private var finished: [FocusTask] { tasks.filter { $0.completedAt != nil } }
     private var activeProjectFilter: UUID? {
-        guard let id = selectedProjectFilter, projects.contains(where: { $0.id == id }) else { return nil }
-        return id
+        TaskWorkspaceFilter.validProjectID(selectedProjectFilter, availableProjectIDs: projects.map(\.id))
     }
 
     private func matchesMobileSearch(_ task: FocusTask, projectsByID: [UUID: FocusProject]) -> Bool {
@@ -56,61 +55,46 @@ struct TaskQueueScreen: View {
         )
         let filteredPending = pending.filter { matchesMobileSearch($0, projectsByID: metrics.projectsByID) }
         let filteredFinished = finished.filter { matchesMobileSearch($0, projectsByID: metrics.projectsByID) }
+        #if os(iOS)
+        let mobileContentState = TaskWorkspaceContentState.resolve(
+            totalTaskCount: tasks.count,
+            visiblePendingCount: filteredPending.count,
+            visibleFinishedCount: filteredFinished.count
+        )
+        #endif
         return NavigationStack {
             Group {
                 #if os(macOS)
                 desktopTasks(metrics: metrics)
                 #else
                 List {
-                    if pending.isEmpty && finished.isEmpty {
+                    if mobileContentState == .emptyQueue {
                         emptyQueueView
                             .listRowBackground(Color.clear)
                             .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 12, trailing: 0))
-                    } else if filteredPending.isEmpty && filteredFinished.isEmpty {
-                        AevoraEmptyState(
-                            symbol: searchText.isEmpty ? "folder" : "magnifyingglass",
-                            title: searchText.isEmpty ? "Aucune tâche dans ce projet" : "Aucun résultat",
-                            message: searchText.isEmpty ? "Ajoute une tâche ou affiche toute ta file pour continuer." : "Aucune tâche correspondante",
-                            role: .focus,
-                            actionTitle: "Voir toutes les tâches"
-                        ) {
-                            selectedProjectFilter = nil
-                            withoutProject = false
-                            searchText = ""
-                        }
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 12, trailing: 0))
-                    } else if filteredPending.isEmpty {
-                        AevoraEmptyState(
-                            symbol: searchText.isEmpty ? "folder" : "magnifyingglass",
-                            title: searchText.isEmpty ? "Aucune tâche dans ce projet" : "Aucun résultat",
-                            message: searchText.isEmpty ? "Ajoute une tâche ou affiche toute ta file pour continuer." : "Aucune tâche correspondante",
-                            role: .focus,
-                            actionTitle: "Voir toutes les tâches"
-                        ) {
-                            selectedProjectFilter = nil
-                            withoutProject = false
-                            searchText = ""
-                        }
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 12, trailing: 0))
+                    } else if mobileContentState == .filteredEmpty {
+                        mobileFilteredEmptyState
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 12, trailing: 0))
                     } else {
-                        Section {
-                            ForEach(filteredPending) { task in
-                                taskRow(task, metrics: metrics)
-                                    .moveDisabled(activeProjectFilter != nil || withoutProject || !searchText.isEmpty)
+                        if mobileContentState.showsPending {
+                            Section {
+                                ForEach(filteredPending) { task in
+                                    taskRow(task, metrics: metrics)
+                                        .moveDisabled(activeProjectFilter != nil || withoutProject || !searchText.isEmpty)
+                                }
+                                .onMove { source, destination in
+                                    guard activeProjectFilter == nil, !withoutProject, searchText.isEmpty else { return }
+                                    move(source: source, destination: destination)
+                                }
+                            } header: {
+                                Text("À faire")
+                            } footer: {
+                                Text("Choisir prépare la tâche sans démarrer le minuteur.")
                             }
-                            .onMove { source, destination in
-                                guard activeProjectFilter == nil, !withoutProject, searchText.isEmpty else { return }
-                                move(source: source, destination: destination)
-                            }
-                        } header: {
-                            Text("À faire")
-                        } footer: {
-                            Text("Choisir prépare la tâche sans démarrer le minuteur.")
                         }
                     }
-                    if !filteredFinished.isEmpty {
+                    if mobileContentState.showsFinished {
                         Section {
                             DisclosureGroup("Terminées", isExpanded: $showFinished) {
                                 ForEach(filteredFinished) { task in
@@ -242,6 +226,20 @@ struct TaskQueueScreen: View {
             : "\(minutes / 60) h \(minutes % 60) min"
     }
 
+    private var mobileFilteredEmptyState: some View {
+        AevoraEmptyState(
+            symbol: searchText.isEmpty ? "folder" : "magnifyingglass",
+            title: "Aucun résultat",
+            message: "Aucune tâche correspondante",
+            role: .focus,
+            actionTitle: "Voir toutes les tâches"
+        ) {
+            selectedProjectFilter = nil
+            withoutProject = false
+            searchText = ""
+        }
+    }
+
     #if os(macOS)
     private func desktopFilteredTasks(projectsByID: [UUID: FocusProject]) -> [FocusTask] {
         let filter = TaskWorkspaceFilter(query: searchText, projectID: activeProjectFilter,
@@ -255,16 +253,33 @@ struct TaskQueueScreen: View {
 
     private func desktopTasks(metrics: TaskQueueMetrics) -> some View {
         let filtered = desktopFilteredTasks(projectsByID: metrics.projectsByID)
+        let filteredCounts = filtered.reduce(into: (pending: 0, finished: 0)) { counts, task in
+            if task.completedAt == nil { counts.pending += 1 }
+            else { counts.finished += 1 }
+        }
+        let contentState = TaskWorkspaceContentState.resolve(
+            totalTaskCount: tasks.count,
+            visiblePendingCount: filteredCounts.pending,
+            visibleFinishedCount: filteredCounts.finished
+        )
         let selectedTask = tasks.first(where: { $0.id == desktopSelection })
         return VStack(spacing: 0) {
-            if tasks.isEmpty {
+            if contentState == .emptyQueue {
                 emptyQueueView
                     .padding(AevoraSpacing.xl)
                     .frame(maxWidth: 460)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if dynamicTypeSize.isAccessibilitySize {
-                List(filtered) { task in
-                    taskRow(task, metrics: metrics)
+                List {
+                    if contentState == .filteredEmpty {
+                        desktopFilteredEmptyState
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                    } else {
+                        ForEach(filtered) { task in
+                            taskRow(task, metrics: metrics)
+                        }
+                    }
                 }
             } else {
                 Table(filtered, selection: $desktopSelection) {
@@ -291,7 +306,7 @@ struct TaskQueueScreen: View {
                         .padding(.vertical, 4)
                         .help(task.title)
                     }
-                    .width(min: 200, ideal: 310)
+                    .width(min: 132, ideal: 260)
                     TableColumn("Projet") { task in
                         let project = task.projectID.flatMap { metrics.projectsByID[$0] }
                         HStack(spacing: 6) {
@@ -309,7 +324,7 @@ struct TaskQueueScreen: View {
                             .lineLimit(1)
                         }
                     }
-                    .width(min: 110, ideal: 150)
+                    .width(min: 82, ideal: 120)
                     TableColumn("Progression") { task in
                         let completed = metrics.counts[task.id, default: 0]
                         let recorded = metrics.recordedMinutes[task.id, default: 0]
@@ -341,6 +356,7 @@ struct TaskQueueScreen: View {
                                     Text("\(completed) sessions · Sans estimation")
                                         .font(.caption.monospacedDigit())
                                         .foregroundStyle(palette.textSecondary)
+                                        .lineLimit(2)
                                     if recorded > 0 {
                                         HStack(spacing: 4) {
                                             Text(verbatim: "·")
@@ -354,8 +370,9 @@ struct TaskQueueScreen: View {
                         }
                         .padding(.vertical, 4)
                     }
-                    .width(min: 185, ideal: 225)
+                    .width(min: 132, ideal: 190)
                 }
+                .alternatingRowBackgrounds(.disabled)
                 .contextMenu(forSelectionType: UUID.self) { ids in
                     if let id = ids.first, let task = tasks.first(where: { $0.id == id }) {
                         Button("Modifier") { editingTask = task }
@@ -375,23 +392,9 @@ struct TaskQueueScreen: View {
                     }
                 }
                 .overlay {
-                    if filtered.isEmpty {
-                        AevoraEmptyState(
-                            symbol: "line.3.horizontal.decrease.circle",
-                            title: "Aucun résultat",
-                            message: "Essaie une autre recherche ou réinitialise les filtres de projet et d’état.",
-                            role: .focus,
-                            actionTitle: "Effacer les filtres"
-                        ) {
-                            searchText = ""
-                            selectedProjectFilter = nil
-                            withoutProject = false
-                            statusFilter = 0
-                        }
-                        .frame(maxWidth: 420)
-                        .padding(AevoraSpacing.xl)
-                    }
+                    if contentState == .filteredEmpty { desktopFilteredEmptyState }
                 }
+                .padding(.top, 4)
             }
         }
         .background(palette.macWindowCanvas)
@@ -452,6 +455,24 @@ struct TaskQueueScreen: View {
             }
         }
     }
+
+    private var desktopFilteredEmptyState: some View {
+        AevoraEmptyState(
+            symbol: "line.3.horizontal.decrease.circle",
+            title: "Aucun résultat",
+            message: "Essaie une autre recherche ou réinitialise les filtres de projet et d’état.",
+            role: .focus,
+            actionTitle: "Effacer les filtres"
+        ) {
+            searchText = ""
+            selectedProjectFilter = nil
+            withoutProject = false
+            statusFilter = 2
+        }
+        .frame(maxWidth: 420)
+        .padding(AevoraSpacing.xl)
+    }
+
     #endif
 
     private var emptyQueueView: some View {
@@ -1116,6 +1137,7 @@ private struct TaskEditor: View {
         NavigationStack {
             Form {
                 TextField("Titre de la tâche", text: $title, axis: .vertical)
+                    .accessibilityIdentifier("focus.task.editor.title")
                 if !TitleValidation.normalize(title).isEmpty,
                    case .tooLongUTF8 = validationIssue,
                    let message = validationIssue?.localizedDescription {

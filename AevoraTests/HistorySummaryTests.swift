@@ -31,6 +31,17 @@ struct HistorySummaryTests {
         #expect(HistoryHeatmap.initialColumn(in: empty, now: try date(2027, 1, 1), calendar: calendar) == 0)
     }
 
+    @Test func heatmapIntensityUsesDocumentedDailyMinuteBands() {
+        #expect(HistoryHeatmapDay.intensityLevel(for: 0) == 0)
+        #expect(HistoryHeatmapDay.intensityLevel(for: 1) == 1)
+        #expect(HistoryHeatmapDay.intensityLevel(for: 29) == 1)
+        #expect(HistoryHeatmapDay.intensityLevel(for: 30) == 2)
+        #expect(HistoryHeatmapDay.intensityLevel(for: 59) == 2)
+        #expect(HistoryHeatmapDay.intensityLevel(for: 60) == 3)
+        #expect(HistoryHeatmapDay.intensityLevel(for: 119) == 3)
+        #expect(HistoryHeatmapDay.intensityLevel(for: 120) == 4)
+    }
+
     @Test func searchKeepsOrderAccentsAndRepeatedTitlesAndRefreshesAfterEdits() {
         let date = Date(timeIntervalSince1970: 0)
         let sessions = ["Café", "Lecture", "CAFÉ", "Café"].map {

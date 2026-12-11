@@ -157,7 +157,13 @@ struct HistoryScreen: View {
             Button("OK", role: .cancel) { operationError = nil }
         } message: { Text(operationError ?? "") }
         .sheet(isPresented: $showsManualSession) { ManualSessionSheet() }
-        .sheet(isPresented: $showsWeeklyReview) { WeeklyReviewScreen(searchQuery: searchText, projectFilter: projectFilter) }
+        .sheet(isPresented: $showsWeeklyReview) {
+            WeeklyReviewScreen(searchQuery: searchText, projectFilter: projectFilter)
+                #if os(iOS)
+                .presentationDetents([.large])
+                .presentationBackground(palette.canvas)
+                #endif
+        }
         .sheet(item: $editingSession) { session in
             HistoryTitleEditor(session: session)
         }
@@ -593,10 +599,21 @@ struct HistoryScreen: View {
                         }
                     )
                 } else if !showTrash {
-                    let insightLayout = hasWideMobileOverview && !dynamicTypeSize.isAccessibilitySize
-                        ? AnyLayout(HStackLayout(alignment: .top, spacing: AevoraSpacing.md))
-                        : AnyLayout(VStackLayout(spacing: AevoraSpacing.md))
-                    insightLayout {
+                    if hasWideMobileOverview && !dynamicTypeSize.isAccessibilitySize {
+                        HStack(alignment: .top, spacing: AevoraSpacing.md) {
+                            mobilePeriodChartCard(
+                                week: week,
+                                monthly: monthly,
+                                chartUnit: chartUnit,
+                                calendar: calendar,
+                                interval: interval
+                            )
+                            .frame(maxWidth: .infinity)
+
+                            mobileComparisonAndAveragesCard(comparison: comparison, averages: averages)
+                                .frame(maxWidth: .infinity)
+                        }
+                    } else {
                         mobilePeriodChartCard(
                             week: week,
                             monthly: monthly,
@@ -605,9 +622,6 @@ struct HistoryScreen: View {
                             interval: interval
                         )
                         .frame(maxWidth: .infinity)
-
-                        mobileComparisonAndAveragesCard(comparison: comparison, averages: averages)
-                            .frame(maxWidth: .infinity)
                     }
 
                     if !heatmapDays.isEmpty || averages.sessionCount > 0 {
@@ -1287,12 +1301,21 @@ struct HistoryScreen: View {
                 let yearLabel = heatmapReference.formatted(Date.FormatStyle().year().locale(locale))
 
                 NavigationLink {
-                    ScrollView {
-                        heatmapSection(days: heatmapDays, calendar: calendar, referenceDate: heatmapReference)
+                    ScrollViewReader { pageScrollProxy in
+                        ScrollView {
+                            heatmapSection(
+                                days: heatmapDays,
+                                calendar: calendar,
+                                referenceDate: heatmapReference,
+                                onQuarterSelected: {
+                                    pageScrollProxy.scrollTo("history.annual.calendar", anchor: .top)
+                                }
+                            )
                             .padding(.horizontal, AevoraPlatformMetrics.contentHorizontalMargin)
                             .padding(.vertical, AevoraSpacing.md)
+                        }
+                        .background(palette.canvas)
                     }
-                    .background(palette.canvas)
                     .navigationTitle("Historique")
                 } label: {
                     mobileNavigationRow(
@@ -1952,6 +1975,7 @@ struct HistoryScreen: View {
         today: HistorySummary,
         weeklyGoal: HistoryWeeklyGoalSummary?
     ) -> some View {
+        let localizedBundle = Bundle.aevoraLocalized(for: locale)
         let dailyProgress = dailyGoalMinutes > 0
             ? min(1.0, Double(today.minutes) / Double(dailyGoalMinutes))
             : 0
@@ -1967,7 +1991,7 @@ struct HistoryScreen: View {
                             Text(today.minutes.formattedDurationKey)
                                 .font(.title.weight(.semibold).monospacedDigit())
                                 .foregroundStyle(palette.textPrimary)
-                            Text("· \(today.count) sessions")
+                            Text(verbatim: "· \(String(localized: "\(today.count) sessions", bundle: localizedBundle, locale: locale))")
                                 .font(.subheadline.monospacedDigit())
                                 .foregroundStyle(palette.textSecondary)
                         }
@@ -2701,8 +2725,14 @@ struct HistoryScreen: View {
 
     #if !os(macOS)
     @ViewBuilder
-    private func heatmapSection(days: [HistoryHeatmapDay], calendar: Calendar, referenceDate: Date) -> some View {
+    private func heatmapSection(
+        days: [HistoryHeatmapDay],
+        calendar: Calendar,
+        referenceDate: Date,
+        onQuarterSelected: @escaping () -> Void
+    ) -> some View {
         let localizedBundle = Bundle.aevoraLocalized(for: locale)
+        let intensityLabels = ["0", "1–29", "30–59", "60–119", "120+"]
         let columns = HistoryHeatmap.weekColumns(from: days, calendar: calendar)
         let activeDays = days.filter { $0.minutes > 0 }.count
         let totalMinutes = days.reduce(0) { $0 + $1.minutes }
@@ -2721,9 +2751,12 @@ struct HistoryScreen: View {
         }
 
         let headerLayout = AnyLayout(VStackLayout(alignment: .leading, spacing: AevoraSpacing.sm))
-        let navigationLayout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-            : AnyLayout(HStackLayout(spacing: 6))
+        // Keep the year controls compact; at accessibility sizes this keeps
+        // the quarter shortcuts reachable in the first iPhone viewport.
+        let navigationLayout = AnyLayout(HStackLayout(spacing: 6))
+        let legendLayout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: AevoraSpacing.xs))
+            : AnyLayout(HStackLayout(spacing: AevoraSpacing.xs))
 
         AevoraCardSurface(cornerRadius: AevoraRadius.card, padding: AevoraSpacing.md) {
             ScrollViewReader { scrollProxy in
@@ -2787,23 +2820,58 @@ struct HistoryScreen: View {
                     }
 
                     if !showsHeatmapList && !quarterTargets.isEmpty {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 6) {
+                        if dynamicTypeSize.isAccessibilitySize {
+                            LazyVGrid(
+                                columns: [
+                                    GridItem(.flexible(), alignment: .leading),
+                                    GridItem(.flexible(), alignment: .leading)
+                                ],
+                                alignment: .leading,
+                                spacing: AevoraSpacing.xs
+                            ) {
                                 ForEach(0..<quarterTargets.count, id: \.self) { idx in
                                     let target = quarterTargets[idx]
                                     Button {
                                         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
                                             scrollProxy.scrollTo(target.column, anchor: .leading)
                                         }
+                                        onQuarterSelected()
                                     } label: {
                                         Text(target.label)
                                             .font(.caption.weight(.semibold).monospacedDigit())
                                             .foregroundStyle(palette.textSecondary)
                                             .padding(.horizontal, 12)
-                                            .frame(minHeight: AevoraPlatformMetrics.minControlHeight)
+                                            .frame(
+                                                maxWidth: .infinity,
+                                                minHeight: AevoraPlatformMetrics.minControlHeight,
+                                                alignment: .leading
+                                            )
                                             .background(palette.surfaceSecondary, in: Capsule())
                                     }
                                     .buttonStyle(.plain)
+                                    .accessibilityIdentifier("history.annual.quarter.\(idx + 1)")
+                                }
+                            }
+                        } else {
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 6) {
+                                    ForEach(0..<quarterTargets.count, id: \.self) { idx in
+                                        let target = quarterTargets[idx]
+                                        Button {
+                                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
+                                                scrollProxy.scrollTo(target.column, anchor: .leading)
+                                            }
+                                            onQuarterSelected()
+                                        } label: {
+                                            Text(target.label)
+                                                .font(.caption.weight(.semibold).monospacedDigit())
+                                                .foregroundStyle(palette.textSecondary)
+                                                .padding(.horizontal, 12)
+                                                .frame(minHeight: AevoraPlatformMetrics.minControlHeight)
+                                                .background(palette.surfaceSecondary, in: Capsule())
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
                                 }
                             }
                         }
@@ -2885,6 +2953,7 @@ struct HistoryScreen: View {
                                 scrollProxy.scrollTo(column, anchor: .leading)
                             }
                         }
+                        .id("history.annual.calendar")
                     }
 
                     if let picked = selectedHeatmapDay {
@@ -2910,20 +2979,22 @@ struct HistoryScreen: View {
                         .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous))
                     }
 
-                    HStack(spacing: 6) {
-                        Text("Moins")
-                            .font(.caption2)
-                            .foregroundStyle(palette.textTertiary)
-                        ForEach(0...4, id: \.self) { level in
-                            RoundedRectangle(cornerRadius: 3, style: .continuous)
-                                .fill(heatmapColor(for: level))
-                                .frame(width: 12, height: 12)
-                                .accessibilityHidden(true)
+                    legendLayout {
+                        ForEach(intensityLabels.indices, id: \.self) { level in
+                            HStack(spacing: 4) {
+                                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                    .fill(heatmapColor(for: level))
+                                    .frame(width: 12, height: 12)
+                                    .accessibilityHidden(true)
+                                Text(intensityLabels[level])
+                                    .font(.caption2.monospacedDigit())
+                                    .foregroundStyle(palette.textSecondary)
+                            }
+                            .accessibilityElement(children: .combine)
                         }
-                        Text("Plus")
+                        Text("min")
                             .font(.caption2)
                             .foregroundStyle(palette.textTertiary)
-                        Spacer(minLength: 4)
                     }
 
                     Text("Niveaux : 0, 1–29, 30–59, 60–119 et 120+ min par jour, selon les filtres tâche et projet. Aucune série obligatoire.")
@@ -3349,7 +3420,7 @@ private struct SessionRow: View {
 
     var body: some View {
         let isAX = dynamicTypeSize.isAccessibilitySize
-        Group {
+        VStack(alignment: .leading, spacing: AevoraSpacing.xxs) {
             if isAX {
                 VStack(alignment: .leading, spacing: AevoraSpacing.xxs) {
                     Text(session.title)
@@ -3368,7 +3439,7 @@ private struct SessionRow: View {
                         .foregroundStyle(palette.textPrimary)
                 }
             } else {
-                HStack(spacing: AevoraSpacing.sm) {
+                HStack(alignment: .center, spacing: AevoraSpacing.sm) {
                     Image(systemName: "checkmark")
                         .font(.caption.weight(.bold))
                         .foregroundStyle(palette.statusText(for: .focus))
@@ -3388,22 +3459,22 @@ private struct SessionRow: View {
                                 .lineLimit(1)
                         }
                     }
-
-                    Spacer(minLength: AevoraSpacing.xs)
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
                     VStack(alignment: .trailing, spacing: 2) {
                         Text(session.durationMinutes.formattedDurationKey)
                             .font(.subheadline.weight(.semibold).monospacedDigit())
                             .foregroundStyle(palette.textPrimary)
+                            .fixedSize(horizontal: true, vertical: false)
                         Text(session.startedAt, format: Date.FormatStyle(date: .omitted, time: .shortened).locale(locale))
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(palette.textSecondary)
                     }
                 }
             }
+            SessionRecordedDetails(id: session.sessionID)
         }
         .padding(.vertical, 6)
-        SessionRecordedDetails(id: session.sessionID)
         .accessibilityElement(children: .combine)
     }
 }
@@ -3572,6 +3643,7 @@ private struct HistoryHeatmapCard: View {
 
     var body: some View {
         let columns = HistoryHeatmap.weekColumns(from: days, calendar: calendar)
+        let intensityLabels = ["0", "1–29", "30–59", "60–119", "120+"]
         let activeDays = days.filter { $0.minutes > 0 }.count
         let totalMinutes = days.reduce(0) { $0 + $1.minutes }
         let yearLabel = referenceDate.formatted(Date.FormatStyle().year().locale(locale))
@@ -3760,20 +3832,22 @@ private struct HistoryHeatmapCard: View {
                         .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous))
                     }
 
-                    HStack(spacing: 6) {
-                        Text("Moins")
-                            .font(.caption2)
-                            .foregroundStyle(palette.textTertiary)
-                        ForEach(0...4, id: \.self) { level in
-                            RoundedRectangle(cornerRadius: 2.5, style: .continuous)
-                                .fill(cellColor(for: level))
-                                .frame(width: 11, height: 11)
-                                .accessibilityHidden(true)
+                    HStack(spacing: 8) {
+                        ForEach(intensityLabels.indices, id: \.self) { level in
+                            HStack(spacing: 4) {
+                                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                    .fill(cellColor(for: level))
+                                    .frame(width: 12, height: 12)
+                                    .accessibilityHidden(true)
+                                Text(intensityLabels[level])
+                                    .font(.caption2.monospacedDigit())
+                                    .foregroundStyle(palette.textSecondary)
+                            }
+                            .accessibilityElement(children: .combine)
                         }
-                        Text("Plus")
+                        Text("min")
                             .font(.caption2)
                             .foregroundStyle(palette.textTertiary)
-                        Spacer(minLength: 4)
                     }
 
                     Text("Niveaux : 0, 1–29, 30–59, 60–119 et 120+ min par jour, selon les filtres tâche et projet. Aucune série obligatoire.")
@@ -3926,6 +4000,7 @@ private struct HistorySessionsWorkspace: View {
                             }
                             .width(86)
                         }
+                        .alternatingRowBackgrounds(.disabled)
                         .contextMenu(forSelectionType: PersistentIdentifier.self) { ids in
                             if let id = ids.first,
                                let session = visibleRows.first(where: { $0.persistentModelID == id }) ?? filtered.first(where: { $0.persistentModelID == id }) {

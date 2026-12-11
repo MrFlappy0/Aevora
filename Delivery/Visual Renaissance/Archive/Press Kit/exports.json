@@ -1,0 +1,44 @@
+{
+  "generated_on": "2026-12-09",
+  "generated_by": "Delivery/Visual Renaissance/scripts/generate-press-gallery.py",
+  "assets": [
+    {
+      "path": "Delivery/Visual Renaissance/Archive/Press Kit/Exports/aevora-launch-square-1600x1600.jpg",
+      "format": "JPEG",
+      "width": 1600,
+      "height": 1600,
+      "source_capture": "Delivery/Visual Renaissance/Original Captures/iPhone 18 Pro/iOS 27.2/en/focus-ready.png",
+      "source_captures": [
+        "Delivery/Visual Renaissance/Original Captures/iPhone 18 Pro/iOS 27.2/en/focus-ready.png"
+      ],
+      "sha256": "8ffd1acdacdf523f22546819b2b6db4c1bc8e508192ab282f350ee2b941a619b",
+      "status": "historical Visual Renaissance draft; preserved locally"
+    },
+    {
+      "path": "Delivery/Visual Renaissance/Archive/Press Kit/Exports/aevora-launch-vertical-1080x1920.jpg",
+      "format": "JPEG",
+      "width": 1080,
+      "height": 1920,
+      "source_capture": "Delivery/Visual Renaissance/Original Captures/iPhone 18 Pro/iOS 27.2/en/focus-ready.png",
+      "source_captures": [
+        "Delivery/Visual Renaissance/Original Captures/iPhone 18 Pro/iOS 27.2/en/focus-ready.png"
+      ],
+      "sha256": "db40b4b49a2cf4529242bf305a20fc52296de10b684440c338077614fa2aae9f",
+      "status": "historical Visual Renaissance draft; preserved locally"
+    },
+    {
+      "path": "Delivery/Visual Renaissance/Archive/Press Kit/Exports/aevora-press-horizontal-2400x1350.jpg",
+      "format": "JPEG",
+      "width": 2400,
+      "height": 1350,
+      "source_capture": "Delivery/Visual Renaissance/Original Captures/iPhone 18 Pro/iOS 27.2/en/focus-ready.png",
+      "source_captures": [
+        "Delivery/Visual Renaissance/Original Captures/MacBook Pro/macOS 27.2.1/en/focus-ready.png",
+        "Delivery/Visual Renaissance/Original Captures/iPad Air 13-inch (M4)/iOS 27.2/en/focus-ready.png",
+        "Delivery/Visual Renaissance/Original Captures/iPhone 18 Pro/iOS 27.2/en/focus-ready.png"
+      ],
+      "sha256": "5f051fe94c2e7dae3f4ed5ce5ec67e4bd4d453cea60760c7e24f963ccd2e1676",
+      "status": "historical Visual Renaissance draft; preserved locally"
+    }
+  ]
+}

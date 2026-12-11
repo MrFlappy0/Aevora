@@ -109,7 +109,8 @@ final class CalendarCoordinator {
         calendarManager: CalendarManager? = nil,
         defaults: UserDefaults = .standard,
         publishesSurfaces: Bool = true,
-        saveContext: @escaping (ModelContext) throws -> Void = { try $0.save() }
+        saveContext: @escaping (ModelContext) throws -> Void = { try $0.save() },
+        sharedFocusController: SharedFocusController? = nil
     ) {
         if publishesSurfaces { SharedFocusController.restoreAuthority(in: defaults) }
         self.timerSession = timerSession ?? TimerSessionModel(defaults: defaults)
@@ -119,6 +120,7 @@ final class CalendarCoordinator {
         self.publishesSurfaces = publishesSurfaces
         self.saveContext = saveContext
         self.commandLedger = FocusCommandLedger(defaults: defaults)
+        self.sharedFocus = sharedFocusController
     }
 
     func configureRuntime(container: ModelContainer) {
@@ -129,7 +131,7 @@ final class CalendarCoordinator {
                 allowsCloud: publishesSurfaces)
         }
         if publishesSurfaces, sharedFocus == nil { sharedFocus = SharedFocusController(timer: timerSession, context: context, defaults: defaults,
-            accountChanged: { CloudSyncService.shared.handleAccountChange() },
+            accountChanged: { Task { await CloudSyncService.shared.handleAccountChange() } },
             confirmed: { [weak self] state in
                 guard let self, let service = self.historyCalendar else { return }
                 Task { await service.reconcile(state) }
@@ -174,6 +176,8 @@ final class CalendarCoordinator {
                        defaults.string(forKey: "selectedFocusTaskID") == taskID.uuidString {
                         defaults.removeObject(forKey: "selectedFocusTaskID")
                     }
+                    appMessage = error.localizedDescription
+                } catch let error as SharedFocusError {
                     appMessage = error.localizedDescription
                 } catch {
                     appMessage = String(localized: "L’attribution de la concentration n’a pas pu être enregistrée : \(error.localizedDescription)")
@@ -683,6 +687,9 @@ final class CalendarCoordinator {
                         now: now
                     )
                 )
+            } catch let error as SharedFocusError {
+                appMessage = error.localizedDescription
+                return .failed(appMessage)
             } catch {
                 appMessage = String(localized: "L’attribution de la concentration n’a pas pu être enregistrée : \(error.localizedDescription)")
                 return .failed(appMessage)
@@ -794,6 +801,12 @@ final class CalendarCoordinator {
 
         guard timerSession.state == .ready else {
             return nil
+        }
+        if let sharedFocus, sharedFocus.enabled, !sharedFocus.canStartFocus {
+            // Confirm shared authority before saving task/project preparation locally.
+            // An unready remote state must not leave an orphan attribution for a start
+            // command that cannot safely be submitted.
+            throw SharedFocusError.unavailable
         }
 
         let prepared: PreparedFocusStart

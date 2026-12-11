@@ -4,6 +4,7 @@ import CloudKit
 /// Not enabled by merely constructing it. Private custom zone v2 is isolated from v1 readers.
 /// Each instance belongs to one installation; callers serialize their durable command outbox.
 nonisolated protocol SharedFocusTransporting: Sendable {
+    var containerIdentifier: String { get }
     func account() async throws -> String
     func fetch(account: String, resampleClock: Bool) async throws -> SharedFocusCloudStore.Receipt
     func send(_ command: SharedFocusCommand, account: String) async throws -> SharedFocusCloudStore.Receipt
@@ -90,6 +91,7 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
         }
     }
 
+    nonisolated let containerIdentifier: String
     private let container: CKContainer
     private let ownerID: UUID
     private let zoneID = CKRecordZone.ID(zoneName: "AevoraSharedFocus-v2")
@@ -99,11 +101,13 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
     private var clock: (server: Date, uptime: TimeInterval, uncertainty: TimeInterval)?
 
     init(identifier: String, ownerID: UUID) {
+        containerIdentifier = identifier
         container = CKContainer(identifier: identifier); self.ownerID = ownerID
     }
 
     func account() async throws -> String {
-        guard try await container.accountStatus() == .available else { throw SharedFocusError.unavailable }
+        let status = try await container.accountStatus()
+        if let failure = CloudKitAccountAvailability.failure(for: status) { throw failure }
         return try await container.userRecordID().recordName
     }
 

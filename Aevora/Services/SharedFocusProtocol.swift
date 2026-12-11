@@ -284,7 +284,7 @@ nonisolated struct SharedFocusPlan: Codable, Equatable, Sendable {
 extension SharedFocusError: LocalizedError {
     var errorDescription: String? {
         switch self {
-        case .unavailable: String(localized: "La connexion iCloud n’est pas encore prête. Réessayez dans un instant ; vos données sont conservées.")
+        case .unavailable: String(localized: "Impossible de démarrer la session commune avant confirmation de son état iCloud. Réessayez après la vérification ; aucune attribution locale n’a été créée.")
         case .conflict, .staleSession, .staleCommand, .notApplicable:
             String(localized: "La session a changé. Actualisez son état avant de renouveler la commande.")
         case .accountChanged: String(localized: "Compte iCloud modifié. Réactivez iCloud pour ce compte.")

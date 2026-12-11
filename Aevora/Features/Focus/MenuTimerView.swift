@@ -19,6 +19,8 @@ enum MacTimerActions {
                     .toggle(fallbackTitle: ""),
                     in: container.mainContext
                 )
+            } catch let error as SharedFocusError {
+                coordinator.appMessage = error.localizedDescription
             } catch {
                 coordinator.appMessage = String(localized: "L’attribution de la concentration n’a pas pu être enregistrée : \(error.localizedDescription)")
             }

@@ -1,0 +1,46 @@
+AEVORA · APP STORE SUBMISSION KIT — LOCAL DRAFT FOR 3.4 (18)
+
+Current visual source: `../Visual Renaissance/App Store Kit/Compositions/` and `Preview.html`. The previous visual set is preserved unchanged in `Archive/Legacy Visuals 2026-12-10/`; do not use it for the current listing. The preview links to the current checksummed compositions. No assets have been uploaded.
+
+Open Preview.html for the current English gallery.
+The listing copy, review notes and support and privacy templates use English (U.S.).
+Replace bracketed fields before publishing the web pages. Host them over public HTTPS and check the URLs while signed out.
+
+APP STORE CONNECT
+
+1. App Information
+   App name: Aevora. Subtitle: see file 01.
+   Primary language: English (U.S.).
+   Proposed primary category: Productivity. Choose a secondary category only if relevant.
+   Complete the age rating questionnaire against the submitted build.
+   Confirm content rights, copyright year and owner, and any license choice.
+   If distributing in the EU, complete Apple's trader status process and provide any requested details.
+
+2. Platform version
+   Enter the public version you intend to release and select its processed build for iOS/iPadOS and macOS where applicable.
+   Paste the localized description, promotional text and keywords. Use What's New when the field is available.
+   If a future submission is authorized, use the device-specific files from `../Visual Renaissance/App Store Kit/Compositions/` and verify their `compositions.json` hashes. Do not select any archived asset.
+   Add a public support URL and privacy policy URL. A marketing URL and an app preview video are optional.
+   Confirm the actual build matches the listing and screenshots.
+
+3. Privacy and compliance
+   Review the exact build's SDKs, analytics, diagnostics, third-party services and developer access to any data sent off-device.
+   Aevora stores data on-device and offers optional private CloudKit sync. Review Apple's definition of collection and privacy guidance for Apple services before choosing disclosures.
+   Confirm export compliance and test accessibility features before declaring them.
+   Check that the privacy policy is accessible inside the app. Validate how users can access, export and delete local and iCloud data before publishing claims.
+
+4. Pricing and availability
+   Select price, territories and platform availability. Complete any applicable agreements or account details.
+   Manual release after approval is an option if you want to control the launch date.
+
+5. App Review
+   Paste file 02 and supply your private review contact details.
+   Verify the public URLs, screenshot mapping and chosen build. Confirm the iCloud migration and core focus/history workflow.
+   Add the version to review and submit when the checks are complete.
+
+APPLE REFERENCES
+Screenshots: https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/
+Metadata: https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information
+Privacy details: https://developer.apple.com/app-store/app-privacy-details/
+App Review: https://developer.apple.com/app-store/review/guidelines/
+Export compliance: https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance

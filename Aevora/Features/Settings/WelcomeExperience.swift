@@ -72,9 +72,13 @@ struct WelcomeExperience: View {
                             Text("Nous recommandons iCloud pour retrouver vos données et Calendrier pour garder une trace de vos sessions.")
                                 .font(.footnote).foregroundStyle(.secondary)
                         }
-                        Toggle(isOn: Binding(get: { CloudSyncService.shared.isEnabled }, set: { CloudSyncService.shared.setEnabled($0) })) {
+                        Toggle(isOn: Binding(get: { CloudSyncService.shared.isEnabled }, set: { CloudSyncService.shared.setEnabledFromUI($0) })) {
                             Label("Historique et préférences iCloud", systemImage: "icloud")
-                        }.disabled(!CloudSyncService.shared.isAvailable)
+                        }.disabled(!CloudSyncService.shared.canSetEnabledFromUI)
+                        if let reason = CloudSyncService.shared.modeChangeRestriction,
+                           !CloudSyncService.shared.canSetEnabledFromUI {
+                            Text(reason).font(.footnote).foregroundStyle(.secondary)
+                        }
                         if let shared = coordinator.sharedFocus {
                             Text("Une session commune sur vos appareils")
                                 .font(.footnote).foregroundStyle(.secondary)

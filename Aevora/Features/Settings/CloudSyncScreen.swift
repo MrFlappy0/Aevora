@@ -37,7 +37,7 @@ struct CloudSyncScreen: View {
         case .disabled, .unavailable: "icloud.slash"
         case .syncing: "arrow.triangle.2.circlepath.icloud"
         case .pausedForTimer: "pause.circle"
-        case .waitingForAccount, .accountChanged, .quotaExceeded, .conflict, .error: "exclamationmark.icloud"
+        case .waitingForAccount, .accountRestricted, .accountChanged, .quotaExceeded, .conflict, .error: "exclamationmark.icloud"
         case .offline: "wifi.slash"
         case .pending, .rateLimited: "icloud"
         case .synced: "checkmark.icloud"
@@ -48,16 +48,26 @@ struct CloudSyncScreen: View {
         switch sync.syncState {
         case .synced: palette.statusText(for: .recovery)
         case .syncing, .pending: palette.statusText(for: .focus)
-        case .waitingForAccount, .quotaExceeded, .conflict, .accountChanged, .error: palette.statusText(for: .attention)
+        case .waitingForAccount, .accountRestricted, .quotaExceeded, .conflict, .accountChanged, .error: palette.statusText(for: .attention)
         case .disabled, .unavailable, .pausedForTimer, .offline, .rateLimited: palette.textSecondary
         }
     }
 
     private var needsSystemSettings: Bool {
         switch sync.syncState {
-        case .waitingForAccount, .quotaExceeded, .accountChanged: true
+        case .waitingForAccount, .accountRestricted, .quotaExceeded, .accountChanged: true
         default: false
         }
+    }
+
+    private var systemSettingsButtonTitle: String {
+        #if os(iOS)
+        "Ouvrir les réglages d’Aevora"
+        #elseif os(macOS)
+        "Ouvrir Réglages système"
+        #else
+        "Ouvrir les réglages"
+        #endif
     }
 
     private func openSystemSettings() {
@@ -98,7 +108,7 @@ struct CloudSyncScreen: View {
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)
-                if sync.isEnabled && sync.conflicts.isEmpty && sync.syncState != .pausedForTimer {
+                if sync.canManuallySynchronize {
                     Button(sync.syncState.hasAttention || sync.syncState == .offline ? "Réessayer" : "Synchroniser maintenant") {
                         Task { await sync.synchronize() }
                     }
@@ -106,7 +116,13 @@ struct CloudSyncScreen: View {
                     .disabled(sync.isSyncing)
                 }
                 if needsSystemSettings || !sync.isAvailable {
-                    Button("Ouvrir les réglages système") { openSystemSettings() }
+                    Button(systemSettingsButtonTitle) { openSystemSettings() }
+#if os(iOS)
+                    Text("Sur iOS, vérifie le compte iCloud et l’accès CloudKit d’Aevora : Réglages → ton nom → iCloud → Tout afficher → Aevora. Puis reviens ici.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+#endif
                 }
                 if sync.isSyncing { ProgressView("Synchronisation…") }
             }
@@ -143,9 +159,15 @@ struct CloudSyncScreen: View {
 
             Section("Synchronisation facultative") {
                 Toggle("Synchroniser avec iCloud", isOn: Binding(get: { sync.isEnabled }, set: { sync.setEnabledFromUI($0) }))
-                    .disabled(!sync.isAvailable)
+                    .disabled(!sync.canSetEnabledFromUI)
                 if !sync.isAvailable {
                     Text("iCloud est indisponible. Vérifie le compte iCloud et les capacités de cette installation. Les données restent accessibles hors ligne.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                } else if !sync.canSetEnabledFromUI, let reason = sync.modeChangeRestriction {
+                    Text(reason)
+                        .font(.footnote).foregroundStyle(.secondary)
+                } else if sync.canEnableModeFromUI, sync.syncState == .accountChanged {
+                    Text("Touchez pour réactiver iCloud. Aevora vérifie le compte avant de reprendre une session ou une commande conservée.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
@@ -160,7 +182,7 @@ struct CloudSyncScreen: View {
                     .font(.footnote).foregroundStyle(.secondary)
                 Text("Démarrer, suspendre, reprendre, ajuster et terminer passent par une confirmation iCloud. Une commande hors ligne reste en attente. Un conflit demande une actualisation ; aucune commande n’est silencieusement appliquée à une autre session.")
                     .font(.footnote).foregroundStyle(.secondary)
-                Text("Lorsque l’app s’exécute, les modifications sont envoyées automatiquement et une vérification a lieu chaque minute. Hors ligne, elles restent locales et sont réessayées.")
+                Text("Les modifications sont envoyées automatiquement quand Aevora peut joindre iCloud. Les vérifications régulières s’adaptent à l’activité et aux limites du service ; quitter l’app met le polling en pause. Hors ligne, les données restent locales jusqu’à confirmation.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
 

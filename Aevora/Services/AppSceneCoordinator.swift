@@ -580,6 +580,8 @@ final class AppSceneCoordinator {
                 taskName = ""
             }
             calendarCoordinator.appMessage = error.localizedDescription
+        } catch let error as SharedFocusError {
+            calendarCoordinator.appMessage = error.localizedDescription
         } catch {
             calendarCoordinator.appMessage = String(localized: "L’attribution de la concentration n’a pas pu être enregistrée : \(error.localizedDescription)")
         }

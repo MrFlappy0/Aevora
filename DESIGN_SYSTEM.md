@@ -1,5 +1,9 @@
 # Aevora — Design System cible
 
+## Évolution implémentée — 10 décembre 2026
+
+Le cahier des charges ci-dessous reste la direction de référence. Une première évolution produit locale applique ses principes dans Focus, History, Weekly Review et Tasks : hiérarchie réduite autour de l’action principale, cadran 300° avec repères de durée, détails statistiques progressifs et états de liste explicites. Parmi les trois prototypes du Design Lab comparés selon neuf critères, **Quiet Intelligence** guide l’équilibre retenu entre précision, contexte et sobriété; le tableau et les rendus sont dans [la comparaison Design Lab](Delivery/Visual%20Renaissance/Comparisons/Design%20Directions/README.md). Le statut Shared Focus reste discret quand tout fonctionne, et devient visible si une commande attend ou si l’utilisateur doit intervenir. Les layouts téléphone et iPad sont vérifiés par captures XCTest en clair et sombre; l’interaction Mac et le rendu navigateur du site restent à confirmer. Les observations et captures exactes sont dans [VISUAL_RENAISSANCE.md](VISUAL_RENAISSANCE.md) et [VALIDATION.md](VALIDATION.md).
+
 **Quiet Sophistication. Minimaliste en surface. Sophistiquée en profondeur.**
 
 Cahier des charges du 30/11/2026, **à implémenter progressivement**, pas description du produit livré. Tâches DS-001/002/003 et domaines dans [ROADMAP](ROADMAP.md) ; architecture : [PROJECT_CONTEXT](PROJECT_CONTEXT.md). Aucun asset, Swift ou paramètre modifié par ce document. Les valeurs ci-dessous sont des spécifications initiales à vérifier sur rendu réel, pas des résultats de contraste ou de performance.
@@ -262,3 +266,15 @@ Les trois directions explorées sur *Focus macOS*, *Focus iPhone* et *Menu Bar C
 ## Mise en œuvre macOS Phase 05 — en cours
 
 Focus utilise le cadran de production jusqu’à 380 pt, 420 en immersion ; préparation latérale lorsque la région détail possède 680 pt et que le texte le permet, une colonne sinon. Aucun token concurrent. Tâches/Sessions utilisent Table et actions système ; grand texte Tâches revient à List. Settings utilise sidebar/Form natives dans sa scène indépendante. Cette implémentation ne vaut pas revue artistique finale ; limites et captures dans VALIDATION.
+
+## Site — navigation tactile étroite, 09/12/2026
+
+Sous 520 px, l’en-tête du site passe sur deux rangées : identité et appel à l’action en première rangée, liens en grille en seconde rangée. Chaque lien conserve une hauteur minimale de 44 px, avec un contour clavier visible. Le lien courant est distingué sans dépendre de la couleur seule. Cela traite le défaut de liens trop petits à 320 px rapporté dans le brief. La règle est implémentée dans `website/assets/site.css`; l’inspection navigateur responsive reste à faire avant de déclarer la recette visuelle complète.
+
+## Site et capture authentique — Visual Renaissance, 09/12/2026
+
+La page d’accueil utilise maintenant dans son hero `website/assets/visual-renaissance-focus-iphone.jpg`, une dérivation web redimensionnée de la capture XCTest iPhone 18 Pro « Focus prêt ». Le PNG original est conservé dans `Delivery/Visual Renaissance/Original Captures/`; la génération de galerie et l’inventaire SHA sont reproductibles. L’asset n’altère pas les tokens natifs. Le rendu responsive local n’a pas encore été inspecté dans un navigateur et la nouvelle composition multi-plateforme est incomplète.
+
+## Mac Tasks — colonnes adaptatives, 09/12/2026
+
+La table Tasks réduit désormais ses largeurs minimales de colonnes pour les fenêtres Mac compactes; le résumé sans estimation peut s’enrouler sur deux lignes. La mise en page conserve la table native et l’inspecteur. Le test XCTest Mac de capture Workspace passe après le changement; sa pièce jointe a été extraite et la capture ainsi que sa composition App Store ont été renouvelées. Le résumé tient dans la colonne; le bord supérieur de la première ligne reste légèrement rogné dans cette capture et mérite un contrôle interactif sur la fenêtre native.

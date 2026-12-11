@@ -1,5 +1,7 @@
 # Débloquer iCloud sur les installations distribuées
 
+> **Écart de contrat confirmé le 11 décembre 2026 :** la procédure 3.1 ci-dessous décrit une confirmation distincte avant migration V1→V2. Le code actuel migre automatiquement après activation explicite de la synchronisation iCloud; la chaîne « Mettre à niveau l’archive iCloud » n’est plus reliée à une vue SwiftUI. Ne pas traiter la description de confirmation ci-dessous comme le comportement courant. Avant la distribution suivante, confirmer si l’opt-in iCloud suffit ou si la confirmation doit être réintroduite, puis aligner cette procédure et les tests. Voir `CLOUDKIT_RELIABILITY_REPORT.md`.
+
 ## 3.1 — vérification locale du contrat Production
 
 Le code 3.1 réutilise la base privée, `PomodoroArchive` (champs `archive` et `formatVersion`, enregistrement `pomodoro.organization.v1`) et `AevoraActiveSession.payload`. La zone privée `AevoraSharedFocus-v2` est une instance de zone créée à l’exécution. Le code V2 adresse les enregistrements par identité et ne requiert aucun type, champ ou index supplémentaire. Les entitlements Release app gardent CloudKit et l’App Group. L’extension conserve son App Group. La présence effective des droits dans un produit signé reste à contrôler.

@@ -1,0 +1,94 @@
+{
+  "archived_on": "2026-12-10",
+  "reason": "Superseded App Store draft visuals; retained unchanged as historical originals.",
+  "legacy_preview_sha256": "0efbe3252c217a10bb465f8ed88d8d977879dc10f5e97bcaa902d4e1e8bd730a",
+  "asset_count": 11,
+  "assets": [
+    {
+      "archived_path": "Delivery/App Store 3/Archive/Legacy Visuals 2026-12-10/Visuals/.DS_Store",
+      "original_active_path": "Delivery/App Store 3/Visuals/.DS_Store",
+      "format": "",
+      "sha256": "15b58069c87f5c6b0de7115f944bd98271e041ca784d8bdc88a1f5c8fab52411"
+    },
+    {
+      "archived_path": "Delivery/App Store 3/Archive/Legacy Visuals 2026-12-10/Visuals/Header and Search Results/Header-3840x1646.png",
+      "original_active_path": "Delivery/App Store 3/Visuals/Header and Search Results/Header-3840x1646.png",
+      "format": "PNG",
+      "sha256": "20de0299e04d72a74e2699eb1a79f6a3da6525e206e33f559233bf722c481b33",
+      "width": 3840,
+      "height": 1646
+    },
+    {
+      "archived_path": "Delivery/App Store 3/Archive/Legacy Visuals 2026-12-10/Visuals/Header and Search Results/Search-Results-3840x2560.png",
+      "original_active_path": "Delivery/App Store 3/Visuals/Header and Search Results/Search-Results-3840x2560.png",
+      "format": "PNG",
+      "sha256": "9013a171b79e99bd40bce4e0959c49e0955cf5fd8c133cb6f958773f37967a2d",
+      "width": 3840,
+      "height": 2560
+    },
+    {
+      "archived_path": "Delivery/App Store 3/Archive/Legacy Visuals 2026-12-10/Visuals/Mac/01-focus.jpg",
+      "original_active_path": "Delivery/App Store 3/Visuals/Mac/01-focus.jpg",
+      "format": "JPG",
+      "sha256": "9edba5dd9112404c0b7b3aae8434b29c5533fc573ec9792009e6b11b0a472d5b",
+      "width": 2560,
+      "height": 1600
+    },
+    {
+      "archived_path": "Delivery/App Store 3/Archive/Legacy Visuals 2026-12-10/Visuals/Mac/02-review.jpg",
+      "original_active_path": "Delivery/App Store 3/Visuals/Mac/02-review.jpg",
+      "format": "JPG",
+      "sha256": "466c272f012cb8aece2793705f6ea3cd654a67c61696c2e155c8e20d2da3ba94",
+      "width": 2560,
+      "height": 1600
+    },
+    {
+      "archived_path": "Delivery/App Store 3/Archive/Legacy Visuals 2026-12-10/Visuals/iPad/01-focus.jpg",
+      "original_active_path": "Delivery/App Store 3/Visuals/iPad/01-focus.jpg",
+      "format": "JPG",
+      "sha256": "d3d8b01e0a8a94fe5036d728f4bf9afc217ede755db58d88047aa962aca44726",
+      "width": 2064,
+      "height": 2752
+    },
+    {
+      "archived_path": "Delivery/App Store 3/Archive/Legacy Visuals 2026-12-10/Visuals/iPad/02-workspace.jpg",
+      "original_active_path": "Delivery/App Store 3/Visuals/iPad/02-workspace.jpg",
+      "format": "JPG",
+      "sha256": "5858542c6c9821148814453f7db4e305ae42c985659c3e1bf606c81a5d0596f0",
+      "width": 2064,
+      "height": 2752
+    },
+    {
+      "archived_path": "Delivery/App Store 3/Archive/Legacy Visuals 2026-12-10/Visuals/iPad/03-guide.jpg",
+      "original_active_path": "Delivery/App Store 3/Visuals/iPad/03-guide.jpg",
+      "format": "JPG",
+      "sha256": "0fc046c724a916cb57fd570a0a5a4d827a5e37b26d14b4927fa860c466816872",
+      "width": 2064,
+      "height": 2752
+    },
+    {
+      "archived_path": "Delivery/App Store 3/Archive/Legacy Visuals 2026-12-10/Visuals/iPhone/01-focus.jpg",
+      "original_active_path": "Delivery/App Store 3/Visuals/iPhone/01-focus.jpg",
+      "format": "JPG",
+      "sha256": "eafbefd8fb5f6fdd16b8e668cb9bae642208c25ddeb59ef4c76ca391600503bc",
+      "width": 1206,
+      "height": 2622
+    },
+    {
+      "archived_path": "Delivery/App Store 3/Archive/Legacy Visuals 2026-12-10/Visuals/iPhone/02-review.jpg",
+      "original_active_path": "Delivery/App Store 3/Visuals/iPhone/02-review.jpg",
+      "format": "JPG",
+      "sha256": "a6b5ce4746c73ea126293dcb8a5f6678212c4f63940e5610a32f067548ac4f8b",
+      "width": 1206,
+      "height": 2622
+    },
+    {
+      "archived_path": "Delivery/App Store 3/Archive/Legacy Visuals 2026-12-10/Visuals/iPhone/03-settings.jpg",
+      "original_active_path": "Delivery/App Store 3/Visuals/iPhone/03-settings.jpg",
+      "format": "JPG",
+      "sha256": "e17f0cefe42ae6b006b7514d94a3f51f1ee51cd44279bc365ed12e7ddfe2619f",
+      "width": 1206,
+      "height": 2622
+    }
+  ]
+}
