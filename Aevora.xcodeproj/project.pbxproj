@@ -60,9 +60,6 @@
 		A2A2A9E03E96BC30EFD25459 /* LOCAL_DEVELOPMENT.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = LOCAL_DEVELOPMENT.md; sourceTree = "<group>"; };
 		A31D0C000000000000000001 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		A31D0C000000000000000002 /* CHANGELOG.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CHANGELOG.md; sourceTree = "<group>"; };
-		A32F1C000000000000000001 /* AEVORA_3_2_FIXES.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AEVORA_3_2_FIXES.md; sourceTree = "<group>"; };
-		A33E0C000000000000000001 /* 3.3enhance.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = 3.3enhance.md; sourceTree = "<group>"; };
-		A33E0C000000000000000002 /* docs/3.3enhance/RECETTE_APPAREILS_3_3.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = docs/3.3enhance/RECETTE_APPAREILS_3_3.md; sourceTree = SOURCE_ROOT; };
 		B10C10D00000000000000001 /* Aevora-Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = "Aevora-Debug.xcconfig"; path = "Configuration/Aevora-Debug.xcconfig"; sourceTree = SOURCE_ROOT; };
 		BEBC35C7AC1D06F4EBA0117B /* AevoraWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AevoraWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		C00000000000000000001001 /* DEVELOPER_TOOLCHAIN.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = DEVELOPER_TOOLCHAIN.md; sourceTree = "<group>"; };
@@ -166,9 +163,6 @@
 				2AF963A636F0EB829C39F730 /* PROJECT_CONTEXT.md */,
 				A17D1700C000000000000002 /* ICLOUD_PRODUCTION.md */,
 				692472AD49E104E7BA8720B8 /* ROADMAP.md */,
-				A32F1C000000000000000001 /* AEVORA_3_2_FIXES.md */,
-				A33E0C000000000000000001 /* 3.3enhance.md */,
-				A33E0C000000000000000002 /* docs/3.3enhance/RECETTE_APPAREILS_3_3.md */,
 				E65E31F03338D91BF19075A4 /* VALIDATION.md */,
 				A2A2A9E03E96BC30EFD25459 /* LOCAL_DEVELOPMENT.md */,
 				E475469430BDDDE800EA433B /* CURRENT_STATE.md */,

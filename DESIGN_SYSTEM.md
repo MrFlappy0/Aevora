@@ -271,9 +271,11 @@ Focus utilise le cadran de production jusqu’à 380 pt, 420 en immersion ; pré
 
 Sous 520 px, l’en-tête du site passe sur deux rangées : identité et appel à l’action en première rangée, liens en grille en seconde rangée. Chaque lien conserve une hauteur minimale de 44 px, avec un contour clavier visible. Le lien courant est distingué sans dépendre de la couleur seule. Cela traite le défaut de liens trop petits à 320 px rapporté dans le brief. La règle est implémentée dans `website/assets/site.css`; l’inspection navigateur responsive reste à faire avant de déclarer la recette visuelle complète.
 
-## Site et capture authentique — Visual Renaissance, 09/12/2026
+## Site et capture authentique — état courant, 11/12/2026
 
-La page d’accueil utilise maintenant dans son hero `website/assets/visual-renaissance-focus-iphone.jpg`, une dérivation web redimensionnée de la capture XCTest iPhone 18 Pro « Focus prêt ». Le PNG original est conservé dans `Delivery/Visual Renaissance/Original Captures/`; la génération de galerie et l’inventaire SHA sont reproductibles. L’asset n’altère pas les tokens natifs. Le rendu responsive local n’a pas encore été inspecté dans un navigateur et la nouvelle composition multi-plateforme est incomplète.
+Le site public présente les captures authentiques courantes Focus iPhone et History Mac. Les originaux et leurs inventaires restent sous `Delivery/Visual Renaissance/`; les dérivés web reproductibles sont listés dans `scripts/generate-visual-assets.py`. `website/assets/focus-iphone.jpg` était un ancien export non référencé et hors de la génération actuelle; il a été retiré du dépôt.
+
+Après la dernière correction de navigation, l’accueil, Support et Privacy ont été rechargés et inspectés à 721 × 854 pt. Cela confirme leur rendu et les interactions principales à cette taille; une passe responsive complète, clavier et lecteur d’écran reste à faire avant un prochain jalon. Les états de la démonstration de synchronisation sont explicitement illustratifs. Le site ne modifie pas les tokens natifs SwiftUI.
 
 ## Mac Tasks — colonnes adaptatives, 09/12/2026
 

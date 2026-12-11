@@ -1,3 +1,12 @@
+## Tri documentaire et assets — 11 décembre 2026
+
+- **Base inspectée :** au début de la passe, `main` et `origin/main` étaient à `4622054`, avec aucun changement suivi local. Trois dossiers non suivis déjà présents ont été préservés et laissés hors de l’index.
+- **Archives :** les cahiers 3.2 et 3.3, leur recette et trois captures de référence ont quitté la racine active/Xcode Navigator et sont conservés sous `docs/archive/`. Les notes d’archive préviennent que l’ancien WIP n’est pas un point de reprise actuel. Les liens historiques de cette page pointent vers leur nouvel emplacement.
+- **Asset :** suppression de `website/assets/focus-iphone.jpg` (55 596 octets, SHA-256 `79af1adf18932c39d00eacd2779f6416c002feda5bbf41f7ee0c3bc7e5c6837a`); recherche dans le dépôt : seule référence hors carte générée absente, sans usage site, README, génération, manifeste ou kit de livraison. Git conserve le fichier dans l’historique.
+- **Documents actifs :** `CURRENT_STATE.md`, `TRANSFORMATION_PROGRESS.md`, `ROADMAP.md`, `RELEASE_READINESS.md` et `RELEASE_WORKFLOW.md` ont été ramenés à leur fonction actuelle; les anciens résultats restent traçables dans ce journal et l’historique Git. `HANDOFF.md` est rafraîchi dans le checkout mais reste local/volatile, donc hors du commit. `DESIGN_SYSTEM.md` ne dit plus que le site n’a jamais été inspecté.
+- **Code candidat conservé :** `Aevora/DesignLab/` a été vérifié avant suppression; les tests de rendu Mac/iPhone l’utilisent et le `DESIGN_SYSTEM.md` le documente comme outil de preview limité au debug. Il n’est pas considéré comme du code mort; son stripping Release n’a pas été retesté ici.
+- **Périmètre de validation :** aucun Swift, donnée utilisateur, site HTML/CSS/JS, capture active ou configuration CloudKit n’a été modifié. `python3 scripts/generate-codebase-map.py` a régénéré la carte; `python3 scripts/validate-static.py` passe (1 158 clés, 8 catalogues d’assets, 13 plists/projet, 129 liens Markdown, Swift 6 strict sur 4 cibles); `python3 scripts/validate-agent-skills.py` passe (31 skills); liens/assets locaux des 3 pages HTML et sitemap XML passent; `git diff --cached --check` passe. Les caches Python préexistants sont maintenant ignorés mais leur contenu est conservé. Pas de suite Xcode/SwiftPM, recette CloudKit réelle, APNs, profilage ou validation physique relancés; ces contrôles statiques ne valent pas tests runtime.
+
 ## README et site mis à jour — 11 décembre 2026
 
 - **Site associé :** `MrFlappy0/Aevora-site:main` contient le refresh `6ed99b685d057ed2fbe54b3e850407b4c566047e` et le correctif de navigation `847566ba29a42de44fb62a37b0f7624d1ed4d541`. Le `CNAME` `aevora.mrflappy.com` et l’asset historique distant ont été conservés. Après le dernier push, l’accueil, Support et Privacy ont été rechargés sur le domaine public; leurs quatre liens de navigation concordent.
@@ -413,7 +422,7 @@ Compilation macOS app/widgets/tests sans signature réussie dans le dernier run 
 
 ## Pause demandée — chantier 3.3, 6 décembre 2026
 
-Demandes, diagnostic et WIP consignés dans `3.3enhance.md`, référencé au groupe racine Xcode sans target ni phase. Trois images fournies copiées sous docs/3.3enhance. Validation documentaire uniquement : plutil du projet et git diff --check réussis. Aucun build ni test du WIP, aucune preuve réseau, aucun commit/push. Point bloquant du brouillon identifié : garde de désactivation iCloud à corriger impérativement avant compilation/tests, notamment pour le changement de compte. Ne pas traiter les essais de code comme validés.
+Demandes, diagnostic et WIP historiques consignés dans [`docs/archive/3.3enhance.md`](docs/archive/3.3enhance.md), avec la recette et les trois images préservées sous `docs/archive/3.3enhance/`. Le projet Xcode n’affiche plus ces documents archivés. Validation de l’époque uniquement : plutil du projet et git diff --check; aucun build ni test du WIP, aucune preuve réseau. Les consignes de reprise sont anciennes et ne s’appliquent pas au code actuel.
 
 ## Correctifs après retour Xcode Cloud — 6 décembre 2026
 
@@ -564,7 +573,7 @@ Non effectuée : demande explicitement conditionnée à la reprise du rejet rée
 - `git diff --check` et parité des snapshots app/widget vérifiés. Périmètre logiciel : export sur données de test, sans ouverture dans un tableur ni essai sur iPhone physique.
 ## Cahier 3.2 et présentation publique — 6 décembre 2026
 
-Les signalements et leurs critères de recette sont consignés dans [le cahier 3.2](AEVORA_3_2_FIXES.md). Aperçu du site vérifié sur ordinateur avec les captures produit et la navigation. Les visuels App Store sont des exports anglais de l’interface actuelle. Le référencement du cahier figure dans le projet Xcode. Ce lot documentaire et visuel ne modifie aucun comportement de l’app. Les scénarios iCloud, Calendrier et trackpad restent à reproduire.
+Les signalements et leurs critères de recette sont consignés dans [le cahier 3.2 archivé](docs/archive/AEVORA_3_2_FIXES.md). Aperçu du site vérifié sur ordinateur avec les captures produit et la navigation. Les visuels App Store sont des exports anglais de l’interface présentée à l’époque. Le référencement du cahier figurait alors dans le projet Xcode. Ce lot documentaire et visuel ne modifie aucun comportement de l’app. Les scénarios iCloud, Calendrier et trackpad restaient à reproduire à cette date.
 
 ## Rangement du dépôt — 6 décembre 2026
 

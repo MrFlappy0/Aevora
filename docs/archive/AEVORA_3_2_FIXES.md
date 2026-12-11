@@ -1,5 +1,7 @@
 # Aevora 3.2 — Cahier de correctifs
 
+> **Archive historique — 11 décembre 2026.** Ce document conserve les signalements et attentes d’un ancien jalon. Il ne décrit pas l’état actuel de l’application ni une autorisation de changer les préférences iCloud. Consulter les documents courants à la racine du dépôt.
+
 Retours du 6 décembre 2026 sur la branche produit 3.1. Les captures fournies illustrent les symptômes. Le build exact et les causes restent à confirmer. Ce document fixe le travail à réaliser et les critères de recette.
 
 ## 1. Historique — la date change au trackpad

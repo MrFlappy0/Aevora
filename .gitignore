@@ -10,6 +10,10 @@ xcuserdata/
 *.moved-aside
 *.hmap
 
+# Python bytecode caches
+__pycache__/
+*.py[cod]
+
 # Local visual reviews and temporary validation artifacts
 /scratch/
 
