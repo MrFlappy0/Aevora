@@ -3,8 +3,9 @@
 - README réorganisé autour du produit réel, des plateformes, de la confidentialité, des versions et des commandes locales; preuves Xcode datées et limites iCloud explicites.
 - Accueil, Support, Confidentialité, styles et interactions du site actualisés. Nouvelles captures authentiques Focus iPhone/History Mac, graphique annuel de 12 mois, aide sur le réglage iCloud, focus clavier et métadonnées/SEO; pages robots et sitemap ajoutées.
 - Quatre sous-agents de revue ont trouvé des affirmations de migration obsolètes, un positionnement trop proche d’un gestionnaire d’équipe, un hero iPad trop vide et des informations de disponibilité trop affirmatives. Les changements ont retiré ces écarts et conservé les assets/CNAME du dépôt web.
-- Dépôt associé `MrFlappy0/Aevora-site`, branche `main`, commit `6ed99b685d057ed2fbe54b3e850407b4c566047e`; la version actuelle a été observée sur `https://aevora.mrflappy.com/` après le push. Pas de publication App Store ou release applicative.
+- Dépôt associé `MrFlappy0/Aevora-site`, branche `main`: refresh `6ed99b685d057ed2fbe54b3e850407b4c566047e`, puis harmonisation de la navigation sur les pages secondaires `847566ba29a42de44fb62a37b0f7624d1ed4d541`. Le domaine `https://aevora.mrflappy.com/` sert la version actuelle après le dernier push. Pas de publication App Store ou release applicative.
 - Le navigateur a confirmé le parcours Focus Start/Pause/Resume/Reset, l’état annuel à 12 mois et la FAQ d’iCloud. Les validations statiques passent. L’inspection visuelle de ce tour s’est faite à 721 × 854 pt; d’autres largeurs, VoiceOver et appareil physique restent à contrôler.
+- La revue publique finale a révélé puis corrigé la navigation différente sur Support et Privacy; les trois pages partagent maintenant les liens Experience, History, iCloud et FAQ. Les deux pages secondaires ont été rechargées sur le domaine après le commit `847566b`.
 
 ## Intégration source sur main terminée — 11 décembre 2026
 
