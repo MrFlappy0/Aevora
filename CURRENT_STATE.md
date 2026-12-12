@@ -8,9 +8,11 @@ Depuis `52b4b3b` sur `main`, le lot Build 18 corrige l’annulation CloudKit, l�
 
 La synchronisation CloudKit réelle sur appareil n’a pas été testée; l’opération annulée de la capture correspond au chemin de reprise transitoire corrigé, mais la cause système/compte n’est pas prouvée. Aucun appareil personnel n’a été installé ni modifié.
 
+Le code source Aevora est maintenant sous MPL-2.0. Le dépôt GitHub reste privé; l’ajout de la licence ne change pas sa visibilité.
+
 ## Dépôt et produit
 
-Au début du tri, `main` et `origin/main` pointaient sur `4622054` (`docs: align website navigation across pages`). La dernière modification Swift de l’application est le lot `40214f4`; les changements suivants portent sur le README, le site et la documentation.
+Au début du tri, `main` et `origin/main` pointaient sur `4622054` (`docs: align website navigation across pages`). Les derniers changements Swift de l’application sont les correctifs Build 18 du commit `b890ca0`; les changements depuis portent sur la licence et la documentation.
 
 Aevora 3.4 (18) est une application Swift 6 / SwiftUI pour Mac, iPhone et iPad. Focus est l’expérience centrale. Tasks est une file légère d’intentions qui prépare Focus; History présente les sessions et les rythmes. iCloud demeure facultatif et les données locales restent la référence de disponibilité.
 
@@ -18,7 +20,7 @@ Le dépôt associé `MrFlappy0/Aevora-site:main` est à `847566ba29a42de44fb62a3
 
 ## Validation du code
 
-Les résultats ci-dessous concernent le dernier état Swift du commit `40214f4`, pas un nouveau run déclenché par les modifications documentaires/web ultérieures :
+Les résultats complets Xcode/SwiftPM ci-dessous constituent la baseline du commit `40214f4`. Les validations ciblées du code Swift plus récent (`b890ca0`) et du changement de licence sont consignées en tête de [VALIDATION.md](VALIDATION.md).
 
 | Contrôle | Résultat observé | Limite |
 | --- | --- | --- |

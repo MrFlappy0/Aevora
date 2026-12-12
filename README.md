@@ -51,7 +51,7 @@ The app uses native SwiftUI controls and adapts to supported screen sizes and te
 
 ## Availability and current validation
 
-Version **3.4 (18)** is the current source version. A public App Store listing or download link has not been confirmed. This repository is private and does not publish an open-source license.
+Version **3.4 (18)** is the current source version. A public App Store listing or download link has not been confirmed. This repository is currently private. Aevora source code is licensed under the Mozilla Public License 2.0 (MPL-2.0); see [LICENSE](LICENSE). Repository visibility is separate from licensing.
 
 The latest recorded app-code validation is from **11 December 2026**, on commit `40214f4`:
 
@@ -62,6 +62,10 @@ The latest recorded app-code validation is from **11 December 2026**, on commit 
 - Real paired-device CloudKit/APNs delivery, offline convergence, account changes, and server quota or `retryAfter` behavior: **not validated**.
 
 The owner manually deployed the CloudKit Production schema on 3 December 2026. No schema deployment, TestFlight upload, or Xcode Cloud run was part of the 11 December validation. See [VALIDATION.md](VALIDATION.md) for run evidence and limits, and [ROADMAP.md](ROADMAP.md) for remaining product work.
+
+## License
+
+The Aevora source code is licensed under MPL-2.0. When redistributing covered source files or executables built from them, provide the corresponding covered source and modifications under the same license. Separate files that contain no MPL-covered code may use other terms. The license does not grant rights to the Aevora name, logos, or trademarks; third-party code and assets remain under their own licenses.
 
 ## Build and run
 

@@ -4,7 +4,7 @@
 
 ## Réalisé
 
-- Produit 3.4 (18) intégré à `main`; le dernier code applicatif est au commit `40214f4`.
+- Produit 3.4 (18) intégré à `main`; le dernier code applicatif est au commit `b890ca0`.
 - Focus conserve le cadran 300° et une action Start dominante; le parcours Mac à 918 × 766 pt et le premier rang Tasks ont une preuve XCUITest.
 - Tasks est cadré comme file légère d’intentions de concentration; la préparation d’une tâche ne démarre pas le minuteur.
 - History hiérarchise Résumé et Sessions, avec navigation par période et parcours annuel AX5.
@@ -12,6 +12,7 @@
 - README et site associés ont été actualisés; la navigation publique, Focus, History Year et la FAQ iCloud ont été exercés après le dernier push autorisé.
 - Les documents courants ont été raccourcis; deux cahiers historiques sont archivés et un dérivé web sans référence active a été retiré.
 - Correctifs Build 18 : annulation CloudKit non permanente, bande vide de l’en-tête Tasks iOS supprimée par le titre de navigation compact, bouton d’ajout accessible, géométrie de la feuille History Mac ajustée et test Focus Mac tolérant les tailles CI/locales.
+- Le code source Aevora est sous MPL-2.0; les modifications de fichiers couverts restent sous MPL lors de leur redistribution. La visibilité du dépôt GitHub demeure privée.
 
 ## Niveau de preuve
 
