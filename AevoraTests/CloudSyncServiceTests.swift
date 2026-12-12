@@ -206,6 +206,7 @@ struct CloudSyncServiceTests {
         #expect(CloudKitErrorRetryClassifier.isRetryable(partial))
         #expect(CloudKitErrorRetryClassifier.retryAfterSeconds(in: partial) == 180)
         #expect(CloudArchiveTransport.mapCKError(partial) as? CloudTransportError == .rateLimited(retryAfterSeconds: 180))
+        #expect(CloudKitErrorRetryClassifier.isRetryable(CKError(.operationCancelled)))
 
         let rejectedItem = CKError(.invalidArguments)
         let permanentPartial = CKError(.partialFailure, userInfo: [CKPartialErrorsByItemIDKey: [

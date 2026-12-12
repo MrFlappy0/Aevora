@@ -318,6 +318,10 @@ final class SharedFocusController {
             await synchronize()
         } catch {
             guard expectedGeneration == generation else { busy = false; return }
+            if Task.isCancelled && (error is CancellationError || (error as? CKError)?.code == .operationCancelled) {
+                busy = false
+                return
+            }
             setSuspensionMessage(String(localized: "Le compte iCloud d’origine n’est pas accessible. Reconnecte-le pour reprendre ; la session et la commande restent conservées."))
             busy = false
         }
@@ -741,6 +745,7 @@ final class SharedFocusController {
     }
 
     private nonisolated static func isPermanent(_ error: Error) -> Bool {
+        if error is CancellationError { return false }
         if let transport = error as? CloudTransportError {
             switch transport {
             case .notAuthenticated, .accountRestricted, .accountChanged, .quotaExceeded, .invalidArchive:
@@ -1071,6 +1076,9 @@ final class SharedFocusController {
             blockingMessage = message
         } catch {
             guard currentGeneration == generation else { return }
+            if Task.isCancelled && (error is CancellationError || (error as? CKError)?.code == .operationCancelled) {
+                return
+            }
             recordTransientFailure(error, retryAfter: (error as? CKError).flatMap(CloudKitErrorRetryClassifier.retryAfterSeconds(in:)))
         }
     }

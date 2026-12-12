@@ -3,6 +3,9 @@ import Charts
 import SwiftData
 import CoreTransferable
 import UniformTypeIdentifiers
+#if os(macOS)
+import AppKit
+#endif
 
 struct HistoryScreen: View {
     var onStartFocus: (() -> Void)? = nil
@@ -4313,6 +4316,14 @@ private struct ManualSessionSheet: View {
     @State private var error: String?
     @Environment(\.aevoraPalette) private var palette
 
+    #if os(macOS)
+    @MainActor
+    private var macSheetHeight: CGFloat {
+        let visibleHeight = NSScreen.main?.visibleFrame.height ?? 760
+        return min(700, max(400, visibleHeight - 120))
+    }
+    #endif
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -4366,7 +4377,7 @@ private struct ManualSessionSheet: View {
             }
         }
         #if os(macOS)
-        .frame(width: 720, height: 700)
+        .frame(width: 720, height: macSheetHeight)
         #else
         .presentationDetents([.large])
         #endif

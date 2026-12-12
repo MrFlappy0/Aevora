@@ -1,6 +1,12 @@
 # Aevora — état courant
 
-**Mise à jour : 11 décembre 2026.** Ce fichier est l’instantané opérationnel; les anciennes captures d’état se retrouvent dans l’historique Git. Les preuves datées restent dans [VALIDATION.md](VALIDATION.md).
+**Mise à jour : 12 décembre 2026.** Ce fichier est l’instantané opérationnel; les anciennes captures d’état se retrouvent dans l’historique Git. Les preuves datées restent dans [VALIDATION.md](VALIDATION.md).
+
+## Correctifs Build 18
+
+Depuis `52b4b3b` sur `main`, le lot Build 18 corrige l’annulation CloudKit, l’espace vide de l’en-tête Tasks iOS, la feuille de session manuelle Mac et les interactions XCUITest. Le build `buildForTesting`, cinq XCUITest ciblés Mac/iPad/iPhone 18 Pro Max, un test de classification CloudKit et les contrôles statiques passent. Le test Focus Mac accepte les largeurs de fenêtre observées 900–918 pt. Les résultats détaillés et leurs limites sont dans [VALIDATION.md](VALIDATION.md).
+
+La synchronisation CloudKit réelle sur appareil n’a pas été testée; l’opération annulée de la capture correspond au chemin de reprise transitoire corrigé, mais la cause système/compte n’est pas prouvée. Aucun appareil personnel n’a été installé ni modifié.
 
 ## Dépôt et produit
 

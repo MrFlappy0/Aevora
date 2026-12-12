@@ -67,7 +67,7 @@ nonisolated enum CloudKitErrorRetryClassifier {
         return switch error.code {
         case .networkUnavailable, .networkFailure, .serviceUnavailable, .requestRateLimited,
              .zoneBusy, .serverRecordChanged, .changeTokenExpired, .accountTemporarilyUnavailable,
-             .serverResponseLost:
+             .serverResponseLost, .operationCancelled:
             true
         default:
             false
@@ -1135,6 +1135,13 @@ final class CloudSyncService {
     }
 
     private func applyFailure(_ error: Error) {
+        // Swift task cancellation is expected during teardown. The caller normally
+        // filters it with Task.isCancelled; if a transport surfaces CancellationError
+        // independently, keep it transient rather than persisting a permanent failure.
+        if error is CancellationError {
+            recordTransientFailure(error.localizedDescription)
+            return
+        }
         if let cloudError = error as? CKError {
             let mapped = CloudArchiveTransport.mapCKError(cloudError)
             if !(mapped is CKError) {
@@ -1205,6 +1212,9 @@ final class CloudSyncService {
                 return
             case .networkUnavailable, .networkFailure, .serverResponseLost:
                 recordTransientFailure(CloudTransportError.networkUnavailable.localizedDescription)
+                return
+            case .operationCancelled:
+                recordTransientFailure(ckError.localizedDescription)
                 return
             case .serverRecordChanged:
                 recordTransientFailure(CloudTransportError.serverRecordChanged.localizedDescription)

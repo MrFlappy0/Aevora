@@ -1,6 +1,6 @@
 # Aevora — progression actuelle
 
-**Mise à jour : 11 décembre 2026.** Cette page suit le jalon courant, sans journaliser chaque passe. Les détails et preuves restent dans [VALIDATION.md](VALIDATION.md); les anciennes versions sont conservées dans l’historique Git.
+**Mise à jour : 12 décembre 2026.** Cette page suit le jalon courant, sans journaliser chaque passe. Les détails et preuves restent dans [VALIDATION.md](VALIDATION.md); les anciennes versions sont conservées dans l’historique Git.
 
 ## Réalisé
 
@@ -11,10 +11,11 @@
 - La récupération iCloud est bornée et persistante dans les tests simulés; l’opt-in et le compte/conteneur restent explicites.
 - README et site associés ont été actualisés; la navigation publique, Focus, History Year et la FAQ iCloud ont été exercés après le dernier push autorisé.
 - Les documents courants ont été raccourcis; deux cahiers historiques sont archivés et un dérivé web sans référence active a été retiré.
+- Correctifs Build 18 : annulation CloudKit non permanente, bande vide de l’en-tête Tasks iOS supprimée par le titre de navigation compact, bouton d’ajout accessible, géométrie de la feuille History Mac ajustée et test Focus Mac tolérant les tailles CI/locales.
 
 ## Niveau de preuve
 
-Les contrôles Xcode, SwiftPM et ciblés iCloud répertoriés dans [CURRENT_STATE.md](CURRENT_STATE.md) sont ceux du code `40214f4`. Le tri actuel ne modifie aucun fichier Swift; la suite applicative complète n’a donc pas été relancée. Les validations statiques et documentaires de ce tri seront consignées dans [VALIDATION.md](VALIDATION.md).
+Les contrôles complets Xcode et SwiftPM listés dans [CURRENT_STATE.md](CURRENT_STATE.md) restent ceux de `40214f4`. Les correctifs Build 18 ont passé un build `buildForTesting`, cinq XCUITest ciblés, un test de classification CloudKit et les contrôles statiques; la suite complète n’a pas été relancée. Les annulations CloudKit et l’iCloud réel restent à vérifier sur appareil Development.
 
 Les interactions CloudKit/APNs réelles, les tests physiques d’accessibilité/haptique, la recette manuelle complète Tasks/History et le profilage Release ne sont pas validés. Un essai iCloud rapporté par le propriétaire n’établit pas à lui seul ces scénarios.
 

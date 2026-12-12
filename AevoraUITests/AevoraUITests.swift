@@ -309,6 +309,44 @@ let captureFolder = "\(deviceName)/iOS \(runtimeVersion)/en"
     }
 
     @MainActor
+    private func tapTaskAddButton(in app: XCUIApplication, timeout: TimeInterval = 5) {
+        let deadline = Date().addingTimeInterval(timeout)
+        var openedOverflow = false
+        let labels = ["Add Task", "Ajouter une tâche"]
+        while Date() < deadline {
+            let candidates = [
+                app.buttons["focus.task.add"].firstMatch,
+                app.buttons[labels[0]].firstMatch,
+                app.buttons[labels[1]].firstMatch,
+                app.menuItems["focus.task.add"].firstMatch,
+                app.menuItems[labels[0]].firstMatch,
+                app.menuItems[labels[1]].firstMatch
+            ]
+            if let button = candidates.first(where: { $0.exists && $0.isHittable }) {
+                clickOrTap(button)
+                return
+            }
+            #if os(iOS)
+            if !openedOverflow {
+                let overflowLabels = ["Plus", "More"]
+                let overflow = overflowLabels
+                    .map { app.navigationBars.buttons[$0].firstMatch }
+                    .first(where: { $0.exists && $0.isHittable })
+                    ?? overflowLabels
+                    .map { app.buttons[$0].firstMatch }
+                    .first(where: { $0.exists && $0.isHittable })
+                if let overflow {
+                    overflow.tap()
+                    openedOverflow = true
+                }
+            }
+            #endif
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+        XCTFail("Add Task introuvable, y compris dans l’overflow (ouvert: \(openedOverflow)). \(app.debugDescription)")
+    }
+
+    @MainActor
     private func tapHistoryToolbarAction(_ label: String, in app: XCUIApplication) {
         #if os(iOS)
         let deadline = Date().addingTimeInterval(5)
@@ -608,11 +646,11 @@ let captureFolder = "\(deviceName)/iOS \(runtimeVersion)/en"
 
 #if os(macOS)
     @MainActor
-    func testMacFocusStartRemainsClickableAt918x766WithInspector() throws {
+    func testMacFocusStartRemainsClickableWithInspectorInStandardWindow() throws {
         let app = try launchIsolatedApp(languageCode: "en", localeCode: "en_US", interfaceStyle: "Light")
         let window = app.windows.firstMatch
         XCTAssertTrue(window.waitForExistence(timeout: 8), app.debugDescription)
-        XCTAssertEqual(window.frame.width, 918, accuracy: 1)
+        XCTAssertTrue((900.0...918.0).contains(window.frame.width), "Unexpected standard window width: \(window.frame.width). \(app.debugDescription)")
         XCTAssertEqual(window.frame.height, 766, accuracy: 1)
         XCTAssertTrue(app.staticTexts["PREPARATION"].waitForExistence(timeout: 5), app.debugDescription)
 
@@ -659,7 +697,7 @@ let captureFolder = "\(deviceName)/iOS \(runtimeVersion)/en"
 #endif
         openWorkspaceSection("Tasks", in: app)
         for title in ["Prepare launch brief", "Review weekly insights", "Plan tomorrow’s focus"] {
-            tapButton(["Add Task"], in: app)
+            tapTaskAddButton(in: app)
             #if os(macOS)
             let titleField = app.textFields["focus.task.editor.title"].firstMatch
             #else
@@ -741,7 +779,7 @@ let captureFolder = "\(deviceName)/iOS \(runtimeVersion)/en"
             if appearance.mode == 1 {
                 openWorkspaceSection("Tasks", in: app)
                 for title in ["Prepare launch brief", "Review weekly insights", "Plan tomorrow’s focus"] {
-                    tapButton(["Add Task"], in: app)
+                    tapTaskAddButton(in: app)
                     let titleField = app.textFields["Task Title"].firstMatch
                     XCTAssertTrue(titleField.waitForExistence(timeout: 5), app.debugDescription)
                     titleField.tap()

@@ -123,12 +123,16 @@ struct TaskQueueScreen: View {
                 }
             }
             .navigationTitle("Tâches")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar {
                 ToolbarItem(placement: .automatic) {
                     Button("Activités", systemImage: "square.grid.2x2") { showWorkspace = true }
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Button("Ajouter une tâche", systemImage: "plus") { addingTask = true }
+                        .accessibilityIdentifier("focus.task.add")
                         .keyboardShortcut("n", modifiers: .command)
                 }
                 #if os(macOS)
