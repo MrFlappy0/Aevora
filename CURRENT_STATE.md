@@ -2,9 +2,11 @@
 
 **Mise à jour : 12 décembre 2026.** Ce fichier est l’instantané opérationnel; les anciennes captures d’état se retrouvent dans l’historique Git. Les preuves datées restent dans [VALIDATION.md](VALIDATION.md).
 
-## Correctifs Build 18
+## Correctifs Build 18–19
 
 Depuis `52b4b3b` sur `main`, le lot Build 18 corrige l’annulation CloudKit, l’espace vide de l’en-tête Tasks iOS, la feuille de session manuelle Mac et les interactions XCUITest. Le build `buildForTesting`, cinq XCUITest ciblés Mac/iPad/iPhone 18 Pro Max, un test de classification CloudKit et les contrôles statiques passent. Le test Focus Mac accepte les largeurs de fenêtre observées 900–918 pt. Les résultats détaillés et leurs limites sont dans [VALIDATION.md](VALIDATION.md).
+
+Le suivi de Build 19 a révélé une seule assertion fragile : hauteur extérieure de fenêtre fixée à 766 pt alors que l’écran du runner CI limite la fenêtre à 692 pt. Cette contrainte est supprimée; l’interaction Start reste testée de bout en bout. Le test ciblé passe **1/1** sur My Mac (macOS 27.2.1). Le plan Cloud complet n’a pas encore été relancé après ce correctif.
 
 La synchronisation CloudKit réelle sur appareil n’a pas été testée; l’opération annulée de la capture correspond au chemin de reprise transitoire corrigé, mais la cause système/compte n’est pas prouvée. Aucun appareil personnel n’a été installé ni modifié.
 
@@ -12,7 +14,7 @@ Le code source Aevora est maintenant sous MPL-2.0. Le dépôt GitHub reste priv�
 
 ## Dépôt et produit
 
-Au début du tri, `main` et `origin/main` pointaient sur `4622054` (`docs: align website navigation across pages`). Les derniers changements Swift de l’application sont les correctifs Build 18 du commit `b890ca0`; les changements depuis portent sur la licence et la documentation.
+Au début du tri, `main` et `origin/main` pointaient sur `4622054` (`docs: align website navigation across pages`). Les derniers changements Swift applicatifs précédents sont les correctifs Build 18 du commit `b890ca0`; les changements suivants incluent la licence, la documentation et le correctif du test de fenêtre Build 19.
 
 Aevora 3.4 (18) est une application Swift 6 / SwiftUI pour Mac, iPhone et iPad. Focus est l’expérience centrale. Tasks est une file légère d’intentions qui prépare Focus; History présente les sessions et les rythmes. iCloud demeure facultatif et les données locales restent la référence de disponibilité.
 

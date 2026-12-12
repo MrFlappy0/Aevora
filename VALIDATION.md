@@ -4,6 +4,14 @@
 - La visibilité de `MrFlappy0/Aevora` a été vérifiée sur GitHub : dépôt `private`. Elle n’a pas été modifiée; le fichier LICENSE ne rend pas à lui seul le code accessible publiquement.
 - Documentation seule : `python3 scripts/validate-static.py` passe (1 158 clés localisées, 8 asset catalogs, 13 fichiers de configuration, 131 liens Markdown locaux, Swift 6 strict sur 4 cibles); `git diff --check` passe. Aucun build ou test applicatif relancé.
 
+## Correctif Build 19 — 12 décembre 2026
+
+- **Échec observé :** la capture Xcode Cloud Build 19 signalait un seul échec sur 335 tests, `AevoraUITests.testMacFocusStartRemainsClickableWithInspectorInStandardWindow()`. L’assertion exigeait une hauteur extérieure fixe de 766 pt; le runner CI fournissait 692 pt. La largeur et les contrôles d’interaction n’étaient pas en cause.
+- **Correction :** suppression de l’assertion de hauteur dépendante de l’écran. Le test conserve la plage de largeur standard et vérifie la préparation, l’activation, la visibilité et le clic réel sur Start (passage à Pause).
+- **Validation ciblée :** Xcode MCP `RunSomeTests`, scheme `Aevora`, destination `My Mac` (macOS 27.2.1), test `AevoraUITests/testMacFocusStartRemainsClickableWithInspectorInStandardWindow()` : **1/1 PASS**, zéro échec. Résumé : `/var/folders/nn/d8b6264x38l1tx7x8bnghnhr0000gn/T/ActionArtifacts/default/RunSomeTests/03C2B9E5-8515-427D-A55B-B4E454D863AE.txt`; `.xcresult` : `/var/folders/nn/d8b6264x38l1tx7x8bnghnhr0000gn/T/ActionArtifacts/default/RunSomeTests/Test-Aevora-2026.12.12_18-34-01-+0100.xcresult`.
+- **Contrôles du changement :** `python3 scripts/validate-static.py` passe (1 158 clés localisées, 8 asset catalogs, 13 fichiers plist/entitlements/privacy/projet, 131 liens Markdown locaux, Swift 6 strict sur 4 cibles); `git diff --check` passe.
+- **Limite :** seul le test défaillant a été relancé localement; le plan Xcode Cloud complet n’a pas encore exécuté cette correction. Aucune recette CloudKit réelle n’est impliquée ni revendiquée.
+
 ## Correctifs Build 18 — 12 décembre 2026
 
 - **CloudKit cancellation :** `CKError.operationCancelled` est classé transitoire par `CloudKitErrorRetryClassifier`; les annulations Swift attendues au teardown n’enregistrent pas une fausse erreur permanente. La commande et le journal Shared Focus sont conservés. `CloudSyncServiceTests/accountStatusAndWrappedCloudKitErrorsKeepTheirRecoveryClass()` passe **1/1**. Aucun compte réel, opération CloudKit ou APNs n’a été exercé.
