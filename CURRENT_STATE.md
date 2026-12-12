@@ -6,7 +6,7 @@
 
 Depuis `52b4b3b` sur `main`, le lot Build 18 corrige l’annulation CloudKit, l’espace vide de l’en-tête Tasks iOS, la feuille de session manuelle Mac et les interactions XCUITest. Le build `buildForTesting`, cinq XCUITest ciblés Mac/iPad/iPhone 18 Pro Max, un test de classification CloudKit et les contrôles statiques passent. Le test Focus Mac accepte les largeurs de fenêtre observées 900–918 pt. Les résultats détaillés et leurs limites sont dans [VALIDATION.md](VALIDATION.md).
 
-Le suivi de Build 19 a révélé une seule assertion fragile : hauteur extérieure de fenêtre fixée à 766 pt alors que l’écran du runner CI limite la fenêtre à 692 pt. Cette contrainte est supprimée; l’interaction Start reste testée de bout en bout. Le test ciblé passe **1/1** sur My Mac (macOS 27.2.1). Le plan Cloud complet n’a pas encore été relancé après ce correctif.
+Le suivi de Build 19 a révélé une assertion fragile : hauteur extérieure de fenêtre fixée à 766 pt alors que l’écran du runner CI limite la fenêtre à 692 pt. Cette contrainte est supprimée; l’interaction Start reste testée de bout en bout. Une réactivation de secours couvre aussi une fenêtre Mac temporairement inactive avant l’accès à la sidebar. Le plan complet sur My Mac (macOS 27.2.1) passe **457/460**, sans échec; les trois tests non exécutés sont spécifiques iPhone/iPad. Le résultat Xcode Cloud après push reste en attente.
 
 La synchronisation CloudKit réelle sur appareil n’a pas été testée; l’opération annulée de la capture correspond au chemin de reprise transitoire corrigé, mais la cause système/compte n’est pas prouvée. Aucun appareil personnel n’a été installé ni modifié.
 

@@ -668,6 +668,11 @@ let captureFolder = "\(deviceName)/iOS \(runtimeVersion)/en"
     private func openWorkspaceSection(_ title: String, in app: XCUIApplication) {
         #if os(macOS)
         let label = app.outlines.staticTexts[title].firstMatch
+        if label.exists && !label.isHittable {
+            // A preceding screenshot test may hand back an inactive macOS window.
+            app.activate()
+            _ = app.wait(for: .runningForeground, timeout: 5)
+        }
         if label.exists && label.isHittable {
             label.click()
             return
