@@ -12,6 +12,8 @@ let package = Package(
             path: "Aevora",
             exclude: ["PrivacyInfo.xcprivacy", "Assets.xcassets", "Localizable.xcstrings", "Aevora-InfoPlist.xcstrings", "AppShortcuts.xcstrings", "ContentView.swift", "AevoraApp.swift",
                       "Services/CloudChangeNotifications.swift", "Services/SharedFocusCloudStore.swift", "Services/SharedFocusController.swift", "Services/CalendarHistoryService.swift", "Services/AppSceneCoordinator.swift", "Features/Focus/SharedFocusViews.swift", "Services/TimerSurfaces.swift", "Services/CloudSyncService.swift", "Services/AevoraIntents.swift", "Services/FocusSelectionIntents.swift", "Services/SpotlightIndexer.swift",
+                      "Services/CloudSyncV3Journal.swift", "Services/CloudSyncV3Transport.swift", "Services/CloudSyncV3SyncEngine.swift",
+                      "Services/SharedFocusV3CloudKitRemote.swift", "Services/SharedFocusV3TransportAdapter.swift",
                       "Features/Focus/MenuPreparationView.swift", "Features/Focus/MacFocusControls.swift", "Features/Focus/MenuDailySummary.swift", "Features/Focus/MiniWindowAttachment.swift",
                       "Features/Focus/BreakRecommendationScreen.swift",
                       "Features/Focus/DurationDial.swift", "Features/Focus/WorkspaceScreen.swift", "Features/Focus/ActivitySuggestionsView.swift",
@@ -22,7 +24,8 @@ let package = Package(
                       "Models/PomodoroSession.swift", "Models/OrganizationModels.swift", "Models/WorkspaceModels.swift", "Services/SessionHistoryStore.swift",
                       "Services/LocalBackup.swift", "Services/PortablePreferences.swift", "Services/TimerRuntime.swift", "Services/FocusLaunchRequest.swift", "Services/FocusContinuity.swift", "Services/CloudMerge.swift",
                       "Features/History/HistorySummary.swift", "Features/History/HistoryProjectSummary.swift", "Services/NotificationManager.swift", "Services/NotificationTone.swift",
-                      "Services/TimerSurfaceSnapshot.swift", "Services/FocusCommands.swift", "Services/FocusPresentation.swift", "Services/TitleValidation.swift", "Services/AevoraDesignCore.swift"]
+                      "Services/TimerSurfaceSnapshot.swift", "Services/FocusCommands.swift", "Services/FocusPresentation.swift", "Services/TitleValidation.swift", "Services/AevoraDesignCore.swift", "Services/CloudSyncV3Archive.swift",
+                      "Services/SharedFocusV3Protocol.swift", "Services/SharedFocusV3Journal.swift", "Services/SharedFocusV3Store.swift"]
         ),
         .testTarget(name: "AevoraTests", dependencies: ["AevoraCore"], path: "AevoraTests")
     ]

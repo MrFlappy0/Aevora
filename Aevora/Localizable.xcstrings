@@ -6600,6 +6600,70 @@
         }
       }
     },
+    "Active d’abord la synchronisation iCloud. Cette migration ne change jamais ton consentement." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aktiviere zuerst die iCloud-Synchronisierung. Diese Migration ändert deine Zustimmung nicht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Turn on iCloud sync first. This migration never changes your consent."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Activa primero la sincronización con iCloud. Esta migración nunca cambia tu consentimiento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active d’abord la synchronisation iCloud. Cette migration ne change jamais ton consentement."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "先にiCloud同期を有効にしてください。この移行で同意設定が変更されることはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "먼저 iCloud 동기화를 켜세요. 이 마이그레이션은 동의 설정을 변경하지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Schakel eerst iCloud-synchronisatie in. Deze migratie verandert je toestemming nooit."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ative primeiro a sincronização do iCloud. Esta migração nunca altera seu consentimento."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Trước tiên hãy bật đồng bộ iCloud. Quá trình di chuyển này không thay đổi sự đồng ý của bạn."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "请先启用 iCloud 同步。此迁移绝不会更改你的授权。"
+          }
+        }
+      }
+    },
     "Activez ce choix sur chaque appareil. Le titre, les notes et les informations de la session sont partagés dans votre compte iCloud privé. Les commandes attendent une confirmation réseau ; aucune fin n’est enregistrée hors ligne." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -11216,6 +11280,70 @@
         }
       }
     },
+    "Attends la confirmation iCloud et termine toute commande en attente sur cet appareil." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Warte auf die iCloud-Bestätigung und schließe alle ausstehenden Befehle auf diesem Gerät ab."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Wait for iCloud confirmation and finish any pending commands on this device."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Espera la confirmación de iCloud y completa los comandos pendientes en este dispositivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attends la confirmation iCloud et termine toute commande en attente sur cet appareil."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloudの確認を待ち、このデバイスの保留中のコマンドをすべて完了してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloud 확인을 기다린 후 이 기기의 대기 중인 명령을 모두 완료하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Wacht op de iCloud-bevestiging en voltooi alle openstaande opdrachten op dit apparaat."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aguarde a confirmação do iCloud e conclua todos os comandos pendentes neste dispositivo."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Hãy đợi iCloud xác nhận và hoàn tất mọi lệnh đang chờ trên thiết bị này."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "等待 iCloud 确认，并完成此设备上所有待处理的命令。"
+          }
+        }
+      }
+    },
     "Attribution" : {
       "localizations" : {
         "de" : {
@@ -13492,6 +13620,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已临时授权"
+          }
+        }
+      }
+    },
+    "Avant le premier envoi V3, vérifie que tous les appareils ont été mis à jour et qu’aucune écriture legacy ne reste en attente." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Prüfe vor dem ersten V3-Upload, dass alle Geräte aktualisiert sind und keine alten Schreibvorgänge ausstehen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Before the first V3 upload, verify that every device is updated and no legacy writes remain pending."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Antes de la primera carga a V3, comprueba que todos los dispositivos estén actualizados y no queden escrituras anteriores pendientes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant le premier envoi V3, vérifie que tous les appareils ont été mis à jour et qu’aucune écriture legacy ne reste en attente."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "V3への初回送信前に、すべてのデバイスが更新され、旧方式の書き込みが保留中でないことを確認してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "첫 V3 업로드 전에 모든 기기가 업데이트되었고 이전 쓰기가 대기 중이지 않은지 확인하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Controleer vóór de eerste V3-upload of alle apparaten zijn bijgewerkt en er geen oude schrijfacties openstaan."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Antes do primeiro envio para V3, verifique se todos os dispositivos estão atualizados e se não há gravações antigas pendentes."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Trước lần tải lên V3 đầu tiên, hãy xác nhận mọi thiết bị đã cập nhật và không còn thao tác ghi kiểu cũ đang chờ."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "首次上传到 V3 前，请确认所有设备均已更新且没有待处理的旧版写入。"
           }
         }
       }
@@ -16886,6 +17078,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "钟声"
+          }
+        }
+      }
+    },
+    "Colle un UUID par ligne ou sépare-les par des virgules" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Füge pro Zeile eine UUID ein oder trenne sie durch Kommas."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Paste one UUID per line or separate them with commas."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Pega un UUID por línea o sepáralos con comas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colle un UUID par ligne ou sépare-les par des virgules."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "UUIDを1行に1つずつ貼り付けるか、カンマで区切ってください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "한 줄에 UUID 하나씩 붙여넣거나 쉼표로 구분하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Plak één UUID per regel of scheid ze met komma’s."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Cole um UUID por linha ou separe-os com vírgulas."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Dán mỗi UUID trên một dòng hoặc phân tách bằng dấu phẩy."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "每行粘贴一个 UUID，或用逗号分隔。"
           }
         }
       }
@@ -23730,6 +23986,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自动开始下一次专注"
+          }
+        }
+      }
+    },
+    "Démarrer la migration V3" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "V3-Migration starten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Start V3 migration"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Iniciar la migración a V3"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrer la migration V3"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "V3への移行を開始"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "V3 마이그레이션 시작"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "V3-migratie starten"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Iniciar a migração para V3"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Bắt đầu di chuyển sang V3"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "开始迁移到 V3"
           }
         }
       }
@@ -30830,6 +31150,70 @@
         }
       }
     },
+    "ID de cette installation" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ID dieser Installation"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "This installation’s ID"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ID de esta instalación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ID de cette installation"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "このインストールのID"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "이 설치의 ID"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ID van deze installatie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ID desta instalação"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ID của bản cài đặt này"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "此安装的 ID"
+          }
+        }
+      }
+    },
     "Identifiant" : {
       "localizations" : {
         "de" : {
@@ -30890,6 +31274,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "标识符"
+          }
+        }
+      }
+    },
+    "Identifiants des installations vérifiées" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "IDs der überprüften Installationen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "IDs of reviewed installations"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ID de las instalaciones verificadas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identifiants des installations vérifiées"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "確認済みインストールのID"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "확인한 설치의 ID"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ID’s van gecontroleerde installaties"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "IDs das instalações verificadas"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ID của các bản cài đặt đã kiểm tra"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "已核实安装的 ID"
           }
         }
       }
@@ -32034,6 +32482,70 @@
         }
       }
     },
+    "Indique les appareils vérifiés et la date de revue" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Gib die überprüften Geräte und das Prüfdatum an."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "List the reviewed devices and review date."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Indica los dispositivos verificados y la fecha de revisión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indique les appareils vérifiés et la date de revue"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "確認したデバイスと確認日を記入してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "확인한 기기와 확인 날짜를 적으세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Vermeld de gecontroleerde apparaten en de controledatum."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Informe os dispositivos verificados e a data da revisão."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ghi các thiết bị đã kiểm tra và ngày rà soát."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "注明已核实的设备和核实日期。"
+          }
+        }
+      }
+    },
     "Indisponible" : {
       "localizations" : {
         "de" : {
@@ -33099,6 +33611,134 @@
         }
       }
     },
+    "J’ai mis à jour tous les appareils concernés, vérifié leurs identifiants et confirmé qu’aucune commande Focus n’y reste en attente." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ich habe alle betroffenen Geräte aktualisiert, ihre IDs geprüft und bestätigt, dass keine Focus-Befehle ausstehen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "I updated all affected devices, checked their IDs, and confirmed that no Focus commands are pending."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "He actualizado todos los dispositivos afectados, comprobado sus ID y confirmado que no quedan comandos de Focus pendientes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "J’ai mis à jour tous les appareils concernés, vérifié leurs identifiants et confirmé qu’aucune commande Focus n’y reste en attente."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "対象のすべてのデバイスを更新し、IDを確認し、Focusコマンドが保留中でないことを確認しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "관련된 모든 기기를 업데이트하고 ID를 확인했으며 대기 중인 Focus 명령이 없는 것을 확인했습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ik heb alle betrokken apparaten bijgewerkt, hun ID’s gecontroleerd en bevestigd dat er geen Focus-opdrachten openstaan."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Atualizei todos os dispositivos envolvidos, conferi seus IDs e confirmei que não há comandos do Focus pendentes."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Tôi đã cập nhật mọi thiết bị liên quan, kiểm tra ID và xác nhận không còn lệnh Focus nào đang chờ."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "我已更新所有相关设备、核对其 ID，并确认没有待处理的 Focus 命令。"
+          }
+        }
+      }
+    },
+    "La commande de cet appareil est contrôlée automatiquement. Pour les autres, la liste et les commandes hors ligne ne sont pas détectables ici : vérifie-les sur chaque appareil avant de continuer." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Die Befehle auf diesem Gerät werden automatisch geprüft. Andere Geräte und deren Offline-Befehle sind hier nicht sichtbar; prüfe sie vor dem Fortfahren direkt auf jedem Gerät."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "This device’s command is checked automatically. Other devices and their offline commands cannot be detected here; check each one before continuing."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Los comandos de este dispositivo se comprueban automáticamente. Aquí no se pueden detectar otros dispositivos ni sus comandos sin conexión: revísalos antes de continuar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La commande de cet appareil est contrôlée automatiquement. Pour les autres, la liste et les commandes hors ligne ne sont pas détectables ici : vérifie-les sur chaque appareil avant de continuer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "このデバイスのコマンドは自動で確認されます。他のデバイスやオフラインのコマンドはここでは検出できないため、続行前に各デバイスで確認してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "이 기기의 명령은 자동으로 확인됩니다. 다른 기기와 오프라인 명령은 여기서 감지할 수 없으므로 계속하기 전에 각 기기에서 확인하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "De opdracht op dit apparaat wordt automatisch gecontroleerd. Andere apparaten en hun offline opdrachten zijn hier niet zichtbaar; controleer elk apparaat voordat je verdergaat."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Os comandos deste dispositivo são verificados automaticamente. Não é possível detectar aqui outros dispositivos nem seus comandos offline; confira cada um antes de continuar."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Lệnh trên thiết bị này được kiểm tra tự động. Không thể phát hiện các thiết bị khác và lệnh ngoại tuyến của chúng tại đây; hãy kiểm tra từng thiết bị trước khi tiếp tục."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "此设备上的命令会自动检查。这里无法检测其他设备及其离线命令；继续前请逐台检查。"
+          }
+        }
+      }
+    },
     "La concentration a démarré, mais son attribution n’a pas pu être enregistrée : " : {
       "extractionState" : "stale",
       "localizations" : {
@@ -33415,6 +34055,64 @@
         }
       }
     },
+    "La fusion de l’ancienne archive est incomplète." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Zusammenführung des alten Archivs ist unvollständig."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The legacy archive merge is incomplete."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La fusión del archivo anterior está incompleta."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旧アーカイブの統合が完了していません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이전 아카이브 병합이 완료되지 않았습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het samenvoegen van het oude archief is niet voltooid."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A mesclagem do arquivo antigo está incompleta."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Việc hợp nhất kho lưu trữ cũ chưa hoàn tất."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旧存档的合并尚未完成。"
+          }
+        }
+      }
+    },
     "La lecture iCloud sera reprise sans modifier les données locales." : {
       "localizations" : {
         "de" : {
@@ -33469,6 +34167,198 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "将继续读取 iCloud，且不会修改本地数据。"
+          }
+        }
+      }
+    },
+    "La migration V3 est terminée. Les synchronisations d’archive n’utilisent plus V1/V2." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Die V3-Migration ist abgeschlossen. Die Archivsynchronisierung verwendet V1/V2 nicht mehr."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "V3 migration is complete. Archive sync no longer uses V1/V2."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "La migración a V3 ha terminado. La sincronización del archivo ya no usa V1/V2."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La migration V3 est terminée. Les synchronisations d’archive n’utilisent plus V1/V2."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "V3への移行が完了しました。アーカイブ同期ではV1/V2を使用しません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "V3 마이그레이션이 완료되었습니다. 아카이브 동기화는 더 이상 V1/V2를 사용하지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "De V3-migratie is voltooid. Archiefsynchronisatie gebruikt V1/V2 niet meer."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "A migração para V3 foi concluída. A sincronização do arquivo não usa mais V1/V2."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Đã hoàn tất di chuyển V3. Đồng bộ kho lưu trữ không còn sử dụng V1/V2."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "V3 迁移已完成。存档同步不再使用 V1/V2。"
+          }
+        }
+      }
+    },
+    "La migration copie l’état actuel et les éléments historiques vers V3, puis bloque définitivement les écritures V2. Mets d’abord à jour chaque appareil concerné." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Die Migration kopiert den aktuellen Zustand und den Verlauf nach V3 und sperrt danach V2-Schreibvorgänge dauerhaft. Aktualisiere zuerst alle betroffenen Geräte."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "The migration copies the current state and history to V3, then permanently blocks V2 writes. Update every affected device first."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "La migración copia el estado actual y el historial a V3 y después bloquea de forma permanente las escrituras en V2. Actualiza primero todos los dispositivos afectados."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La migration copie l’état actuel et les éléments historiques vers V3, puis bloque définitivement les écritures V2. Mets d’abord à jour chaque appareil concerné."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "現在の状態と履歴をV3にコピーしてから、V2への書き込みを恒久的に停止します。先に対象のすべてのデバイスを更新してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "현재 상태와 기록을 V3로 복사한 뒤 V2 쓰기를 영구적으로 차단합니다. 먼저 관련된 모든 기기를 업데이트하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "De migratie kopieert de huidige status en geschiedenis naar V3 en blokkeert daarna V2-schrijfacties permanent. Werk eerst alle betrokken apparaten bij."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "A migração copia o estado atual e o histórico para V3 e depois bloqueia permanentemente as gravações em V2. Atualize primeiro todos os dispositivos envolvidos."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Quá trình di chuyển sao chép trạng thái hiện tại và lịch sử sang V3, sau đó chặn vĩnh viễn thao tác ghi V2. Hãy cập nhật mọi thiết bị liên quan trước."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "迁移会将当前状态和历史记录复制到 V3，然后永久阻止 V2 写入。请先更新所有相关设备。"
+          }
+        }
+      }
+    },
+    "La migration n’a pas pu être confirmée. Tes données restent conservées ; si elle avait commencé, les opérations V2 restent bloquées. Vérifie le compte et le réseau, puis réessaie." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Die Migration konnte nicht bestätigt werden. Deine Daten bleiben erhalten; falls sie begonnen hat, bleiben V2-Vorgänge gesperrt. Prüfe Account und Netzwerk und versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "The migration could not be confirmed. Your data is preserved; if it started, V2 operations remain blocked. Check the account and network, then try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "No se pudo confirmar la migración. Tus datos se conservan; si había comenzado, las operaciones V2 siguen bloqueadas. Comprueba la cuenta y la red e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La migration n’a pas pu être confirmée. Tes données restent conservées ; si elle avait commencé, les opérations V2 restent bloquées. Vérifie le compte et le réseau, puis réessaie."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "移行を確認できませんでした。データは保持されています。移行が始まっていた場合、V2の操作は引き続き停止されます。アカウントとネットワークを確認して再試行してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "마이그레이션을 확인할 수 없습니다. 데이터는 보존됩니다. 이미 시작되었다면 V2 작업은 계속 차단됩니다. 계정과 네트워크를 확인한 후 다시 시도하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "De migratie kon niet worden bevestigd. Je gegevens blijven behouden; als de migratie is gestart, blijven V2-bewerkingen geblokkeerd. Controleer je account en netwerk en probeer het opnieuw."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Não foi possível confirmar a migração. Seus dados foram preservados; se ela começou, as operações V2 continuam bloqueadas. Confira a conta e a rede e tente novamente."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Không thể xác nhận quá trình di chuyển. Dữ liệu vẫn được giữ nguyên; nếu quá trình đã bắt đầu, thao tác V2 vẫn bị chặn. Hãy kiểm tra tài khoản và mạng rồi thử lại."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "无法确认迁移。数据会保留；如果迁移已开始，V2 操作仍会被阻止。请检查账户和网络后重试。"
           }
         }
       }
@@ -34473,6 +35363,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "原始任务与实际计时时长均会保留。修改项目仅对本次专注记录生效。"
+          }
+        }
+      }
+    },
+    "La version d’archive iCloud V3 %lld n’est pas prise en charge." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die iCloud-Archivversion V3 %lld wird nicht unterstützt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud archive version V3 %lld is not supported."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La versión V3 %lld del archivo de iCloud no es compatible."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloudアーカイブのV3バージョン%lldには対応していません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud 아카이브 V3 버전 %lld는 지원되지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud-archiefversie V3 %lld wordt niet ondersteund."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A versão V3 %lld do arquivo do iCloud não é compatível."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phiên bản lưu trữ iCloud V3 %lld không được hỗ trợ."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不支持 iCloud 存档版本 V3 %lld。"
           }
         }
       }
@@ -35510,6 +36458,186 @@
         }
       }
     },
+    "Le manifeste de l’archive iCloud V3 est invalide." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Manifest des iCloud-Archivs V3 ist ungültig."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The iCloud V3 archive manifest is invalid."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El manifiesto del archivo de iCloud V3 no es válido."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloudアーカイブV3のマニフェストが無効です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud V3 아카이브 매니페스트가 유효하지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het manifest van het iCloud V3-archief is ongeldig."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O manifesto do arquivo do iCloud V3 é inválido."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tệp kê khai của kho lưu trữ iCloud V3 không hợp lệ."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud V3 存档清单无效。"
+          }
+        }
+      }
+    },
+    "Le manifeste iCloud V3 est invalide." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das iCloud-V3-Manifest ist ungültig."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The iCloud V3 manifest is invalid."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El manifiesto de iCloud V3 no es válido."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud V3のマニフェストが無効です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud V3 매니페스트가 유효하지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het iCloud V3-manifest is ongeldig."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O manifesto do iCloud V3 é inválido."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tệp kê khai iCloud V3 không hợp lệ."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud V3 清单无效。"
+          }
+        }
+      }
+    },
+    "Le marqueur de migration iCloud V3 est introuvable. Aucune donnée distante n’a été modifiée." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Der iCloud-V3-Migrationsmarker fehlt. Es wurden keine entfernten Daten geändert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "The iCloud V3 migration marker is missing. No remote data was changed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Falta el marcador de migración de iCloud V3. No se modificaron datos remotos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le marqueur de migration iCloud V3 est introuvable. Aucune donnée distante n’a été modifiée."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloud V3の移行マーカーが見つかりません。リモートデータは変更されていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloud V3 마이그레이션 마커를 찾을 수 없습니다. 원격 데이터는 변경되지 않았습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "De iCloud V3-migratiemarkering ontbreekt. Er zijn geen externe gegevens gewijzigd."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "O marcador de migração do iCloud V3 não foi encontrado. Nenhum dado remoto foi alterado."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Không tìm thấy dấu mốc di chuyển iCloud V3. Dữ liệu từ xa không bị thay đổi."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "找不到 iCloud V3 迁移标记。远程数据未被更改。"
+          }
+        }
+      }
+    },
     "Le matériel actuel ne propose pas de retour tactile compatible." : {
       "localizations" : {
         "de" : {
@@ -35698,6 +36826,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "名称最多可包含 60 个字符。"
+          }
+        }
+      }
+    },
+    "Le partage Focus doit rester activé ; la migration ne change pas votre consentement." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Shared Focus muss aktiviert bleiben; die Migration ändert deine Zustimmung nicht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Shared Focus must stay enabled; migration does not change your consent."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Shared Focus debe permanecer activado; la migración no cambia tu consentimiento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le partage Focus doit rester activé ; la migration ne change pas votre consentement."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Shared Focusは有効のままにしてください。移行によって同意設定は変わりません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Shared Focus를 켜 둬야 합니다. 마이그레이션은 동의 설정을 변경하지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Shared Focus moet ingeschakeld blijven; de migratie wijzigt je toestemming niet."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "O Shared Focus precisa continuar ativado; a migração não altera seu consentimento."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Shared Focus phải luôn được bật; quá trình di chuyển không thay đổi sự đồng ý của bạn."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Shared Focus 必须保持启用；迁移不会更改你的授权。"
           }
         }
       }
@@ -37259,6 +38451,70 @@
         }
       }
     },
+    "Les UUID doivent être distincts et inclure cette installation." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Die UUIDs müssen eindeutig sein und diese Installation enthalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "UUIDs must be unique and include this installation."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Los UUID deben ser únicos e incluir esta instalación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les UUID doivent être distincts et inclure cette installation."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "UUIDは重複せず、このインストールを含めてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "UUID는 중복되지 않아야 하며 이 설치를 포함해야 합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "De UUID’s moeten uniek zijn en deze installatie bevatten."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Os UUIDs devem ser únicos e incluir esta instalação."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "UUID phải là duy nhất và bao gồm bản cài đặt này."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "UUID 必须互不重复，并包含此安装。"
+          }
+        }
+      }
+    },
     "Les alertes apparaissent aussi au premier plan. Le son suit les réglages du système et le mode silencieux." : {
       "localizations" : {
         "de" : {
@@ -37319,6 +38575,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "提醒在前台同样会显示。提示音遵循系统设置与静音模式。"
+          }
+        }
+      }
+    },
+    "Les autres appareils et leurs éventuelles écritures hors ligne ne sont pas détectables ici. Vérifie chaque installation avant de confirmer." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Andere Geräte und mögliche Offline-Schreibvorgänge sind hier nicht erkennbar. Prüfe jede Installation vor der Bestätigung."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Other devices and any offline writes cannot be detected here. Check every installation before confirming."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aquí no se pueden detectar otros dispositivos ni sus posibles escrituras sin conexión. Comprueba cada instalación antes de confirmar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les autres appareils et leurs éventuelles écritures hors ligne ne sont pas détectables ici. Vérifie chaque installation avant de confirmer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "他のデバイスやオフライン書き込みはここでは検出できません。確認する前に各インストールを点検してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "다른 기기와 오프라인 쓰기는 여기서 감지할 수 없습니다. 확인하기 전에 각 설치를 점검하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Andere apparaten en eventuele offline schrijfacties zijn hier niet zichtbaar. Controleer elke installatie voordat je bevestigt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Não é possível detectar aqui outros dispositivos nem possíveis gravações offline. Confira cada instalação antes de confirmar."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Không thể phát hiện các thiết bị khác và thao tác ghi ngoại tuyến tại đây. Hãy kiểm tra từng bản cài đặt trước khi xác nhận."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "这里无法检测其他设备和可能存在的离线写入。确认前请检查每个安装。"
           }
         }
       }
@@ -37819,6 +39139,70 @@
         }
       }
     },
+    "Les identifiants doivent être des UUID distincts, inclure cette installation et correspondre aux appareils vérifiés." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Die IDs müssen eindeutige UUIDs sein, diese Installation enthalten und den geprüften Geräten entsprechen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "IDs must be distinct UUIDs, include this installation, and match the reviewed devices."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Los ID deben ser UUID distintos, incluir esta instalación y corresponder a los dispositivos verificados."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les identifiants doivent être des UUID distincts, inclure cette installation et correspondre aux appareils vérifiés."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "IDは重複しないUUIDで、このインストールを含み、確認済みデバイスと一致する必要があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ID는 서로 다른 UUID여야 하며 이 설치를 포함하고 확인된 기기와 일치해야 합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "De ID’s moeten unieke UUID’s zijn, deze installatie bevatten en overeenkomen met de gecontroleerde apparaten."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Os IDs devem ser UUIDs distintos, incluir esta instalação e corresponder aos dispositivos verificados."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Các ID phải là UUID riêng biệt, bao gồm bản cài đặt này và khớp với thiết bị đã kiểm tra."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ID 必须是不同的 UUID，包含此安装，并与已核实的设备对应。"
+          }
+        }
+      }
+    },
     "Les informations de la session ne sont pas valides." : {
       "localizations" : {
         "de" : {
@@ -38198,6 +39582,7 @@
       }
     },
     "Les nouvelles tentatives de l’historique iCloud sont suspendues. Aucune session n’a été ignorée. Vous pouvez réessayer." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -38448,6 +39833,7 @@
       }
     },
     "Les tentatives automatiques sont suspendues. Vos données locales sont conservées ; appuyez sur Réessayer pour continuer." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -39657,7 +41043,183 @@
         }
       }
     },
+    "L’archive iCloud V3 dépasse sa limite de transfert sûre (%lld octets). Les données locales restent conservées." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das iCloud-V3-Archiv überschreitet das sichere Übertragungslimit (%lld Byte). Deine lokalen Daten bleiben erhalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The iCloud V3 archive exceeds the safe transfer limit (%lld bytes). Your local data is preserved."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El archivo de iCloud V3 supera el límite de transferencia segura (%lld bytes). Tus datos locales se conservan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud V3アーカイブが安全な転送上限（%lldバイト）を超えています。ローカルデータは保持されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud V3 아카이브가 안전한 전송 한도(%lld바이트)를 초과했습니다. 로컬 데이터는 보존됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het iCloud V3-archief overschrijdt de veilige overdrachtslimiet (%lld bytes). Je lokale gegevens blijven behouden."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O arquivo do iCloud V3 excede o limite seguro de transferência (%lld bytes). Seus dados locais foram preservados."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kho lưu trữ iCloud V3 vượt quá giới hạn truyền an toàn (%lld byte). Dữ liệu cục bộ của bạn vẫn được giữ nguyên."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud V3 存档超过安全传输上限（%lld 字节）。本地数据会保留。"
+          }
+        }
+      }
+    },
+    "L’archive iCloud V3 est incomplète. Les données locales restent conservées." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das iCloud-V3-Archiv ist unvollständig. Deine lokalen Daten bleiben erhalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The iCloud V3 archive is incomplete. Your local data is preserved."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El archivo de iCloud V3 está incompleto. Tus datos locales se conservan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud V3アーカイブが不完全です。ローカルデータは保持されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud V3 아카이브가 완전하지 않습니다. 로컬 데이터는 보존됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het iCloud V3-archief is onvolledig. Je lokale gegevens blijven behouden."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O arquivo do iCloud V3 está incompleto. Seus dados locais foram preservados."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kho lưu trữ iCloud V3 chưa hoàn chỉnh. Dữ liệu cục bộ của bạn vẫn được giữ nguyên."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud V3 存档不完整。本地数据会保留。"
+          }
+        }
+      }
+    },
+    "L’archive iCloud V3 est prête. Mets à jour tes autres appareils vers Aevora 3.5 ; l’ancienne archive reste conservée pour récupération." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das iCloud-V3-Archiv ist bereit. Aktualisiere deine anderen Geräte auf Aevora 3.5; das alte Archiv bleibt zur Wiederherstellung erhalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The iCloud V3 archive is ready. Update your other devices to Aevora 3.5; the legacy archive remains available for recovery."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El archivo de iCloud V3 está listo. Actualiza tus otros dispositivos a Aevora 3.5; el archivo anterior se conserva para recuperarlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud V3アーカイブの準備ができました。他のデバイスをAevora 3.5にアップデートしてください。旧アーカイブは復旧用に保持されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud V3 아카이브가 준비되었습니다. 다른 기기를 Aevora 3.5로 업데이트하세요. 이전 아카이브는 복구를 위해 보존됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het iCloud V3-archief is klaar. Werk je andere apparaten bij naar Aevora 3.5; het oude archief blijft beschikbaar voor herstel."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O arquivo do iCloud V3 está pronto. Atualize os outros dispositivos para o Aevora 3.5; o arquivo antigo será mantido para recuperação."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kho lưu trữ iCloud V3 đã sẵn sàng. Hãy cập nhật các thiết bị khác lên Aevora 3.5; kho lưu trữ cũ vẫn được giữ để khôi phục."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud V3 存档已就绪。请将其他设备更新到 Aevora 3.5；旧存档会保留以供恢复。"
+          }
+        }
+      }
+    },
     "L’archive iCloud a été mise à niveau automatiquement. Les appareils Aevora 3.0 ne pourront plus la synchroniser." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -39963,6 +41525,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "iCloud 归档仅在空闲时同步数据（专注或休息期间暂停）；上方的实时会话共享仅作只读远程投影，不包含任务标题。"
+          }
+        }
+      }
+    },
+    "L’archive iCloud utilise V3. Les données V1/V2 restent conservées sans être relues." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Das iCloud-Archiv verwendet V3. V1/V2-Daten bleiben erhalten und werden nicht erneut gelesen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "The iCloud archive uses V3. V1/V2 data is retained and no longer read."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "El archivo de iCloud usa V3. Los datos V1/V2 se conservan y dejan de leerse."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’archive iCloud utilise V3. Les données V1/V2 restent conservées sans être relues."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloudアーカイブはV3を使用しています。V1/V2のデータは保持され、再読み込みされません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloud 아카이브가 V3를 사용합니다. V1/V2 데이터는 보존되며 다시 읽지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Het iCloud-archief gebruikt V3. V1/V2-gegevens blijven behouden en worden niet meer gelezen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "O arquivo do iCloud usa V3. Os dados V1/V2 são mantidos e não são mais lidos."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Kho lưu trữ iCloud sử dụng V3. Dữ liệu V1/V2 vẫn được giữ và không còn được đọc."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloud 存档使用 V3。V1/V2 数据会保留，但不再读取。"
           }
         }
       }
@@ -40472,6 +42098,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下一时段将在 App 处理完当前结束状态后开始。若 App 曾被挂起，则会在返回 App 时开始，不会补计错过的时段。"
+          }
+        }
+      }
+    },
+    "L’intégrité d’un fragment de l’archive iCloud V3 ne peut pas être vérifiée." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Integrität eines Segments des iCloud-V3-Archivs kann nicht überprüft werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The integrity of an iCloud V3 archive fragment cannot be verified."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede verificar la integridad de un fragmento del archivo de iCloud V3."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud V3アーカイブの一部の整合性を確認できません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud V3 아카이브 조각의 무결성을 확인할 수 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De integriteit van een fragment van het iCloud V3-archief kan niet worden gecontroleerd."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível verificar a integridade de um fragmento do arquivo do iCloud V3."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thể xác minh tính toàn vẹn của một phần trong kho lưu trữ iCloud V3."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法验证 iCloud V3 存档分片的完整性。"
           }
         }
       }
@@ -41225,6 +42909,512 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "升级 iCloud 归档"
+          }
+        }
+      }
+    },
+    "Migration V3 terminée." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "V3-Migration abgeschlossen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "V3 migration complete."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Migración a V3 completada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Migration V3 terminée."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "V3への移行が完了しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "V3 마이그레이션이 완료되었습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "V3-migratie voltooid."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Migração para V3 concluída."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Đã hoàn tất di chuyển sang V3."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "V3 迁移已完成。"
+          }
+        }
+      }
+    },
+    "Migration de l’archive V3 terminée. L’ancienne archive reste conservée pour récupération ; les synchronisations utilisent maintenant V3." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Die V3-Archivmigration ist abgeschlossen. Das alte Archiv bleibt zur Wiederherstellung erhalten; die Synchronisierung verwendet jetzt V3."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "V3 archive migration is complete. The old archive remains available for recovery; sync now uses V3."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "La migración del archivo V3 ha terminado. El archivo anterior se conserva para recuperación; la sincronización ya usa V3."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Migration de l’archive V3 terminée. L’ancienne archive reste conservée pour récupération ; les synchronisations utilisent maintenant V3."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "V3アーカイブの移行が完了しました。旧アーカイブは復旧用に保持され、同期ではV3を使用します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "V3 아카이브 마이그레이션이 완료되었습니다. 이전 아카이브는 복구용으로 보존되며 동기화는 이제 V3를 사용합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "De V3-archiefmigratie is voltooid. Het oude archief blijft beschikbaar voor herstel; synchronisatie gebruikt nu V3."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "A migração do arquivo V3 foi concluída. O arquivo antigo permanece disponível para recuperação; a sincronização agora usa V3."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Đã hoàn tất di chuyển kho lưu trữ V3. Kho cũ vẫn được giữ để khôi phục; đồng bộ hiện sử dụng V3."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "V3 存档迁移已完成。旧存档仍保留以供恢复；同步现在使用 V3。"
+          }
+        }
+      }
+    },
+    "Migration de l’archive vers iCloud V3" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloud-Archiv zu V3 migrieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Migrate iCloud archive to V3"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Migrar el archivo de iCloud a V3"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Migration de l’archive vers iCloud V3"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloudアーカイブをV3に移行"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloud 아카이브를 V3로 마이그레이션"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloud-archief migreren naar V3"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Migrar o arquivo do iCloud para V3"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Di chuyển kho lưu trữ iCloud sang V3"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "将 iCloud 存档迁移到 V3"
+          }
+        }
+      }
+    },
+    "Migration de l’archive…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Archiv wird migriert…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Migrating archive…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Migrando el archivo…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Migration de l’archive…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "アーカイブを移行中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "아카이브 마이그레이션 중…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Archief migreren…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Migrando o arquivo…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Đang di chuyển kho lưu trữ…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "正在迁移存档…"
+          }
+        }
+      }
+    },
+    "Migration iCloud en cours. Les commandes restent temporairement suspendues." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud-Migration läuft. Befehle sind vorübergehend angehalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud migration is in progress. Commands are temporarily paused."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La migración de iCloud está en curso. Los comandos están suspendidos temporalmente."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloudの移行中です。コマンドは一時的に停止されています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud 마이그레이션이 진행 중입니다. 명령은 일시 중지됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De iCloud-migratie wordt uitgevoerd. Opdrachten zijn tijdelijk gepauzeerd."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A migração do iCloud está em andamento. Os comandos foram pausados temporariamente."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang di chuyển iCloud. Các lệnh tạm thời được tạm dừng."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud 正在迁移。命令暂时暂停。"
+          }
+        }
+      }
+    },
+    "Migration iCloud en cours…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloud-Migration läuft…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloud migration in progress…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Migración de iCloud en curso…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Migration iCloud en cours…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloudを移行中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloud 마이그레이션 진행 중…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloud-migratie bezig…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Migração do iCloud em andamento…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Đang di chuyển iCloud…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "正在迁移 iCloud…"
+          }
+        }
+      }
+    },
+    "Migration vers Shared Focus V3" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Migration zu Shared Focus V3"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Migrate to Shared Focus V3"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Migración a Shared Focus V3"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Migration vers Shared Focus V3"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Shared Focus V3への移行"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Shared Focus V3로 마이그레이션"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Migratie naar Shared Focus V3"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Migração para o Shared Focus V3"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Di chuyển sang Shared Focus V3"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "迁移到 Shared Focus V3"
+          }
+        }
+      }
+    },
+    "Migrer l’archive vers V3" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Archiv zu V3 migrieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Migrate archive to V3"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Migrar el archivo a V3"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Migrer l’archive vers V3"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "アーカイブをV3に移行"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "아카이브를 V3로 마이그레이션"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Archief migreren naar V3"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Migrar o arquivo para V3"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Di chuyển kho lưu trữ sang V3"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "将存档迁移到 V3"
           }
         }
       }
@@ -43413,6 +45603,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "备注"
+          }
+        }
+      }
+    },
+    "Notes de vérification" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Prüfnotizen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Review notes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Notas de revisión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes de vérification"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "確認メモ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "검토 메모"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Controlenotities"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Notas da revisão"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ghi chú rà soát"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "核实备注"
           }
         }
       }
@@ -57765,6 +60019,70 @@
         }
       }
     },
+    "Shared Focus utilise V3 sur ce compte iCloud." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Shared Focus verwendet für diesen iCloud-Account V3."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Shared Focus uses V3 for this iCloud account."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Shared Focus usa V3 en esta cuenta de iCloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shared Focus utilise V3 sur ce compte iCloud."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "このiCloudアカウントではShared Focus V3を使用しています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "이 iCloud 계정은 Shared Focus V3를 사용합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Shared Focus gebruikt V3 voor deze iCloud-account."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "O Shared Focus usa V3 nesta conta do iCloud."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Shared Focus sử dụng V3 cho tài khoản iCloud này."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "此 iCloud 账户的 Shared Focus 使用 V3。"
+          }
+        }
+      }
+    },
     "Si l’app est quittée de force, les activités en direct et widgets cessent de se mettre à jour jusqu’à la réouverture d’Aevora." : {
       "localizations" : {
         "de" : {
@@ -61812,6 +64130,70 @@
         }
       }
     },
+    "Termine d’abord la migration Shared Focus V3 ci-dessus ; son consentement reste inchangé." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Schließe zuerst oben die Shared Focus V3-Migration ab; die Zustimmung bleibt unverändert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Complete the Shared Focus V3 migration above first; its consent remains unchanged."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Completa primero la migración de Shared Focus V3 anterior; el consentimiento no cambia."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termine d’abord la migration Shared Focus V3 ci-dessus ; son consentement reste inchangé."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "先に上のShared Focus V3移行を完了してください。同意設定は変わりません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "먼저 위의 Shared Focus V3 마이그레이션을 완료하세요. 동의 설정은 변경되지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Voltooi eerst hierboven de Shared Focus V3-migratie; de toestemming blijft ongewijzigd."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Conclua primeiro a migração do Shared Focus V3 acima; o consentimento permanece inalterado."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Trước tiên hãy hoàn tất quá trình di chuyển Shared Focus V3 ở trên; sự đồng ý vẫn giữ nguyên."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "请先完成上方的 Shared Focus V3 迁移；授权状态不会更改。"
+          }
+        }
+      }
+    },
     "Termine la session en cours et confirme les commandes partagées avant de modifier ce réglage." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -63883,6 +66265,70 @@
         }
       }
     },
+    "Tous les appareils concernés sont à jour ; leurs identifiants et écritures locales en attente ont été vérifiés." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Alle betroffenen Geräte sind aktualisiert; ihre IDs und ausstehenden lokalen Schreibvorgänge wurden geprüft."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "All affected devices are up to date; their IDs and pending local writes have been checked."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Todos los dispositivos afectados están actualizados; se verificaron sus ID y escrituras locales pendientes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tous les appareils concernés sont à jour ; leurs identifiants et écritures locales en attente ont été vérifiés."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "対象のすべてのデバイスを更新し、IDと保留中のローカル書き込みを確認しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "관련 기기를 모두 업데이트했으며 ID와 대기 중인 로컬 쓰기를 확인했습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Alle betrokken apparaten zijn bijgewerkt; hun ID’s en openstaande lokale schrijfacties zijn gecontroleerd."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Todos os dispositivos envolvidos estão atualizados; seus IDs e gravações locais pendentes foram verificados."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Mọi thiết bị liên quan đã được cập nhật; ID và thao tác ghi cục bộ đang chờ đã được kiểm tra."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "所有相关设备均已更新；其 ID 和待处理的本地写入均已核实。"
+          }
+        }
+      }
+    },
     "Tous les projets" : {
       "localizations" : {
         "de" : {
@@ -65392,6 +67838,238 @@
         }
       }
     },
+    "Un fragment V3 existant ne correspond pas à son empreinte." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein vorhandenes V3-Segment stimmt nicht mit seinem Hash überein."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An existing V3 fragment does not match its digest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un fragmento V3 existente no coincide con su huella digital."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "既存のV3フラグメントがハッシュと一致しません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기존 V3 조각이 해시와 일치하지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een bestaand V3-fragment komt niet overeen met de hash."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um fragmento V3 existente não corresponde ao seu resumo criptográfico."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Một phần V3 hiện có không khớp với mã băm của nó."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现有的 V3 分片与其摘要不匹配。"
+          }
+        }
+      }
+    },
+    "Un fragment de l’archive iCloud V3 dépasse sa taille autorisée." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Segment des iCloud-V3-Archivs überschreitet die zulässige Größe."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An iCloud V3 archive fragment exceeds its allowed size."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un fragmento del archivo de iCloud V3 supera el tamaño permitido."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud V3アーカイブのフラグメントが許容サイズを超えています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud V3 아카이브 조각이 허용 크기를 초과합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een fragment van het iCloud V3-archief is groter dan toegestaan."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um fragmento do arquivo do iCloud V3 excede o tamanho permitido."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Một phần của kho lưu trữ iCloud V3 vượt quá kích thước cho phép."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud V3 存档分片超过允许的大小。"
+          }
+        }
+      }
+    },
+    "Un fragment de l’archive iCloud V3 est invalide." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Segment des iCloud-V3-Archivs ist ungültig."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An iCloud V3 archive fragment is invalid."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un fragmento del archivo de iCloud V3 no es válido."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud V3アーカイブのフラグメントが無効です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud V3 아카이브 조각이 유효하지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een fragment van het iCloud V3-archief is ongeldig."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um fragmento do arquivo do iCloud V3 é inválido."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Một phần của kho lưu trữ iCloud V3 không hợp lệ."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud V3 存档分片无效。"
+          }
+        }
+      }
+    },
+    "Un index de l’archive iCloud V3 est invalide ou trop volumineux." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Index des iCloud-V3-Archivs ist ungültig oder zu groß."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An iCloud V3 archive index is invalid or too large."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un índice del archivo de iCloud V3 no es válido o es demasiado grande."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud V3アーカイブのインデックスが無効か、大きすぎます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud V3 아카이브 인덱스가 유효하지 않거나 너무 큽니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een index van het iCloud V3-archief is ongeldig of te groot."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um índice do arquivo do iCloud V3 é inválido ou grande demais."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Một chỉ mục của kho lưu trữ iCloud V3 không hợp lệ hoặc quá lớn."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud V3 存档索引无效或过大。"
+          }
+        }
+      }
+    },
     "Un intervalle est déjà en cours ou attend son enregistrement. Termine-le avant de démarrer une autre concentration." : {
       "localizations" : {
         "de" : {
@@ -65700,6 +68378,64 @@
         }
       }
     },
+    "Une ancienne archive iCloud contient des modifications concurrentes. Compare les valeurs avant de terminer la migration V3." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein altes iCloud-Archiv enthält gleichzeitige Änderungen. Vergleiche die Werte, bevor du die V3-Migration abschließt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A legacy iCloud archive has concurrent changes. Compare the values before completing the V3 migration."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un archivo de iCloud anterior contiene cambios simultáneos. Compara los valores antes de completar la migración V3."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旧iCloudアーカイブに同時変更があります。V3への移行を完了する前に値を比較してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이전 iCloud 아카이브에 동시 변경 사항이 있습니다. V3 마이그레이션을 완료하기 전에 값을 비교하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een oud iCloud-archief bevat gelijktijdige wijzigingen. Vergelijk de waarden voordat je de V3-migratie voltooit."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um arquivo antigo do iCloud contém alterações simultâneas. Compare os valores antes de concluir a migração V3."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kho lưu trữ iCloud cũ có các thay đổi đồng thời. Hãy so sánh các giá trị trước khi hoàn tất quá trình di chuyển V3."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旧版 iCloud 存档中存在并发更改。完成 V3 迁移前请比较这些值。"
+          }
+        }
+      }
+    },
     "Une catégorie donne du contexte. Une activité récurrente facilite la préparation. Les tâches et projets restent facultatifs, avec ou sans estimation." : {
       "localizations" : {
         "de" : {
@@ -65950,6 +68686,70 @@
         }
       }
     },
+    "Une opération de l’archive iCloud est en cours. Le démarrage reprendra après sa libération." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein iCloud-Archivvorgang läuft. Der Start ist wieder möglich, sobald die Reservierung freigegeben wurde."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An iCloud archive operation is in progress. Starting will be available again after the reservation is released."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hay una operación del archivo de iCloud en curso. Podrás iniciar cuando se libere la reserva."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une opération de l’archive iCloud est en cours. Le démarrage reprendra après sa libération."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloudアーカイブの処理中です。予約が解除されると開始できるようになります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud 아카이브 작업이 진행 중입니다. 예약이 해제되면 시작할 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er wordt een iCloud-archiefbewerking uitgevoerd. Starten kan weer zodra de reservering is vrijgegeven."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma operação do arquivo do iCloud está em andamento. Será possível iniciar novamente quando a reserva for liberada."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thao tác lưu trữ iCloud đang diễn ra. Bạn có thể bắt đầu lại sau khi đặt chỗ được giải phóng."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud 归档操作正在进行。释放预留后即可重新开始。"
+          }
+        }
+      }
+    },
     "Une pause courte suivra cette session." : {
       "localizations" : {
         "de" : {
@@ -66196,6 +68996,70 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "休息一下会更好"
+          }
+        }
+      }
+    },
+    "Une réservation iCloud est active. Une migration interrompue peut reprendre ; si une opération d’archive est en cours, attends sa fin." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Eine iCloud-Reservierung ist aktiv. Eine unterbrochene Migration kann fortgesetzt werden; bei einer laufenden Archivaktion warte, bis sie endet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "An iCloud reservation is active. An interrupted migration can resume; if an archive operation is running, wait for it to finish."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Hay una reserva activa de iCloud. Se puede reanudar una migración interrumpida; si hay una operación de archivo en curso, espera a que termine."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une réservation iCloud est active. Une migration interrompue peut reprendre ; si une opération d’archive est en cours, attends sa fin."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloudの予約が有効です。中断された移行は再開できます。アーカイブ処理が進行中の場合は、終了するまでお待ちください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloud 예약이 활성 상태입니다. 중단된 마이그레이션은 재개할 수 있습니다. 아카이브 작업이 진행 중이면 완료될 때까지 기다리세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Er is een iCloud-reservering actief. Een onderbroken migratie kan worden hervat; wacht tot een archiefbewerking is voltooid."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Há uma reserva ativa do iCloud. Uma migração interrompida pode ser retomada; se uma operação de arquivo estiver em andamento, aguarde até ela terminar."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Đang có một lượt đặt chỗ iCloud. Quá trình di chuyển bị gián đoạn có thể tiếp tục; nếu thao tác lưu trữ đang chạy, hãy đợi thao tác đó hoàn tất."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloud 预留当前处于活动状态。中断的迁移可以继续；如果归档操作正在进行，请等待其完成。"
           }
         }
       }
@@ -66562,6 +69426,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用导入的版本"
+          }
+        }
+      }
+    },
+    "V3 vérifie l’archive, publie une preuve de cutover et conserve l’ancienne archive pour récupération. Après validation, cet appareil ne lit plus V1/V2." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "V3 prüft das Archiv, veröffentlicht den Cutover-Nachweis und bewahrt das alte Archiv zur Wiederherstellung auf. Danach liest dieses Gerät V1/V2 nicht mehr."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "V3 validates the archive, publishes a cutover proof, and keeps the old archive for recovery. After confirmation, this device no longer reads V1/V2."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "V3 valida el archivo, publica una prueba de transición y conserva el archivo anterior para recuperarlo. Tras confirmarlo, este dispositivo deja de leer V1/V2."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V3 vérifie l’archive, publie une preuve de cutover et conserve l’ancienne archive pour récupération. Après validation, cet appareil ne lit plus V1/V2."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "V3はアーカイブを検証し、移行証明を公開して旧アーカイブを復旧用に保持します。確認後、このデバイスはV1/V2を読み取りません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "V3는 아카이브를 검증하고 전환 증명을 게시하며 복구를 위해 이전 아카이브를 보존합니다. 확인 후 이 기기는 V1/V2를 읽지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "V3 controleert het archief, publiceert cutoverbewijs en bewaart het oude archief voor herstel. Na bevestiging leest dit apparaat V1/V2 niet meer."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "O V3 valida o arquivo, publica uma prova da transição e mantém o arquivo antigo para recuperação. Após a confirmação, este dispositivo não lê mais V1/V2."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "V3 xác thực kho lưu trữ, công bố bằng chứng chuyển đổi và giữ kho cũ để khôi phục. Sau khi xác nhận, thiết bị này không còn đọc V1/V2."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "V3 会验证存档、发布切换证明并保留旧存档以供恢复。确认后，此设备将不再读取 V1/V2。"
           }
         }
       }
@@ -67345,6 +70273,70 @@
         }
       }
     },
+    "Vérification iCloud…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloud wird überprüft…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Checking iCloud…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Verificando iCloud…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérification iCloud…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloudを確認中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloud 확인 중…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloud controleren…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Verificando o iCloud…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Đang kiểm tra iCloud…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "正在检查 iCloud…"
+          }
+        }
+      }
+    },
     "Vérification toutes les 30 secondes lorsque l’app s’exécute. Livraison et réveil non garantis ; après fermeture ou arrêt forcé, les informations peuvent rester anciennes. Aucun transfert de propriété." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -67645,6 +70637,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "验证原账户并继续"
+          }
+        }
+      }
+    },
+    "Vérifier l’état de la migration" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Migrationsstatus prüfen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Check migration status"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Comprobar el estado de la migración"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifier l’état de la migration"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "移行状況を確認"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "마이그레이션 상태 확인"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Migratiestatus controleren"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Verificar o estado da migração"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Kiểm tra trạng thái di chuyển"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "检查迁移状态"
           }
         }
       }
@@ -69296,6 +72352,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "iCloud 不可用"
+          }
+        }
+      }
+    },
+    "iCloud n’a pas confirmé le manifeste V3." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud hat das V3-Manifest nicht bestätigt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud did not confirm the V3 manifest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud no confirmó el manifiesto V3."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloudがV3マニフェストを確認できませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud가 V3 매니페스트를 확인하지 못했습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud heeft het V3-manifest niet bevestigd."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O iCloud não confirmou o manifesto V3."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud chưa xác nhận tệp kê khai V3."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud 未确认 V3 清单。"
           }
         }
       }

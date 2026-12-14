@@ -1,0 +1,23 @@
+# Keep the local AST graph focused on source relationships.
+.git/
+.agents/
+.build/
+DerivedData/
+build/
+Archives/
+Delivery/
+scratch/
+.codex-validation-temporary/
+.serena/
+graphify-out/
+website/
+docs/
+**/*.md
+**/*.json
+**/*.plist
+**/*.xcstrings
+**/*.entitlements
+**/*.html
+**/*.css
+**/*.txt
+**/*.xml

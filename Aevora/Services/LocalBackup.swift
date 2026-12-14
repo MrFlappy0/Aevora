@@ -435,4 +435,15 @@ nonisolated struct LocalBackup: Codable, Equatable, Sendable {
             defaults.set(prefs.immersionAutomatically, forKey: "immersionAutomatically")
         }
     }
+
+    /// Applies a merge and returns the persisted state used to guard its explicit undo.
+    static func applyAndSnapshot(_ backup: LocalBackup, container: ModelContainer,
+                                 defaults: UserDefaults = .standard, preferences: Bool,
+                                 removeAbsent: Bool = false, portablePreferences: Bool = false,
+                                 protectedSessionIDs: Set<UUID> = []) throws -> LocalBackup {
+        try apply(backup, container: container, defaults: defaults, preferences: preferences,
+                  removeAbsent: removeAbsent, portablePreferences: portablePreferences,
+                  protectedSessionIDs: protectedSessionIDs)
+        return try snapshot(in: ModelContext(container), defaults: defaults)
+    }
 }

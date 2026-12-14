@@ -11,6 +11,7 @@ nonisolated enum CloudTransportError: LocalizedError, Equatable, Sendable {
     case rateLimited(retryAfterSeconds: TimeInterval?)
     case networkUnavailable
     case serverRecordChanged
+    case archiveV3MigrationRequiresReview
     case invalidArchive(String)
 
     var errorDescription: String? {
@@ -29,6 +30,8 @@ nonisolated enum CloudTransportError: LocalizedError, Equatable, Sendable {
             String(localized: "Connexion réseau indisponible. Les données restent locales.")
         case .serverRecordChanged:
             String(localized: "Un autre appareil vient de modifier l’archive iCloud.")
+        case .archiveV3MigrationRequiresReview:
+            String(localized: "Avant le premier envoi V3, vérifie que tous les appareils ont été mis à jour et qu’aucune écriture legacy ne reste en attente.")
         case .invalidArchive(let reason):
             reason
         }
@@ -85,7 +88,14 @@ nonisolated enum CloudKitErrorRetryClassifier {
 }
 
 nonisolated enum CloudSyncRetryPolicy {
-    static let maximumAutomaticFailures = 8
+    /// Retry attempts remain automatic for transient failures. This only bounds
+    /// the persisted counter; it never pauses synchronization.
+    static let maximumTrackedFailures = 1_000_000
+
+    static func nextFailureCount(after current: Int) -> Int {
+        let normalized = min(maximumTrackedFailures, max(0, current))
+        return normalized == maximumTrackedFailures ? normalized : normalized + 1
+    }
 
     static func transientBackoffSeconds(failureCount: Int, jitterValue: Double) -> TimeInterval {
         let exponent = min(max(failureCount - 1, 0), 4)
@@ -98,26 +108,62 @@ nonisolated enum CloudSyncRetryPolicy {
 nonisolated protocol CloudArchiveTransporting: Sendable {
     func owner() async throws -> String
     func prepareForSync(owner: String) async throws
-    func fetch(reusing cachedArchive: LocalBackup?, recordChangeTag: String?) async throws -> CloudArchiveFetch
-    func upload(_ archive: LocalBackup) async throws -> String?
+    func fetch(owner: String, reusing cachedArchive: LocalBackup?, recordChangeTag: String?) async throws -> CloudArchiveFetch
+    func upload(_ archive: LocalBackup, owner: String) async throws -> String?
+    func usesIncrementalChanges() async -> Bool
+    func fetchChanges() async throws
+    func acknowledgeRemoteChanges() async throws
+    func archiveV3MigrationStatus(owner: String) async throws -> CloudArchiveV3MigrationStatus
+    func authorizeArchiveV3Migration(_ proof: CloudSyncV3CutoverProof, owner: String) async throws
+    func stop() async
 }
 
 nonisolated extension CloudArchiveTransporting {
     func prepareForSync(owner: String) async throws {}
+    func usesIncrementalChanges() async -> Bool { false }
+    func fetchChanges() async throws {}
+    func acknowledgeRemoteChanges() async throws {}
+    func archiveV3MigrationStatus(owner: String) async throws -> CloudArchiveV3MigrationStatus {
+        .reviewRequired
+    }
+    func authorizeArchiveV3Migration(_ proof: CloudSyncV3CutoverProof, owner: String) async throws {
+        throw CloudTransportError.archiveV3MigrationRequiresReview
+    }
+    func stop() async {}
+}
+
+nonisolated enum CloudArchiveV3MigrationStatus: Equatable, Sendable {
+    case reviewRequired
+    case complete
 }
 
 nonisolated struct CloudArchiveFetch: Sendable {
     let archive: LocalBackup?
     let recordChangeTag: String?
+    let usedLegacySource: Bool
+    let legacyArchive: LocalBackup?
+    let legacySourceChanged: Bool
+    let legacySourceChangeTag: String?
+
+    init(archive: LocalBackup?, recordChangeTag: String?, usedLegacySource: Bool = false,
+         legacyArchive: LocalBackup? = nil, legacySourceChanged: Bool = false,
+         legacySourceChangeTag: String? = nil) {
+        self.archive = archive
+        self.recordChangeTag = recordChangeTag
+        self.usedLegacySource = usedLegacySource
+        self.legacyArchive = legacyArchive
+        self.legacySourceChanged = legacySourceChanged
+        self.legacySourceChangeTag = legacySourceChangeTag
+    }
 }
 
-actor CloudArchiveTransport: CloudArchiveTransporting {
+/// Read-only compatibility reader for V1/V2 data before the explicit V3 cutover.
+/// Current clients never write the legacy CloudKit record.
+actor CloudLegacyArchiveReader {
     private let container: CKContainer
     private var record: CKRecord?
     private let recordID = CKRecord.ID(recordName: "pomodoro.organization.v1")
-    private var subscribedAccount: String?
     private var recordAccount: String?
-    private var nextSubscriptionAttempt = Date.distantPast
     private var cachedArchive: LocalBackup?
 
     init(identifier: String) { container = CKContainer(identifier: identifier) }
@@ -134,34 +180,12 @@ actor CloudArchiveTransport: CloudArchiveTransporting {
             recordAccount = account
             return account
         } catch let error as CKError {
-            throw Self.mapCKError(error)
+            throw CloudKitTransportErrorMapper.map(error)
         }
     }
 
-    func prepareForSync(owner expectedOwner: String) async throws {
-        guard try await owner() == expectedOwner else { throw CloudTransportError.accountChanged }
-        if subscribedAccount != expectedOwner, Date.now >= nextSubscriptionAttempt {
-            nextSubscriptionAttempt = .now.addingTimeInterval(300)
-            do {
-                let subscription = CKQuerySubscription(recordType: "PomodoroArchive", predicate: NSPredicate(value: true),
-                    subscriptionID: CloudChangeChannel.archive.rawValue,
-                    options: [.firesOnRecordCreation, .firesOnRecordUpdate, .firesOnRecordDeletion])
-                let info = CKSubscription.NotificationInfo()
-                info.shouldSendContentAvailable = true
-                subscription.notificationInfo = info
-                _ = try await container.privateCloudDatabase.save(subscription)
-                guard try await owner() == expectedOwner else { throw CloudTransportError.accountChanged }
-                subscribedAccount = expectedOwner
-            } catch let error as CloudTransportError {
-                throw error
-            } catch {
-                // Polling remains available when notification registration fails.
-            }
-        }
-    }
-
-    private func ensureCurrentAccount() async throws {
-        guard let expectedOwner = recordAccount else { throw CloudTransportError.accountChanged }
+    private func ensureCurrentAccount(expectedOwner: String) async throws {
+        guard recordAccount == expectedOwner else { throw CloudTransportError.accountChanged }
         let status = try await container.accountStatus()
         if let failure = CloudKitAccountAvailability.failure(for: status) { throw failure }
         do {
@@ -171,16 +195,19 @@ actor CloudArchiveTransport: CloudArchiveTransporting {
                 cachedArchive = nil
                 throw CloudTransportError.accountChanged
             }
+            guard recordAccount == expectedOwner else { throw CloudTransportError.accountChanged }
         } catch let error as CKError {
-            throw Self.mapCKError(error)
+            throw CloudKitTransportErrorMapper.map(error)
         }
     }
 
-    func fetch(reusing cachedArchive: LocalBackup?, recordChangeTag cachedChangeTag: String?) async throws -> CloudArchiveFetch {
+    func fetch(owner expectedOwner: String, reusing cachedArchive: LocalBackup?,
+               recordChangeTag cachedChangeTag: String?) async throws -> CloudArchiveFetch {
         do {
-            try await ensureCurrentAccount()
+            guard try await owner() == expectedOwner else { throw CloudTransportError.accountChanged }
+            try await ensureCurrentAccount(expectedOwner: expectedOwner)
             let metadata = try await fetchMetadata()
-            try await ensureCurrentAccount()
+            try await ensureCurrentAccount(expectedOwner: expectedOwner)
             guard let metadata else {
                 record = nil
                 self.cachedArchive = nil
@@ -196,9 +223,9 @@ actor CloudArchiveTransport: CloudArchiveTransporting {
                 record = metadata
                 return CloudArchiveFetch(archive: cachedArchive, recordChangeTag: changeTag)
             }
-            try await ensureCurrentAccount()
+            try await ensureCurrentAccount(expectedOwner: expectedOwner)
             let value = try await container.privateCloudDatabase.record(for: metadata.recordID)
-            try await ensureCurrentAccount()
+            try await ensureCurrentAccount(expectedOwner: expectedOwner)
             guard let asset = value["archive"] as? CKAsset, let url = asset.fileURL else {
                 throw CloudTransportError.invalidArchive(String(localized: "Archive iCloud incomplète."))
             }
@@ -211,12 +238,12 @@ actor CloudArchiveTransport: CloudArchiveTransporting {
             self.cachedArchive = archive
             return CloudArchiveFetch(archive: archive, recordChangeTag: value.recordChangeTag)
         } catch let error as CKError where error.code == .unknownItem {
-            try await ensureCurrentAccount()
+            try await ensureCurrentAccount(expectedOwner: expectedOwner)
             record = nil
             self.cachedArchive = nil
             return CloudArchiveFetch(archive: nil, recordChangeTag: nil)
         } catch let error as CKError {
-            throw Self.mapCKError(error)
+            throw CloudKitTransportErrorMapper.map(error)
         }
     }
 
@@ -242,37 +269,30 @@ actor CloudArchiveTransport: CloudArchiveTransporting {
         }
     }
 
-    func upload(_ archive: LocalBackup) async throws -> String? {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")
-        try archive.encodedCloudArchive().write(to: url, options: .atomic)
-        defer { try? FileManager.default.removeItem(at: url) }
-        let value = record ?? CKRecord(recordType: "PomodoroArchive", recordID: recordID)
-        value["archive"] = CKAsset(fileURL: url)
-        value["formatVersion"] = archive.formatVersion as CKRecordValue
-        // A legacy or concurrent writer can win before the cutover. Retry against its new revision.
+    /// Reads only the legacy record's system change tag so V3 can detect a late
+    /// write from an older installed client without downloading its asset.
+    func currentRecordChangeTag(owner expectedOwner: String) async throws -> String? {
+        guard try await owner() == expectedOwner else { throw CloudTransportError.accountChanged }
         do {
-            try await ensureCurrentAccount()
-            let result = try await container.privateCloudDatabase.modifyRecords(
-                saving: [value], deleting: [], savePolicy: .ifServerRecordUnchanged, atomically: false)
-            guard let saved = result.saveResults[value.recordID] else {
-                throw CloudTransportError.serverRecordChanged
-            }
-            record = try saved.get()
-            try await ensureCurrentAccount()
-            cachedArchive = archive
-            return record?.recordChangeTag
+            try await ensureCurrentAccount(expectedOwner: expectedOwner)
+            let changeTag = try await fetchMetadata()?.recordChangeTag
+            try await ensureCurrentAccount(expectedOwner: expectedOwner)
+            return changeTag
+        } catch let error as CKError where error.code == .unknownItem {
+            try await ensureCurrentAccount(expectedOwner: expectedOwner)
+            return nil
         } catch let error as CKError {
-            record = nil
-            cachedArchive = nil
-            throw Self.mapCKError(error)
+            throw CloudKitTransportErrorMapper.map(error)
         }
     }
+}
 
-    static func mapCKError(_ error: CKError) -> Error {
+nonisolated enum CloudKitTransportErrorMapper {
+    static func map(_ error: CKError) -> Error {
         if error.code == .partialFailure {
             let itemErrors = CloudKitErrorRetryClassifier.itemErrors(in: error)
             if let permanent = itemErrors.first(where: { !CloudKitErrorRetryClassifier.isRetryable($0) }) {
-                return mapCKError(permanent)
+                return map(permanent)
             }
             if !itemErrors.isEmpty {
                 if itemErrors.contains(where: { $0.code == .serverRecordChanged }) {
@@ -402,9 +422,11 @@ final class CloudSyncService {
     private(set) var conflictDetails: [CloudMerge.ConflictDetail] = []
     private(set) var isSyncing = false
     private(set) var lastSyncedAt: Date?
+    private(set) var archiveV3MigrationStatus: CloudArchiveV3MigrationStatus = .reviewRequired
     private var container: ModelContainer?
     private var transport: (any CloudArchiveTransporting)?
     private var polling: Task<Void, Never>?
+    private var retryTask: Task<Void, Never>?
     private var activeSceneIDs: Set<UUID> = []
     private var remoteChangePending = false
     private var debounceTask: Task<Void, Never>?
@@ -419,6 +441,8 @@ final class CloudSyncService {
     private var revision = UUID()
     private var reviewedLocal: LocalBackup?
     private var reviewedRemote: LocalBackup?
+    private var reviewedLegacySourceChangeTag: String?
+    private var reviewedLegacySourceTagKnown = false
     private var consecutiveFailures = 0
     private var nextAutoAttemptAt: Date = .distantPast
     private var serverRetryNotBeforeUptime: TimeInterval?
@@ -502,16 +526,6 @@ final class CloudSyncService {
                     ?? String(localized: "Erreur permanente de synchronisation. Vérifie le compte, les droits ou la configuration avant de relancer ; les données locales et commandes en attente sont conservées.")
                 self.syncState = .error(pausedMessage)
                 self.status = pausedMessage
-            } else if restoredTransientRetry.failureCount >= CloudSyncRetryPolicy.maximumAutomaticFailures {
-                let pausedMessage = String(localized: "Les tentatives automatiques sont suspendues. Vos données locales sont conservées ; appuyez sur Réessayer pour continuer.")
-                self.syncState = .error(restoredTransientRetry.message ?? pausedMessage)
-                if let retryAt = restoredRetryAt, restoredServerRetryDeadline != nil {
-                    let serverDelay = String(localized: "iCloud est temporairement occupé. Prochain essai vers ")
-                        + retryAt.formatted(date: .omitted, time: .shortened)
-                    self.status = pausedMessage + "\n" + serverDelay
-                } else {
-                    self.status = pausedMessage
-                }
             } else if let retryAt = retryDates.max(), restoredServerRetryDeadline != nil {
                 self.syncState = .rateLimited(retryAt: retryAt)
                 self.status = String(localized: "iCloud est temporairement occupé. Prochain essai vers ")
@@ -533,14 +547,15 @@ final class CloudSyncService {
     }
 
     private nonisolated static func readBaseline(at baselineURL: URL) -> LocalBackup? {
-        let size = (try? baselineURL.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-        guard size <= 20_000_000, let data = try? Data(contentsOf: baselineURL) else { return nil }
-        return try? LocalBackup.decode(data)
+        guard let size = try? baselineURL.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+              size <= CloudSyncV3ArchiveCodec.maximumLocalBaselineBytes,
+              let data = try? Data(contentsOf: baselineURL) else { return nil }
+        return try? CloudSyncV3ArchiveCodec.decodeLocalBaseline(data)
     }
 
     private nonisolated static func writeBaseline(_ archive: LocalBackup, to baselineURL: URL) throws {
         try FileManager.default.createDirectory(at: baselineURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try archive.encodedCloudArchive().write(to: baselineURL, options: .atomic)
+        try CloudSyncV3ArchiveCodec.encodeLocalBaseline(archive).write(to: baselineURL, options: .atomic)
     }
 
     var isEnabled: Bool {
@@ -632,12 +647,60 @@ final class CloudSyncService {
         }
     }
 
+    func inspectArchiveV3Migration() async throws -> Bool {
+        guard isEnabled, let transport else { return false }
+        let account = try await transport.owner()
+        let status = try await transport.archiveV3MigrationStatus(owner: account)
+        archiveV3MigrationStatus = status
+        return status == .complete
+    }
+
+    func migrateArchiveToV3(evidenceReference: String, reviewedInstallationIDs: Set<UUID>,
+                            localInstallationID: UUID) async throws {
+        guard isEnabled, !isSyncing, conflicts.isEmpty, canApplyArchive(), let transport else {
+            throw CloudTransportError.archiveV3MigrationRequiresReview
+        }
+        if self === Self.shared, CalendarCoordinator.shared.sharedFocus?.enabled == true {
+            guard try await CalendarCoordinator.shared.sharedFocusV3MigrationIsComplete() else {
+                throw CloudTransportError.archiveV3MigrationRequiresReview
+            }
+        }
+        let evidence = evidenceReference.trimmingCharacters(in: .whitespacesAndNewlines)
+        let proof = CloudSyncV3CutoverProof(
+            evidenceReference: evidence,
+            reviewedInstallationIDs: reviewedInstallationIDs.sorted { $0.uuidString < $1.uuidString },
+            allInstallationsUpdated: true,
+            noUnrepresentedLegacyWrites: true
+        )
+        try proof.validate()
+        guard reviewedInstallationIDs.contains(localInstallationID) else {
+            throw CloudTransportError.archiveV3MigrationRequiresReview
+        }
+
+        let account = try await transport.owner()
+        let owner = (identifier ?? "") + ":" + account
+        let previousOwner = defaults.string(forKey: Self.ownerKey)
+        let sharedOwner = self === Self.shared ? CalendarCoordinator.shared.sharedFocus?.accountOwner : nil
+        if (previousOwner != nil && previousOwner != owner)
+            || (sharedOwner != nil && sharedOwner != account) {
+            requireAccountReactivation()
+            throw CloudTransportError.accountChanged
+        }
+        if previousOwner == nil { defaults.set(owner, forKey: Self.ownerKey) }
+        try await transport.prepareForSync(owner: account)
+        try await transport.authorizeArchiveV3Migration(proof, owner: account)
+        archiveV3MigrationStatus = .reviewRequired
+        await synchronize(source: .manual)
+    }
+
     func configure(container: ModelContainer) {
         guard self.container == nil else { return }
         self.container = container
         let usesLiveTransport = (transport == nil)
         if transport == nil, let identifier {
-            transport = CloudArchiveTransport(identifier: identifier)
+            transport = CloudSyncV3Transport(identifier: identifier) { [weak self] in
+                await self?.engineReportedRemoteChanges()
+            }
         }
         if usesLiveTransport, accountObserverTask == nil {
             observeAccountChanges()
@@ -656,9 +719,11 @@ final class CloudSyncService {
         if activeSceneIDs.isEmpty {
             polling?.cancel()
             polling = nil
+            retryTask?.cancel()
+            retryTask = nil
         } else if isActive {
             if polling == nil { beginPolling() }
-            else { Task { [weak self] in await self?.remoteDataChanged() } }
+            Task { [weak self] in await self?.synchronize(source: .event) }
         }
     }
 
@@ -700,10 +765,13 @@ final class CloudSyncService {
         revision = UUID()
         defaults.set(enabled && isAvailable, forKey: Self.enabledKey)
         polling?.cancel(); polling = nil
+        retryTask?.cancel(); retryTask = nil
+        if !enabled, let transport { Task { await transport.stop() } }
         debounceTask?.cancel(); debounceTask = nil
         conflicts = []
         conflictDetails = []
         reviewedLocal = nil; reviewedRemote = nil
+        reviewedLegacySourceChangeTag = nil; reviewedLegacySourceTagKnown = false
         consecutiveFailures = 0
         nextAutoAttemptAt = .distantPast
         // Turning sync off is an opt-out, not evidence that CloudKit's server
@@ -750,6 +818,39 @@ final class CloudSyncService {
 
     /// A push is an invalidation, never evidence that a specific record was applied.
     func remoteDataChanged() async {
+        guard isEnabled, isAvailable else { return }
+        if isSyncing { remoteChangePending = true; return }
+        await synchronize(source: .event)
+    }
+
+    /// The V3 Control-zone subscription carries only an engine invalidation. The
+    /// engine checkpoints the manifest before its callback asks the domain to merge it.
+    func receiveV3Invalidation() async {
+        guard isEnabled, isAvailable, let transport else { return }
+        do {
+            // Validate account ownership without downloading the archive. A cold
+            // push can start CKSyncEngine itself; only a newly checkpointed change
+            // or legacy-tag difference triggers the full domain merge callback.
+            let account = try await transport.owner()
+            let owner = (identifier ?? "") + ":" + account
+            let previousOwner = defaults.string(forKey: Self.ownerKey)
+            let sharedOwner = self === Self.shared ? CalendarCoordinator.shared.sharedFocus?.accountOwner : nil
+            if (previousOwner != nil && previousOwner != owner)
+                || (sharedOwner != nil && sharedOwner != account) {
+                requireAccountReactivation()
+                return
+            }
+            if previousOwner == nil { defaults.set(owner, forKey: Self.ownerKey) }
+            try await transport.fetchChanges()
+        } catch CloudSyncV3SyncEngine.SyncError.notStarted {
+            // The live V3 transport prepares its engine inside fetchChanges(); a
+            // test transport may intentionally omit that capability.
+        } catch {
+            applyFailure(error)
+        }
+    }
+
+    private func engineReportedRemoteChanges() async {
         guard isEnabled, isAvailable else { return }
         if isSyncing { remoteChangePending = true; return }
         await synchronize(source: .event)
@@ -840,32 +941,53 @@ final class CloudSyncService {
         enum Outcome: Sendable {
             case refreshedConflicts(local: LocalBackup, remote: LocalBackup, result: CloudMerge.Result)
             case conflicts(local: LocalBackup, remote: LocalBackup, result: CloudMerge.Result)
+            case legacyConflicts(local: LocalBackup, cloud: LocalBackup, result: CloudMerge.Result)
             case ready(local: LocalBackup, baseline: LocalBackup?, merged: LocalBackup, needsUpload: Bool)
         }
         let outcome: Outcome
     }
 
     private func beginPolling() {
-        guard polling == nil, !activeSceneIDs.isEmpty, !automaticRetryPaused,
-              consecutiveFailures < CloudSyncRetryPolicy.maximumAutomaticFailures else { return }
+        guard polling == nil, !activeSceneIDs.isEmpty, !automaticRetryPaused else { return }
+        scheduleAutomaticRetry()
         polling = Task { [weak self] in
             while !Task.isCancelled {
-                guard let self, self.consecutiveFailures < CloudSyncRetryPolicy.maximumAutomaticFailures else { return }
-                await self.synchronize(source: .polling)
+                guard let self else { return }
+                if let transport = self.transport, await transport.usesIncrementalChanges() {
+                    do { try await transport.fetchChanges() }
+                    catch { self.applyFailure(error) }
+                    if self.syncState == .pausedForTimer {
+                        await self.synchronize(source: .polling)
+                    }
+                } else {
+                    await self.synchronize(source: .polling)
+                }
                 guard !Task.isCancelled else { return }
-                if self.automaticRetryPaused || self.consecutiveFailures >= CloudSyncRetryPolicy.maximumAutomaticFailures {
+                if self.automaticRetryPaused {
                     self.polling = nil
                     return
                 }
-                let fallback: TimeInterval
-                if let serverRetryNotBeforeUptime = self.serverRetryNotBeforeUptime {
-                    fallback = min(300.0, max(15.0, serverRetryNotBeforeUptime - self.uptime()))
-                } else {
-                    fallback = min(300.0, max(15.0, self.nextAutoAttemptAt.timeIntervalSinceNow))
-                }
-                let delay = max(0.01, self.pollingIntervalOverride?() ?? fallback)
+                let delay = max(0.01, self.pollingIntervalOverride?() ?? 20.0)
                 do { try await Task.sleep(for: .seconds(delay)) } catch { return }
             }
+        }
+    }
+
+    /// Retry the full domain sync at its persisted backoff deadline while the app
+    /// has a foreground scene. CKSyncEngine remains responsible for its own queue
+    /// when the OS suspends this process.
+    private func scheduleAutomaticRetry() {
+        retryTask?.cancel()
+        retryTask = nil
+        guard isEnabled, !automaticRetryPaused, !activeSceneIDs.isEmpty,
+              transientRetryNotBeforeUptime != nil || serverRetryNotBeforeUptime != nil else { return }
+        let deadline = max(transientRetryNotBeforeUptime ?? 0, serverRetryNotBeforeUptime ?? 0)
+        let delay = max(0, deadline - uptime())
+        retryTask = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+            guard !Task.isCancelled, let self, !self.activeSceneIDs.isEmpty else { return }
+            self.retryTask = nil
+            await self.synchronize(source: .polling)
         }
     }
 
@@ -887,7 +1009,6 @@ final class CloudSyncService {
         }
         if source != .manual {
             guard !automaticRetryPaused else { return }
-            guard consecutiveFailures < CloudSyncRetryPolicy.maximumAutomaticFailures else { return }
             if let transientRetryNotBeforeUptime, uptime() < transientRetryNotBeforeUptime { return }
         }
         if source == .manual {
@@ -944,9 +1065,16 @@ final class CloudSyncService {
                 ? defaults.string(forKey: Self.baselineRecordChangeTagKey) : nil
             let reusableBaseline = baselineChangeTag == nil ? nil : baseline
             for attempt in 0...1 {
-                let fetched = try await transport.fetch(reusing: reusableBaseline,
+                let fetched = try await transport.fetch(owner: cloudAccount, reusing: reusableBaseline,
                                                         recordChangeTag: baselineChangeTag)
+                if fetched.usedLegacySource {
+                    archiveV3MigrationStatus = .reviewRequired
+                } else if fetched.archive != nil {
+                    archiveV3MigrationStatus = .complete
+                }
+                upgradedLegacyArchive = upgradedLegacyArchive || fetched.usedLegacySource
                 let remote = fetched.archive
+                let legacyRemote = fetched.legacyArchive.map(CloudMerge.prepare)
                 var remoteChangeTag = fetched.recordChangeTag
                 guard generation == revision && isEnabled && !Task.isCancelled else { return }
                 // A focus or pause can start in another window while CloudKit is awaiting a response.
@@ -966,31 +1094,79 @@ final class CloudSyncService {
                 }
                 let previousReviewedLocal = reviewedLocal
                 let previousReviewedRemote = reviewedRemote
+                let previousReviewedLegacyTag = reviewedLegacySourceChangeTag
+                let hadReviewedLegacyTag = reviewedLegacySourceTagKnown
                 let resolution = preferRemote
 
                 let step = try await Task.detached(priority: .utility) {
                     try Task.checkCancellation()
                     let local = CloudMerge.prepare(localSnapshot)
-                    let dataChangedSinceReview = resolution != nil && (previousReviewedLocal != local || previousReviewedRemote != remote)
+                    var candidateRemote = remote
+                    var candidateLegacyMerge: CloudMerge.Result?
+                    if let legacyRemote {
+                        if let remote {
+                            let candidate = try CloudMerge.merge(local: remote, remote: legacyRemote,
+                                baseline: baseline, preferRemote: nil)
+                            candidateRemote = candidate.archive
+                            candidateLegacyMerge = candidate
+                        } else {
+                            candidateRemote = legacyRemote
+                        }
+                    }
+                    let dataChangedSinceReview = resolution != nil && (
+                        previousReviewedLocal != local || previousReviewedRemote != candidateRemote
+                            || (hadReviewedLegacyTag && previousReviewedLegacyTag != fetched.legacySourceChangeTag)
+                    )
+                    let effectiveResolution = dataChangedSinceReview ? nil : resolution
+                    var synchronizedRemote = candidateRemote
+                    if let legacyRemote {
+                        if let remote {
+                            guard let candidateLegacyMerge else {
+                                throw CloudTransportError.invalidArchive(String(localized: "La fusion de l’ancienne archive est incomplète."))
+                            }
+                            let migration = if effectiveResolution == nil {
+                                candidateLegacyMerge
+                            } else {
+                                try CloudMerge.merge(local: remote, remote: legacyRemote,
+                                    baseline: baseline, preferRemote: effectiveResolution)
+                            }
+                            if !migration.conflicts.isEmpty && effectiveResolution == nil {
+                                return PreparedSyncStep(outcome: .legacyConflicts(
+                                    local: local, cloud: candidateLegacyMerge.archive, result: migration))
+                            }
+                            synchronizedRemote = migration.archive
+                        } else {
+                            synchronizedRemote = legacyRemote
+                        }
+                    }
 
-                    if let remote {
+                    if let synchronizedRemote {
                         if dataChangedSinceReview {
-                            let refreshed = try CloudMerge.merge(local: local, remote: remote, baseline: baseline, preferRemote: nil)
+                            let refreshed = try CloudMerge.merge(local: local, remote: synchronizedRemote,
+                                                                 baseline: baseline, preferRemote: nil)
                             if !refreshed.conflicts.isEmpty {
-                                return PreparedSyncStep(outcome: .refreshedConflicts(local: local, remote: remote, result: refreshed))
+                                return PreparedSyncStep(outcome: .refreshedConflicts(
+                                    local: local, remote: synchronizedRemote, result: refreshed))
                             }
                             let merged = refreshed.archive
-                            return PreparedSyncStep(outcome: .ready(local: local, baseline: baseline, merged: merged, needsUpload: merged != remote))
+                            return PreparedSyncStep(outcome: .ready(local: local, baseline: baseline, merged: merged,
+                                needsUpload: merged != synchronizedRemote || fetched.usedLegacySource
+                                    || fetched.legacySourceChanged))
                         } else {
-                            let result = try CloudMerge.merge(local: local, remote: remote, baseline: baseline, preferRemote: resolution)
-                            if !result.conflicts.isEmpty && resolution == nil {
-                                return PreparedSyncStep(outcome: .conflicts(local: local, remote: remote, result: result))
+                            let result = try CloudMerge.merge(local: local, remote: synchronizedRemote,
+                                                              baseline: baseline, preferRemote: effectiveResolution)
+                            if !result.conflicts.isEmpty && effectiveResolution == nil {
+                                return PreparedSyncStep(outcome: .conflicts(
+                                    local: local, remote: synchronizedRemote, result: result))
                             }
                             let merged = result.archive
-                            return PreparedSyncStep(outcome: .ready(local: local, baseline: baseline, merged: merged, needsUpload: merged != remote))
+                            return PreparedSyncStep(outcome: .ready(local: local, baseline: baseline, merged: merged,
+                                needsUpload: merged != synchronizedRemote || fetched.usedLegacySource
+                                    || fetched.legacySourceChanged))
                         }
                     } else {
-                        return PreparedSyncStep(outcome: .ready(local: local, baseline: baseline, merged: local, needsUpload: true))
+                        return PreparedSyncStep(outcome: .ready(local: local, baseline: baseline, merged: local,
+                            needsUpload: true))
                     }
                 }.value
 
@@ -1009,6 +1185,8 @@ final class CloudSyncService {
                 case .refreshedConflicts(let preparedLocal, let checkedRemote, let refreshed):
                     reviewedLocal = preparedLocal
                     reviewedRemote = checkedRemote
+                    reviewedLegacySourceChangeTag = fetched.legacySourceChangeTag
+                    reviewedLegacySourceTagKnown = true
                     conflicts = refreshed.conflicts
                     conflictDetails = refreshed.conflictDetails
                     syncState = .conflict(count: refreshed.conflicts.count)
@@ -1017,10 +1195,22 @@ final class CloudSyncService {
                 case .conflicts(let preparedLocal, let checkedRemote, let result):
                     reviewedLocal = preparedLocal
                     reviewedRemote = checkedRemote
+                    reviewedLegacySourceChangeTag = fetched.legacySourceChangeTag
+                    reviewedLegacySourceTagKnown = true
                     conflicts = result.conflicts
                     conflictDetails = result.conflictDetails
                     syncState = .conflict(count: result.conflicts.count)
                     status = String(localized: "Choisis comment résoudre les conflits avant toute synchronisation.")
+                    return
+                case .legacyConflicts(let preparedLocal, let checkedCloud, let result):
+                    reviewedLocal = preparedLocal
+                    reviewedRemote = checkedCloud
+                    reviewedLegacySourceChangeTag = fetched.legacySourceChangeTag
+                    reviewedLegacySourceTagKnown = true
+                    conflicts = result.conflicts
+                    conflictDetails = result.conflictDetails
+                    syncState = .conflict(count: result.conflicts.count)
+                    status = String(localized: "Une ancienne archive iCloud contient des modifications concurrentes. Compare les valeurs avant de terminer la migration V3.")
                     return
                 case .ready(let preparedLocal, let loadedBaseline, let mergedArchive, let shouldUpload):
                     local = preparedLocal
@@ -1032,7 +1222,8 @@ final class CloudSyncService {
                 // Polling still fetches remote changes, but an identical archive needs no upload.
                 if needsUpload {
                     do {
-                        remoteChangeTag = try await transport.upload(merged)
+                        remoteChangeTag = try await transport.upload(merged, owner: cloudAccount)
+                        archiveV3MigrationStatus = .complete
                     } catch where Self.isServerRecordChanged(error) && attempt == 0 {
                         guard generation == revision && isEnabled && !Task.isCancelled else { return }
                         continue
@@ -1112,7 +1303,10 @@ final class CloudSyncService {
                     defaults.removeObject(forKey: Self.baselineRecordChangeTagKey)
                     defaults.removeObject(forKey: Self.baselineRecordOwnerKey)
                 }
+                try await transport.acknowledgeRemoteChanges()
+                guard generation == revision && isEnabled && !Task.isCancelled else { return }
                 reviewedLocal = nil; reviewedRemote = nil
+                reviewedLegacySourceChangeTag = nil; reviewedLegacySourceTagKnown = false
                 conflicts = []
                 conflictDetails = []
                 clearTransientRetryState()
@@ -1124,7 +1318,7 @@ final class CloudSyncService {
                 defaults.set(completedAt, forKey: Self.lastSyncedAtKey)
                 syncState = .synced(completedAt)
                 status = upgradedLegacyArchive
-                    ? String(localized: "L’archive iCloud a été mise à niveau automatiquement. Les appareils Aevora 3.0 ne pourront plus la synchroniser.")
+                    ? String(localized: "Migration de l’archive V3 terminée. L’ancienne archive reste conservée pour récupération ; les synchronisations utilisent maintenant V3.")
                     : String(localized: "Synchronisé à \(completedAt.formatted(date: .omitted, time: .shortened))")
                 break
             }
@@ -1143,7 +1337,7 @@ final class CloudSyncService {
             return
         }
         if let cloudError = error as? CKError {
-            let mapped = CloudArchiveTransport.mapCKError(cloudError)
+            let mapped = CloudKitTransportErrorMapper.map(cloudError)
             if !(mapped is CKError) {
                 applyFailure(mapped)
                 return
@@ -1175,6 +1369,11 @@ final class CloudSyncService {
                 return
             case .serverRecordChanged:
                 recordTransientFailure(transportError.localizedDescription)
+                return
+            case .archiveV3MigrationRequiresReview:
+                pauseAutomaticRetry(syncState: .error(transportError.localizedDescription),
+                                    reason: transportError.localizedDescription,
+                                    status: transportError.localizedDescription)
                 return
             case .invalidArchive(let reason):
                 pauseAutomaticRetry(syncState: .error(reason), reason: reason,
@@ -1231,29 +1430,10 @@ final class CloudSyncService {
     }
 
     private func recordTransientFailure(_ message: String, serverRetryAfter: TimeInterval? = nil) {
-        consecutiveFailures += 1
+        consecutiveFailures = CloudSyncRetryPolicy.nextFailureCount(after: consecutiveFailures)
         lastTransientFailure = message
         defaults.set(consecutiveFailures, forKey: Self.transientRetryFailureCountKey)
         defaults.set(message, forKey: Self.transientRetryMessageKey)
-
-        if consecutiveFailures >= CloudSyncRetryPolicy.maximumAutomaticFailures {
-            transientRetryNotBeforeUptime = nil
-            defaults.removeObject(forKey: Self.transientRetryObservedUptimeKey)
-            defaults.removeObject(forKey: Self.transientRetryDeadlineUptimeKey)
-            syncState = .error(message)
-            let pausedMessage = String(localized: "Les tentatives automatiques sont suspendues. Vos données locales sont conservées ; appuyez sur Réessayer pour continuer.")
-            if let serverRetryNotBeforeUptime, uptime() < serverRetryNotBeforeUptime {
-                let retryAt = Date.now.addingTimeInterval(serverRetryNotBeforeUptime - uptime())
-                nextAutoAttemptAt = retryAt
-                let serverDelay = String(localized: "iCloud est temporairement occupé. Prochain essai vers ")
-                    + retryAt.formatted(date: .omitted, time: .shortened)
-                status = pausedMessage + "\n" + serverDelay
-            } else {
-                nextAutoAttemptAt = .distantPast
-                status = pausedMessage
-            }
-            return
-        }
 
         let delay = CloudSyncRetryPolicy.transientBackoffSeconds(
             failureCount: consecutiveFailures,
@@ -1279,6 +1459,7 @@ final class CloudSyncService {
             syncState = .offline
             status = String(localized: "La synchronisation reprendra automatiquement vers \(retryAt.formatted(date: .omitted, time: .shortened))")
         }
+        scheduleAutomaticRetry()
     }
 
     private func clearRetryState() {
@@ -1309,6 +1490,8 @@ final class CloudSyncService {
     }
 
     private func clearTransientRetryState() {
+        retryTask?.cancel()
+        retryTask = nil
         consecutiveFailures = 0
         transientRetryNotBeforeUptime = nil
         lastTransientFailure = nil

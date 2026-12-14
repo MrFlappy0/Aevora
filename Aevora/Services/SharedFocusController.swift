@@ -9,7 +9,12 @@ import UIKit
 /// Durable, serialized commands. A network failure retains the exact command and revision.
 @Observable @MainActor
 final class SharedFocusController {
-    nonisolated static let maximumAutomaticFailures = 8
+    private nonisolated static let maximumTrackedFailureCount = 1_000_000
+
+    private nonisolated static func nextFailureCount(after current: Int) -> Int {
+        let normalized = max(0, current)
+        return normalized >= maximumTrackedFailureCount ? maximumTrackedFailureCount : normalized + 1
+    }
 
     struct Pending: Codable, Equatable {
         var command: SharedFocusCommand
@@ -75,6 +80,7 @@ final class SharedFocusController {
     private let journalWriter: ((URL, Data) throws -> Void)?
     private var journal: Journal
     private(set) var busy = false
+    private(set) var archiveReservationActive = false
     private(set) var message: String?
     private(set) var blockingMessage: String?
     private(set) var checkedAt: Date?
@@ -97,6 +103,7 @@ final class SharedFocusController {
     private var storageFailed = false
     private var rejectedCommand = false
     private var presentedState: SharedFocusState?
+    private var v3MigrationInProgress = false
     var enabled: Bool { journal.enabled }
     var protectedSessionIDs: Set<UUID> {
         Set([state?.terminal == false ? state?.id : nil, journal.pending?.command.sessionID].compactMap { $0 })
@@ -104,9 +111,13 @@ final class SharedFocusController {
     var available: Bool { transport != nil }
     var canStartFocus: Bool {
         enabled && transport != nil && journal.suspended != true && !storageFailed && !busy && !pending
+            && !archiveReservationActive
             && checkedAt != nil && journal.account != nil
             && journal.containerIdentifier == transport?.containerIdentifier
             && state?.terminal != false
+    }
+    var archiveReservationStatus: String {
+        String(localized: "Une opération de l’archive iCloud est en cours. Le démarrage reprendra après sa libération.")
     }
     var hasForegroundScene: Bool { !activeSceneIDs.isEmpty }
     var canResolveConflict: Bool { rejectedCommand }
@@ -118,13 +129,10 @@ final class SharedFocusController {
         requiresOriginalAccountReactivation
             && journal.containerIdentifier == transport?.containerIdentifier
     }
-    var automaticRetryExhausted: Bool {
-        consecutivePollingFailures >= Self.maximumAutomaticFailures && journal.automaticRetryPaused != true
-    }
     var canManuallyRetrySync: Bool {
         journal.suspended != true && !rejectedCommand
             && !(cloudRetryNotBeforeUptime.map { uptime() < $0 } ?? false)
-            && (hasPendingCommand || automaticRetryExhausted || automaticRetryPaused)
+            && (hasPendingCommand || automaticRetryPaused)
     }
     var canManuallyRetryHistory: Bool {
         enabled && journal.suspended != true && historyFailureMessage != nil && historyTask == nil
@@ -133,7 +141,7 @@ final class SharedFocusController {
     }
     var canManuallyRetry: Bool { canManuallyRetrySync || canManuallyRetryHistory }
     var automaticRetryPaused: Bool { journal.automaticRetryPaused == true }
-    var pending: Bool { journal.pending != nil || journal.archiveReservation != nil }
+    var pending: Bool { journal.pending != nil || journal.archiveReservation != nil || v3MigrationInProgress }
     var hasPendingCommand: Bool { journal.pending != nil }
     var state: SharedFocusState? { journal.state }
     var status: String {
@@ -207,9 +215,6 @@ final class SharedFocusController {
         restoreRetryDeadlines()
         if rejectedCommand {
             message = String(localized: "La session a changé sur un autre appareil. Actualisez avant de renouveler votre commande.")
-            blockingMessage = message
-        } else if automaticRetryExhausted {
-            message = String(localized: "Les tentatives automatiques sont suspendues. Vos données locales sont conservées ; appuyez sur Réessayer pour continuer.")
             blockingMessage = message
         } else if automaticRetryPaused {
             message = journal.retryFailureMessage ?? String(localized: "Erreur permanente de synchronisation. Vérifie le compte, les droits ou la configuration avant de relancer ; les données locales et commandes en attente sont conservées.")
@@ -332,7 +337,7 @@ final class SharedFocusController {
     func resumeAfterVerifiedAccountAvailability(account: String) async {
         guard enabled, journal.suspended != true, journal.account == account,
               !defaults.bool(forKey: "unifiedCloudReactivationRequired.v1"), !storageFailed else { return }
-        let shouldRestart = automaticRetryExhausted || journal.accountAvailabilityFailure == true
+        let shouldRestart = journal.accountAvailabilityFailure == true
         if shouldRestart {
             var next = journal
             clearLocalRetryFields(in: &next)
@@ -429,27 +434,36 @@ final class SharedFocusController {
 
     private func beginPolling(immediately: Bool = true) {
         guard automaticallyPolls, polling == nil, enabled, journal.suspended != true,
-              !automaticRetryPaused, !automaticRetryExhausted,
+              !automaticRetryPaused,
               !storageFailed, !activeSceneIDs.isEmpty else { return }
         polling = Task { [weak self] in
             var shouldSynchronize = immediately
             while !Task.isCancelled {
                 guard let self, self.enabled else { return }
                 if shouldSynchronize { await self.synchronize(automatic: true) }
-                if self.automaticRetryPaused || self.automaticRetryExhausted || self.rejectedCommand {
+                if self.automaticRetryPaused || self.rejectedCommand {
                     self.polling = nil
                     return
                 }
                 let base = Self.automaticPollingIntervalSeconds(
                     hasPendingCommand: self.journal.pending != nil || self.journal.archiveReservation != nil,
                     hasActiveSession: self.journal.state?.terminal == false,
+                    hasArchiveReservation: self.archiveReservationActive,
                     hasVisibleFocus: !self.visibleFocusSceneIDs.isEmpty,
                     rejectedCommand: self.rejectedCommand,
                     consecutiveFailures: self.consecutivePollingFailures,
-                    retryAfter: self.cloudRetryAfter
+                    retryAfter: nil
                 )
-                let localBackoff = base * Double.random(in: 0.9...1.1)
-                let delay = min(300, max(1, self.cloudRetryAfter.map { max($0, localBackoff) } ?? localBackoff))
+                let jitterValue = self.retryJitter()
+                let jitter = jitterValue.isFinite ? min(max(jitterValue, 0), 1) : 0.5
+                let localBackoff = base * (0.9 + jitter * 0.2)
+                let delay = Self.automaticRetryWakeDelay(
+                    localBackoff: localBackoff,
+                    transientDeadline: self.transientRetryNotBeforeUptime,
+                    serverDeadline: self.cloudRetryNotBeforeUptime,
+                    historyDeadline: self.historyRetryNotBeforeUptime,
+                    now: self.uptime()
+                )
                 do { try await Task.sleep(for: .milliseconds(Int(delay * 1_000))) } catch { return }
                 shouldSynchronize = true
             }
@@ -457,6 +471,7 @@ final class SharedFocusController {
     }
 
     static func automaticPollingIntervalSeconds(hasPendingCommand: Bool, hasActiveSession: Bool,
+                                                hasArchiveReservation: Bool = false,
                                                 hasVisibleFocus: Bool = false,
                                                 rejectedCommand: Bool, consecutiveFailures: Int,
                                                 retryAfter: TimeInterval?) -> TimeInterval {
@@ -464,10 +479,27 @@ final class SharedFocusController {
             return max(1, retryAfter)
         }
         if rejectedCommand { return 60 }
-        let base: TimeInterval = hasPendingCommand ? 2 : (hasVisibleFocus ? 5 : (hasActiveSession ? 15 : 60))
+        let base: TimeInterval = hasPendingCommand || hasArchiveReservation
+            ? 2 : (hasVisibleFocus ? 5 : (hasActiveSession ? 15 : 60))
         guard consecutiveFailures > 0 else { return base }
-        let multiplier = pow(2, Double(min(consecutiveFailures, 7)))
+        let multiplier = pow(2, Double(min(max(consecutiveFailures, 0), 7)))
         return min(300, base * multiplier)
+    }
+
+    static func automaticRetryWakeDelay(localBackoff: TimeInterval,
+                                        transientDeadline: TimeInterval?,
+                                        serverDeadline: TimeInterval?,
+                                        historyDeadline: TimeInterval? = nil,
+                                        now: TimeInterval) -> TimeInterval {
+        let maximumSleep: TimeInterval = 300
+        let deadlines = [transientDeadline, serverDeadline, historyDeadline].compactMap { value -> TimeInterval? in
+            guard let value, value.isFinite else { return nil }
+            return value
+        }
+        let remaining = (deadlines.max() ?? now) - now
+        if remaining > 0 { return min(maximumSleep, remaining) }
+        guard localBackoff.isFinite else { return maximumSleep }
+        return min(maximumSleep, max(1, localBackoff))
     }
 
     private func recordServerRetryAfter(_ retryAfter: TimeInterval?) {
@@ -503,6 +535,9 @@ final class SharedFocusController {
     private func restoreRetryDeadlines() {
         let now = uptime()
         var next = journal
+        let legacyThrottledHistoryRetry = next.historyRetryPaused == true
+            && next.historyRetryObservedUptime != nil
+            && next.historyRetryDeadlineUptime != nil
         if let observed = next.retryObservedUptime, let deadline = next.retryDeadlineUptime,
            now < observed, deadline > observed {
             next.retryObservedUptime = now
@@ -543,6 +578,13 @@ final class SharedFocusController {
             next.historyRetryObservedUptime = nil
             next.historyRetryDeadlineUptime = nil
         }
+        // Older builds paused history retries after eight transient failures
+        // only when CloudKit supplied a server retry deadline. Permanent history
+        // failures never persisted such a deadline, so this legacy case can be
+        // resumed safely without clearing actionable permanent-error pauses.
+        if legacyThrottledHistoryRetry {
+            next.historyRetryPaused = false
+        }
         if next != journal {
             do { try persist(next) }
             catch {
@@ -581,7 +623,7 @@ final class SharedFocusController {
     private func recordHistoryFailure(_ error: Error, permanent: Bool? = nil, message override: String? = nil) {
         let isPermanent = permanent ?? Self.isPermanent(error)
         var next = journal
-        let failureCount = max(0, next.historyRetryFailureCount ?? 0) + 1
+        let failureCount = Self.nextFailureCount(after: next.historyRetryFailureCount ?? 0)
         next.historyRetryFailureCount = failureCount
         let retryAfter = (error as? CKError).flatMap(CloudKitErrorRetryClassifier.retryAfterSeconds(in:))
 
@@ -598,20 +640,6 @@ final class SharedFocusController {
             next.historyRetryDeadlineUptime = nil
             historyRetryNotBeforeUptime = nil
             failureMessage = String(localized: "Historique iCloud indisponible : le curseur est conservé et le minuteur local continue. Corrigez le problème, puis réessayez.")
-        } else if failureCount >= Self.maximumAutomaticFailures {
-            next.historyRetryPaused = true
-            if let retryAfter {
-                let observed = uptime()
-                let deadline = observed + retryAfter
-                next.historyRetryObservedUptime = observed
-                next.historyRetryDeadlineUptime = deadline
-                historyRetryNotBeforeUptime = deadline
-            } else {
-                next.historyRetryObservedUptime = nil
-                next.historyRetryDeadlineUptime = nil
-                historyRetryNotBeforeUptime = nil
-            }
-            failureMessage = String(localized: "Les nouvelles tentatives de l’historique iCloud sont suspendues. Aucune session n’a été ignorée. Vous pouvez réessayer.")
         } else {
             next.historyRetryPaused = false
             let observed = uptime()
@@ -697,9 +725,9 @@ final class SharedFocusController {
             return
         }
 
-        let failures = consecutivePollingFailures + 1
+        let failures = Self.nextFailureCount(after: consecutivePollingFailures)
         let observed = uptime()
-        let base: TimeInterval = journal.pending != nil || journal.archiveReservation != nil
+        let base: TimeInterval = journal.pending != nil || journal.archiveReservation != nil || archiveReservationActive
             ? 2 : (journal.state?.terminal == false ? 15 : 60)
         let nominal = min(300, base * pow(2, Double(min(max(failures - 1, 0), 7))))
         let jitterValue = retryJitter()
@@ -709,16 +737,10 @@ final class SharedFocusController {
         next.retryFailureCount = failures
         next.retryFailureMessage = error.localizedDescription
         next.automaticRetryPaused = false
-        if failures >= Self.maximumAutomaticFailures {
-            next.retryObservedUptime = nil
-            next.retryDeadlineUptime = nil
-            transientRetryNotBeforeUptime = nil
-        } else {
-            let deadline = observed + delay
-            next.retryObservedUptime = observed
-            next.retryDeadlineUptime = deadline
-            transientRetryNotBeforeUptime = deadline
-        }
+        let deadline = observed + delay
+        next.retryObservedUptime = observed
+        next.retryDeadlineUptime = deadline
+        transientRetryNotBeforeUptime = deadline
         next.accountAvailabilityFailure = false
         if let retryAfter, retryAfter.isFinite, retryAfter > 0 {
             next.serverRetryObservedUptime = observed
@@ -733,22 +755,18 @@ final class SharedFocusController {
             blockingMessage = message
             return
         }
-        if failures >= Self.maximumAutomaticFailures {
-            message = String(localized: "Les tentatives automatiques sont suspendues. Vos données locales sont conservées ; appuyez sur Réessayer pour continuer.")
-            blockingMessage = message
-        } else {
-            message = journal.pending != nil
-                ? String(localized: "Confirmation iCloud indisponible. La commande reste conservée ; réessayez à la reconnexion.")
-                : String(localized: "La lecture iCloud sera reprise sans modifier les données locales.")
-            blockingMessage = journal.pending == nil ? nil : message
-        }
+        message = journal.pending != nil
+            ? String(localized: "Confirmation iCloud indisponible. La commande reste conservée ; réessayez à la reconnexion.")
+            : String(localized: "La lecture iCloud sera reprise sans modifier les données locales.")
+        blockingMessage = journal.pending == nil ? nil : message
     }
 
     private nonisolated static func isPermanent(_ error: Error) -> Bool {
         if error is CancellationError { return false }
         if let transport = error as? CloudTransportError {
             switch transport {
-            case .notAuthenticated, .accountRestricted, .accountChanged, .quotaExceeded, .invalidArchive:
+            case .notAuthenticated, .accountRestricted, .accountChanged, .quotaExceeded,
+                 .archiveV3MigrationRequiresReview, .invalidArchive:
                 return true
             case .rateLimited, .networkUnavailable, .serverRecordChanged:
                 return false
@@ -835,7 +853,8 @@ final class SharedFocusController {
     }
 
     func enqueue(_ action: SharedFocusCommand.Action, id: UUID = UUID(), minutes: Int? = nil) throws {
-        guard enabled, journal.suspended != true, !pending, let state, !state.terminal || action.isRecommendation else {
+        guard enabled, journal.suspended != true, !pending, !archiveReservationActive,
+              let state, !state.terminal || action.isRecommendation else {
             throw SharedFocusError.notApplicable
         }
         var next = journal
@@ -847,7 +866,8 @@ final class SharedFocusController {
     }
 
     func updateDetail(_ detail: WorkspaceArchive.Detail, expectedRevision: Int64) throws {
-        guard enabled, journal.suspended != true, !pending, let state, !state.terminal, !state.isBreak,
+        guard enabled, journal.suspended != true, !pending, !archiveReservationActive,
+              let state, !state.terminal, !state.isBreak,
               state.id == detail.id, state.revision == expectedRevision else { throw SharedFocusError.conflict }
         var next = journal
         next.pending = Pending(command: .init(id: UUID(), sessionID: state.id,
@@ -858,7 +878,8 @@ final class SharedFocusController {
     }
 
     func start(id: UUID, title: String, minutes: Int, detail: WorkspaceArchive.Detail?, organization: SessionOrganizationSnapshot?, plan: SharedFocusPlan? = nil, commandID: UUID) throws {
-        guard enabled, journal.suspended != true, !pending, checkedAt != nil, state?.terminal != false,
+        guard enabled, journal.suspended != true, !pending, !archiveReservationActive,
+              checkedAt != nil, state?.terminal != false,
               journal.account != nil else { throw SharedFocusError.unavailable }
         var next = journal
         next.pending = Pending(command: .init(id: commandID, sessionID: id,
@@ -869,8 +890,27 @@ final class SharedFocusController {
         if automaticallyPolls { Task { await synchronize() } }
     }
 
+    /// Locks this installation while a reviewed V2-to-V3 cutover is running.
+    /// The adapter then atomically pins the V2 state and Calendar claim fence.
+    func beginV3Migration() -> Bool {
+        guard transport is SharedFocusV3TransportAdapter, enabled,
+              !storageFailed, !busy, !pending, checkedAt != nil,
+              journal.suspended != true else { return false }
+        v3MigrationInProgress = true
+        message = String(localized: "Migration iCloud en cours. Les commandes restent temporairement suspendues.")
+        return true
+    }
+
+    func endV3Migration(message: String? = nil) {
+        guard v3MigrationInProgress else { return }
+        v3MigrationInProgress = false
+        self.message = message
+        blockingMessage = message
+        if automaticallyPolls { Task { await synchronize() } }
+    }
+
     func remoteDataChanged() async {
-        guard enabled else { return }
+        guard enabled, !v3MigrationInProgress else { return }
         if busy { remoteChangePending = true; return }
         await synchronize(automatic: true)
     }
@@ -880,13 +920,14 @@ final class SharedFocusController {
     }
 
     private func synchronize(forceClock: Bool = false, automatic: Bool) async {
-        guard !storageFailed, enabled, journal.suspended != true, !busy, let transport else { return }
+        guard !storageFailed, enabled, journal.suspended != true, !busy,
+              !v3MigrationInProgress, let transport else { return }
         if let retryNotBefore = cloudRetryNotBeforeUptime {
             if uptime() < retryNotBefore { return }
             recordServerRetryAfter(nil)
         }
         if automatic {
-            guard !automaticRetryPaused, !automaticRetryExhausted, !rejectedCommand else { return }
+            guard !automaticRetryPaused, !rejectedCommand else { return }
             if let transientRetryNotBeforeUptime, uptime() < transientRetryNotBeforeUptime { return }
         } else {
             var next = journal
@@ -1003,6 +1044,7 @@ final class SharedFocusController {
             clearRetryFields(in: &next)
             next.commandNeedsReview = false
             try persist(next)
+            archiveReservationActive = receipt.archiveReservationActive
             if let submitted, submitted.title != nil, let state = acknowledgement.state,
                state.id == submitted.command.sessionID,
                state.acceptedCommandIDs.contains(submitted.command.id) {

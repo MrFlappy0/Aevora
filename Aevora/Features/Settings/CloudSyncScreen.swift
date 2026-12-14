@@ -172,6 +172,8 @@ struct CloudSyncScreen: View {
                 }
             }
             ActiveSessionSharingSection()
+            SharedFocusV3MigrationSection()
+            ArchiveV3MigrationSection()
 
             Section("Données synchronisées") {
                 LabeledContent("Sessions enregistrées", value: activeSessionCount.formatted())
@@ -201,5 +203,312 @@ struct CloudSyncScreen: View {
         .formStyle(.grouped)
         .navigationTitle("iCloud")
         .task { sync.configure(container: context.container) }
+    }
+}
+
+@MainActor
+private struct ArchiveV3MigrationSection: View {
+    @State private var sync = CloudSyncService.shared
+    @State private var coordinator = CalendarCoordinator.shared
+    @State private var reviewedInstallationIDs = ""
+    @State private var evidenceReference = ""
+    @State private var allInstallationsReviewed = false
+    @State private var migrationComplete: Bool?
+    @State private var sharedFocusMigrationComplete: Bool?
+    @State private var isInspecting = false
+    @State private var isMigrating = false
+    @State private var message: String?
+    @State private var messageIsError = false
+
+    private var localInstallationID: UUID {
+        SharedFocusV3TransportAdapter.installationID(defaults: coordinator.defaults)
+    }
+
+    private var parsedInstallationIDs: Set<UUID>? {
+        let parts = reviewedInstallationIDs
+            .split(whereSeparator: { $0 == "," || $0.isNewline })
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        guard !parts.isEmpty else { return nil }
+        let values = parts.compactMap(UUID.init(uuidString:))
+        guard values.count == parts.count, Set(values).count == values.count else { return nil }
+        return Set(values)
+    }
+
+    private var canMigrate: Bool {
+        guard sync.isEnabled, migrationComplete == false, allInstallationsReviewed,
+              let ids = parsedInstallationIDs, ids.contains(localInstallationID),
+              !isInspecting, !isMigrating,
+              coordinator.sharedFocus?.enabled != true || sharedFocusMigrationComplete == true else {
+            return false
+        }
+        let evidence = evidenceReference.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !evidence.isEmpty && evidence.utf8.count <= 512
+    }
+
+    var body: some View {
+        Section("Migration de l’archive vers iCloud V3") {
+            Text("V3 vérifie l’archive, publie une preuve de cutover et conserve l’ancienne archive pour récupération. Après validation, cet appareil ne lit plus V1/V2.")
+                .font(.footnote).foregroundStyle(.secondary)
+
+            if !sync.isEnabled {
+                Text("Active d’abord la synchronisation iCloud. Cette migration ne change jamais ton consentement.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            } else if migrationComplete == true {
+                Label("L’archive iCloud utilise V3. Les données V1/V2 restent conservées sans être relues.",
+                      systemImage: "checkmark.icloud")
+                    .font(.subheadline)
+            } else {
+                LabeledContent("ID de cette installation", value: localInstallationID.uuidString)
+                    .textSelection(.enabled)
+                TextField("Identifiants des installations vérifiées", text: $reviewedInstallationIDs, axis: .vertical)
+                    .lineLimit(2...5)
+#if os(iOS)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+#endif
+                Text("Colle un UUID par ligne ou sépare-les par des virgules")
+                    .font(.caption).foregroundStyle(.secondary)
+                TextField("Notes de vérification", text: $evidenceReference, axis: .vertical)
+                    .lineLimit(1...3)
+                Text("Indique les appareils vérifiés et la date de revue")
+                    .font(.caption).foregroundStyle(.secondary)
+                Toggle("Tous les appareils concernés sont à jour ; leurs identifiants et écritures locales en attente ont été vérifiés.",
+                       isOn: $allInstallationsReviewed)
+                Text("Les autres appareils et leurs éventuelles écritures hors ligne ne sont pas détectables ici. Vérifie chaque installation avant de confirmer.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                if coordinator.sharedFocus?.enabled == true, sharedFocusMigrationComplete != true {
+                    Text("Termine d’abord la migration Shared Focus V3 ci-dessus ; son consentement reste inchangé.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                if parsedInstallationIDs == nil {
+                    Text("Les UUID doivent être distincts et inclure cette installation.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                Button("Migrer l’archive vers V3", systemImage: "arrow.trianglehead.2.clockwise.rotate.90") {
+                    Task { await migrate() }
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(!canMigrate)
+            }
+
+            if isInspecting { ProgressView("Vérification iCloud…") }
+            if isMigrating { ProgressView("Migration de l’archive…") }
+            if let message {
+                Text(message)
+                    .font(.footnote)
+                    .foregroundStyle(messageIsError ? Color.red : Color.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Button("Vérifier l’état de la migration") { Task { await inspect() } }
+                .disabled(isInspecting || isMigrating || !sync.isEnabled)
+        }
+        .task {
+            if reviewedInstallationIDs.isEmpty {
+                reviewedInstallationIDs = localInstallationID.uuidString
+            }
+            await inspect()
+        }
+    }
+
+    private func inspect() async {
+        guard !isInspecting, !isMigrating else { return }
+        guard sync.isEnabled else {
+            migrationComplete = nil
+            sharedFocusMigrationComplete = nil
+            return
+        }
+        isInspecting = true
+        defer { isInspecting = false }
+        do {
+            migrationComplete = try await sync.inspectArchiveV3Migration()
+            if coordinator.sharedFocus?.enabled == true {
+                sharedFocusMigrationComplete = try await coordinator.sharedFocusV3MigrationIsComplete()
+            } else {
+                sharedFocusMigrationComplete = nil
+            }
+            message = nil
+            messageIsError = false
+        } catch {
+            migrationComplete = nil
+            sharedFocusMigrationComplete = false
+            message = error.localizedDescription
+            messageIsError = true
+        }
+    }
+
+    private func migrate() async {
+        guard canMigrate, let ids = parsedInstallationIDs else { return }
+        isMigrating = true
+        defer { isMigrating = false }
+        do {
+            try await sync.migrateArchiveToV3(
+                evidenceReference: evidenceReference.trimmingCharacters(in: .whitespacesAndNewlines),
+                reviewedInstallationIDs: ids,
+                localInstallationID: localInstallationID
+            )
+            migrationComplete = try await sync.inspectArchiveV3Migration()
+            if migrationComplete == true {
+                message = String(localized: "La migration V3 est terminée. Les synchronisations d’archive n’utilisent plus V1/V2.")
+                messageIsError = false
+            } else {
+                message = sync.status
+                messageIsError = sync.syncState.hasAttention
+            }
+        } catch {
+            migrationComplete = false
+            message = error.localizedDescription
+            messageIsError = true
+        }
+    }
+}
+
+@MainActor
+private struct SharedFocusV3MigrationSection: View {
+    @State private var coordinator = CalendarCoordinator.shared
+    @State private var reviewedInstallationIDs = ""
+    @State private var evidenceReference = ""
+    @State private var allInstallationsReviewed = false
+    @State private var migrationRequired: Bool?
+    @State private var isInspecting = false
+    @State private var isMigrating = false
+    @State private var message: String?
+    @State private var messageIsError = false
+
+    private var localInstallationID: UUID {
+        SharedFocusV3TransportAdapter.installationID(defaults: coordinator.defaults)
+    }
+
+    private var parsedInstallationIDs: Set<UUID>? {
+        let parts = reviewedInstallationIDs
+            .split(whereSeparator: { $0 == "," || $0.isNewline })
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        guard !parts.isEmpty else { return nil }
+        let values = parts.compactMap(UUID.init(uuidString:))
+        guard values.count == parts.count, Set(values).count == values.count else { return nil }
+        return Set(values)
+    }
+
+    private var controllerReady: Bool {
+        guard let controller = coordinator.sharedFocus else { return false }
+        return controller.enabled && controller.checkedAt != nil && !controller.busy
+            && !controller.pending
+    }
+
+    private var canStartMigration: Bool {
+        guard migrationRequired == true, allInstallationsReviewed, controllerReady,
+              let ids = parsedInstallationIDs,
+              ids.contains(localInstallationID) else { return false }
+        let evidence = evidenceReference.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !evidence.isEmpty && evidence.utf8.count <= 512 && !isInspecting && !isMigrating
+    }
+
+    var body: some View {
+        Section("Migration vers Shared Focus V3") {
+            Text("La migration copie l’état actuel et les éléments historiques vers V3, puis bloque définitivement les écritures V2. Mets d’abord à jour chaque appareil concerné.")
+                .font(.footnote).foregroundStyle(.secondary)
+
+            if migrationRequired == false {
+                Label("Shared Focus utilise V3 sur ce compte iCloud.", systemImage: "checkmark.icloud")
+                    .font(.subheadline)
+            } else {
+                LabeledContent("ID de cette installation", value: localInstallationID.uuidString)
+                    .textSelection(.enabled)
+                TextField("Identifiants des installations vérifiées", text: $reviewedInstallationIDs, axis: .vertical)
+                    .lineLimit(2...5)
+#if os(iOS)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+#endif
+                Text("Colle un UUID par ligne ou sépare-les par des virgules")
+                    .font(.caption).foregroundStyle(.secondary)
+                TextField("Notes de vérification", text: $evidenceReference, axis: .vertical)
+                    .lineLimit(1...3)
+                Text("Indique les appareils vérifiés et la date de revue")
+                    .font(.caption).foregroundStyle(.secondary)
+                Toggle("J’ai mis à jour tous les appareils concernés, vérifié leurs identifiants et confirmé qu’aucune commande Focus n’y reste en attente.", isOn: $allInstallationsReviewed)
+                Text("La commande de cet appareil est contrôlée automatiquement. Pour les autres, la liste et les commandes hors ligne ne sont pas détectables ici : vérifie-les sur chaque appareil avant de continuer.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                if coordinator.sharedFocus?.enabled != true {
+                    Text("Le partage Focus doit rester activé ; la migration ne change pas votre consentement.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                } else if coordinator.sharedFocus?.archiveReservationActive == true {
+                    Text("Une réservation iCloud est active. Une migration interrompue peut reprendre ; si une opération d’archive est en cours, attends sa fin.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                } else if !controllerReady {
+                    Text("Attends la confirmation iCloud et termine toute commande en attente sur cet appareil.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                if parsedInstallationIDs == nil {
+                    Text("Les identifiants doivent être des UUID distincts, inclure cette installation et correspondre aux appareils vérifiés.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                Button("Démarrer la migration V3", systemImage: "arrow.trianglehead.2.clockwise.rotate.90") {
+                    Task { await migrate() }
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(!canStartMigration)
+            }
+
+            if isInspecting { ProgressView("Vérification iCloud…") }
+            if isMigrating { ProgressView("Migration iCloud en cours…") }
+            if let message {
+                Text(message)
+                    .font(.footnote)
+                    .foregroundStyle(messageIsError ? Color.red : Color.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Button("Vérifier l’état de la migration") {
+                Task { await inspectMigration() }
+            }
+            .disabled(isInspecting || isMigrating)
+        }
+        .task {
+            if reviewedInstallationIDs.isEmpty {
+                reviewedInstallationIDs = localInstallationID.uuidString
+            }
+            await inspectMigration()
+        }
+    }
+
+    private func inspectMigration() async {
+        guard !isInspecting, !isMigrating else { return }
+        guard coordinator.sharedFocus?.enabled == true else {
+            migrationRequired = nil
+            message = String(localized: "Le partage Focus doit rester activé ; la migration ne change pas votre consentement.")
+            messageIsError = false
+            return
+        }
+        isInspecting = true
+        defer { isInspecting = false }
+        do {
+            migrationRequired = try await coordinator.sharedFocusV3MigrationIsComplete() ? false : true
+            message = nil
+            messageIsError = false
+        } catch {
+            migrationRequired = true
+            message = String(localized: "La migration n’a pas pu être confirmée. Tes données restent conservées ; si elle avait commencé, les opérations V2 restent bloquées. Vérifie le compte et le réseau, puis réessaie.")
+            messageIsError = true
+        }
+    }
+
+    private func migrate() async {
+        guard canStartMigration, let ids = parsedInstallationIDs else { return }
+        isMigrating = true
+        defer { isMigrating = false }
+        let authorization = SharedFocusV3MigrationAuthorization(
+            evidenceReference: evidenceReference.trimmingCharacters(in: .whitespacesAndNewlines),
+            reviewedInstallationIDs: ids,
+            noUnrepresentedV2Outboxes: true
+        )
+        do {
+            _ = try await coordinator.activateSharedFocusV3Migration(authorization: authorization)
+            migrationRequired = false
+            message = String(localized: "Migration V3 terminée.")
+            messageIsError = false
+        } catch {
+            migrationRequired = true
+            message = String(localized: "La migration n’a pas pu être confirmée. Tes données restent conservées ; si elle avait commencé, les opérations V2 restent bloquées. Vérifie le compte et le réseau, puis réessaie.")
+            messageIsError = true
+        }
     }
 }

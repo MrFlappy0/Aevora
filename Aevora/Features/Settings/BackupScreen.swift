@@ -247,12 +247,16 @@ struct BackupScreen: View {
                     message = String(localized: "Les données locales ont changé. Vérifie la prévisualisation actualisée puis confirme à nouveau.")
                     return
                 }
+                var appliedSnapshot: LocalBackup?
                 try await CalendarCoordinator.shared.withArchiveReservation {
                     guard try BackupStore.snapshot(in: ModelContext(context.container)) == current else {
                         throw SharedFocusError.conflict
                     }
-                    try BackupStore.apply(merged, container: context.container, preferences: shouldIncludePreferences)
+                    appliedSnapshot = try BackupStore.applyAndSnapshot(
+                        merged, container: context.container, preferences: shouldIncludePreferences
+                    )
                 }
+                guard let appliedSnapshot else { throw SharedFocusError.conflict }
                 await SpotlightIndexer.sync(
                     enabled: spotlightIndexingEnabled,
                     profilesData: storedProfiles,
@@ -261,7 +265,7 @@ struct BackupScreen: View {
                 )
                 undoBefore = current
                 // A fresh context avoids stale registered models after the isolated transaction.
-                undoAfter = merged
+                undoAfter = appliedSnapshot
                 refreshID = UUID()
                 clearPreview()
                 CloudSyncService.shared.scheduleSync()

@@ -141,7 +141,8 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
         }
     }
     private func receipt() -> SharedFocusCloudStore.Receipt {
-        .init(state: current, serverNow: now, receivedUptime: ProcessInfo.processInfo.systemUptime, uncertainty: 0)
+        .init(state: current, serverNow: now, receivedUptime: ProcessInfo.processInfo.systemUptime,
+              uncertainty: 0, archiveReservationActive: reservation != nil)
     }
     func fetch(account: String, resampleClock: Bool) async throws -> SharedFocusCloudStore.Receipt {
         fetchCount += 1
@@ -373,17 +374,25 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
         #expect(await changedTransport.sentCommandCount(id: commandID, account: "account") == 0)
     }
 
-    @Test func unconfirmedSharedStartDoesNotSaveTaskAttribution() throws {
+    @Test func remoteArchiveReservationBlocksStartWithoutSavingTaskAttributionUntilReleased() async throws {
         let suite = "SharedFocusStartPreflight.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
         defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
         let storage = try container()
         let timer = TimerSessionModel(defaults: defaults)
+        let transport = SharedFocusTestTransport()
         let controller = SharedFocusController(timer: timer, context: storage.mainContext,
-            defaults: defaults, transport: SharedFocusTestTransport(), storageURL: url,
+            defaults: defaults, transport: transport, storageURL: url,
             automaticallyPolls: false)
         controller.setEnabled(true)
+        await controller.synchronize()
+        #expect(controller.canStartFocus)
+        let reservationID = UUID()
+        let lease = try await transport.reserveArchive(id: reservationID, account: "account")
+        await controller.synchronize()
+        #expect(controller.archiveReservationActive)
+        #expect(!controller.canStartFocus)
         let coordinator = CalendarCoordinator(timerSession: timer, defaults: defaults,
             publishesSurfaces: false, sharedFocusController: controller)
         let task = FocusTask(title: "À conserver")
@@ -394,19 +403,25 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
             try coordinator.startFocus(attribution: .task(task.id), fallbackTitle: task.title,
                                        in: storage.mainContext)
         }
+        #expect(throws: SharedFocusError.unavailable) {
+            try controller.start(id: UUID(), title: task.title, minutes: 25, detail: nil,
+                                 organization: nil, commandID: UUID())
+        }
+        #expect(!controller.hasPendingCommand)
         #expect(try storage.mainContext.fetchCount(FetchDescriptor<SessionOrganization>()) == 0)
         #expect(try storage.mainContext.fetchCount(FetchDescriptor<SessionDetail>()) == 0)
+        try await transport.releaseArchive(id: reservationID, fence: lease.fence, account: "account")
+        await controller.synchronize()
+        #expect(!controller.archiveReservationActive)
+        #expect(controller.canStartFocus)
     }
 
-    @Test func automaticRetryBoundPersistsAndManualRetryResumes() async throws {
+    @Test func transientRetriesContinuePastFormerLimitAfterRelaunch() async throws {
         let suite = UUID().uuidString
         let defaults = try #require(UserDefaults(suiteName: suite))
         let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
         defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
         let storage = try container()
-        let retryMessage = String(localized: String.LocalizationValue(
-            "Les tentatives automatiques sont suspendues. Vos données locales sont conservées ; appuyez sur Réessayer pour continuer."),
-            bundle: Bundle.aevoraLocalized(for: .current), locale: .current)
         let transport = SharedFocusTestTransport()
         var fakeUptime: TimeInterval = 10_000
         let controller = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
@@ -414,24 +429,31 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
             storageURL: url, automaticallyPolls: false, uptime: { fakeUptime }, retryJitter: { 0.5 })
         controller.setEnabled(true)
         await controller.synchronize()
-        for failure in 1...SharedFocusController.maximumAutomaticFailures {
+        for failure in 1...10 {
             await transport.failNextFetch(CKError(.networkUnavailable))
             await controller.remoteDataChanged()
-            if failure < SharedFocusController.maximumAutomaticFailures { fakeUptime += 300 }
+            if failure < 10 { fakeUptime += 300 }
         }
-        let exhaustedFetchCount = await transport.fetchCount
-        #expect(controller.automaticRetryExhausted)
-        #expect(controller.canManuallyRetry)
-        #expect(controller.blockingMessage?.contains(retryMessage) == true)
+        let failedFetchCount = await transport.fetchCount
+        let failed = try JSONDecoder().decode(SharedFocusController.Journal.self,
+            from: Data(contentsOf: url))
+        let deadline = try #require(failed.retryDeadlineUptime)
+        #expect(failed.retryFailureCount == 10)
+        #expect(failed.automaticRetryPaused == false)
+        #expect(controller.blockingMessage == nil)
         let reopened = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
             context: storage.mainContext, defaults: defaults, transport: transport,
             storageURL: url, automaticallyPolls: false, uptime: { fakeUptime }, retryJitter: { 0.5 })
-        #expect(reopened.automaticRetryExhausted)
+        fakeUptime = deadline - 0.01
         await reopened.remoteDataChanged()
-        #expect(await transport.fetchCount == exhaustedFetchCount)
-        await reopened.synchronize()
-        #expect(await transport.fetchCount == exhaustedFetchCount + 1)
-        #expect(!reopened.automaticRetryExhausted)
+        #expect(await transport.fetchCount == failedFetchCount)
+        fakeUptime = deadline + 0.01
+        await reopened.remoteDataChanged()
+        #expect(await transport.fetchCount == failedFetchCount + 1)
+        let recovered = try JSONDecoder().decode(SharedFocusController.Journal.self,
+            from: Data(contentsOf: url))
+        #expect(recovered.retryFailureCount == 0)
+        #expect(recovered.automaticRetryPaused == false)
     }
 
     @Test func permanentReadFailureStopsPollingButOffersManualRetry() async throws {
@@ -457,6 +479,40 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
         #expect(await transport.fetchCount == 1)
     }
 
+    @Test func relaunchResumesLegacyHistoryRetryOnlyWhenServerDeadlineProvesItWasTransient() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let storage = try container()
+        var oldTransient = SharedFocusController.Journal()
+        oldTransient.historyRetryFailureCount = 8
+        oldTransient.historyRetryPaused = true
+        oldTransient.historyRetryObservedUptime = 10_000
+        oldTransient.historyRetryDeadlineUptime = 10_500
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(oldTransient).write(to: url, options: .atomic)
+
+        let transient = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: SharedFocusTestTransport(),
+            storageURL: url, automaticallyPolls: false, uptime: { 10_100 })
+        let resumed = try JSONDecoder().decode(SharedFocusController.Journal.self, from: Data(contentsOf: url))
+        #expect(resumed.historyRetryPaused == false)
+        #expect(resumed.historyRetryDeadlineUptime == 10_500)
+        _ = transient
+
+        var oldPermanent = SharedFocusController.Journal()
+        oldPermanent.historyRetryFailureCount = 8
+        oldPermanent.historyRetryPaused = true
+        try JSONEncoder().encode(oldPermanent).write(to: url, options: .atomic)
+        let permanent = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
+            context: storage.mainContext, defaults: defaults, transport: SharedFocusTestTransport(),
+            storageURL: url, automaticallyPolls: false, uptime: { 10_100 })
+        let stillPaused = try JSONDecoder().decode(SharedFocusController.Journal.self, from: Data(contentsOf: url))
+        #expect(stillPaused.historyRetryPaused == true)
+        _ = permanent
+    }
+
     @Test func automaticPollingSlowsAtRestAndBacksOffOnFailures() {
         #expect(SharedFocusController.automaticPollingIntervalSeconds(
             hasPendingCommand: true, hasActiveSession: true, rejectedCommand: false,
@@ -467,6 +523,9 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
         #expect(SharedFocusController.automaticPollingIntervalSeconds(
             hasPendingCommand: false, hasActiveSession: false, rejectedCommand: false,
             consecutiveFailures: 0, retryAfter: nil) == 60)
+        #expect(SharedFocusController.automaticPollingIntervalSeconds(
+            hasPendingCommand: false, hasActiveSession: false, hasArchiveReservation: true,
+            rejectedCommand: false, consecutiveFailures: 0, retryAfter: nil) == 2)
         #expect(SharedFocusController.automaticPollingIntervalSeconds(
             hasPendingCommand: true, hasActiveSession: false, rejectedCommand: false,
             consecutiveFailures: 3, retryAfter: nil) == 16)
@@ -491,6 +550,18 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
         #expect(SharedFocusController.automaticPollingIntervalSeconds(
             hasPendingCommand: false, hasActiveSession: false, hasVisibleFocus: true,
             rejectedCommand: false, consecutiveFailures: 0, retryAfter: 500) == 500)
+        #expect(SharedFocusController.automaticPollingIntervalSeconds(
+            hasPendingCommand: true, hasActiveSession: false, rejectedCommand: false,
+            consecutiveFailures: -4, retryAfter: nil) == 2)
+        #expect(SharedFocusController.automaticRetryWakeDelay(
+            localBackoff: 2, transientDeadline: nil, serverDeadline: 510, now: 10) == 300)
+        #expect(SharedFocusController.automaticRetryWakeDelay(
+            localBackoff: 2, transientDeadline: nil, serverDeadline: 510, now: 310) == 200)
+        #expect(SharedFocusController.automaticRetryWakeDelay(
+            localBackoff: 60, transientDeadline: nil, serverDeadline: nil,
+            historyDeadline: 105, now: 100) == 5)
+        #expect(SharedFocusController.automaticRetryWakeDelay(
+            localBackoff: 500, transientDeadline: nil, serverDeadline: nil, now: 10) == 300)
     }
 
     @Test func networkWakeRequiresOfflineToOnlineTransition() {
@@ -619,7 +690,7 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
         #expect(recovered.historyRetryPaused != true)
     }
 
-    @Test func exhaustedHistoryRetriesStillHonorServerRetryAfter() async throws {
+    @Test func historyRetriesPastFormerLimitAndHonorServerRetryAfter() async throws {
         let suite = "SharedFocusHistoryRetryAfter.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         let url = FileManager.default.temporaryDirectory.appending(path: suite + "/journal.json")
@@ -636,7 +707,7 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
             storageURL: url, automaticallyPolls: false, uptime: { fakeUptime }, retryJitter: { 0 })
         controller.setEnabled(true)
 
-        for attempt in 1...SharedFocusController.maximumAutomaticFailures {
+        for attempt in 1...10 {
             if attempt > 1 {
                 let previous = try JSONDecoder().decode(SharedFocusController.Journal.self,
                     from: Data(contentsOf: url))
@@ -648,7 +719,7 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
                 #expect(controller.canManuallyRetryHistory)
             }
             let error: CKError
-            if attempt == SharedFocusController.maximumAutomaticFailures {
+            if attempt == 10 {
                 error = CKError(.serviceUnavailable, userInfo: [CKErrorRetryAfterKey: 500.0])
             } else {
                 error = CKError(.networkUnavailable)
@@ -665,7 +736,7 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
             let current = try JSONDecoder().decode(SharedFocusController.Journal.self,
                 from: Data(contentsOf: url))
             #expect(current.historyRetryFailureCount == attempt)
-            if attempt < SharedFocusController.maximumAutomaticFailures {
+            if attempt < 10 {
                 #expect(!controller.canManuallyRetryHistory)
             }
         }
@@ -673,7 +744,7 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
         let exhausted = try JSONDecoder().decode(SharedFocusController.Journal.self,
             from: Data(contentsOf: url))
         let deadline = try #require(exhausted.historyRetryDeadlineUptime)
-        #expect(exhausted.historyRetryPaused == true)
+        #expect(exhausted.historyRetryPaused == false)
         #expect(deadline - fakeUptime == 500)
         let reopened = SharedFocusController(timer: TimerSessionModel(defaults: defaults),
             context: storage.mainContext, defaults: defaults, transport: transport,
@@ -681,7 +752,7 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
         #expect(reopened.historyFailureMessage == controller.historyFailureMessage)
         #expect(!reopened.canManuallyRetryHistory)
         await reopened.remoteDataChanged()
-        #expect(await transport.changesCount == SharedFocusController.maximumAutomaticFailures)
+        #expect(await transport.changesCount == 10)
         fakeUptime = deadline - 0.01
         #expect(!reopened.canManuallyRetryHistory)
         fakeUptime = deadline + 0.01
@@ -1179,6 +1250,32 @@ private actor SharedFocusTestTransport: SharedFocusTransporting {
                                              recordModifiedAt: Date(timeIntervalSince1970: 500)))
         #expect(legacyReservation.isExpired(serverNow: Date(timeIntervalSince1970: 1_301), uncertainty: 200,
                                             recordModifiedAt: Date(timeIntervalSince1970: 500)))
+    }
+
+    @Test func v3CutoverSealRemainsReadableAndUnexpiredToV2Clients() throws {
+        let epoch = Date(timeIntervalSince1970: 0)
+        let state = SharedFocusState(id: UUID(), originID: UUID(), originDevice: "Mac", title: "Aevora",
+            startedAt: epoch, phase: .abandoned, remainingSeconds: 0, completedAt: epoch)
+        let reservation = SharedFocusCloudStore.ArchiveReservation(
+            archiveReservation: UUID(), ownerID: UUID(), fence: UUID(),
+            expiresAt: Date.now.addingTimeInterval(SharedFocusCloudStore.ArchiveReservation.leaseDuration),
+            state: state
+        )
+
+        let sealed = try reservation.sealedForV3Cutover()
+        let encoded = try JSONEncoder().encode(sealed)
+        let decoded = try JSONDecoder().decode(SharedFocusCloudStore.ArchiveReservation.self, from: encoded)
+
+        #expect(decoded.isSupported)
+        #expect(decoded.archiveReservation == reservation.archiveReservation)
+        #expect(decoded.ownerID == reservation.ownerID)
+        #expect(decoded.fence == reservation.fence)
+        #expect(decoded.state == state)
+        #expect(decoded.expiresAt == .distantFuture)
+        #expect(!decoded.isExpired(
+            serverNow: Date(timeIntervalSince1970: 4_102_444_800), uncertainty: 60,
+            recordModifiedAt: Date(timeIntervalSince1970: 4_102_444_800)
+        ))
     }
 
     @Test func sharedStartPreservesNewerDraftUntilConfirmation() async throws {

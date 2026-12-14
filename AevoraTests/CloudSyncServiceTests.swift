@@ -12,6 +12,11 @@ private actor ControlledCloudTransport: CloudArchiveTransporting {
     var ownerID = "isolated-owner"
     var shouldSuspendFetch = false
     var shouldFailFetch = false
+    var legacySource = false
+    var lateLegacyArchive: LocalBackup?
+    var lateLegacySourceChanged = false
+    var lateLegacyChangeTag: String?
+    var incrementalChangesEnabled = false
     var nextOwnerError: Error?
     var nextFetchError: Error?
     var nextUploadError: Error?
@@ -20,6 +25,7 @@ private actor ControlledCloudTransport: CloudArchiveTransporting {
     private var fetchObserver: CheckedContinuation<Void, Never>?
     private var fetchContinuation: CheckedContinuation<Void, Never>?
     private var fetchCountObserver: (after: Int, continuation: CheckedContinuation<Void, Never>)?
+    private var changeFetchCountObserver: (after: Int, continuation: CheckedContinuation<Void, Never>)?
     private var shouldSuspendUpload = false
     private var uploadStarted = false
     private var uploadObserver: CheckedContinuation<Void, Never>?
@@ -27,6 +33,9 @@ private actor ControlledCloudTransport: CloudArchiveTransporting {
     private(set) var uploads = 0
     private(set) var fetches = 0
     private(set) var archiveDownloads = 0
+    private(set) var changeFetches = 0
+    private(set) var remoteAcknowledgements = 0
+    private(set) var stopCalls = 0
 
     init(remote: LocalBackup? = nil, recordChangeTag: String? = nil) {
         self.remote = remote
@@ -42,6 +51,17 @@ private actor ControlledCloudTransport: CloudArchiveTransporting {
     func setOwner(_ value: String) { ownerID = value }
     func setNextOwnerError(_ error: Error?) { nextOwnerError = error }
     func setNextFetchError(_ error: Error?) { nextFetchError = error }
+    func setIncrementalChangesEnabled(_ enabled: Bool) { incrementalChangesEnabled = enabled }
+    func usesIncrementalChanges() async -> Bool { incrementalChangesEnabled }
+    func fetchChanges() async throws {
+        changeFetches += 1
+        if let observer = changeFetchCountObserver, changeFetches > observer.after {
+            changeFetchCountObserver = nil
+            observer.continuation.resume()
+        }
+    }
+    func acknowledgeRemoteChanges() async throws { remoteAcknowledgements += 1 }
+    func stop() async { stopCalls += 1 }
     func setServerRecordChangeRace(updatedRemote: LocalBackup) {
         nextUploadError = CloudTransportError.serverRecordChanged
         onUploadServerChangeRemote = updatedRemote
@@ -58,6 +78,10 @@ private actor ControlledCloudTransport: CloudArchiveTransporting {
         if fetches > count { return }
         await withCheckedContinuation { fetchCountObserver = (count, $0) }
     }
+    func waitForChangeFetches(after count: Int) async {
+        if changeFetches > count { return }
+        await withCheckedContinuation { changeFetchCountObserver = (count, $0) }
+    }
     func resumeFetch() { shouldSuspendFetch = false; fetchContinuation?.resume(); fetchContinuation = nil }
     func suspendUpload() { shouldSuspendUpload = true }
     func waitUntilUploading() async {
@@ -65,7 +89,9 @@ private actor ControlledCloudTransport: CloudArchiveTransporting {
         await withCheckedContinuation { uploadObserver = $0 }
     }
     func resumeUpload() { shouldSuspendUpload = false; uploadContinuation?.resume(); uploadContinuation = nil }
-    func fetch(reusing cachedArchive: LocalBackup?, recordChangeTag cachedChangeTag: String?) async throws -> CloudArchiveFetch {
+    func fetch(owner expectedOwner: String, reusing cachedArchive: LocalBackup?,
+               recordChangeTag cachedChangeTag: String?) async throws -> CloudArchiveFetch {
+        guard expectedOwner == ownerID else { throw CloudTransportError.accountChanged }
         fetches += 1
         if let observer = fetchCountObserver, fetches > observer.after {
             fetchCountObserver = nil
@@ -84,13 +110,20 @@ private actor ControlledCloudTransport: CloudArchiveTransporting {
             }
         }
         if shouldFailFetch { throw Failure.offline }
+        let changedLegacy = lateLegacySourceChanged
+        let legacy = changedLegacy ? lateLegacyArchive : nil
         if remote != nil, let recordChangeTag, recordChangeTag == cachedChangeTag, let cachedArchive {
-            return CloudArchiveFetch(archive: cachedArchive, recordChangeTag: recordChangeTag)
+            return CloudArchiveFetch(archive: cachedArchive, recordChangeTag: recordChangeTag,
+                usedLegacySource: legacySource || legacy != nil, legacyArchive: legacy,
+                legacySourceChanged: changedLegacy, legacySourceChangeTag: lateLegacyChangeTag)
         }
         if remote != nil { archiveDownloads += 1 }
-        return CloudArchiveFetch(archive: remote, recordChangeTag: recordChangeTag)
+        return CloudArchiveFetch(archive: remote, recordChangeTag: recordChangeTag,
+            usedLegacySource: legacySource || legacy != nil, legacyArchive: legacy,
+            legacySourceChanged: changedLegacy, legacySourceChangeTag: lateLegacyChangeTag)
     }
-    func upload(_ archive: LocalBackup) async throws -> String? {
+    func upload(_ archive: LocalBackup, owner expectedOwner: String) async throws -> String? {
+        guard expectedOwner == ownerID else { throw CloudTransportError.accountChanged }
         uploads += 1
         if let error = nextUploadError {
             nextUploadError = nil
@@ -111,7 +144,15 @@ private actor ControlledCloudTransport: CloudArchiveTransporting {
         }
         remote = archive
         recordChangeTag = UUID().uuidString
+        legacySource = false
+        lateLegacySourceChanged = false
         return recordChangeTag
+    }
+    func markLegacySource() { legacySource = true }
+    func setLateLegacyArchive(_ archive: LocalBackup, changeTag: String = UUID().uuidString) {
+        lateLegacyArchive = archive
+        lateLegacySourceChanged = true
+        lateLegacyChangeTag = changeTag
     }
     func setRemote(_ archive: LocalBackup, changeTag: String = UUID().uuidString) {
         remote = archive
@@ -146,7 +187,7 @@ struct CloudSyncServiceTests {
     @Test(arguments: [CKError.Code.badContainer, .permissionFailure, .missingEntitlement, .invalidArguments])
     func configurationErrorsPreserveTheirDiagnostic(code: CKError.Code) async throws {
         let error = CKError(code)
-        let mapped = CloudArchiveTransport.mapCKError(error)
+        let mapped = CloudKitTransportErrorMapper.map(error)
         #expect((mapped as? CKError)?.code == code)
         let suite = "Aevora.CloudTests.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: suite))
@@ -170,7 +211,7 @@ struct CloudSyncServiceTests {
         let retryAfter: TimeInterval = 120
         let cloudError = CKError(.accountTemporarilyUnavailable,
                                  userInfo: [CKErrorRetryAfterKey: retryAfter])
-        let mapped = CloudArchiveTransport.mapCKError(cloudError) as? CloudTransportError
+        let mapped = CloudKitTransportErrorMapper.map(cloudError) as? CloudTransportError
         #expect(mapped == .rateLimited(retryAfterSeconds: retryAfter))
 
         let fakeUptime: TimeInterval = 20_000
@@ -205,7 +246,7 @@ struct CloudSyncServiceTests {
         ]])
         #expect(CloudKitErrorRetryClassifier.isRetryable(partial))
         #expect(CloudKitErrorRetryClassifier.retryAfterSeconds(in: partial) == 180)
-        #expect(CloudArchiveTransport.mapCKError(partial) as? CloudTransportError == .rateLimited(retryAfterSeconds: 180))
+        #expect(CloudKitTransportErrorMapper.map(partial) as? CloudTransportError == .rateLimited(retryAfterSeconds: 180))
         #expect(CloudKitErrorRetryClassifier.isRetryable(CKError(.operationCancelled)))
 
         let rejectedItem = CKError(.invalidArguments)
@@ -214,8 +255,8 @@ struct CloudSyncServiceTests {
             CKRecord.ID(recordName: "batch"): batchMarker
         ]])
         #expect(!CloudKitErrorRetryClassifier.isRetryable(permanentPartial))
-        #expect((CloudArchiveTransport.mapCKError(permanentPartial) as? CKError)?.code == .invalidArguments)
-        #expect(CloudArchiveTransport.mapCKError(CKError(.serverResponseLost)) as? CloudTransportError == .networkUnavailable)
+        #expect((CloudKitTransportErrorMapper.map(permanentPartial) as? CKError)?.code == .invalidArguments)
+        #expect(CloudKitTransportErrorMapper.map(CKError(.serverResponseLost)) as? CloudTransportError == .networkUnavailable)
     }
 
     private func container() throws -> ModelContainer {
@@ -228,6 +269,82 @@ struct CloudSyncServiceTests {
                     preferences: .init(focusMinutes: 25, breakMinutes: 5, appearanceMode: 0,
                                        dailyGoalMinutes: 0, autoStartBreak: false, autoStartFocus: false,
                                        immersionAutomatically: false))
+    }
+
+    @Test func firstLegacyReadPublishesV3EvenWhenTheArchiveIsUnchanged() async throws {
+        let suite = "Aevora.CloudTests.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: directory) }
+        let transport = ControlledCloudTransport(remote: emptyArchive())
+        await transport.markLegacySource()
+        let service = CloudSyncService(defaults: defaults, identifier: "iCloud.test", transport: transport,
+            baselineURL: directory.appendingPathComponent("baseline.json"), canApplyArchive: { true })
+        service.configure(container: try container())
+        defaults.set(true, forKey: "cloudSyncEnabled.v1")
+
+        await service.synchronize()
+
+        #expect(await transport.uploads == 1)
+        #expect(service.lastSyncedAt != nil)
+    }
+
+    @Test func lateLegacyAdditionsMergeIntoV3Automatically() async throws {
+        let suite = "Aevora.CloudTests.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: directory) }
+        var legacy = emptyArchive()
+        let id = UUID()
+        legacy.projects = [.init(id: id, name: "Ajout hors ligne V2")]
+        let transport = ControlledCloudTransport(remote: emptyArchive())
+        await transport.setLateLegacyArchive(legacy)
+        let service = CloudSyncService(defaults: defaults, identifier: "iCloud.test", transport: transport,
+            baselineURL: directory.appendingPathComponent("baseline.json"), canApplyArchive: { true })
+        service.configure(container: try container())
+        defaults.set(true, forKey: "cloudSyncEnabled.v1")
+
+        await service.synchronize()
+
+        let migrated = try #require(await transport.remote)
+        #expect(migrated.projects == legacy.projects)
+        #expect(await transport.uploads == 1)
+        #expect(service.syncState == .synced(try #require(service.lastSyncedAt)))
+    }
+
+    @Test func lateLegacyConflictWaitsForChoiceAndCanResumeMigration() async throws {
+        let suite = "Aevora.CloudTests.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: directory) }
+        let projectID = UUID()
+        var current = emptyArchive()
+        current.projects = [.init(id: projectID, name: "Version V3")]
+        var legacy = emptyArchive()
+        legacy.projects = [.init(id: projectID, name: "Version hors ligne V2")]
+        let transport = ControlledCloudTransport(remote: current)
+        await transport.setLateLegacyArchive(legacy)
+        let service = CloudSyncService(defaults: defaults, identifier: "iCloud.test", transport: transport,
+            baselineURL: directory.appendingPathComponent("baseline.json"), canApplyArchive: { true })
+        service.configure(container: try container())
+        defaults.set(true, forKey: "cloudSyncEnabled.v1")
+
+        await service.synchronize()
+
+        if case .conflict(let count) = service.syncState {
+            #expect(count == 1)
+        } else {
+            Issue.record("Expected a reviewable V2/V3 conflict")
+        }
+        #expect(await transport.uploads == 0)
+        #expect(service.conflictDetails.first?.localSummary == "Version V3")
+        #expect(service.conflictDetails.first?.remoteSummary == "Version hors ligne V2")
+
+        await service.synchronize(preferRemote: true)
+
+        let resolved = try #require(await transport.remote)
+        #expect(resolved.projects.first?.name == "Version hors ligne V2")
+        #expect(await transport.uploads == 1)
     }
 
     @Test func legacyArchiveUpgradesAutomaticallyAndMergesLateOfflineEdits() async throws {
@@ -375,6 +492,46 @@ struct CloudSyncServiceTests {
         // APNs / explicit invalidations still run their one-shot fetch with no foreground scene.
         await service.remoteDataChanged()
         #expect(await transport.fetches == stoppedCount + 1)
+    }
+
+    @Test func incrementalForegroundFallbackFetchesChangesWithoutRepeatingArchiveSync() async throws {
+        let suite = "Aevora.CloudTests.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(true, forKey: "cloudSyncEnabled.v1")
+        let transport = ControlledCloudTransport(remote: emptyArchive())
+        await transport.setIncrementalChangesEnabled(true)
+        let service = CloudSyncService(defaults: defaults, identifier: "iCloud.test", transport: transport,
+                                       baselineURL: FileManager.default.temporaryDirectory.appendingPathComponent(suite),
+                                       pollingIntervalOverride: { 0.01 }, canApplyArchive: { true })
+        service.configure(container: try container())
+        let sceneID = UUID()
+        service.updateScenePresence(sceneID: sceneID, isActive: true)
+        await transport.waitForChangeFetches(after: 2)
+        #expect(await transport.fetches == 1)
+        let changeFetchesBeforeDeactivate = await transport.changeFetches
+
+        service.updateScenePresence(sceneID: sceneID, isActive: false)
+        try await Task.sleep(for: .milliseconds(40))
+        #expect(await transport.changeFetches == changeFetchesBeforeDeactivate)
+    }
+
+    @Test func v3InvalidationFetchesIncrementalChangesWithoutArchiveRead() async throws {
+        let suite = "Aevora.CloudTests.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(true, forKey: "cloudSyncEnabled.v1")
+        let transport = ControlledCloudTransport()
+        await transport.setIncrementalChangesEnabled(true)
+        let service = CloudSyncService(defaults: defaults, identifier: "iCloud.test", transport: transport,
+                                       baselineURL: FileManager.default.temporaryDirectory.appendingPathComponent(suite),
+                                       canApplyArchive: { true })
+        service.configure(container: try container())
+
+        await service.receiveV3Invalidation()
+
+        #expect(await transport.changeFetches == 1)
+        #expect(await transport.fetches == 0)
     }
 
     @Test func localWriteBlocksSyncAndIsRecheckedAfterFetch() async throws {
@@ -722,6 +879,7 @@ struct CloudSyncServiceTests {
         #expect(service.conflictDetails.first?.localSummary == "60 min")
         #expect(service.conflictDetails.first?.remoteSummary == "38 min")
         #expect(await transport.uploads == 0)
+        #expect(await transport.remoteAcknowledgements == 0)
         #expect(try PortablePreferences.decoded(PortablePreferences.snapshot(defaults)["focusMinutes"]!, key: "focusMinutes") as? Int == 60)
 
         await service.synchronize(preferRemote: true)
@@ -729,6 +887,7 @@ struct CloudSyncServiceTests {
         #expect(try PortablePreferences.decoded(PortablePreferences.snapshot(defaults)["focusMinutes"]!, key: "focusMinutes") as? Int == 38)
         #expect(service.conflicts.isEmpty)
         #expect(service.syncState != .conflict(count: 1))
+        #expect(await transport.remoteAcknowledgements == 1)
     }
 
     @Test func transientRetrySurvivesServiceRecreationAndUptimeReset() async throws {
@@ -767,15 +926,13 @@ struct CloudSyncServiceTests {
         #expect(defaults.object(forKey: "cloudSyncTransientRetryFailureCount.v1") == nil)
     }
 
-    @Test func automaticRetriesStopAtBoundAndManualRetryResumes() async throws {
+    @Test func transientFailuresContinueAutomaticallyAfterLegacyBound() async throws {
         let suite = "Aevora.CloudRetryBound.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: suite))
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
         defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: directory) }
         let store = try container()
-        let retryMessage = String(localized: String.LocalizationValue(
-            "Les tentatives automatiques sont suspendues. Vos données locales sont conservées ; appuyez sur Réessayer pour continuer."),
-            bundle: Bundle.aevoraLocalized(for: .current), locale: .current)
+        let failureCount = 12
         var fakeUptime: TimeInterval = 20_000
         defaults.set(true, forKey: "cloudSyncEnabled.v1")
         let transport = ControlledCloudTransport(remote: emptyArchive())
@@ -783,34 +940,35 @@ struct CloudSyncServiceTests {
                                        baselineURL: directory.appendingPathComponent("baseline.json"), uptime: { fakeUptime },
                                        canApplyArchive: { true }, retryJitter: { 0 })
         service.configure(container: store)
-        for failure in 1...CloudSyncRetryPolicy.maximumAutomaticFailures {
+        for failure in 1...failureCount {
             await transport.setNextFetchError(CloudTransportError.networkUnavailable)
             await service.synchronize(source: .polling)
-            if failure < CloudSyncRetryPolicy.maximumAutomaticFailures {
+            if failure < failureCount {
                 fakeUptime += CloudSyncRetryPolicy.transientBackoffSeconds(failureCount: failure, jitterValue: 0)
             }
         }
-        #expect(await transport.fetches == CloudSyncRetryPolicy.maximumAutomaticFailures)
-        #expect(service.status.contains(retryMessage))
+        #expect(await transport.fetches == failureCount)
+        #expect(defaults.integer(forKey: "cloudSyncTransientRetryFailureCount.v1") == failureCount)
         let reopened = CloudSyncService(defaults: defaults, identifier: "iCloud.test", transport: transport,
                                         baselineURL: directory.appendingPathComponent("baseline.json"), uptime: { fakeUptime },
                                         canApplyArchive: { true }, retryJitter: { 0 })
         reopened.configure(container: store)
         await reopened.synchronize(source: .event)
-        #expect(await transport.fetches == CloudSyncRetryPolicy.maximumAutomaticFailures)
-        #expect(reopened.status.contains(retryMessage))
-        await reopened.synchronize()
-        #expect(await transport.fetches == CloudSyncRetryPolicy.maximumAutomaticFailures + 1)
-        if case .synced = reopened.syncState { } else { Issue.record("Manual retry should restart automatic recovery") }
+        #expect(await transport.fetches == failureCount)
+        fakeUptime += CloudSyncRetryPolicy.transientBackoffSeconds(failureCount: failureCount, jitterValue: 0)
+        await reopened.synchronize(source: .event)
+        #expect(await transport.fetches == failureCount + 1)
+        if case .synced = reopened.syncState { } else { Issue.record("Automatic recovery should resume after the persisted backoff") }
     }
 
-    @Test func serverRetryAfterAtAutomaticRetryBoundGatesManualRetryByUptime() async throws {
+    @Test func serverRetryAfterStillGatesRetryAfterManyFailures() async throws {
         let suite = "Aevora.CloudRetryBoundServerDeadline.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: suite))
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
         defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: directory) }
         let store = try container()
         let retrySeconds: TimeInterval = 90
+        let failureCount = 8
         var fakeUptime: TimeInterval = 30_000
         defaults.set(true, forKey: "cloudSyncEnabled.v1")
         let transport = ControlledCloudTransport(remote: emptyArchive())
@@ -819,19 +977,19 @@ struct CloudSyncServiceTests {
                                        canApplyArchive: { true }, retryJitter: { 0 })
         service.configure(container: store)
 
-        for failure in 1...CloudSyncRetryPolicy.maximumAutomaticFailures {
-            if failure == CloudSyncRetryPolicy.maximumAutomaticFailures {
+        for failure in 1...failureCount {
+            if failure == failureCount {
                 await transport.setNextFetchError(CloudTransportError.rateLimited(retryAfterSeconds: retrySeconds))
             } else {
                 await transport.setNextFetchError(CloudTransportError.networkUnavailable)
             }
             await service.synchronize(source: .polling)
-            if failure < CloudSyncRetryPolicy.maximumAutomaticFailures {
+            if failure < failureCount {
                 fakeUptime += CloudSyncRetryPolicy.transientBackoffSeconds(failureCount: failure, jitterValue: 0)
             }
         }
 
-        #expect(await transport.fetches == CloudSyncRetryPolicy.maximumAutomaticFailures)
+        #expect(await transport.fetches == failureCount)
         #expect(!service.canManuallySynchronize)
         let nextAttemptPrefix = String(localized: "iCloud est temporairement occupé. Prochain essai vers ")
         #expect(service.status.contains(nextAttemptPrefix))
@@ -844,12 +1002,12 @@ struct CloudSyncServiceTests {
         #expect(!reopened.canManuallySynchronize)
         #expect(reopened.status.contains(nextAttemptPrefix))
         await reopened.synchronize()
-        #expect(await transport.fetches == CloudSyncRetryPolicy.maximumAutomaticFailures)
+        #expect(await transport.fetches == failureCount)
 
         fakeUptime += retrySeconds + 0.01
         #expect(reopened.canManuallySynchronize)
         await reopened.synchronize()
-        #expect(await transport.fetches == CloudSyncRetryPolicy.maximumAutomaticFailures + 1)
+        #expect(await transport.fetches == failureCount + 1)
         if case .synced = reopened.syncState { } else {
             Issue.record("Manual retry should become available after the server minimum elapsed")
         }
@@ -1147,7 +1305,7 @@ struct CloudSyncServiceTests {
         // Remote changes again before user confirms resolution.
         var remote2 = remote
         remote2.projects[0].name = "Version iCloud 2"
-        _ = try await transport.upload(remote2)
+        _ = try await transport.upload(remote2, owner: await transport.owner())
         await service.synchronize(preferRemote: true)
 
         #expect(service.conflicts.count == 1)

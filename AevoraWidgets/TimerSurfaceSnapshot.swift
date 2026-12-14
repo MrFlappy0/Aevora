@@ -44,9 +44,12 @@ nonisolated struct TimerSurfaceSnapshot: Codable, Hashable, Sendable {
         Self(intervalID: "", state: "ready", deadline: nil, remainingSeconds: 1500, title: "", updatedAt: .now)
     }
     static func read() -> Self {
-        guard let data = sharedDefaults?.data(forKey: storageKey),
-              let value = try? JSONDecoder().decode(Self.self, from: data) else { return .ready }
-        return value
+        read(from: sharedDefaults) ?? .ready
+    }
+
+    static func read(from defaults: UserDefaults?) -> Self? {
+        guard let data = defaults?.data(forKey: storageKey) else { return nil }
+        return try? JSONDecoder().decode(Self.self, from: data)
     }
 
     static func currentBreakIntervalID(in defaults: UserDefaults = .standard) -> UUID? {
@@ -103,7 +106,12 @@ nonisolated struct AevoraActivityAttributes: ActivityAttributes {
 enum TimerSurfaceLiveActivityBridge {
     static var performHandler: (@MainActor @Sendable (_ action: String, _ intervalID: String, _ commandID: String?, _ expectedState: String?) async throws -> Void)?
 
-    static func perform(_ action: String, _ intervalID: String, _ commandID: String?, _ expectedState: String?) async throws {
+    static func perform(
+        _ action: String,
+        _ intervalID: String,
+        _ commandID: String?,
+        _ expectedState: String?
+    ) async throws {
         guard let performHandler else { throw CocoaError(.featureUnsupported) }
         try await performHandler(action, intervalID, commandID, expectedState)
     }
@@ -127,6 +135,7 @@ struct LiveActivityTimerIntent: LiveActivityIntent {
     @Parameter(title: "État")
     var expectedState: String?
 
+
     init() {
         action = ""
         intervalID = ""
@@ -134,7 +143,12 @@ struct LiveActivityTimerIntent: LiveActivityIntent {
         expectedState = nil
     }
 
-    init(action: String, intervalID: String, commandID: String? = nil, expectedState: String? = nil) {
+    init(
+        action: String,
+        intervalID: String,
+        commandID: String? = nil,
+        expectedState: String? = nil
+    ) {
         self.action = action
         self.intervalID = intervalID
         self.commandID = commandID
@@ -162,13 +176,18 @@ struct FocusControlToggleIntent: AppIntent {
     @Parameter(title: "Commande")
     var commandID: String?
 
+
     init() {
         intervalID = nil
         expectedState = nil
         commandID = nil
     }
 
-    init(intervalID: String?, expectedState: String?, commandID: String?) {
+    init(
+        intervalID: String?,
+        expectedState: String?,
+        commandID: String?
+    ) {
         self.intervalID = intervalID
         self.expectedState = expectedState
         self.commandID = commandID

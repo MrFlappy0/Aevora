@@ -1,5 +1,11 @@
 # PROJECT_CONTEXT — index opérationnel Codex
 
+## Architecture iCloud V3 — candidate source 3.6; autorité V2 jusqu’au marqueur
+
+Le transport d’archive V3 est en place : `CKSyncEngine` réplique la base privée dans les zones Control/Data; un journal local versionné conserve checkpoint, inbox et outbox, tandis que le codec produit un manifeste et des shards adressés par contenu. `CloudSyncService` déclenche le merge et n’acquitte les enregistrements entrants qu’après sauvegarde locale. Le lecteur V1/V2 reste en lecture seule avant le cutover, revalide le change tag, puis se ferme après la preuve inscrite au manifeste. Shared Focus V3 est raccordé au contrôleur et au service Calendrier avec journal transactionnel, reçus durables et migration V2 protégée par lease/fence; V2 reste l’autorité jusqu’au marqueur. L’écran impose la revue humaine de toutes les installations. Voir `ROADMAP.md`, `ICLOUD_PRODUCTION.md` et `VALIDATION.md`.
+
+Les reprises réseau sont automatiques avec backoff persistant et respect de `retryAfter`; compte, conteneur, quota, conflit métier et données invalides restent explicites. Aucun payload local, archive, zone ou préférence ne sert de donnée jetable; aucune absence ne signifie suppression. Les tests sont simulés : ils ne prouvent pas CloudKit/APNs réel, la convergence entre appareils ni une latence donnée.
+
 ## Continuité 3.2 — chemin actif unique
 
 La projection V1 (`ActiveSessionSync`/`ActiveSessionProjection` et son UI de consultation) est retirée du client. `SharedFocusController` et `SharedFocusCloudStore` possèdent seuls la continuité active ; `CloudSyncService` conserve l’archive au repos avec fusion à trois versions. Les deux flux ont des souscriptions stables (`aevora.shared-focus.v2`, `aevora.archive.v2`). `CloudChangeNotifications` route les invalidations APNs du conteneur attendu, après ouverture du stockage et configuration du runtime unique. Une invalidation pendant un échange est regroupée puis relue ; elle ne confirme jamais une commande par elle-même. Le journal durable, les révisions, les reçus idempotents, les gardes de compte et les vérifications de secours restent l’autorité. Absence de signal : polling existant, sans moteur supplémentaire.

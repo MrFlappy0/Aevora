@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased — quality consolidation (not distributed)
+## 3.6 (19) — development candidate (not distributed)
+
+- Add the iCloud V3 archive transport, durable journal, content-addressed shards and cutover proof while retaining a read-only V1/V2 path until cutover validation.
+- Integrate Shared Focus V3 migration behind an atomic marker; V2 remains canonical until the marker and migration evidence are verified.
+- Preserve timer/session identities and local records through failed writes, retry and restore paths; reject stale Widget and Live Activity command tokens.
+- Validate synthetic migration, archive and Shared Focus paths; real CloudKit Development convergence, physical-device checks and production cutover remain unverified.
+
+## Earlier quality consolidation (development notes)
 
 - Preserve invalid or future timer snapshots for raw export; do not silently replace the saved bytes.
 - Recover abandoned Shared Focus archive reservations with a versioned lease and fencing token; the real multi-device CloudKit Development recipe remains open.

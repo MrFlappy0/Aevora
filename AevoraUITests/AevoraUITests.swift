@@ -3,6 +3,7 @@ import XCTest
 final class AevoraUITests: XCTestCase {
     private var isolatedDirName: String?
     private var isolatedDefaultsSuite: String?
+    private var visualCaptureDirectory: URL?
 
     #if os(macOS)
     @MainActor
@@ -100,11 +101,17 @@ final class AevoraUITests: XCTestCase {
         let token = UUID().uuidString
         isolatedDirName = "aevora-uitest-\(token)"
         isolatedDefaultsSuite = "group.com.theonoel.Aevora.uitest.\(token)"
+        visualCaptureDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("AevoraUITestCaptures", isDirectory: true)
+            .appendingPathComponent(token, isDirectory: true)
     }
 
     override func tearDownWithError() throws {
         if let isolatedDefaultsSuite {
             UserDefaults.standard.removePersistentDomain(forName: isolatedDefaultsSuite)
+        }
+        if let visualCaptureDirectory {
+            try? FileManager.default.removeItem(at: visualCaptureDirectory)
         }
     }
 
@@ -185,24 +192,14 @@ final class AevoraUITests: XCTestCase {
         // Keep the screenshot in the .xcresult attachment; the host can export it afterward.
         print("Visual capture attached to XCTest result: \(name)")
 #else
-        let repositoryRoot = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-let environment = ProcessInfo.processInfo.environment
-let deviceName = environment["SIMULATOR_DEVICE_NAME"] ?? "iOS Simulator"
-let runtimeVersion = environment["SIMULATOR_RUNTIME_VERSION"] ?? ProcessInfo.processInfo.operatingSystemVersionString
-let captureFolder = "\(deviceName)/iOS \(runtimeVersion)/en"
-        let collectionFolder = collection.map { "/\($0)" } ?? ""
-        let outputDirectory = repositoryRoot
-            .appendingPathComponent("Delivery/Visual Renaissance/Original Captures/\(captureFolder)\(collectionFolder)", isDirectory: true)
+        let runDirectory = try XCTUnwrap(visualCaptureDirectory)
+        let collectionFolder = collection.map { URL(fileURLWithPath: $0).lastPathComponent } ?? "Uncategorized"
+        let outputDirectory = runDirectory.appendingPathComponent(collectionFolder, isDirectory: true)
         try FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
 
         let outputURL = outputDirectory.appendingPathComponent("\(name).png")
-        if collection != nil, FileManager.default.fileExists(atPath: outputURL.path) {
-            throw NSError(domain: "AevoraUITests.VisualCapture", code: 1, userInfo: [NSLocalizedDescriptionKey: "Refusing to overwrite an existing reinvention capture: \(outputURL.path)"])
-        }
         try screenshot.pngRepresentation.write(to: outputURL, options: .atomic)
-        print("Visual capture written to \(outputURL.path)")
+        print("Visual capture written to isolated temporary directory: \(outputURL.lastPathComponent)")
 #endif
     }
 
@@ -648,19 +645,33 @@ let captureFolder = "\(deviceName)/iOS \(runtimeVersion)/en"
     @MainActor
     func testMacFocusStartRemainsClickableWithInspectorInStandardWindow() throws {
         let app = try launchIsolatedApp(languageCode: "en", localeCode: "en_US", interfaceStyle: "Light")
-        let window = app.windows.firstMatch
-        XCTAssertTrue(window.waitForExistence(timeout: 8), app.debugDescription)
+        let restoredWindow = app.windows.firstMatch
+        XCTAssertTrue(restoredWindow.waitForExistence(timeout: 8), app.debugDescription)
+        // A previous run may have restored a window on a disconnected or secondary
+        // display. Create a fresh WindowGroup scene so defaultSize, not saved geometry,
+        // determines the standard window used by this regression test.
+        let restoredWindowIdentifier = restoredWindow.identifier
+        app.typeKey("n", modifierFlags: .command)
+        let newWindowAppeared = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in
+                app.windows.matching(NSPredicate(format: "identifier != %@", restoredWindowIdentifier)).count > 0
+            },
+            object: nil
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [newWindowAppeared], timeout: 5), .completed, "A fresh standard window must open for this regression test. \(app.debugDescription)")
+        let window = app.windows.matching(NSPredicate(format: "identifier != %@", restoredWindowIdentifier)).firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertTrue((900.0...918.0).contains(window.frame.width), "Unexpected standard window width: \(window.frame.width). \(app.debugDescription)")
         // The outer height varies with the runner's display area; the behavior under
         // test is verified below through Start's visibility and clickability.
-        XCTAssertTrue(app.staticTexts["PREPARATION"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(window.staticTexts["PREPARATION"].waitForExistence(timeout: 5), app.debugDescription)
 
-        let start = app.buttons["Start"].firstMatch
+        let start = window.buttons["Start"].firstMatch
         XCTAssertTrue(start.waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertTrue(start.isEnabled)
         XCTAssertTrue(start.isHittable)
         start.click()
-        XCTAssertTrue(app.buttons["Pause"].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(window.buttons["Pause"].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
     }
 #endif
 

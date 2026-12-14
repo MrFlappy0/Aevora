@@ -5,7 +5,7 @@ struct SharedSessionStatusView: View {
     var body: some View {
         if let shared = CalendarCoordinator.shared.sharedFocus, shared.enabled {
             if shared.blockingMessage != nil || shared.message != nil || shared.historyFailureMessage != nil || shared.hasPendingCommand
-                || !shared.available || shared.checkedAt == nil {
+                || shared.archiveReservationActive || !shared.available || shared.checkedAt == nil {
                 SharedFocusStatusView(controller: shared)
             } else {
                 HStack(spacing: AevoraSpacing.xxs) {
@@ -44,6 +44,14 @@ struct SharedFocusStatusView: View {
                             .disabled(controller.busy)
                     }
                 }
+            }
+            if controller.archiveReservationActive {
+                Label(controller.archiveReservationStatus, systemImage: "lock.icloud")
+                    .font(.footnote)
+                    .foregroundStyle(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.vertical, AevoraSpacing.xxs)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             Group {
                 if let message = controller.blockingMessage {

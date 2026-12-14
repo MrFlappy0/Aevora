@@ -4,7 +4,7 @@
   <p><strong>Make room for focused work.</strong></p>
   <p>A native focus timer and time journal for Mac, iPhone, and iPad.</p>
   <p><a href="https://aevora.mrflappy.com/">Product site</a> · <a href="https://aevora.mrflappy.com/privacy.html">Privacy</a> · <a href="https://aevora.mrflappy.com/support.html">Support</a></p>
-  <p><code>Source version 3.4 (18)</code> · Public App Store availability has not been confirmed.</p>
+  <p><code>Source version 3.6 (19) — development candidate</code> · Public App Store availability has not been confirmed.</p>
 </div>
 
 ## A calmer way to keep your time
@@ -51,17 +51,17 @@ The app uses native SwiftUI controls and adapts to supported screen sizes and te
 
 ## Availability and current validation
 
-Version **3.4 (18)** is the current source version. A public App Store listing or download link has not been confirmed. This repository is currently private. Aevora source code is licensed under the Mozilla Public License 2.0 (MPL-2.0); see [LICENSE](LICENSE). Repository visibility is separate from licensing.
+Version **3.6 (19)** is a development candidate and has not been distributed. A public App Store listing or download link has not been confirmed. This GitHub repository is public. Aevora source code is licensed under the Mozilla Public License 2.0 (MPL-2.0); see [LICENSE](LICENSE). Repository visibility is separate from licensing.
 
-The latest recorded app-code validation is from **11 December 2026**, on commit `40214f4`:
+The latest recorded validation is from **14 December 2026**, on the local 3.6 candidate:
 
-- Xcode on My Mac: **459 passed, 0 failed, 1 iPad-specific test skipped**; all 8 UI tests passed.
-- Generic iOS build: **passed**.
-- SwiftPM: **168 tests passed in 21 suites**.
+- Xcode on My Mac: **532 passed, 1 failed, 3 not run**; the failed UI assertion observed a 1,512-point window where the test expects 900–918 points.
+- macOS Release and iOS Simulator `buildForTesting`: **passed**. iOS UI suite: **5 passed, 1 failed** because a capture fixture refuses to overwrite an existing screenshot.
+- SwiftPM: **209 tests passed in 24 suites**.
 - CloudSync and Shared Focus targeted suites: **73/73 passed**.
 - Real paired-device CloudKit/APNs delivery, offline convergence, account changes, and server quota or `retryAfter` behavior: **not validated**.
 
-The owner manually deployed the CloudKit Production schema on 3 December 2026. No schema deployment, TestFlight upload, or Xcode Cloud run was part of the 11 December validation. See [VALIDATION.md](VALIDATION.md) for run evidence and limits, and [ROADMAP.md](ROADMAP.md) for remaining product work.
+No CloudKit Production action, TestFlight upload, App Store submission, GitHub Release, or physical-device recipe was part of this candidate validation. See [VALIDATION.md](VALIDATION.md) for evidence and limits, and [ROADMAP.md](ROADMAP.md) for remaining product work.
 
 ## License
 
@@ -82,9 +82,10 @@ For a signed device build, use the existing team, bundle identifiers, entitlemen
 `Package.swift` is a standalone, dependency-free harness for `AevoraCore`. It does not build the SwiftUI app or Xcode UI tests.
 
 ```sh
-CLANG_MODULE_CACHE_PATH=/private/tmp/aevora-validation/cache \
-SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/aevora-validation/cache \
-swift test --disable-sandbox --scratch-path /private/tmp/aevora-validation/build
+AevoraValidation="${TMPDIR:-/tmp}/aevora-validation"
+CLANG_MODULE_CACHE_PATH="$AevoraValidation/cache" \
+SWIFTPM_MODULECACHE_OVERRIDE="$AevoraValidation/cache" \
+swift test --disable-sandbox --scratch-path "$AevoraValidation/build"
 ```
 
 ### Xcode build and tests

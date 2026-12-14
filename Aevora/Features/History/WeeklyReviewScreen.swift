@@ -25,10 +25,13 @@ struct WeeklyReviewScreen: View {
             ($0.sessionID.map { !deleted.contains($0) } ?? true)
                 && (projectFilter.isEmpty || ($0.sessionID.flatMap { projects[$0] } ?? "none") == projectFilter)
         }
-        let details = Dictionary(storedDetails.compactMap { stored -> (UUID, WorkspaceArchive.Detail)? in
-            guard let value = try? JSONDecoder().decode(WorkspaceArchive.Detail.self, from: stored.payload) else { return nil }
-            return (value.id, value)
-        }, uniquingKeysWith: { first, _ in first })
+        let details = HistoryWeeklyReview.decodeDetails(
+            storedDetails,
+            for: active,
+            reference: reference,
+            now: now,
+            calendar: calendar
+        )
         let review = HistoryWeeklyReview(sessions: active, details: details, reference: reference, now: now, calendar: calendar)
         let isCurrentWeek = weekOffset == 0
 

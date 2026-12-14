@@ -787,26 +787,49 @@ struct HistoryWeeklyReview {
     let leadingActivity: String?
     let leadingStartHour: Int?
 
+    static func decodeDetails(
+        _ storedDetails: [SessionDetail],
+        for sessions: [PomodoroSession],
+        reference: Date,
+        now: Date,
+        calendar: Calendar
+    ) -> [UUID: WorkspaceArchive.Detail] {
+        let weekInterval = displayedInterval(reference: reference, now: now, calendar: calendar)
+        let sessionIDs = Set(sessions.lazy
+            .filter { $0.startedAt >= weekInterval.start && $0.startedAt < weekInterval.end }
+            .compactMap(\.sessionID))
+        guard !sessionIDs.isEmpty else { return [:] }
+
+        let decoder = JSONDecoder()
+        var details: [UUID: WorkspaceArchive.Detail] = [:]
+        details.reserveCapacity(min(sessionIDs.count, storedDetails.count))
+        for stored in storedDetails where sessionIDs.contains(stored.id) {
+            guard let detail = try? decoder.decode(WorkspaceArchive.Detail.self, from: stored.payload) else { continue }
+            if details[detail.id] == nil {
+                details[detail.id] = detail
+            }
+        }
+        return details
+    }
+
     init(sessions source: [PomodoroSession], details: [UUID: WorkspaceArchive.Detail],
          reference: Date, now: Date, calendar: Calendar) {
-        let week = calendar.dateInterval(of: .weekOfYear, for: reference)
-            ?? DateInterval(start: calendar.startOfDay(for: reference), duration: 0)
-        let currentWeek = calendar.isDate(reference, equalTo: now, toGranularity: .weekOfYear)
-        let prefixEnd = currentWeek ? min(week.end, calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? week.end) : week.end
-        interval = DateInterval(start: week.start, end: prefixEnd)
-        let previousStart = calendar.date(byAdding: .weekOfYear, value: -1, to: week.start) ?? week.start
-        let dayCount = calendar.dateComponents([.day], from: week.start, to: prefixEnd).day ?? 0
+        let displayedInterval = Self.displayedInterval(reference: reference, now: now, calendar: calendar)
+        interval = displayedInterval
+        let previousStart = calendar.date(byAdding: .weekOfYear, value: -1, to: displayedInterval.start) ?? displayedInterval.start
+        let dayCount = calendar.dateComponents([.day], from: displayedInterval.start, to: displayedInterval.end).day ?? 0
         let previousInterval = DateInterval(start: previousStart,
             end: calendar.date(byAdding: .day, value: dayCount, to: previousStart) ?? previousStart)
         comparisonInterval = previousInterval
-        sessions = source.filter { $0.startedAt >= week.start && $0.startedAt < prefixEnd }
-        days = HistoryDaySummary.days(sessions: sessions, interval: interval, calendar: calendar, component: .day)
-        minutes = sessions.reduce(0) { $0 + $1.durationMinutes }
+        let weekSessions = source.filter { $0.startedAt >= displayedInterval.start && $0.startedAt < displayedInterval.end }
+        sessions = weekSessions
+        days = HistoryDaySummary.days(sessions: weekSessions, interval: displayedInterval, calendar: calendar, component: .day)
+        minutes = weekSessions.reduce(0) { $0 + $1.durationMinutes }
         previousMinutes = source.filter { $0.startedAt >= previousInterval.start && $0.startedAt < previousInterval.end }
             .reduce(0) { $0 + $1.durationMinutes }
-        activeDays = Set(sessions.map { calendar.startOfDay(for: $0.startedAt) }).count
+        activeDays = Set(weekSessions.map { calendar.startOfDay(for: $0.startedAt) }).count
         var activities: [String: Int] = [:], hours: [Int: Int] = [:]
-        for session in sessions {
+        for session in weekSessions {
             let detail = session.sessionID.flatMap { details[$0] }
             let name = detail?.activityName.isEmpty == false ? detail?.activityName : detail?.categoryName
             if let name, !name.isEmpty { activities[name, default: 0] += session.durationMinutes }
@@ -814,6 +837,16 @@ struct HistoryWeeklyReview {
         }
         leadingActivity = activities.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }.first?.key
         leadingStartHour = hours.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }.first?.key
+    }
+
+    private static func displayedInterval(reference: Date, now: Date, calendar: Calendar) -> DateInterval {
+        let week = calendar.dateInterval(of: .weekOfYear, for: reference)
+            ?? DateInterval(start: calendar.startOfDay(for: reference), duration: 0)
+        let isCurrentWeek = calendar.isDate(reference, equalTo: now, toGranularity: .weekOfYear)
+        let end = isCurrentWeek
+            ? min(week.end, calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? week.end)
+            : week.end
+        return DateInterval(start: week.start, end: end)
     }
 
     var percentageChange: Double? {

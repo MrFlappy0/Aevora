@@ -51,9 +51,11 @@ final class CalendarCoordinator {
     private(set) var preparationCleanupDiagnostic: String?
     private(set) var runtime: TimerRuntime?
     private(set) var sharedFocus: SharedFocusController?
+    private(set) var sharedFocusV3Transport: SharedFocusV3TransportAdapter?
     private(set) var historyCalendar: CalendarHistoryService?
     let defaults: UserDefaults
     private let publishesSurfaces: Bool
+    private let surfaceSnapshotDefaults: UserDefaults?
     private var modelContext: ModelContext?
     private var saveContext: (ModelContext) throws -> Void
     private var commandLedger: FocusCommandLedger
@@ -108,6 +110,7 @@ final class CalendarCoordinator {
         timerSession: TimerSessionModel? = nil,
         calendarManager: CalendarManager? = nil,
         defaults: UserDefaults = .standard,
+        surfaceSnapshotDefaults: UserDefaults? = TimerSurfaceSnapshot.sharedDefaults,
         publishesSurfaces: Bool = true,
         saveContext: @escaping (ModelContext) throws -> Void = { try $0.save() },
         sharedFocusController: SharedFocusController? = nil
@@ -116,6 +119,7 @@ final class CalendarCoordinator {
         self.timerSession = timerSession ?? TimerSessionModel(defaults: defaults)
         self.calendarManager = calendarManager ?? CalendarManager()
         self.defaults = defaults
+        self.surfaceSnapshotDefaults = surfaceSnapshotDefaults
         CalendarSessionNotes.migrateIncludeUserNotesPreference(defaults: defaults)
         self.publishesSurfaces = publishesSurfaces
         self.saveContext = saveContext
@@ -126,16 +130,29 @@ final class CalendarCoordinator {
     func configureRuntime(container: ModelContainer) {
         let context = container.mainContext
         self.modelContext = context
+        let installationID = SharedFocusV3TransportAdapter.installationID(defaults: defaults)
+        let sharedAdapter: SharedFocusV3TransportAdapter? = publishesSurfaces
+            ? CloudSyncService.configuredIdentifier.map {
+                SharedFocusV3TransportAdapter(identifier: $0, ownerID: installationID)
+            }
+            : nil
+        sharedFocusV3Transport = sharedAdapter
+        let sharedTransport: (any SharedFocusTransporting)? = sharedAdapter
+        let claimTransport: (any SharedFocusCalendarClaiming)? = sharedAdapter
+        if publishesSurfaces, sharedFocus == nil {
+            sharedFocus = SharedFocusController(
+                timer: timerSession, context: context, defaults: defaults, transport: sharedTransport,
+                accountChanged: { Task { await CloudSyncService.shared.handleAccountChange() } },
+                confirmed: { [weak self] state in
+                    guard let self, let service = self.historyCalendar else { return }
+                    Task { await service.reconcile(state) }
+                }
+            )
+        }
         if historyCalendar == nil {
             historyCalendar = CalendarHistoryService(manager: calendarManager, context: context, defaults: defaults,
-                allowsCloud: publishesSurfaces)
+                allowsCloud: publishesSurfaces, claimTransport: claimTransport)
         }
-        if publishesSurfaces, sharedFocus == nil { sharedFocus = SharedFocusController(timer: timerSession, context: context, defaults: defaults,
-            accountChanged: { Task { await CloudSyncService.shared.handleAccountChange() } },
-            confirmed: { [weak self] state in
-                guard let self, let service = self.historyCalendar else { return }
-                Task { await service.reconcile(state) }
-            }) }
         enableUnifiedCloudIfIdle()
         do {
             try OrganizationStore.pruneUnactivatedPreparations(
@@ -210,6 +227,30 @@ final class CalendarCoordinator {
             TimerSurfaces.shared.publishProfiles()
         }
         runtime?.start()
+    }
+
+    /// Performs the explicit V2 to V3 transition after every installation and
+    /// pending outbox has been reviewed by the operator.
+    func sharedFocusV3MigrationIsComplete() async throws -> Bool {
+        guard let sharedFocusV3Transport else { throw SharedFocusError.unavailable }
+        return try await sharedFocusV3Transport.migrationIsComplete()
+    }
+
+    func activateSharedFocusV3Migration(
+        authorization: SharedFocusV3MigrationAuthorization
+    ) async throws -> SharedFocusV3RemoteSnapshot {
+        guard let sharedFocus, let sharedFocusV3Transport,
+              sharedFocus.beginV3Migration() else {
+            throw SharedFocusError.unavailable
+        }
+        do {
+            let result = try await sharedFocusV3Transport.activateMigration(authorization: authorization)
+            sharedFocus.endV3Migration()
+            return result
+        } catch {
+            sharedFocus.endV3Migration(message: error.localizedDescription)
+            throw error
+        }
     }
     private var pendingCalendarCreations: [UUID: UUID] = [:]
     private var breakCreationGeneration = UUID()
@@ -375,11 +416,17 @@ final class CalendarCoordinator {
            timerSession.state != expectedState {
             return .rejected(.staleState(expected: expectedState, actual: timerSession.state))
         }
+        if context.requiresExpectedDeadline, context.expectedDeadline == nil {
+            return .rejected(.staleSnapshot)
+        }
         if let expectedDeadline = context.expectedDeadline {
             guard let actualDeadline = timerSession.deadline,
                   abs(expectedDeadline.timeIntervalSince(actualDeadline)) < 0.001 else {
                 return .rejected(.staleSnapshot)
             }
+        }
+        if context.requiresExpectedRemainingSeconds, context.expectedRemainingSeconds == nil {
+            return .rejected(.staleSnapshot)
         }
         if let expectedRemainingSeconds = context.expectedRemainingSeconds,
            timerSession.remainingSeconds != expectedRemainingSeconds {
@@ -639,6 +686,8 @@ final class CalendarCoordinator {
             return .rejected(.staleSnapshot)
         }
 
+        let currentSurfaceSnapshot = TimerSurfaceSnapshot.read(from: surfaceSnapshotDefaults)
+        let commandWasRecorded = commandID.map(commandLedger.contains) ?? false
         let expectedState: TimerState?
         if let expectedStateRaw {
             guard let parsed = TimerState(rawValue: expectedStateRaw) else {
@@ -646,31 +695,38 @@ final class CalendarCoordinator {
             }
             expectedState = parsed
         } else {
-            expectedState = nil
+            expectedState = currentSurfaceSnapshot.flatMap { TimerState(rawValue: $0.state) }
+        }
+
+        func hasCurrentSurfaceToken(for action: String) -> Bool {
+            if commandWasRecorded { return true }
+            guard let currentSurfaceSnapshot,
+                  currentSurfaceSnapshot.intervalID == intervalID else { return false }
+            return commandID == currentSurfaceSnapshot.commandToken(for: action)
         }
 
         if action == "toggleControl" {
+            guard let expectedState else { return .rejected(.staleSnapshot) }
+            guard hasCurrentSurfaceToken(for: action) else {
+                return .rejected(.staleSnapshot)
+            }
             let expectedSessionID: UUID?
-            if let expectedState {
-                switch expectedState {
-                case .focusing, .focusPaused:
-                    guard let parsedID = UUID(uuidString: intervalID) else {
-                        return .rejected(.staleSnapshot)
-                    }
-                    expectedSessionID = parsedID
-                case .takingBreak, .breakPaused:
-                    guard let parsedID = UUID(uuidString: intervalID) else {
-                        return .rejected(.staleSnapshot)
-                    }
-                    if let activeBreakID = TimerSurfaceSnapshot.currentBreakIntervalID(in: defaults),
-                       activeBreakID != parsedID {
-                        return .rejected(.staleSnapshot)
-                    }
-                    expectedSessionID = nil
-                case .ready, .breakReady:
-                    expectedSessionID = nil
+            switch expectedState {
+            case .focusing, .focusPaused:
+                guard let parsedID = UUID(uuidString: intervalID) else {
+                    return .rejected(.staleSnapshot)
                 }
-            } else {
+                expectedSessionID = parsedID
+            case .takingBreak, .breakPaused:
+                guard let parsedID = UUID(uuidString: intervalID) else {
+                    return .rejected(.staleSnapshot)
+                }
+                if let activeBreakID = TimerSurfaceSnapshot.currentBreakIntervalID(in: defaults),
+                   activeBreakID != parsedID {
+                    return .rejected(.staleSnapshot)
+                }
+                expectedSessionID = nil
+            case .ready, .breakReady:
                 expectedSessionID = nil
             }
             do {
@@ -684,6 +740,10 @@ final class CalendarCoordinator {
                         commandID: commandID,
                         expectedState: expectedState,
                         expectedSessionID: expectedSessionID,
+                        expectedDeadline: expectedState.isRunning ? currentSurfaceSnapshot?.deadline : nil,
+                        expectedRemainingSeconds: expectedState.isRunning ? nil : currentSurfaceSnapshot?.remainingSeconds,
+                        requiresExpectedDeadline: expectedState.isRunning,
+                        requiresExpectedRemainingSeconds: expectedState == .focusPaused || expectedState == .breakPaused,
                         now: now
                     )
                 )
@@ -701,21 +761,33 @@ final class CalendarCoordinator {
         }
         let command: FocusCommand
         let isBreakTarget: Bool
+        let requiresExpectedDeadline: Bool
+        let requiresExpectedRemainingSeconds: Bool
         switch action {
         case "pause":
             command = .pause
             isBreakTarget = expectedState == .takingBreak
+            requiresExpectedDeadline = true
+            requiresExpectedRemainingSeconds = false
         case "resume":
             command = .resume
             isBreakTarget = expectedState == .breakPaused
+            requiresExpectedDeadline = false
+            requiresExpectedRemainingSeconds = true
         case "addFive":
             if expectedState == .takingBreak || expectedState == .breakPaused {
                 return .rejected(.notApplicable)
             }
             command = .extendByFiveMinutes(updateCalendar: nil)
             isBreakTarget = false
+            requiresExpectedDeadline = true
+            requiresExpectedRemainingSeconds = false
         default:
             return .rejected(.notApplicable)
+        }
+
+        guard hasCurrentSurfaceToken(for: action) else {
+            return .rejected(.staleSnapshot)
         }
 
         if isBreakTarget {
@@ -729,6 +801,10 @@ final class CalendarCoordinator {
                     commandID: commandID,
                     expectedState: expectedState,
                     expectedSessionID: nil,
+                    expectedDeadline: currentSurfaceSnapshot?.deadline,
+                    expectedRemainingSeconds: action == "resume" ? currentSurfaceSnapshot?.remainingSeconds : nil,
+                    requiresExpectedDeadline: requiresExpectedDeadline,
+                    requiresExpectedRemainingSeconds: requiresExpectedRemainingSeconds,
                     requireActiveFocus: false,
                     now: now
                 )
@@ -741,6 +817,10 @@ final class CalendarCoordinator {
                 commandID: commandID,
                 expectedState: expectedState,
                 expectedSessionID: parsedIntervalID,
+                expectedDeadline: action == "pause" || action == "addFive" ? currentSurfaceSnapshot?.deadline : nil,
+                expectedRemainingSeconds: action == "resume" ? currentSurfaceSnapshot?.remainingSeconds : nil,
+                requiresExpectedDeadline: requiresExpectedDeadline,
+                requiresExpectedRemainingSeconds: requiresExpectedRemainingSeconds,
                 requireActiveFocus: true,
                 now: now
             )

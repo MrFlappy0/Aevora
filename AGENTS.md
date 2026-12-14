@@ -14,7 +14,13 @@
 
 - Ouvrir et lancer l’app : `open -a Xcode Aevora.xcodeproj`, choisir le scheme `Aevora`, puis Run sur Mac ou simulateur/appareil iOS.
 - Compiler pour Mac : `xcodebuild -project Aevora.xcodeproj -scheme Aevora -destination 'platform=macOS' build`.
-- Tester le harness SwiftPM : `CLANG_MODULE_CACHE_PATH=/private/tmp/aevora-validation/cache SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/aevora-validation/cache swift test --disable-sandbox --scratch-path /private/tmp/aevora-validation/build`.
+- Tester le harness SwiftPM (sans Xcode requis) :
+  ```sh
+  AevoraValidation="${TMPDIR:-/tmp}/aevora-validation"
+  CLANG_MODULE_CACHE_PATH="$AevoraValidation/cache" \
+  SWIFTPM_MODULECACHE_OVERRIDE="$AevoraValidation/cache" \
+  swift test --disable-sandbox --scratch-path "$AevoraValidation/build"
+  ```
 - Exécuter un test Xcode : `xcodebuild -project Aevora.xcodeproj -scheme Aevora -destination 'platform=macOS' test` (choisir une destination iOS explicite pour les tests iOS).
 - Valider les assets de build Xcode Cloud : `./ci_scripts/ci_post_clone.sh`.
 - Un build, un test simulé, un rendu et une recette réelle sur appareil sont des preuves différentes ; noter chaque validation et ses limites dans `VALIDATION.md`.
@@ -32,9 +38,11 @@
 - Un seul moteur de minuteur partagé ; l’échéance fait autorité, les suspensions figent le restant, les pauses ne sont pas du temps concentré ; une sauvegarde de fin garde son identité et les réessais ne dupliquent rien.
 - Durées : concentration 1–180 min, pause courte 1–30, longue 1–60 ; cycles et démarrages automatiques désactivés par défaut ; ne jamais écraser une préférence existante par une valeur par défaut.
 - Préserver `pomodoro.activeTimer.v1`, le snapshot format 4 et les anciens décodeurs/compteurs ; migration de schéma testée ; une erreur de stockage ne justifie jamais son effacement.
+- SwiftData suit les schémas V1 → V2 → V3 existants. Ne jamais modifier les versions historiques ni déclencher une migration de données/CloudKit comme effet secondaire d’une tâche de développement.
 - L’historique attribue toute la session à son jour local de départ ; conserver durée, date, identité et événement Calendrier lors de corrections de titre/projet ; la corbeille n’entre pas dans les totaux ni exports.
 - Les archives valident format, taille, identités et relations avant mutation ; fusion additive par identité, aucun effacement par absence ; import/restauration bloqués pendant un intervalle.
-- CloudKit reste privé et optionnel ; changements de compte/conteneur exigent réactivation ; les notifications accélèrent l’invalidation, le polling reste le secours ; n’affirmer aucune latence ou convergence matérielle sans recette entre appareils.
+- CloudKit reste privé, facultatif et consenti ; changements de compte/conteneur exigent réactivation ; notifications accélèrent l’invalidation, polling reste le secours. Ne jamais transmettre source, secrets ou données personnelles à un service externe; employer des fixtures synthétiques pour la validation.
+- Migration iCloud V3 : respecter les marqueurs et l’autorité décrits dans `CURRENT_STATE.md`, `ROADMAP.md` et `ICLOUD_PRODUCTION.md`. Le lecteur d’archive V1/V2 est en lecture seule et ne sert qu’avant la preuve de cutover. Shared Focus V2 reste canonique jusqu’au marqueur V3 atomique validé; après celui-ci, le fence V2 empêche le retour d’un ancien client. Aucun cutover réel, changement Production ou effacement déduit d’une absence sans autorisation explicite.
 - Shared Focus garde son protocole versionné, son autorité canonique et ses reçus ; une commande hors ligne reste en attente jusqu’à confirmation ; ne pas réactiver automatiquement un ancien consentement.
 - Calendrier et notifications sont facultatifs ; un refus ne bloque pas le minuteur ; capture du calendrier au départ ; vérification automatique sans permission nouvelle, écriture d’événement ou sauvegarde de brouillon implicite.
 - Widgets et ActivityKit reflètent le moteur principal et ne possèdent aucun minuteur concurrent ; publier aux transitions, pas à chaque seconde ; après arrêt forcé, réconcilier à l’ouverture sans promettre un travail de fond.
@@ -52,11 +60,13 @@
 
 ## Routage des skills Codex
 
-- Pour toute tâche significative, commencer par `CODEBASE_MAP.md`, puis lire uniquement les skills pertinents sous `.agents/skills/` : un skill de domaine et, si utile, un skill Aevora. Actualiser la carte avec `python3 scripts/generate-codebase-map.py` si son checkout ou sa fraîcheur ne correspond pas.
-- Lire les instructions des skills réellement sélectionnés avant l’analyse; vérifier leurs pointeurs dans les sources, appels et tests actuels. Ne pas charger tous les skills par défaut.
-- `AGENTS.md`, les contrats produit, le SDK et le code/tests actuels priment sur les recommandations génériques. Pour Swift/Xcode, privilégier les outils MCP Apple Xcode et la toolchain présente; pour le site, garder l’architecture statique et inspecter un rendu navigateur quand l’accès est disponible.
-- Appliquer les validations ciblées et consigner preuves et limites dans `VALIDATION.md` lorsqu’un changement au projet l’exige. Un skill, un build ou un aperçu ne constitue pas à lui seul une validation complète.
+- Pour une tâche significative, commencer par `CODEBASE_MAP.md`, `CURRENT_STATE.md` et l’élément pertinent de `ROADMAP.md`; lire ensuite seulement un skill de domaine et, si utile, un skill Aevora sous `.agents/skills/<nom>/SKILL.md`. Vérifier les pointeurs dans les sources, appels et tests. Ne jamais charger tout le catalogue.
+- Les skills projet de premier niveau sont la copie portable canonique et corrigée. Quand un skill générique existe aussi globalement, n’en sélectionner qu’une copie par tâche; préférer celle de `.agents/skills/` afin que le même flux fonctionne dans Codex Cloud/Antigravity. Les deux copies imbriquées de concurrence/tests sont des miroirs upstream, pas des skills supplémentaires à charger.
+- Routage : SwiftUI significatif → `swiftui-pro` + pattern Apple ciblé + `aevora-design`; persistance/migration → `swiftdata-pro` + `aevora-data-integrity` (+ `swift-testing-pro` si tests); CloudKit/Shared Focus/concurrence → `swift-concurrency-pro` + `aevora-architecture` + `aevora-continuity`; performance → `aevora-performance` + `swiftui-performance-audit` ou `observability` + concurrence si utile; correction complexe → Serena + Superpowers adapté + skills de domaine/tests ciblés; audit architectural → Graphify + Serena + `aevora-architecture`; publication → `aevora-release` + `aevora-quality` + Xcode et analyse statique pertinente. Petites corrections : navigation ciblée, sans workflow lourd.
+- Outils facultatifs : Serena/SourceKit-LSP pour symboles et références, sinon `rg` et `CODEBASE_MAP.md`; Graphify local pour questions architecturales larges, sinon la carte portable; RTK pour sorties compatibles, sinon commandes système; Xcode MCP pour navigation, diagnostics, build/test pris en charge; XcodeBuildMCP pour simulateur/UI et fonctions complémentaires (lire ses defaults avant build/test); Sosumi pour documentation Apple ciblée. SwiftLint audite, SwiftFormat ne formate que les fichiers demandés/modifiés, Periphery signale le code candidat inutilisé; aucun outil local n’est une dépendance de build.
+- Actualiser la carte seulement si le générateur/check-out révèle un décalage. Réutiliser l’index Serena et le graphe Graphify valides; reconstruire seulement s’ils manquent ou sont périmés et que la tâche en a besoin. Voir `DEVELOPER_TOOLCHAIN.md` pour politique de cache, commandes et compatibilité des clients.
+- `AGENTS.md`, contrats produit, SDK et code/tests actuels priment sur tout skill générique. Consigner dans `VALIDATION.md` les preuves et limites lorsqu’un changement projet l’exige; un aperçu ou un build ne prouve ni convergence CloudKit réelle, ni recette appareil, ni publication.
 
 ## Protocole de passation (Handoff)
 
-Lorsque l'utilisateur demande un relais ou en fin de session, mets à jour `HANDOFF.md` avec les fichiers modifiés, l'état d'avancement et la prochaine action exacte, puis arrête-toi.
+Lors d’une demande de relais ou en fin de session, tenir `HANDOFF.md` concis, à jour et limité à : objectif actif, jalon, branche/commit de référence, état du working tree, fichiers modifiés, décisions techniques, validations/résultats, risques/blocages, tâches restantes et prochaine action exacte. Garder les décisions 3.5/V3 utiles; ne pas en faire un journal. Une session terminée ne signifie pas que la tâche l’est. Ne transférer aucune conversation ou donnée vers un fournisseur tiers.

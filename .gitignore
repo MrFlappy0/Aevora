@@ -16,6 +16,9 @@ __pycache__/
 
 # Local visual reviews and temporary validation artifacts
 /scratch/
+/.codex-validation-temporary/
+/graphify-out/
+/.serena/
 
 # Ephemeral Xcode Cloud test-action settings (never used by Release)
 /Configuration/Aevora-CloudTests.generated.xcconfig

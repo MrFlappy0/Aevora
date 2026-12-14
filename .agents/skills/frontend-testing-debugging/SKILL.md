@@ -89,7 +89,7 @@ Use this order:
 2. Start the app with the repo's package manager and keep the requested host exact.
 3. Prefer the repo's e2e script if present.
 4. Otherwise run `pnpm exec playwright test` or the package-manager equivalent when Playwright is configured.
-5. If there is no project Playwright workflow, verify Playwright with `pnpm exec playwright --version`, then capture a screenshot with `pnpm exec playwright screenshot <url> /tmp/frontend-check.png`.
+5. If there is no project Playwright workflow, verify Playwright with `pnpm exec playwright --version`, then capture a screenshot in the ignored repository scratch area with `pnpm exec playwright screenshot <url> scratch/frontend-check.png`.
 6. For deeper debugging, create a small temporary Playwright script outside committed source that opens the URL, captures console errors, screenshots, and runs the target interaction.
 7. After edits, rerun the same command or script.
 

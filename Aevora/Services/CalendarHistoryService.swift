@@ -64,20 +64,23 @@ final class CalendarHistoryService {
     private let manager: CalendarManager
     private let context: ModelContext
     private let defaults: UserDefaults
-    private let claims: SharedFocusCloudStore?
+    private let claims: (any SharedFocusCalendarClaiming)?
     private let ownerID: UUID
     private var busy: Set<UUID> = []
     private var appliedRevisions: [UUID: Int64] = [:]
     private var lastVerificationUptime: [UUID: TimeInterval] = [:]
     private(set) var messages: [UUID: String] = [:]
 
-    init(manager: CalendarManager, context: ModelContext, defaults: UserDefaults, allowsCloud: Bool) {
+    init(manager: CalendarManager, context: ModelContext, defaults: UserDefaults, allowsCloud: Bool,
+         claimTransport: (any SharedFocusCalendarClaiming)? = nil) {
         self.manager = manager; self.context = context; self.defaults = defaults
         CalendarSessionNotes.migrateIncludeUserNotesPreference(defaults: defaults)
         let installationID = defaults.string(forKey: "activeSessionDeviceID.v1").flatMap(UUID.init(uuidString:)) ?? UUID()
         ownerID = installationID
         defaults.set(installationID.uuidString, forKey: "activeSessionDeviceID.v1")
-        claims = allowsCloud ? CloudSyncService.configuredIdentifier.map { SharedFocusCloudStore(identifier: $0, ownerID: installationID) } : nil
+        claims = allowsCloud ? (claimTransport ?? CloudSyncService.configuredIdentifier.map {
+            SharedFocusCloudStore(identifier: $0, ownerID: installationID)
+        }) : nil
     }
 
     func status(_ id: UUID) -> Status {

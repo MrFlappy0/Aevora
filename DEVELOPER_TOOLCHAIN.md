@@ -2,9 +2,11 @@
 
 Référence des skills, outils et règles de sélection du dépôt. Les instructions contractuelles de [`AGENTS.md`](AGENTS.md) et les sources Apple du SDK actif prévalent sur une recommandation générique ou datée.
 
+> Les observations ci-dessous du 9 décembre sont historiques. L’inventaire daté en fin de document fait autorité pour la disponibilité actuelle; les chemins d’installation et statistiques peuvent évoluer.
+
 ## Configuration et outils conservés
 
-- Codex CLI **0.174.0**. La configuration utilisateur existante indique `gpt-6-luna`, raisonnement `high`, ainsi que le modèle et le raisonnement par défaut des sous-agents en Luna High. Cette mission ne modifie aucun réglage utilisateur; aucun sous-agent n’a été nécessaire.
+- Codex CLI **0.177.4**. Les configurations globales Codex et Antigravity ont été consultées en lecture seule; aucune valeur personnelle de modèle/raisonnement ni aucun réglage global n’est publié ou modifié.
 - MCP Apple Xcode actif (`xcrun mcpbridge`) : documentation, navigation Xcode, builds, tests, aperçus et interactions appareil. Il reste l’outil Xcode principal.
 - GitHub est disponible comme application Codex. Browser et Computer Use sont installés et actifs; ils complètent les inspections de source et ne remplacent pas Xcode.
 - Swift **6.4.2**, Xcode **27.2**, SDK macOS/iOS **27.2**, cibles Swift 6 avec concurrence stricte; détails et commandes dans [`LOCAL_DEVELOPMENT.md`](LOCAL_DEVELOPMENT.md).
@@ -104,3 +106,19 @@ Ces exemples vérifient que le routage mène aux instructions et sources utiles.
 - `python3 scripts/validate-agent-skills.py` vérifie les frontmatters, noms de dossiers, références locales et dix skills Aevora. Cela prouve l’intégrité structurelle, pas le rechargement du client Codex; la découverte effective par une nouvelle session n’est pas observable depuis le tour courant.
 - Les plugins MCP Xcode, GitHub, Browser et Computer Use restent les intégrations déjà configurées. Aucun paramètre Luna, MCP, navigateur ou Computer Use n’a été modifié; aucune dépendance, serveur, CLI globale, plugin complet ou transfert de code privé n’a été ajouté.
 - Les deux suppressions préexistantes de skills Aevora ont été conservées. Les changements apportés à `AGENTS.md`, `CODEBASE_MAP.md`, son générateur et ce document sont les seuls changements de cette mission à livrer; les autres modifications locales restent hors index.
+
+## Inventaire de session — 14 décembre 2026
+
+- **Codex CLI / MCP :** Codex CLI 0.177.4; Serena, Xcode, XcodeBuildMCP, Sosumi et Node REPL `enabled`; `codex_app` `disabled / Unsupported`. Serena, Xcode, XcodeBuildMCP, Sosumi et GitHub ont répondu à des appels fonctionnels. Antigravity expose Serena, Sosumi et Xcode dans sa configuration locale. Fichiers globaux consultés en lecture seule; aucune configuration globale modifiée.
+- **RTK :** version 1.3.0. Au début de la mission : 234 commandes, 48,2 k tokens de sortie et 19,4 k économisés; dernière lecture avant publication : 457 commandes, 118,7 k sortie, 37,1 k économisés (23,8%). Depuis la première lecture, environ 70,5 k tokens de sortie terminal et 17,7 k économisés supplémentaires. Ce ne sont pas des économies garanties du quota Codex. Hook Codex enregistré et vérifié par une commande Git sans préfixe; `rtk verify` reste contradictoire/inconclusif, sans changement de configuration globale.
+- **Serena :** 2.1.1.dev0; Aevora activé, SourceKit-LSP `ready`; cache et mémoire d’architecture préexistants réutilisés. Navigation symbolique de CloudSync V3 et Shared Focus V3 utilisée; aucun réindexage ni changement de mémoire nécessaire. `.serena/` reste local.
+- **Graphify :** 0.9.130; graphe existant de 4 280 nœuds et 13 491 relations réutilisé. Requête V3 a retrouvé journaux, stores, services et tests; pas de reconstruction. Le parseur reste partiel sur deux fichiers selon le dernier état; `CODEBASE_MAP.md` demeure l’alternative portable. Actualiser le graphe seulement après changements architecturaux.
+- **Build et tests :** Xcode MCP `buildForTesting` My Mac réussi; XCTest **532/536**, un échec largeur fenêtre (1 512 pt observés contre 900–918 attendus), 3 non exécutés. Build macOS Release et iOS Simulator `buildForTesting` réussis. UI Simulator iOS 27.2: 5/6, échec de protection d’une capture déjà présente. SwiftPM: **209/209** en 24 suites. CloudKit Development, appareils physiques et cutover non exercés.
+- **Analyse :** SwiftLint 0.65.1: 2 019 constats sur 112 fichiers, 738 sur 35 fichiers Swift modifiés; SwiftFormat 0.64.8: `--lint` rapporte 34/35 fichiers non conformes; pas de réécriture massive. Periphery 3.8.0: 272 candidats app (75 dans les sources modifiées), non supprimés en raison des références de tests, Codable, AppStorage, SwiftUI et appels dynamiques. Validation statique et structure de skills 31/31 passent.
+- **Sosumi / Superpowers :** Sosumi a servi pour SchemaMigrationPlan/VersionedSchema et la géométrie XCTest `XCUICoordinate`; le skill Superpowers `systematic-debugging` a été consulté pour enquêter les tests UI. Aucun benchmark Instruments exécuté; aucune affirmation de gain runtime.
+- **Sécurité :** Gitleaks et TruffleHog absents; scan heuristique redacted des 158 commits visibles et fichiers texte n’a trouvé aucune valeur correspondant aux motifs de secrets testés. Les images binaires n’ont pas été scannées. MPL-2.0 et les licences tierces présentes. Repo public confirmé par GitHub API.
+- **Skills et compatibilité :** `validate-agent-skills.py` valide 31 skills dont 10 Aevora; miroirs Swift Concurrency Pro/Swift Testing Pro et licences conservés. Les règles racine `AGENTS.md` sont importées par `GEMINI.md` au moyen du mécanisme relatif vérifié d’Antigravity. Sans outils locaux, SwiftPM, commandes standard, `CODEBASE_MAP.md` et skills versionnées restent disponibles.
+
+### Politique compacte
+
+Commencer par la carte et les documents d’état; sélectionner un seul skill générique et au plus un ou deux skills Aevora utiles. Pour Swift, Serena avant lecture large; pour une question architecturale inter-fichiers, requêter le graphe local s’il est valide. Après refactor structurel, `graphify update . --no-cluster`; pour les autres cas, ne pas reconstruire. Utiliser Xcode MCP en premier, XcodeBuildMCP pour ses capacités complémentaires après lecture de ses defaults avant build/test, Sosumi pour une question SDK ciblée. RTK est une optimisation des sorties, pas une dépendance obligatoire. Aucun outil local ne conditionne build, SwiftPM ou livraison Cloud.

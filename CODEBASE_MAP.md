@@ -4,9 +4,9 @@ Générée par `python3 scripts/generate-codebase-map.py`. Cette carte facilite 
 
 ## Fraîcheur et provenance
 
-- Générée en UTC : `2026-12-12T12:42:58+00:00`.
-- Checkout : branche `main`, commit `b890ca0bccd6`, arbre de travail modifié (état des fichiers suivis au moment du scan).
-- Empreinte SHA-256 des entrées cartographiées : `8e74d7e11d1ef4a4e7fbd4413c4249715bc7f5d495f0639b45c89d575a17a2ae` (hors `CODEBASE_MAP.md`, donc vérifiable après commit).
+- Générée en UTC : `2026-12-13T11:17:01+00:00`.
+- Checkout : branche `codex/aevora-3.5`, commit `482fb34f32ee`, arbre de travail modifié (état des fichiers suivis au moment du scan).
+- Empreinte SHA-256 des entrées cartographiées : `a3a5ea9e6a3d92467f3ba8dd147552b223abb1241edf7e01764b7685e0f1d25b` (hors `CODEBASE_MAP.md`, donc vérifiable après commit).
 - Provenance : noms de cibles et groupes synchronisés depuis `Aevora.xcodeproj/project.pbxproj`; modules, symboles et chemins depuis les fichiers présents; liens SwiftPM déclarés depuis `Package.swift`.
 
 ## Cibles et modules
@@ -34,6 +34,10 @@ Générée par `python3 scripts/generate-codebase-map.py`. Cette carte facilite 
 - `Aevora/Services/CloudChangeNotifications.swift`
 - `Aevora/Services/CloudMerge.swift`
 - `Aevora/Services/CloudSyncService.swift`
+- `Aevora/Services/CloudSyncV3Archive.swift`
+- `Aevora/Services/CloudSyncV3Journal.swift`
+- `Aevora/Services/CloudSyncV3SyncEngine.swift`
+- `Aevora/Services/CloudSyncV3Transport.swift`
 - `Aevora/Services/FocusCommands.swift`
 - `Aevora/Services/FocusContinuity.swift`
 - `Aevora/Services/FocusLaunchRequest.swift`
@@ -45,14 +49,26 @@ Générée par `python3 scripts/generate-codebase-map.py`. Cette carte facilite 
 - `Aevora/Services/SharedFocusCloudStore.swift`
 - `Aevora/Services/SharedFocusController.swift`
 - `Aevora/Services/SharedFocusProtocol.swift`
+- `Aevora/Services/SharedFocusV3CloudKitRemote.swift`
+- `Aevora/Services/SharedFocusV3Journal.swift`
+- `Aevora/Services/SharedFocusV3Protocol.swift`
+- `Aevora/Services/SharedFocusV3Store.swift`
+- `Aevora/Services/SharedFocusV3TransportAdapter.swift`
 - `Aevora/Services/TimerRuntime.swift`
 - `Aevora/Services/TimerSurfaceSnapshot.swift`
 - `Aevora/Services/TimerSurfaces.swift`
 
 ### Déclarations d’acteurs repérées
 
-- `CloudArchiveTransport` — `Aevora/Services/CloudSyncService.swift`
+- `CloudLegacyArchiveReader` — `Aevora/Services/CloudSyncService.swift`
+- `CloudSyncV3Journal` — `Aevora/Services/CloudSyncV3Journal.swift`
+- `CloudSyncV3SyncEngine` — `Aevora/Services/CloudSyncV3SyncEngine.swift`
+- `CloudSyncV3Transport` — `Aevora/Services/CloudSyncV3Transport.swift`
 - `SharedFocusCloudStore` — `Aevora/Services/SharedFocusCloudStore.swift`
+- `SharedFocusV3CloudKitRemote` — `Aevora/Services/SharedFocusV3CloudKitRemote.swift`
+- `SharedFocusV3Journal` — `Aevora/Services/SharedFocusV3Journal.swift`
+- `SharedFocusV3Store` — `Aevora/Services/SharedFocusV3Store.swift`
+- `SharedFocusV3TransportAdapter` — `Aevora/Services/SharedFocusV3TransportAdapter.swift`
 
 ## Modèles et persistance
 
@@ -149,6 +165,9 @@ Générée par `python3 scripts/generate-codebase-map.py`. Cette carte facilite 
 - `AevoraTests/AppPersistenceTests.swift`
 - `AevoraTests/CalendarResilienceTests.swift`
 - `AevoraTests/CloudSyncServiceTests.swift`
+- `AevoraTests/CloudSyncV3ArchiveTests.swift`
+- `AevoraTests/CloudSyncV3JournalTests.swift`
+- `AevoraTests/CloudSyncV3SyncEngineTests.swift`
 - `AevoraTests/DesignSystemTests.swift`
 - `AevoraTests/EcosystemTests.swift`
 - `AevoraTests/FocusCommandTests.swift`
@@ -166,6 +185,7 @@ Générée par `python3 scripts/generate-codebase-map.py`. Cette carte facilite 
 - `AevoraTests/SessionPreparationTests.swift`
 - `AevoraTests/SharedFocusControllerTests.swift`
 - `AevoraTests/SharedFocusProtocolTests.swift`
+- `AevoraTests/SharedFocusV3StoreTests.swift`
 - `AevoraTests/SpotlightIndexerTests.swift`
 - `AevoraTests/TimerSessionTests.swift`
 - `AevoraTests/TimerSurfaceTests.swift`

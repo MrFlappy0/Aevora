@@ -10,7 +10,10 @@ import AppKit
 /// Stable subscription identities, shared by every supported platform.
 nonisolated enum CloudChangeChannel: String {
     case archive = "aevora.archive.v2"
+    case archiveV3 = "aevora.archive.v3"
+    case archiveV3Control = "aevora.archive.v3.control-zone"
     case sharedFocus = "aevora.shared-focus.v2"
+    case sharedFocusV3 = "aevora.shared-focus.v3"
 }
 
 @MainActor enum CloudChangeNotifications {
@@ -25,9 +28,11 @@ nonisolated enum CloudChangeChannel: String {
         coordinator.configureRuntime(container: container)
         CloudSyncService.shared.configure(container: container)
         switch channel {
-        case .archive:
+        case .archive, .archiveV3:
             await CloudSyncService.shared.remoteDataChanged()
-        case .sharedFocus:
+        case .archiveV3Control:
+            await CloudSyncService.shared.receiveV3Invalidation()
+        case .sharedFocus, .sharedFocusV3:
             await coordinator.sharedFocus?.remoteDataChanged()
         }
     }

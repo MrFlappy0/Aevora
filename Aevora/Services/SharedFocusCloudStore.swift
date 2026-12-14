@@ -17,7 +17,13 @@ nonisolated protocol SharedFocusTransporting: Sendable {
     func releaseArchive(id: UUID, fence: UUID, account: String) async throws
 }
 
-actor SharedFocusCloudStore: SharedFocusTransporting {
+nonisolated protocol SharedFocusCalendarClaiming: Sendable {
+    var containerIdentifier: String { get }
+    func account() async throws -> String
+    func claimCalendar(id: UUID, account: String) async throws -> Bool
+}
+
+actor SharedFocusCloudStore: SharedFocusTransporting, SharedFocusCalendarClaiming {
     struct ArchiveLease: Sendable, Equatable {
         let fence: UUID
         let expiresAt: Date
@@ -70,6 +76,15 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
 
         var isSupported: Bool { (1...Self.currentFormatVersion).contains(formatVersion) }
 
+        func sealedForV3Cutover() throws -> ArchiveReservation {
+            guard isSupported, let ownerID, let fence else { throw SharedFocusError.invalid }
+            try state.validate()
+            return ArchiveReservation(
+                archiveReservation: archiveReservation, ownerID: ownerID, fence: fence,
+                expiresAt: .distantFuture, state: state
+            )
+        }
+
         func isExpired(serverNow: Date, uncertainty: TimeInterval, recordModifiedAt: Date?) -> Bool {
             guard serverNow.timeIntervalSinceReferenceDate.isFinite,
                   uncertainty.isFinite, uncertainty >= 0 else { return false }
@@ -85,6 +100,7 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
         let receivedUptime: TimeInterval
         let uncertainty: TimeInterval
         var historical = false
+        var archiveReservationActive = false
 
         var estimatedServerNow: Date {
             serverNow.addingTimeInterval(max(0, ProcessInfo.processInfo.systemUptime - receivedUptime))
@@ -95,6 +111,7 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
     private let container: CKContainer
     private let ownerID: UUID
     private let zoneID = CKRecordZone.ID(zoneName: "AevoraSharedFocus-v2")
+    private let calendarClaimFenceName = "v3-cutover-fence"
     private var subscribedAccount: String?
     private var nextSubscriptionAttempt = Date.distantPast
     private var preparedAccount: String?
@@ -160,6 +177,142 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
     }
 
     func reserveArchive(id: UUID, account: String) async throws -> ArchiveLease {
+        try await reserveArchive(id: id, account: account, requiresTerminal: true)
+    }
+
+    /// Returns an unfinished migration ID only when the V2 reservation and the
+    /// calendar fence identify the same operation. The caller first confirms
+    /// that no V3 marker exists, so an unmatched fence is safe to clean up.
+    func pendingV3MigrationID(account: String, reviewedInstallationIDs: Set<UUID>) async throws -> UUID? {
+        try await prepare(account)
+        let current = try await record("current")
+        let reservation: ArchiveReservation?
+        if let current {
+            guard current.recordType == "AevoraActiveSession",
+                  let payload = current["payload"] as? Data else { throw SharedFocusError.invalid }
+            if let decoded = try? JSONDecoder().decode(ArchiveReservation.self, from: payload) {
+                guard decoded.isSupported else { throw SharedFocusError.invalid }
+                reservation = decoded
+            } else {
+                try SharedFocusState.decode(payload).validate()
+                reservation = nil
+            }
+        } else {
+            reservation = nil
+        }
+        let migrationFence = try await record(calendarClaimFenceName)
+        let fenceValue = (migrationFence?["payload"] as? Data).flatMap { String(data: $0, encoding: .utf8) }
+        let fencedID: UUID?
+        if let fenceValue, fenceValue.hasPrefix("v3-cutover:") {
+            guard let id = UUID(uuidString: String(fenceValue.dropFirst("v3-cutover:".count))) else {
+                throw SharedFocusError.invalid
+            }
+            fencedID = id
+        } else {
+            fencedID = nil
+        }
+
+        let intentID = try SharedFocusV3MigrationRecovery.intentID(
+            reservationID: reservation?.archiveReservation, ownerID: reservation?.ownerID,
+            expiresAt: reservation?.expiresAt, fenceValue: fenceValue,
+            reviewedInstallationIDs: reviewedInstallationIDs
+        )
+        if let fencedID, fencedID != intentID {
+            try await releaseV3MigrationFence(id: fencedID, account: account)
+        }
+        return intentID
+    }
+
+    /// Migration-only reservation. The V2 current record and Calendar claim
+    /// fence are pinned in one same-zone atomic save before any V3 marker exists.
+    /// The nonexpiring reservation makes interrupted migrations discoverable and
+    /// resumable; ordinary V2 clients fail closed until migration or abort.
+    func reserveV3Migration(id: UUID, reviewedInstallationIDs: Set<UUID>, account: String) async throws -> ArchiveLease {
+        try await prepare(account)
+        for _ in 0..<8 {
+            let existingCurrent = try await record("current")
+            let current = existingCurrent ?? CKRecord(
+                recordType: "AevoraActiveSession",
+                recordID: .init(recordName: "current", zoneID: zoneID)
+            )
+            guard current.recordType == "AevoraActiveSession" else { throw SharedFocusError.invalid }
+            let state: SharedFocusState
+            var reservationOwner = ownerID
+            var reservationFence = UUID()
+            if let existingCurrent {
+                guard let payload = existingCurrent["payload"] as? Data else { throw SharedFocusError.invalid }
+                if let reservation = try? JSONDecoder().decode(ArchiveReservation.self, from: payload) {
+                    guard reservation.isSupported else { throw SharedFocusError.invalid }
+                    if reservation.archiveReservation == id {
+                        guard let owner = reservation.ownerID,
+                              reviewedInstallationIDs.contains(owner),
+                              let fence = reservation.fence else {
+                            throw SharedFocusError.conflict
+                        }
+                        state = reservation.state
+                        reservationOwner = owner
+                        reservationFence = fence
+                    } else {
+                        let sample = try await serverClock(account: account, force: true)
+                        guard reservation.isExpired(serverNow: sample.0, uncertainty: sample.2,
+                                                    recordModifiedAt: current.modificationDate) else {
+                            throw SharedFocusError.conflict
+                        }
+                        state = reservation.state
+                    }
+                } else {
+                    state = try SharedFocusState.decode(payload)
+                    try state.validate()
+                }
+            } else {
+                let epoch = Date(timeIntervalSince1970: 0)
+                state = SharedFocusState(id: id, originID: ownerID, originDevice: "Mac", title: "Aevora",
+                                         startedAt: epoch, phase: .abandoned, remainingSeconds: 0, completedAt: epoch)
+            }
+
+            let migrationFence = try await record(calendarClaimFenceName) ?? CKRecord(
+                recordType: "AevoraActiveSession",
+                recordID: .init(recordName: calendarClaimFenceName, zoneID: zoneID)
+            )
+            guard migrationFence.recordType == "AevoraActiveSession" else { throw SharedFocusError.invalid }
+            if let payload = migrationFence["payload"] as? Data,
+               let existing = String(data: payload, encoding: .utf8), existing.hasPrefix("v3-cutover:") {
+                guard existing == "v3-cutover:" + id.uuidString else { throw SharedFocusError.conflict }
+            }
+
+            let provisional = ArchiveReservation(
+                archiveReservation: id, ownerID: reservationOwner, fence: reservationFence,
+                expiresAt: .distantFuture, state: state
+            )
+            let sealed = try provisional.sealedForV3Cutover()
+            current["payload"] = try JSONEncoder().encode(sealed) as CKRecordValue
+            migrationFence["payload"] = Data(("v3-cutover:" + id.uuidString).utf8) as CKRecordValue
+            try await confirm(account)
+            do {
+                let result = try await container.privateCloudDatabase.modifyRecords(
+                    saving: [current, migrationFence], deleting: [],
+                    savePolicy: .ifServerRecordUnchanged, atomically: true
+                )
+                guard let savedCurrent = result.saveResults[current.recordID],
+                      let savedFence = result.saveResults[migrationFence.recordID] else {
+                    throw SharedFocusError.invalid
+                }
+                _ = try savedCurrent.get()
+                _ = try savedFence.get()
+                try await confirm(account)
+                let sample = try await serverClock(account: account, force: true)
+                return ArchiveLease(
+                    fence: reservationFence, expiresAt: .distantFuture, serverNow: sample.0,
+                    receivedUptime: sample.1, uncertainty: sample.2
+                )
+            } catch let error as CKError where error.code == .serverRecordChanged {
+                continue
+            }
+        }
+        throw SharedFocusError.conflict
+    }
+
+    private func reserveArchive(id: UUID, account: String, requiresTerminal: Bool) async throws -> ArchiveLease {
         try await prepare(account)
         let current = try await record("current")
         let state: SharedFocusState
@@ -202,7 +355,7 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
                 }
             } else {
                 state = try SharedFocusState.decode(data)
-                guard state.terminal else { throw SharedFocusError.notApplicable }
+                if requiresTerminal, !state.terminal { throw SharedFocusError.notApplicable }
             }
         } else {
             // A valid idle marker lets older clients read the canonical record after release.
@@ -237,6 +390,105 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
         try await reserveWrite(canonical, payload: JSONEncoder().encode(reservation.state), account: account)
     }
 
+    /// Abort cleanup before the V3 marker is committed. Never use after cutover:
+    /// the live V2 record becomes the compatibility fence for older clients.
+    func abortV3Migration(id: UUID, reviewedInstallationIDs: Set<UUID>, account: String) async throws {
+        try await prepare(account)
+        for _ in 0..<8 {
+            var saves: [CKRecord] = []
+            if let canonical = try await record("current") {
+                guard let data = canonical["payload"] as? Data else { throw SharedFocusError.invalid }
+                if let reservation = try? JSONDecoder().decode(ArchiveReservation.self, from: data) {
+                    guard reservation.isSupported else { throw SharedFocusError.invalid }
+                    if reservation.archiveReservation == id {
+                        guard let owner = reservation.ownerID, reviewedInstallationIDs.contains(owner) else {
+                            throw SharedFocusError.conflict
+                        }
+                        try reservation.state.validate()
+                        canonical["payload"] = try JSONEncoder().encode(reservation.state) as CKRecordValue
+                        saves.append(canonical)
+                    }
+                } else {
+                    try SharedFocusState.decode(data).validate()
+                }
+            }
+            if let fence = try await record(calendarClaimFenceName),
+               let data = fence["payload"] as? Data,
+               String(data: data, encoding: .utf8) == "v3-cutover:" + id.uuidString {
+                fence["payload"] = Data(UUID().uuidString.utf8) as CKRecordValue
+                saves.append(fence)
+            }
+            guard !saves.isEmpty else { return }
+            try await confirm(account)
+            do {
+                let result = try await container.privateCloudDatabase.modifyRecords(
+                    saving: saves, deleting: [], savePolicy: .ifServerRecordUnchanged, atomically: true
+                )
+                for record in saves {
+                    guard let saved = result.saveResults[record.recordID] else { throw SharedFocusError.invalid }
+                    _ = try saved.get()
+                }
+                try await confirm(account)
+                return
+            } catch let error as CKError where error.code == .serverRecordChanged {
+                continue
+            }
+        }
+        throw SharedFocusError.conflict
+    }
+
+    /// Confirms or repairs the same-zone V2 fence after V3 is authoritative.
+    /// New migrations pin both V2 records atomically before publishing the marker.
+    func sealV3Migration(id: UUID, reviewedInstallationIDs: Set<UUID>, account: String) async throws {
+        try await prepare(account)
+        for _ in 0..<8 {
+            guard let canonical = try await record("current"),
+                  let data = canonical["payload"] as? Data,
+                  let reservation = try? JSONDecoder().decode(ArchiveReservation.self, from: data),
+                  reservation.isSupported,
+                  reservation.archiveReservation == id,
+                  let owner = reservation.ownerID,
+                  reviewedInstallationIDs.contains(owner),
+                  reservation.fence != nil else {
+                throw SharedFocusError.conflict
+            }
+            let migrationFence = try await record(calendarClaimFenceName) ?? CKRecord(
+                recordType: "AevoraActiveSession",
+                recordID: .init(recordName: calendarClaimFenceName, zoneID: zoneID)
+            )
+            guard migrationFence.recordType == "AevoraActiveSession" else { throw SharedFocusError.invalid }
+            if let payload = migrationFence["payload"] as? Data,
+               let existing = String(data: payload, encoding: .utf8), existing.hasPrefix("v3-cutover:") {
+                guard existing == "v3-cutover:" + id.uuidString else { throw SharedFocusError.conflict }
+            }
+            if reservation.expiresAt == .distantFuture,
+               (migrationFence["payload"] as? Data) == Data(("v3-cutover:" + id.uuidString).utf8) {
+                try await confirm(account)
+                return
+            }
+            canonical["payload"] = try JSONEncoder().encode(reservation.sealedForV3Cutover()) as CKRecordValue
+            migrationFence["payload"] = Data(("v3-cutover:" + id.uuidString).utf8) as CKRecordValue
+            try await confirm(account)
+            do {
+                let result = try await container.privateCloudDatabase.modifyRecords(
+                    saving: [canonical, migrationFence], deleting: [],
+                    savePolicy: .ifServerRecordUnchanged, atomically: true
+                )
+                guard let savedCurrent = result.saveResults[canonical.recordID],
+                      let savedFence = result.saveResults[migrationFence.recordID] else {
+                    throw SharedFocusError.invalid
+                }
+                _ = try savedCurrent.get()
+                _ = try savedFence.get()
+                try await confirm(account)
+                return
+            } catch let error as CKError where error.code == .serverRecordChanged {
+                continue
+            }
+        }
+        throw SharedFocusError.conflict
+    }
+
     /// A nonce write samples CloudKit modificationDate, avoiding trust in Date.now on either device.
     /// No command is applied if the round trip is too uncertain. A foreground resume must force a new sample.
     private func serverClock(account: String, force: Bool) async throws -> (Date, TimeInterval, TimeInterval) {
@@ -267,16 +519,17 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
         try await prepare(account)
         let canonical = try await record("current")
         let sample = try await serverClock(account: account, force: resampleClock)
-        let state = try canonical.map { record -> SharedFocusState in
+        let projection = try canonical.map { record -> (state: SharedFocusState, archiveReservationActive: Bool) in
             guard let payload = record["payload"] as? Data else { throw SharedFocusError.invalid }
             if let reservation = try? JSONDecoder().decode(ArchiveReservation.self, from: payload) {
                 guard reservation.isSupported else { throw SharedFocusError.invalid }
-                return reservation.state
+                return (reservation.state, true)
             }
-            return try SharedFocusState.decode(payload)
+            return (try SharedFocusState.decode(payload), false)
         }
         try await confirm(account)
-        return Receipt(state: state, serverNow: sample.0, receivedUptime: sample.1, uncertainty: sample.2)
+        return Receipt(state: projection?.state, serverNow: sample.0, receivedUptime: sample.1,
+                       uncertainty: sample.2, archiveReservationActive: projection?.archiveReservationActive ?? false)
     }
 
     /// expected is the exact previously observed state, including identity and revision.
@@ -356,19 +609,86 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
             try await confirm(account)
             return owner == ownerID.uuidString
         }
-        let claim = CKRecord(recordType: "AevoraActiveSession", recordID: .init(recordName: name, zoneID: zoneID))
-        claim["payload"] = Data(ownerID.uuidString.utf8) as CKRecordValue
+        if let current = try await record("current") {
+            guard let payload = current["payload"] as? Data else { throw SharedFocusError.invalid }
+            if let reservation = try? JSONDecoder().decode(ArchiveReservation.self, from: payload) {
+                guard reservation.isSupported else { throw SharedFocusError.invalid }
+                let sample = try await serverClock(account: account, force: false)
+                guard reservation.isExpired(serverNow: sample.0, uncertainty: sample.2,
+                                            recordModifiedAt: current.modificationDate) else {
+                    throw SharedFocusError.conflict
+                }
+            } else {
+                try SharedFocusState.decode(payload).validate()
+            }
+        }
+        return try await saveCalendarClaimWithFence(recordName: name, account: account)
+    }
+
+    private func releaseV3MigrationFence(id: UUID, account: String) async throws {
+        guard let fence = try await record(calendarClaimFenceName),
+              fence.recordType == "AevoraActiveSession",
+              let data = fence["payload"] as? Data,
+              String(data: data, encoding: .utf8) == "v3-cutover:" + id.uuidString else { return }
+        fence["payload"] = Data(UUID().uuidString.utf8) as CKRecordValue
         try await confirm(account)
         do {
-            let result = try await container.privateCloudDatabase.modifyRecords(saving: [claim], deleting: [],
-                savePolicy: .ifServerRecordUnchanged, atomically: true)
-            guard let saved = result.saveResults[claim.recordID] else { throw SharedFocusError.invalid }
+            let result = try await container.privateCloudDatabase.modifyRecords(
+                saving: [fence], deleting: [], savePolicy: .ifServerRecordUnchanged, atomically: true
+            )
+            guard let saved = result.saveResults[fence.recordID] else { throw SharedFocusError.invalid }
             _ = try saved.get()
         } catch let error as CKError where error.code == .serverRecordChanged {
-            return false
+            guard let latest = try await record(calendarClaimFenceName),
+                  let latestData = latest["payload"] as? Data,
+                  String(data: latestData, encoding: .utf8) != "v3-cutover:" + id.uuidString else { return }
+            throw SharedFocusError.conflict
         }
         try await confirm(account)
-        return true
+    }
+
+    private func saveCalendarClaimWithFence(recordName: String, account: String) async throws -> Bool {
+        for _ in 0..<8 {
+            let fence = try await record(calendarClaimFenceName) ?? CKRecord(
+                recordType: "AevoraActiveSession",
+                recordID: .init(recordName: calendarClaimFenceName, zoneID: zoneID)
+            )
+            guard fence.recordType == "AevoraActiveSession" else { throw SharedFocusError.invalid }
+            if let payload = fence["payload"] as? Data,
+               let current = String(data: payload, encoding: .utf8), current.hasPrefix("v3-cutover:") {
+                throw SharedFocusError.conflict
+            }
+            fence["payload"] = Data(UUID().uuidString.utf8) as CKRecordValue
+            let claim = CKRecord(
+                recordType: "AevoraActiveSession",
+                recordID: .init(recordName: recordName, zoneID: zoneID)
+            )
+            claim["payload"] = Data(ownerID.uuidString.utf8) as CKRecordValue
+            try await confirm(account)
+            do {
+                let result = try await container.privateCloudDatabase.modifyRecords(
+                    saving: [fence, claim], deleting: [], savePolicy: .ifServerRecordUnchanged, atomically: true
+                )
+                guard let savedFence = result.saveResults[fence.recordID],
+                      let savedClaim = result.saveResults[claim.recordID] else {
+                    throw SharedFocusError.invalid
+                }
+                _ = try savedFence.get()
+                _ = try savedClaim.get()
+                try await confirm(account)
+                return true
+            } catch let error as CKError where error.code == .serverRecordChanged {
+                if let existing = try await record(recordName) {
+                    guard let payload = existing["payload"] as? Data,
+                          let owner = String(data: payload, encoding: .utf8) else {
+                        throw SharedFocusError.invalid
+                    }
+                    try await confirm(account)
+                    return owner == ownerID.uuidString
+                }
+            }
+        }
+        throw SharedFocusError.conflict
     }
 
     private func finishedReceipt(id: UUID, commandID: UUID, account: String) async throws -> Receipt? {
@@ -437,5 +757,71 @@ actor SharedFocusCloudStore: SharedFocusTransporting {
         }
         try await confirm(account)
         return (completed, page.changeToken, page.moreComing)
+    }
+
+    /// Read-only, bounded inventory used only by the explicit V2 to V3 migration.
+    /// It never creates or mutates a zone and rechecks the canonical change tag.
+    func v3MigrationSnapshot(account: String,
+                             localPendingCommands: [SharedFocusV3V2PendingCommand] = []) async throws
+        -> SharedFocusV3V2Snapshot {
+        try await confirm(account)
+        var records: [String: SharedFocusV3V2Record] = [:]
+        var token: CKServerChangeToken?
+        var more = true
+        while more {
+            do {
+                let page = try await container.privateCloudDatabase.recordZoneChanges(
+                    inZoneWith: zoneID, since: token, desiredKeys: ["payload"], resultsLimit: 100
+                )
+                for (id, result) in page.modificationResultsByID {
+                    guard Self.isMigrationRecordName(id.recordName) else { continue }
+                    let record = try result.get().record
+                    guard let payload = record["payload"] as? Data else { throw SharedFocusError.invalid }
+                    records[id.recordName] = SharedFocusV3V2Record(
+                        recordName: id.recordName, recordType: record.recordType,
+                        changeTag: record.recordChangeTag, payload: payload
+                    )
+                }
+                token = page.changeToken
+                more = page.moreComing
+                try await confirm(account)
+            } catch let error as CKError where error.code == .zoneNotFound {
+                let empty = try SharedFocusV3V2Snapshot(
+                    containerIdentifier: containerIdentifier, ownerRecordName: account,
+                    currentChangeTag: nil, records: [], localPendingCommands: localPendingCommands
+                )
+                try await confirm(account)
+                return empty
+            }
+        }
+
+        let current: CKRecord?
+        do { current = try await record("current") }
+        catch let error as CKError where error.code == .zoneNotFound { current = nil }
+        try await confirm(account)
+        if let current {
+            guard let payload = current["payload"] as? Data,
+                  records["current"]?.changeTag == current.recordChangeTag else {
+                throw SharedFocusV3Error.migrationSnapshotMismatch
+            }
+            records["current"] = SharedFocusV3V2Record(
+                recordName: "current", recordType: current.recordType,
+                changeTag: current.recordChangeTag, payload: payload
+            )
+        } else if records["current"] != nil {
+            throw SharedFocusV3Error.migrationSnapshotMismatch
+        }
+        return try SharedFocusV3V2Snapshot(
+            containerIdentifier: containerIdentifier,
+            ownerRecordName: account,
+            currentChangeTag: current?.recordChangeTag,
+            records: Array(records.values),
+            localPendingCommands: localPendingCommands
+        )
+    }
+
+    private nonisolated static func isMigrationRecordName(_ name: String) -> Bool {
+        name == "current" || name.hasPrefix("finished-")
+            || name.hasPrefix("recommendation-") || name.hasPrefix("calendar-")
     }
 }

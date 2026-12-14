@@ -36,6 +36,8 @@ nonisolated struct FocusCommandContext: Equatable, Sendable {
     var expectedGeneration: UInt64?
     var expectedDeadline: Date?
     var expectedRemainingSeconds: Int?
+    var requiresExpectedDeadline: Bool
+    var requiresExpectedRemainingSeconds: Bool
     var requireActiveFocus: Bool
     var now: Date
 
@@ -46,6 +48,8 @@ nonisolated struct FocusCommandContext: Equatable, Sendable {
         expectedGeneration: UInt64? = nil,
         expectedDeadline: Date? = nil,
         expectedRemainingSeconds: Int? = nil,
+        requiresExpectedDeadline: Bool = false,
+        requiresExpectedRemainingSeconds: Bool = false,
         requireActiveFocus: Bool = false,
         now: Date = .now
     ) {
@@ -56,6 +60,8 @@ nonisolated struct FocusCommandContext: Equatable, Sendable {
         self.expectedGeneration = expectedGeneration
         self.expectedDeadline = expectedDeadline
         self.expectedRemainingSeconds = expectedRemainingSeconds
+        self.requiresExpectedDeadline = requiresExpectedDeadline
+        self.requiresExpectedRemainingSeconds = requiresExpectedRemainingSeconds
         self.requireActiveFocus = requireActiveFocus
         self.now = now
     }

@@ -221,11 +221,21 @@ struct FocusCommandCoordinatorTests {
         )
     }
 
+    private func storeCurrentSurfaceSnapshot(
+        _ coordinator: CalendarCoordinator,
+        defaults: UserDefaults,
+        now: Date
+    ) throws -> TimerSurfaceSnapshot {
+        let snapshot = TimerSurfaces.snapshot(for: coordinator.timerSession, defaults: defaults, now: now)
+        defaults.set(try JSONEncoder().encode(snapshot), forKey: TimerSurfaceSnapshot.storageKey)
+        return snapshot
+    }
+
     @Test func commandParityAcrossCoordinatorIntentsAndSurfaceActions() throws {
         let (defaults, suite) = try makeDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }
         let container = try makeContainer()
-        let coordinator = CalendarCoordinator(defaults: defaults, publishesSurfaces: false)
+        let coordinator = CalendarCoordinator(defaults: defaults, surfaceSnapshotDefaults: defaults, publishesSurfaces: false)
         coordinator.configureRuntime(container: container)
 
         let task = FocusTask(title: "Unifier les commandes")
@@ -247,9 +257,15 @@ struct FocusCommandCoordinatorTests {
         #expect(pauseOutcome.didExecute)
         #expect(coordinator.timerSession.state == .focusPaused)
 
+        let pausedSnapshot = try storeCurrentSurfaceSnapshot(
+            coordinator,
+            defaults: defaults,
+            now: Date.now
+        )
         let surfaceResume = coordinator.executeSurfaceAction(
             action: "resume",
             intervalID: sessionID.uuidString,
+            commandID: pausedSnapshot.commandToken(for: "resume"),
             expectedStateRaw: TimerState.focusPaused.rawValue
         )
         #expect(surfaceResume.didExecute)
@@ -268,7 +284,7 @@ struct FocusCommandCoordinatorTests {
         let (defaults, suite) = try makeDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }
         let container = try makeContainer()
-        let coordinator = CalendarCoordinator(defaults: defaults, publishesSurfaces: false)
+        let coordinator = CalendarCoordinator(defaults: defaults, surfaceSnapshotDefaults: defaults, publishesSurfaces: false)
         coordinator.configureRuntime(container: container)
 
         let t0 = Date(timeIntervalSince1970: 1_750_000_000)
@@ -317,6 +333,12 @@ struct FocusCommandCoordinatorTests {
         #expect(extendReplay == .rejected(.duplicateCommand))
         #expect(coordinator.timerSession.remainingSeconds == beforeExtend + 295)
 
+        let extendedSnapshot = try storeCurrentSurfaceSnapshot(
+            coordinator,
+            defaults: defaults,
+            now: t0.addingTimeInterval(6)
+        )
+
         // Stale generation, wrong session, wrong state, and expired deadline are rejected.
         #expect(try coordinator.execute(
             .pause,
@@ -338,7 +360,7 @@ struct FocusCommandCoordinatorTests {
         #expect(coordinator.executeSurfaceAction(
             action: "toggleControl",
             intervalID: activeID.uuidString,
-            commandID: "cc-stale",
+            commandID: extendedSnapshot.commandToken(for: "toggleControl"),
             expectedStateRaw: TimerState.focusPaused.rawValue,
             now: t0.addingTimeInterval(6)
         ) == .rejected(.staleState(expected: .focusPaused, actual: .focusing)))
@@ -346,7 +368,7 @@ struct FocusCommandCoordinatorTests {
         #expect(coordinator.executeSurfaceAction(
             action: "toggleControl",
             intervalID: activeID.uuidString,
-            commandID: "cc-pause-1",
+            commandID: extendedSnapshot.commandToken(for: "toggleControl"),
             expectedStateRaw: TimerState.focusing.rawValue,
             now: t0.addingTimeInterval(6)
         ).didExecute)
@@ -355,11 +377,240 @@ struct FocusCommandCoordinatorTests {
         #expect(coordinator.executeSurfaceAction(
             action: "toggleControl",
             intervalID: activeID.uuidString,
-            commandID: "cc-pause-1",
+            commandID: extendedSnapshot.commandToken(for: "toggleControl"),
             expectedStateRaw: TimerState.focusing.rawValue,
             now: t0.addingTimeInterval(7)
         ) == .rejected(.duplicateCommand))
         #expect(coordinator.timerSession.state == .focusPaused)
+    }
+
+    @Test func evictedSurfaceTokenCannotReplayAfterPauseResume() throws {
+        let (defaults, suite) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let container = try makeContainer()
+        let coordinator = CalendarCoordinator(defaults: defaults, surfaceSnapshotDefaults: defaults, publishesSurfaces: false)
+        coordinator.configureRuntime(container: container)
+
+        let t0 = Date(timeIntervalSince1970: 1_750_000_000)
+        let start = try coordinator.execute(
+            .startFocus(attribution: .none, fallbackTitle: "Focus", focusDuration: 25, breakDuration: 5),
+            context: .init(now: t0),
+            in: container.mainContext
+        )
+        guard case .executed(let sessionID, _) = start, let sessionID else {
+            Issue.record("Expected focus to start")
+            return
+        }
+
+        let originalDeadline = try #require(coordinator.timerSession.deadline)
+        let oldSnapshot = try storeCurrentSurfaceSnapshot(coordinator, defaults: defaults, now: t0)
+        let oldToken = oldSnapshot.commandToken(for: "addFive")
+
+        let missingToken = coordinator.executeSurfaceAction(
+            action: "addFive",
+            intervalID: sessionID.uuidString,
+            expectedStateRaw: TimerState.focusing.rawValue,
+            now: t0.addingTimeInterval(1)
+        )
+        #expect(missingToken == .rejected(.staleSnapshot))
+        #expect(coordinator.timerSession.deadline == originalDeadline)
+
+        // Fill the bounded ledger with distinct successful pause/resume actions.
+        for index in 0..<32 {
+            let pauseTime = t0.addingTimeInterval(Double(index * 2 + 2))
+            let runningSnapshot = try storeCurrentSurfaceSnapshot(
+                coordinator,
+                defaults: defaults,
+                now: pauseTime
+            )
+            #expect(coordinator.executeSurfaceAction(
+                action: "pause",
+                intervalID: sessionID.uuidString,
+                commandID: runningSnapshot.commandToken(for: "pause"),
+                expectedStateRaw: TimerState.focusing.rawValue,
+                now: pauseTime
+            ).didExecute)
+
+            let pausedSnapshot = try storeCurrentSurfaceSnapshot(
+                coordinator,
+                defaults: defaults,
+                now: pauseTime
+            )
+            #expect(coordinator.executeSurfaceAction(
+                action: "resume",
+                intervalID: sessionID.uuidString,
+                commandID: pausedSnapshot.commandToken(for: "resume"),
+                expectedStateRaw: TimerState.focusPaused.rawValue,
+                now: pauseTime.addingTimeInterval(1)
+            ).didExecute)
+        }
+
+        _ = try storeCurrentSurfaceSnapshot(
+            coordinator,
+            defaults: defaults,
+            now: t0.addingTimeInterval(65)
+        )
+        let ledger = FocusCommandLedger(defaults: defaults)
+        #expect(!ledger.contains(oldToken))
+        let deadlineBeforeReplay = try #require(coordinator.timerSession.deadline)
+        let replay = coordinator.executeSurfaceAction(
+            action: "addFive",
+            intervalID: sessionID.uuidString,
+            commandID: oldToken,
+            expectedStateRaw: TimerState.focusing.rawValue,
+            now: t0.addingTimeInterval(70)
+        )
+
+        #expect(replay == .rejected(.staleSnapshot))
+        #expect(coordinator.timerSession.deadline == deadlineBeforeReplay)
+    }
+
+    @Test func evictedReadyAndBreakReadyTokensCannotRestartIntervals() throws {
+        let (defaults, suite) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let coordinator = CalendarCoordinator(
+            defaults: defaults,
+            surfaceSnapshotDefaults: defaults,
+            publishesSurfaces: false
+        )
+        let t0 = Date(timeIntervalSince1970: 1_750_000_000)
+
+        let firstReady = try storeCurrentSurfaceSnapshot(coordinator, defaults: defaults, now: t0)
+        let oldReadyToken = firstReady.commandToken(for: "toggleControl")
+        #expect(coordinator.executeSurfaceAction(
+            action: "toggleControl",
+            intervalID: firstReady.intervalID,
+            commandID: oldReadyToken,
+            expectedStateRaw: TimerState.ready.rawValue,
+            now: t0
+        ).didExecute)
+
+        // Start and reset enough times to evict the successful ready command from the ledger.
+        for index in 0..<32 {
+            let resetTime = t0.addingTimeInterval(Double(index * 3 + 2))
+            #expect(try coordinator.execute(
+                .abandonAndReset(),
+                context: .init(commandID: "ready-reset-\(index)", now: resetTime)
+            ).didExecute)
+            let readySnapshot = try storeCurrentSurfaceSnapshot(
+                coordinator,
+                defaults: defaults,
+                now: resetTime.addingTimeInterval(1)
+            )
+            #expect(coordinator.executeSurfaceAction(
+                action: "toggleControl",
+                intervalID: readySnapshot.intervalID,
+                commandID: readySnapshot.commandToken(for: "toggleControl"),
+                expectedStateRaw: TimerState.ready.rawValue,
+                now: resetTime.addingTimeInterval(1)
+            ).didExecute)
+        }
+
+        #expect(!FocusCommandLedger(defaults: defaults).contains(oldReadyToken))
+        let finalResetTime = t0.addingTimeInterval(200)
+        #expect(try coordinator.execute(
+            .abandonAndReset(),
+            context: .init(commandID: "ready-final-reset", now: finalResetTime)
+        ).didExecute)
+        let finalReady = try storeCurrentSurfaceSnapshot(
+            coordinator,
+            defaults: defaults,
+            now: finalResetTime.addingTimeInterval(1)
+        )
+        let readyReplay = coordinator.executeSurfaceAction(
+            action: "toggleControl",
+            intervalID: firstReady.intervalID,
+            commandID: oldReadyToken,
+            expectedStateRaw: TimerState.ready.rawValue,
+            now: finalResetTime.addingTimeInterval(2)
+        )
+        #expect(readyReplay == .rejected(.staleSnapshot))
+        #expect(finalReady.state == TimerState.ready.rawValue)
+        #expect(coordinator.timerSession.state == .ready)
+
+        // Reach a completed focus with a ready break, then consume its token and evict it.
+        let firstFocusStart = t0.addingTimeInterval(300)
+        #expect(try coordinator.execute(
+            .startFocus(attribution: .none, fallbackTitle: "Focus", focusDuration: 1, breakDuration: 5),
+            context: .init(now: firstFocusStart)
+        ).didExecute)
+        let firstFocusDeadline = try #require(coordinator.timerSession.deadline)
+        _ = coordinator.timerSession.advance(to: firstFocusDeadline, focusMinutes: 1, breakMinutes: 5)
+        let firstCompletion = try #require(coordinator.timerSession.pendingCompletion)
+        _ = coordinator.timerSession.acknowledgeCompletion(id: firstCompletion.id)
+        let firstBreakReady = try storeCurrentSurfaceSnapshot(
+            coordinator,
+            defaults: defaults,
+            now: firstFocusDeadline.addingTimeInterval(1)
+        )
+        #expect(firstBreakReady.state == TimerState.breakReady.rawValue)
+        let oldBreakReadyToken = firstBreakReady.commandToken(for: "toggleControl")
+
+        let breakStart = firstFocusDeadline.addingTimeInterval(2)
+        #expect(coordinator.executeSurfaceAction(
+            action: "toggleControl",
+            intervalID: firstBreakReady.intervalID,
+            commandID: oldBreakReadyToken,
+            expectedStateRaw: TimerState.breakReady.rawValue,
+            now: breakStart
+        ).didExecute)
+
+        for index in 0..<32 {
+            let pauseTime = breakStart.addingTimeInterval(Double(index * 2 + 1))
+            let runningBreak = try storeCurrentSurfaceSnapshot(
+                coordinator,
+                defaults: defaults,
+                now: pauseTime
+            )
+            #expect(coordinator.executeSurfaceAction(
+                action: "pause",
+                intervalID: runningBreak.intervalID,
+                commandID: runningBreak.commandToken(for: "pause"),
+                expectedStateRaw: TimerState.takingBreak.rawValue,
+                now: pauseTime
+            ).didExecute)
+
+            let pausedBreak = try storeCurrentSurfaceSnapshot(
+                coordinator,
+                defaults: defaults,
+                now: pauseTime
+            )
+            #expect(coordinator.executeSurfaceAction(
+                action: "resume",
+                intervalID: pausedBreak.intervalID,
+                commandID: pausedBreak.commandToken(for: "resume"),
+                expectedStateRaw: TimerState.breakPaused.rawValue,
+                now: pauseTime.addingTimeInterval(1)
+            ).didExecute)
+        }
+
+        let breakDeadline = try #require(coordinator.timerSession.deadline)
+        _ = coordinator.timerSession.advance(to: breakDeadline, focusMinutes: 25, breakMinutes: 5)
+        let nextFocusStart = breakDeadline.addingTimeInterval(1)
+        #expect(try coordinator.execute(
+            .startFocus(attribution: .none, fallbackTitle: "Next focus", focusDuration: 1, breakDuration: 5),
+            context: .init(now: nextFocusStart)
+        ).didExecute)
+        let nextFocusDeadline = try #require(coordinator.timerSession.deadline)
+        _ = coordinator.timerSession.advance(to: nextFocusDeadline, focusMinutes: 25, breakMinutes: 5)
+        let nextCompletion = try #require(coordinator.timerSession.pendingCompletion)
+        _ = coordinator.timerSession.acknowledgeCompletion(id: nextCompletion.id)
+        _ = try storeCurrentSurfaceSnapshot(
+            coordinator,
+            defaults: defaults,
+            now: nextFocusDeadline.addingTimeInterval(1)
+        )
+
+        #expect(!FocusCommandLedger(defaults: defaults).contains(oldBreakReadyToken))
+        let breakReadyReplay = coordinator.executeSurfaceAction(
+            action: "toggleControl",
+            intervalID: firstBreakReady.intervalID,
+            commandID: oldBreakReadyToken,
+            expectedStateRaw: TimerState.breakReady.rawValue,
+            now: nextFocusDeadline.addingTimeInterval(2)
+        )
+        #expect(breakReadyReplay == .rejected(.staleSnapshot))
+        #expect(coordinator.timerSession.state == .breakReady)
     }
 
     @Test func pendingCompletionBlocksTransitionsAndTwoContextsShareSingleRuntimeSave() async throws {
@@ -473,7 +724,7 @@ struct FocusCommandCoordinatorTests {
         let (defaults, suite) = try makeDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }
         let container = try makeContainer()
-        let coordinator = CalendarCoordinator(defaults: defaults, publishesSurfaces: false)
+        let coordinator = CalendarCoordinator(defaults: defaults, surfaceSnapshotDefaults: defaults, publishesSurfaces: false)
         coordinator.configureRuntime(container: container)
 
         let t0 = Date(timeIntervalSince1970: 1_750_000_000)
@@ -493,14 +744,18 @@ struct FocusCommandCoordinatorTests {
         ).didExecute)
         #expect(coordinator.timerSession.state == .takingBreak)
 
-        let runningSnapshot = TimerSurfaces.snapshot(for: coordinator.timerSession, defaults: defaults, now: t0.addingTimeInterval(182))
+        let runningSnapshot = try storeCurrentSurfaceSnapshot(
+            coordinator,
+            defaults: defaults,
+            now: t0.addingTimeInterval(182)
+        )
         let breakUUID = try #require(UUID(uuidString: runningSnapshot.intervalID))
 
         // Extension (+5 min) is never allowed during a break, even with a valid break UUID.
         #expect(coordinator.executeSurfaceAction(
             action: "addFive",
             intervalID: breakUUID.uuidString,
-            commandID: "break-add5",
+            commandID: runningSnapshot.commandToken(for: "addFive"),
             expectedStateRaw: TimerState.takingBreak.rawValue,
             now: t0.addingTimeInterval(182)
         ) == .rejected(.notApplicable))
@@ -509,7 +764,7 @@ struct FocusCommandCoordinatorTests {
         #expect(coordinator.executeSurfaceAction(
             action: "pause",
             intervalID: UUID().uuidString,
-            commandID: "break-wrong-id",
+            commandID: runningSnapshot.commandToken(for: "pause"),
             expectedStateRaw: TimerState.takingBreak.rawValue,
             now: t0.addingTimeInterval(182)
         ).didExecute == false)
@@ -518,7 +773,7 @@ struct FocusCommandCoordinatorTests {
         let pauseOutcome = coordinator.executeSurfaceAction(
             action: "pause",
             intervalID: breakUUID.uuidString,
-            commandID: "break-pause-1",
+            commandID: runningSnapshot.commandToken(for: "pause"),
             expectedStateRaw: TimerState.takingBreak.rawValue,
             now: t0.addingTimeInterval(185)
         )
@@ -528,16 +783,21 @@ struct FocusCommandCoordinatorTests {
         #expect(coordinator.executeSurfaceAction(
             action: "pause",
             intervalID: breakUUID.uuidString,
-            commandID: "break-pause-1",
+            commandID: runningSnapshot.commandToken(for: "pause"),
             expectedStateRaw: TimerState.takingBreak.rawValue,
             now: t0.addingTimeInterval(186)
         ) == .rejected(.duplicateCommand))
 
         // Control Center toggle resumes break when expected state matches breakPaused.
+        let pausedBreakSnapshot = try storeCurrentSurfaceSnapshot(
+            coordinator,
+            defaults: defaults,
+            now: t0.addingTimeInterval(185)
+        )
         #expect(coordinator.executeSurfaceAction(
             action: "toggleControl",
             intervalID: breakUUID.uuidString,
-            commandID: "break-resume-1",
+            commandID: pausedBreakSnapshot.commandToken(for: "toggleControl"),
             expectedStateRaw: TimerState.breakPaused.rawValue,
             now: t0.addingTimeInterval(190)
         ).didExecute)

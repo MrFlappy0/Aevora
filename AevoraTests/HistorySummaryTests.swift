@@ -97,6 +97,38 @@ struct HistorySummaryTests {
         #expect(comparison.previous.minutes == 20)
     }
 
+    @Test func weeklyReviewDecodesDetailsOnlyForSessionsInDisplayedInterval() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(secondsFromGMT: 0))
+        calendar.firstWeekday = 2
+        calendar.minimumDaysInFirstWeek = 4
+        let now = try referenceDate("2026-03-04T12:00:00Z")
+        let includedID = UUID()
+        let previousWeekID = UUID()
+        let nextDayID = UUID()
+        let sessions = [
+            PomodoroSession(title: "Cette semaine", startedAt: try referenceDate("2026-03-03T10:00:00Z"), durationMinutes: 25, sessionID: includedID),
+            PomodoroSession(title: "Semaine précédente", startedAt: try referenceDate("2026-03-01T10:00:00Z"), durationMinutes: 25, sessionID: previousWeekID),
+            PomodoroSession(title: "Demain", startedAt: try referenceDate("2026-03-05T00:00:00Z"), durationMinutes: 25, sessionID: nextDayID)
+        ]
+        let encoder = JSONEncoder()
+        let storedDetails = [
+            SessionDetail(id: includedID, payload: try encoder.encode(WorkspaceArchive.Detail(id: includedID, activityName: "Étude"))),
+            SessionDetail(id: previousWeekID, payload: try encoder.encode(WorkspaceArchive.Detail(id: previousWeekID, activityName: "Ancienne activité"))),
+            SessionDetail(id: nextDayID, payload: Data([0xFF]))
+        ]
+
+        let details = HistoryWeeklyReview.decodeDetails(
+            storedDetails,
+            for: sessions,
+            reference: now,
+            now: now,
+            calendar: calendar
+        )
+        #expect(Set(details.keys) == Set([includedID]))
+        #expect(details[includedID]?.activityName == "Étude")
+    }
+
     @Test func includesEverySessionTodayEvenBeyondRecentList() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try #require(TimeZone(secondsFromGMT: 0))

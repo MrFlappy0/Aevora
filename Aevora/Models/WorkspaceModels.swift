@@ -193,7 +193,8 @@ nonisolated struct WorkspaceArchive: Codable, Equatable, Sendable {
     }
 
     static func capturePreparation(id: UUID, title: String, in context: ModelContext,
-                                   defaults: UserDefaults, now: Date) throws {
+                                   defaults: UserDefaults, now: Date,
+                                   save: (ModelContext) throws -> Void = { try $0.save() }) throws {
         guard supported(in: context) else { return }
         var detail = WorkspaceArchive.Detail(id: id)
         detail.notes = defaults.string(forKey: "focusPreparationNote.v1") ?? ""
@@ -213,6 +214,10 @@ nonisolated struct WorkspaceArchive: Codable, Equatable, Sendable {
             }
         }
         if !detail.notes.isEmpty || detail.activityID != nil {
+            let detailID = id
+            let detailQuery = FetchDescriptor<SessionDetail>(predicate: #Predicate { $0.id == detailID })
+            let priorDetail = try context.fetch(detailQuery).first
+            let priorPayload = priorDetail?.payload
             do {
                 if let selected {
                     selected.lastUsedAt = now
@@ -221,11 +226,15 @@ nonisolated struct WorkspaceArchive: Codable, Equatable, Sendable {
                         selected.aliases = TaskSuggestions.uniqueTitles(selected.aliases + [normalized], limit: 100)
                     }
                 }
-                try stage(detail, in: context); try context.save()
+                try stage(detail, in: context); try save(context)
             }
             catch {
                 selected?.aliases = previousAliases; selected?.lastUsedAt = previousUse
-                if let created = try? context.fetch(FetchDescriptor<SessionDetail>()).first(where: { $0.id == id }) {
+                if let priorDetail, let priorPayload {
+                    // A retry can target an existing session sidecar. Restore its exact bytes
+                    // so a later context save cannot persist this failed preparation.
+                    priorDetail.payload = priorPayload
+                } else if let created = try? context.fetch(detailQuery).first {
                     context.delete(created)
                 }
                 throw error

@@ -224,6 +224,111 @@ struct WorkspaceMigrationTests {
         #expect(try store.mainContext.fetchCount(FetchDescriptor<PomodoroSession>()) == 1)
         #expect(try WorkspaceStore.detail(id, in: store.mainContext).originalMinutes == 25)
     }
+
+    @Test func preparationSaveFailureRestoresExistingDetailExactly() throws {
+        enum Failure: Error { case disk }
+        let store = try container()
+        let activity = FocusActivity(name: "Comptabilité", aliases: ["Compta"], lastUsedAt: Date(timeIntervalSince1970: 123))
+        store.mainContext.insert(activity)
+        let id = UUID()
+        let original = WorkspaceArchive.Detail(id: id, notes: "Contenu existant", activityName: "Ancienne activité",
+                                                calendarState: "confirmed", calendarReference: "event-original")
+        try WorkspaceStore.stage(original, in: store.mainContext)
+        try store.mainContext.save()
+        let existingPayload = try #require(try store.mainContext.fetch(
+            FetchDescriptor<SessionDetail>(predicate: #Predicate { $0.id == id })
+        ).first?.payload)
+        let defaultsName = "PreparationRollback.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: defaultsName))
+        defer { defaults.removePersistentDomain(forName: defaultsName) }
+        defaults.set("Nouvelle note", forKey: "focusPreparationNote.v1")
+        defaults.set(activity.id.uuidString, forKey: "selectedFocusActivityID.v1")
+
+        #expect(throws: Failure.self) {
+            try WorkspaceStore.capturePreparation(id: id, title: "Nouvelle activité", in: store.mainContext,
+                                                   defaults: defaults, now: Date(timeIntervalSince1970: 456),
+                                                   save: { _ in throw Failure.disk })
+        }
+
+        // A later unrelated save must not commit the failed attempt's replacement.
+        try store.mainContext.save()
+        let verificationContext = ModelContext(store)
+        let restoredPayload = try #require(try verificationContext.fetch(
+            FetchDescriptor<SessionDetail>(predicate: #Predicate { $0.id == id })
+        ).first?.payload)
+        #expect(restoredPayload == existingPayload)
+        #expect(try WorkspaceStore.detail(id, in: verificationContext) == original)
+        #expect(activity.aliases == ["Compta"])
+        #expect(activity.lastUsedAt == Date(timeIntervalSince1970: 123))
+    }
+
+    @Test func preparationSaveFailureRemovesOnlyNewDetail() throws {
+        enum Failure: Error { case disk }
+        let store = try container()
+        let activity = FocusActivity(name: "Comptabilité", aliases: ["Compta"], lastUsedAt: Date(timeIntervalSince1970: 123))
+        store.mainContext.insert(activity)
+        try store.mainContext.save()
+        let id = UUID()
+        let defaultsName = "PreparationNewRollback.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: defaultsName))
+        defer { defaults.removePersistentDomain(forName: defaultsName) }
+        defaults.set("Nouvelle note", forKey: "focusPreparationNote.v1")
+        defaults.set(activity.id.uuidString, forKey: "selectedFocusActivityID.v1")
+
+        #expect(throws: Failure.self) {
+            try WorkspaceStore.capturePreparation(id: id, title: "Nouvelle activité", in: store.mainContext,
+                                                   defaults: defaults, now: Date(timeIntervalSince1970: 456),
+                                                   save: { _ in throw Failure.disk })
+        }
+
+        try store.mainContext.save()
+        let verificationContext = ModelContext(store)
+        #expect(try verificationContext.fetch(FetchDescriptor<SessionDetail>(predicate: #Predicate { $0.id == id })).isEmpty)
+        #expect(activity.aliases == ["Compta"])
+        #expect(activity.lastUsedAt == Date(timeIntervalSince1970: 123))
+    }
+
+    @Test func mergeUndoSnapshotMatchesPersistedCalendarPreservation() throws {
+        let store = try container()
+        let defaultsName = "MergeUndo.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: defaultsName))
+        defer { defaults.removePersistentDomain(forName: defaultsName) }
+        defaults.set(25, forKey: "focusMinutes")
+        defaults.set(5, forKey: "breakMinutes")
+        defaults.set(0, forKey: "appearanceMode")
+        defaults.set(0, forKey: "dailyFocusGoalMinutes")
+        defaults.set(false, forKey: "autoStartBreak")
+        defaults.set(false, forKey: "autoStartFocus")
+        defaults.set(false, forKey: "immersionAutomatically")
+        let id = UUID()
+        store.mainContext.insert(PomodoroSession(title: "Work", startedAt: .distantPast, durationMinutes: 25, sessionID: id))
+        let localDetail = WorkspaceArchive.Detail(id: id, notes: "Local note", calendarState: "confirmed",
+                                                  calendarReference: "local-event")
+        try WorkspaceStore.stage(localDetail, in: store.mainContext)
+        try store.mainContext.save()
+        let before = try BackupStore.snapshot(in: ModelContext(store), defaults: defaults)
+        var imported = before
+        imported.workspace?.details[0].notes = "Imported note"
+        imported.workspace?.details[0].calendarState = "missing"
+        imported.workspace?.details[0].calendarReference = "remote-event"
+        let merged = try BackupStore.merged(imported: imported, local: before, policy: .useImported,
+                                            includePreferences: false)
+
+        let after = try BackupStore.applyAndSnapshot(merged, container: store, defaults: defaults, preferences: false)
+
+        #expect(after.workspace?.details.first?.notes == "Imported note")
+        #expect(after.workspace?.details.first?.calendarState == "confirmed")
+        #expect(after.workspace?.details.first?.calendarReference == "local-event")
+        #expect(try BackupStore.snapshot(in: ModelContext(store), defaults: defaults) == after)
+        try BackupStore.apply(before, container: store, defaults: defaults, preferences: true, removeAbsent: true)
+        let restored = try BackupStore.snapshot(in: ModelContext(store), defaults: defaults)
+        #expect(restored.sessions == before.sessions)
+        #expect(restored.tasks == before.tasks)
+        #expect(restored.projects == before.projects)
+        #expect(restored.organization == before.organization)
+        #expect(restored.preferences == before.preferences)
+        #expect(restored.workspace == before.workspace)
+    }
 }
 
 #if !SWIFT_PACKAGE
