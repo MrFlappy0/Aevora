@@ -2,13 +2,13 @@
 
 **Mise à jour : 14 décembre 2026.** Cette page suit le jalon courant, sans journaliser chaque passe. Les détails et preuves restent dans [VALIDATION.md](VALIDATION.md); les anciennes versions sont conservées dans l’historique Git.
 
-## Candidate 3.6 (19) — validations locales terminées
+## Candidate 3.6 (19) — code intégré dans main
 
 - Implémentation iCloud V3 préparée sur `codex/aevora-3.5`; V2 reste canonique avant validation du marqueur. Pas de cutover réel, de données Production, de tag ni de distribution.
 - SwiftPM **209/209**; plan XCTest My Mac **533 réussis, 0 échec, 3 tests iOS-only non lancés sur macOS**. Les trois cas passent sur leurs destinations iPhone/iPad. La suite iOS 27.2 passe **407 réussis, 0 échec, 1 test iPad-only ignoré sur iPhone**; test iPad ciblé réussi. Build macOS Release, build iOS Simulator et contrôles statiques réussis.
 - Les deux échecs UI précédents sont résolus dans le harnais : fenêtre macOS fraîche à 900 pt, Start → Pause vérifié deux fois; captures iOS stockées par exécution dans un dossier temporaire, test ciblé réussi deux fois sans toucher les références.
 - `validate-static.py` et validation de 31 skills réussies. SwiftLint global signale 2 019 constats de style sur 112 fichiers; Periphery relève 272 candidats potentiellement inutilisés. Les références Codable, SwiftUI, AppStorage, tests et appels inter-cibles imposent une revue avant toute suppression; aucun code n’a été retiré.
-- Revue finale et intégration dans `main` à effectuer. Le dépôt GitHub est public; captures originales et artefacts temporaires restent hors de l’index.
+- Code intégré et poussé sur `main` au commit `33f57e03ff01e2dbc9d21fc50a656721e792eff1`. Le dépôt ne contient pas de workflow GitHub Actions; aucun run/check n’est associé à ce commit. Le dépôt GitHub est public; captures originales et artefacts temporaires restent hors de l’index.
 
 ## Réalisé
 

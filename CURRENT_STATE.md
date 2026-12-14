@@ -2,9 +2,9 @@
 
 **Mise à jour : 14 décembre 2026.** Les preuves datées et limites restent dans [VALIDATION.md](VALIDATION.md); les décisions de migration sont précisées dans [ICLOUD_PRODUCTION.md](ICLOUD_PRODUCTION.md).
 
-## Candidate source 3.6 (19) — validation locale terminée
+## Candidate source 3.6 (19) — intégrée dans main
 
-Le checkout est sur `codex/aevora-3.5`, base `482fb34f32ee0e086c2cc2bee46575d12a13960e`; `main` et `origin/main` étaient à cette base lors du fetch. Les réglages Xcode locaux préparent 3.6 (19), développement non distribué. Les modifications antérieures du working tree ont été conservées.
+Le commit source `33f57e03ff01e2dbc9d21fc50a656721e792eff1` a été fast-forwardé et poussé sur `main`; le SHA distant a été vérifié. 3.6 (19) reste une version de développement non distribuée. Les captures originales et le handoff local restent hors du commit.
 
 **Archive V3** utilise manifeste de commit, shards adressés par contenu, zones privées Control/Data, CKSyncEngine et journaux locaux durables. Le lecteur V1/V2 reste en lecture seule avant cutover; la preuve fige le change tag et ferme la voie historique après validation. Aucun effacement n’est inféré de l’absence.
 
@@ -12,7 +12,7 @@ Le checkout est sur `codex/aevora-3.5`, base `482fb34f32ee0e086c2cc2bee46575d12a
 
 **Validation locale du 14 décembre :** SwiftPM 209/209; plan Xcode My Mac 533 réussis, 0 échec et 3 tests iOS-only non lancés sur macOS; suite iOS 407 réussis, 0 échec, un test iPad-only ignoré; ce test iPad passe séparément. Le test de fenêtre Focus passe deux fois avec une fenêtre neuve de 900 pt et Start → Pause. Le test de captures passe deux fois et la suite iOS complète passe. Builds macOS Release et iOS Simulator et `validate-static.py` réussis. Aucun test CloudKit réel, APNs, ou cutover n’a été exécuté; aucune donnée réelle n’a été modifiée. Détails et limites dans [VALIDATION.md](VALIDATION.md).
 
-La candidate est prête pour l’intégration après la revue finale du diff et la vérification de `origin/main`. Aucun commit ni push n’a encore été réalisé. Aucun tag, TestFlight, App Store, GitHub Release ou déploiement CloudKit Production n’est autorisé par cette étape. Suivre [ROADMAP.md](ROADMAP.md) et [HANDOFF.md](HANDOFF.md).
+Le code source 3.6 (19) est intégré dans `main`. Aucun tag, TestFlight, App Store, GitHub Release ou déploiement CloudKit Production n’a été réalisé. Le dépôt ne contient pas de workflow `.github/workflows`; aucun run ni statut GitHub Actions n’est associé au commit publié. Suivre [ROADMAP.md](ROADMAP.md) et le handoff local.
 
 ## Correctifs Build 18–19
 

@@ -8,7 +8,8 @@
 - **Periphery/nettoyage :** scan local réutilisé: **272** candidats au total, dont **75** dans les sources modifiées suivies et non suivies. Aucun candidat n’était statique et sans attribut/hint; les symboles dynamiques et les API de données ont été conservés. Aucun fichier applicatif n’a été supprimé. `.codex-validation-temporary/`, `.serena/` et `graphify-out/` restent locaux/ignorés; les captures originales non suivies sont préservées.
 - **Sécurité :** Gitleaks/TruffleHog ne sont pas installés. Les scans heuristiques précédemment réalisés sur les commits et fichiers texte n’ont révélé aucun secret; les binaires de captures ne sont pas scannés par cette méthode. MPL-2.0 et licences tierces sont présentes.
 - **iCloud V3 :** les validations synthétiques Archive/Shared Focus, idempotence, reprise, journaux, leases/fencing, reçus et preuves existantes restent applicables; cette correction ne touche aucun code de synchronisation. V2 demeure autorité canonique avant marqueur. Pas de recette physique/multiappareil Development, APNs ni cutover Production; aucune donnée réelle n’a été modifiée.
-- **Publication :** corrections UI et builds validées; l’intégration reste à réaliser après la revue finale du diff et des fichiers explicitement destinés au dépôt.
+- **Publication source :** commit `33f57e03ff01e2dbc9d21fc50a656721e792eff1` créé sur `codex/aevora-3.5`, fast-forwardé sur `main`, poussé et vérifié sur `origin/main`. Revue de 55 fichiers indexés; aucune capture originale, mémoire Serena, graphe local ni cache n’a été publié. Les dossiers de captures originaux et `HANDOFF.md` restent locaux.
+- **GitHub Actions :** aucun fichier `.github/workflows` n’existe dans le dépôt; le connecteur GitHub ne rapporte aucun run `push` ni statut de contrôle pour ce commit. `gh` CLI est absent.
 
 ## Revue approfondie et durcissement iCloud V3 — 12 décembre 2026
 
