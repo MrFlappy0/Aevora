@@ -10,28 +10,54 @@
   initialize('timer', () => {
     const demo = document.querySelector('[data-timer-demo]');
     if (!demo) return;
-
     const time = demo.querySelector('[data-time]');
     const phase = demo.querySelector('[data-phase]');
     const toggle = demo.querySelector('[data-toggle]');
     const reset = demo.querySelector('[data-reset]');
     const progress = demo.querySelector('.ring-progress');
+    const durationLabel = demo.querySelector('[data-duration-label]');
     if (!time || !phase || !toggle || !reset || !progress) return;
 
-    const initialSeconds = 25 * 60;
+    let initialSeconds = 25 * 60;
+    let selectedTask = 'Writing';
     const ringLength = 2 * Math.PI * 106;
     let seconds = initialSeconds;
     let interval;
     let deadline;
+    const durationButtons = [...demo.querySelectorAll('[data-minutes]')];
+    const taskButtons = [...demo.querySelectorAll('[data-task]')];
+
+    const setSetupDisabled = disabled => {
+      [...durationButtons, ...taskButtons].forEach(button => { button.disabled = disabled; });
+    };
 
     const render = () => {
       const minutes = Math.floor(seconds / 60).toString().padStart(2, '0');
       const remainder = (seconds % 60).toString().padStart(2, '0');
       time.textContent = `${minutes}:${remainder}`;
       time.setAttribute('aria-label', `${minutes} minutes ${remainder} seconds remaining`);
-      progress.style.strokeDasharray = ringLength;
+      progress.style.strokeDasharray = `${ringLength}`;
       progress.style.strokeDashoffset = ringLength * (1 - seconds / initialSeconds);
     };
+
+    durationButtons.forEach(button => button.addEventListener('click', () => {
+      const minutes = Number(button.dataset.minutes);
+      if (!Number.isFinite(minutes) || minutes < 1 || interval) return;
+      initialSeconds = minutes * 60;
+      seconds = initialSeconds;
+      durationButtons.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+      if (durationLabel) durationLabel.textContent = `${minutes} minutes`;
+      toggle.textContent = 'Start focus';
+      phase.textContent = `Ready for ${selectedTask.toLowerCase()}`;
+      render();
+    }));
+
+    taskButtons.forEach(button => button.addEventListener('click', () => {
+      if (!button.dataset.task || interval) return;
+      selectedTask = button.dataset.task;
+      taskButtons.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+      phase.textContent = `Ready for ${selectedTask.toLowerCase()}`;
+    }));
 
     toggle.addEventListener('click', () => {
       if (interval) {
@@ -40,14 +66,16 @@
         interval = undefined;
         deadline = undefined;
         render();
-        toggle.innerHTML = 'Resume focus <span aria-hidden="true">→</span>';
-        phase.textContent = 'PAUSED · TAKE YOUR TIME';
+        toggle.textContent = 'Resume focus';
+        phase.textContent = 'Paused';
+        setSetupDisabled(false);
         return;
       }
       if (seconds === 0) seconds = initialSeconds;
       deadline = Date.now() + seconds * 1000;
-      toggle.innerHTML = 'Pause preview <span aria-hidden="true">Ⅱ</span>';
-      phase.textContent = 'A LITTLE SPACE TO FOCUS';
+      toggle.textContent = 'Pause preview';
+      phase.textContent = `Focusing · ${selectedTask}`;
+      setSetupDisabled(true);
       interval = window.setInterval(() => {
         seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
         render();
@@ -56,7 +84,8 @@
           interval = undefined;
           deadline = undefined;
           toggle.textContent = 'Begin again';
-          phase.textContent = 'PREVIEW COMPLETE';
+          phase.textContent = 'Preview complete';
+          setSetupDisabled(false);
         }
       }, 1000);
     });
@@ -66,12 +95,12 @@
       interval = undefined;
       deadline = undefined;
       seconds = initialSeconds;
-      toggle.innerHTML = 'Start focus <span aria-hidden="true">→</span>';
-      phase.textContent = 'READY WHEN YOU ARE';
+      toggle.textContent = 'Start focus';
+      phase.textContent = `Ready for ${selectedTask.toLowerCase()}`;
+      setSetupDisabled(false);
       render();
       toggle.focus();
     });
-
     render();
   });
 
@@ -84,47 +113,56 @@
     updateCount();
   });
 
+  initialize('support search', () => {
+    const input = document.querySelector('#faq-search-input');
+    const status = document.querySelector('[data-faq-status]');
+    const faq = document.querySelector('.faq');
+    if (!input || !status || !faq) return;
+    const entries = [...faq.querySelectorAll('details')];
+    const update = () => {
+      const query = input.value.trim().toLocaleLowerCase();
+      let visible = 0;
+      entries.forEach(entry => {
+        const matches = !query || entry.textContent.toLocaleLowerCase().includes(query);
+        entry.hidden = !matches;
+        if (matches) visible += 1;
+      });
+      status.textContent = query ? `${visible} ${visible === 1 ? 'answer' : 'answers'} found` : `${visible} answers`;
+      status.dataset.empty = String(visible === 0);
+    };
+    input.addEventListener('input', update);
+    update();
+  });
+
   initialize('sync', () => {
     const syncButton = document.querySelector('[data-sync]');
     const syncStatus = document.querySelector('[data-sync-status]');
-    const card = syncButton?.closest('.demo-sync');
     const devices = [...document.querySelectorAll('[data-sync-device]')];
-    if (!syncButton || !syncStatus || !card || devices.length === 0 || devices.some(device => !device.querySelector('small'))) return;
+    if (!syncButton || !syncStatus || devices.length === 0 || devices.some(device => !device.querySelector('small'))) return;
 
-    let syncTimeout;
-    let receiptTimeouts = [];
+    let timeouts = [];
     syncButton.addEventListener('click', () => {
-      window.clearTimeout(syncTimeout);
-      receiptTimeouts.forEach(timeout => window.clearTimeout(timeout));
-      receiptTimeouts = [];
+      timeouts.forEach(window.clearTimeout);
+      timeouts = [];
       devices.forEach(device => {
         device.classList.remove('is-receiving', 'is-received');
         device.querySelector('small').textContent = 'Waiting';
       });
-      card.classList.remove('sync-is-active');
-      window.requestAnimationFrame(() => card.classList.add('sync-is-active'));
-      syncStatus.textContent = 'Simulating an update in this page preview.';
+      syncStatus.textContent = 'Showing an illustrative update in this page only.';
       syncButton.disabled = true;
       devices.forEach((device, index) => {
-        const receiving = window.setTimeout(() => {
+        timeouts.push(window.setTimeout(() => {
           device.classList.add('is-receiving');
           device.querySelector('small').textContent = 'Receiving';
-        }, index * 260);
-        receiptTimeouts.push(receiving);
-        const received = window.setTimeout(() => {
+        }, index * 260));
+        timeouts.push(window.setTimeout(() => {
           device.classList.remove('is-receiving');
           device.classList.add('is-received');
           device.querySelector('small').textContent = 'Updated';
-          if (index === devices.length - 1) {
-            syncStatus.textContent = 'Preview complete: Mac, iPad and iPhone show the illustrative update. No CloudKit data was sent.';
-          }
-        }, index * 260 + 180);
-        receiptTimeouts.push(received);
+          if (index === devices.length - 1) syncStatus.textContent = 'Preview complete. No CloudKit data was sent.';
+        }, index * 260 + 180));
       });
-      syncTimeout = window.setTimeout(() => {
-        card.classList.remove('sync-is-active');
-        syncButton.disabled = false;
-      }, Math.max(1100, devices.length * 260 + 500));
+      timeouts.push(window.setTimeout(() => { syncButton.disabled = false; }, devices.length * 260 + 500));
     });
   });
 
@@ -133,85 +171,37 @@
     if (!history) return;
     const total = history.querySelector('[data-history-total]');
     const label = history.querySelector('[data-history-label]');
+    const heading = document.querySelector('#history-title');
     const chart = history.querySelector('.history-bars');
-    if (!total || !label || !chart) return;
+    if (!total || !label || !chart || !heading) return;
     const bars = [...chart.children];
     if (bars.length !== 12 || bars.some(bar => !bar.querySelector('i'))) return;
 
     const samples = {
-      day: { total: '1h 45m', label: 'Day view · illustrative', axis: ['8a', '9a', '10a', '11a', '12p', '1p', '2p'], values: [12, 42, 70, 50, 20, 82, 34] },
-      week: { total: '8h 35m', label: 'This week · illustrative', axis: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], values: [38, 66, 48, 82, 60, 24, 16] },
-      year: { total: '142h', label: 'This year · illustrative', axis: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], values: [36, 48, 57, 43, 72, 60, 84, 55, 67, 45, 76, 63] }
+      day: { heading: 'See a day take shape.', total: '1h 45m', label: 'Day view · illustrative', axis: ['8a', '9a', '10a', '11a', '12p', '1p', '2p'], values: [12, 42, 70, 50, 20, 82, 34] },
+      week: { heading: 'See the week take shape.', total: '8h 35m', label: 'This week · illustrative', axis: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], values: [38, 66, 48, 82, 60, 24, 16] },
+      year: { heading: 'See the year take shape.', total: '142h', label: 'This year · illustrative', axis: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], values: [36, 48, 57, 43, 72, 60, 84, 55, 67, 45, 76, 63] }
     };
     const controls = [...history.querySelectorAll('[data-period]')];
-    controls.forEach(button => {
-      button.addEventListener('click', () => {
-        const sample = samples[button.dataset.period];
-        if (!sample) return;
-        controls.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
-        total.textContent = sample.total;
-        label.textContent = sample.label;
-        chart.style.setProperty('--bar-count', sample.axis.length);
-        chart.dataset.period = button.dataset.period;
-        const accessibleValues = sample.axis.map((period, index) => period + ': level ' + sample.values[index] + ' of 100').join('; ');
-        chart.setAttribute('aria-label', sample.label + '. Relative illustrative focus-time levels on a 0 to 100 scale: ' + accessibleValues + '. Total sample: ' + sample.total + '.');
-        bars.forEach((bar, index) => {
-          bar.hidden = index >= sample.axis.length;
-          if (bar.hidden) return;
-          bar.style.setProperty('--bar', `${sample.values[index]}%`);
-          bar.querySelector('i').textContent = sample.axis[index];
-        });
+    controls.forEach(button => button.addEventListener('click', () => {
+      const sample = samples[button.dataset.period];
+      if (!sample) return;
+      controls.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+      heading.textContent = sample.heading;
+      total.textContent = sample.total;
+      label.textContent = sample.label;
+      chart.style.setProperty('--bar-count', sample.axis.length);
+      chart.dataset.period = button.dataset.period;
+      const levels = sample.axis.map((period, index) => `${period}: level ${sample.values[index]} of 100`).join('; ');
+      chart.setAttribute('aria-label', `${sample.label}. Relative illustrative focus-time levels on a 0 to 100 scale: ${levels}. Total sample: ${sample.total}.`);
+      const peak = Math.max(...sample.values);
+      bars.forEach((bar, index) => {
+        bar.hidden = index >= sample.axis.length;
+        if (bar.hidden) return;
+        bar.classList.toggle('is-peak', sample.values[index] === peak);
+        bar.style.setProperty('--bar', `${sample.values[index]}%`);
+        bar.querySelector('i').textContent = sample.axis[index];
       });
-    });
-  });
-
-  initialize('motion', () => {
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const header = document.querySelector('.site-header');
-    if (header) {
-      let scheduled = false;
-      const updateHeader = () => {
-        header.classList.toggle('is-scrolled', window.scrollY > 24);
-        const art = document.querySelector('.hero-art');
-        if (art && !reducedMotion) art.style.setProperty('--hero-shift', `${Math.min(window.scrollY * 0.045, 32)}px`);
-        scheduled = false;
-      };
-      window.addEventListener('scroll', () => {
-        if (scheduled) return;
-        scheduled = true;
-        window.requestAnimationFrame(updateHeader);
-      }, { passive: true });
-      updateHeader();
-    }
-
-    if (reducedMotion || !('IntersectionObserver' in window)) return;
-    const revealItems = [...document.querySelectorAll('[data-reveal]')];
-    if (revealItems.length) {
-      const revealObserver = new IntersectionObserver(entries => {
-        entries.forEach(entry => {
-          if (!entry.isIntersecting) return;
-          entry.target.classList.add('is-visible');
-          revealObserver.unobserve(entry.target);
-        });
-      }, { threshold: 0.12, rootMargin: '0px 0px -7% 0px' });
-      document.documentElement.classList.add('motion-ready');
-      revealItems.forEach(item => revealObserver.observe(item));
-    }
-
-    const steps = [...document.querySelectorAll('[data-journey-step]')];
-    const slides = [...document.querySelectorAll('[data-journey-slide]')];
-    if (!steps.length || !slides.length) return;
-    const journeyObserver = new IntersectionObserver(entries => {
-      const visible = entries.filter(entry => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-      if (!visible) return;
-      const activeKey = visible.target.dataset.journeyStep;
-      steps.forEach(step => step.classList.toggle('is-current', step === visible.target));
-      slides.forEach(slide => {
-        const isCurrent = slide.dataset.journeySlide === activeKey;
-        slide.classList.toggle('is-current', isCurrent);
-        slide.setAttribute('aria-hidden', String(!isCurrent));
-      });
-    }, { threshold: [0.2, 0.48, 0.72], rootMargin: '-34% 0px -34% 0px' });
-    steps.forEach(step => journeyObserver.observe(step));
+    }));
   });
 })();
