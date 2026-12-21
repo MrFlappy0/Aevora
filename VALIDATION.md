@@ -1,3 +1,14 @@
+## Lot D2 — découpage de `FocusScreen.swift` et `TaskQueueScreen.swift` — 21 décembre 2026
+
+- **Périmètre :** découpage pur, sans changement de comportement ni d'API publique, ni de modèle SwiftData, de snapshot, de CloudKit ou d'archive. Code copié par plages de lignes ; seul changement : retrait de `private` sur les membres et types utilisés depuis un autre fichier.
+- **`FocusScreen.swift` : 2 472 → 364 lignes.** Extensions de `FocusScreen` : `FocusScreen+Mobile.swift` (iOS/iPadOS, 771), `FocusScreen+Header.swift` (bandeau d'onboarding, en-tête, méta, notes, 191), `FocusScreen+Mac.swift` (macOS, 218), `FocusScreen+Preparation.swift` (préparation, 484), `FocusScreen+Controls.swift` (commandes et carte de fin, 254). Fichiers autonomes : `FocusPresentationLabels.swift` (libellés de `FocusPrimaryAction` et `FocusPresentation`, 59), `LiveFocusProgressTrack.swift` (35), `FocusPreparationNotesField.swift` (13), `FocusScreenPreviews.swift` (previews, 124).
+- **`TaskQueueScreen.swift` : 1 368 → 250 lignes.** Extensions de `TaskQueueScreen` : `TaskQueueScreen+Desktop.swift` (macOS, 240), `TaskQueueScreen+List.swift` (liste, filtres, lignes, 403). Fichiers autonomes : `TaskWorkspaceInspector.swift` (202), `TaskEditor.swift` (99), `ProjectEditorScreen.swift` (109), `TaskQueueMetrics.swift` (61), `TaskQueuePreviews.swift` (35).
+- **Visibilité :** les membres et types déplacés, ainsi que les propriétés d'état lues depuis d'autres fichiers, perdent `private` (visibilité module interne). L'initialiseur memberwise de `FocusScreen` reste utilisable par `ContentView.swift` (appel vérifié par le build).
+- **Projet Xcode :** dossier `Aevora/` en groupe synchronisé ; aucun changement de `project.pbxproj`.
+- **Build :** `BuildProject` macOS, schéma `Aevora`, destination « My Mac » : **réussi**, aucune erreur. `BuildProject` iOS, destination « iPhone 17 » : **réussi**, aucune erreur.
+- **Tests :** `RunAllTests`, plan `Aevora`, destination « iPhone 17 » : **533 réussis, 0 échec, 1 ignoré, 1 non exécuté** (`MacFocusSurfaceTests/miniWindowFrameRecoveryClampsOffscreenAndDisconnectedDisplays`, « No result »). Les tests n'ont pas été relancés sur macOS.
+- **Non vérifié :** rendu visuel et previews Xcode (non rendues), comportement à l'exécution hors tests, recette Focus et Tasks sur Mac, iPhone et iPad.
+
 ## Lot A5 (recette responsive et accessibilité du site public `website/`) — 21 décembre 2026
 
 - **Base :** `main` à `90ff311`. Site servi en local (`http.server` sur 127.0.0.1:8765), navigateur intégré. Aucune publication, aucun push, aucun workflow GitHub.
