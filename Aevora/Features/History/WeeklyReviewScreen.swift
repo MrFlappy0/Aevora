@@ -13,6 +13,7 @@ struct WeeklyReviewScreen: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.dismiss) private var dismiss
     @Environment(\.aevoraPalette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var weekOffset = -1
     @AppStorage("weeklyFocusGoalMinutes") private var weeklyGoal = 0
 
@@ -140,7 +141,7 @@ struct WeeklyReviewScreen: View {
                     Text(Duration.seconds(review.minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated)))
                         .font(.system(.largeTitle, design: .rounded).weight(.semibold).monospacedDigit())
                         .foregroundStyle(palette.textPrimary)
-                        .contentTransition(.numericText())
+                        .contentTransition(reduceMotion ? .identity : .numericText())
                     Text("\(review.sessions.count) sessions · \(review.activeDays) jours actifs")
                         .font(.subheadline)
                         .foregroundStyle(palette.textSecondary)
