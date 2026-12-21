@@ -1,3 +1,16 @@
+## Lots A2 (repli opaque et mouvement) et A4 (widgets et Live Activities en AX5) — 21 décembre 2026
+
+- **Base :** `main` à `51c33c2`. Commit A2 `68b92f7`, commit A4 : voir `git log` (message `fix(a11y): ...` ou `fix(widgets): ...`).
+- **A2, constat :** repli opaque déjà présent sur `aevoraFloatingChrome` (`AevoraSharedComponents.swift`, `reduceTransparency` ou contraste accru), `AevoraCardSurface` (macOS), `AevoraMacInspectorSurfaceModifier` (`AevoraDesignTokens.swift`) et sur les fonds Focus et History. Toutes les animations décoratives lisent `accessibilityReduceMotion` (`AevoraMotion`, `withAnimation(reduceMotion ? nil : …)`).
+- **A2, correction :** `Features/History/WeeklyReviewScreen.swift` : le compteur de durée (`.numericText()`) ne roule plus quand Reduce Motion est actif ; la valeur reste affichée.
+- **A2, non modifié :** animations qui portent une information (anneau du cadran, progression, état), conformément au lot.
+- **A4, corrections (`AevoraWidgets/`) :** libellés des boutons d'action « Suspendre / Reprendre » et « +5 min » (`AevoraWidgets.swift`) : `lineLimit(1)` et `minimumScaleFactor(0.8)` pour qu'ils ne débordent pas en grande taille. Vue Live Activity étendue, île de gauche (`AevoraLiveActivity.swift`) : `frame(height: 34)` devient `frame(minHeight: 34)`, pour que le texte qui grandit ne soit pas tronqué verticalement. Données, intents, moteur et Live Activity de verrouillage inchangés.
+- **A4, non modifié :** tailles fixes du compte à rebours (32, 27, 24 pt) et des cadrans : elles ne grandissent pas avec Dynamic Type, donc pas de débordement de ce fait.
+- **Build :** `BuildProject` macOS, scheme `Aevora` : **réussi**. Cible `AevoraWidgets` comprise dans le build (log : `Build target AevoraWidgets`). `BuildProject` iOS Simulator (iPhone 17) : **réussi**, nécessaire pour compiler le bloc `#if os(iOS)` modifié. Destination active rétablie sur « My Mac ».
+- **Tests :** `RunSomeTests` sur `DesignSystemTests` et `HistorySummaryTests` : **40/40 réussis**. Aucun test ne couvre les widgets ni la Live Activity.
+- **Non vérifié :** rendu AX5 des widgets et de la Live Activity (aucune preview ni capture produite), Reduce Motion et Reduce Transparency réels sur appareil ou simulateur, Dynamic Island, recette sur appareil.
+- **Contrats :** minuteur, snapshot format 4, schémas SwiftData, CloudKit, archives, `BackupScreen.swift` non touchés.
+
 ## Lots F4 (vue annuelle History) et A1 (Dynamic Type) — 21 décembre 2026
 
 - **Périmètre F4 :** `HistoryScreen.swift` (vue annuelle iPhone/iPad) et `HistoryHeatmapCard.swift` (vue annuelle Mac). Sélection de jour réconciliée avec les comptes quand filtre, période ou projet changent (une sélection disparue est effacée) ; état vide « Aucune session sur cette année » ; marge basse de 32 pt sous la barre flottante iPhone pour atteindre T4 et la fin d'année. Pas de nouvelle donnée, pas de changement de modèle SwiftData, de snapshot, de CloudKit ni d'archive.

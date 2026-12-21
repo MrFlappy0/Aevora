@@ -377,6 +377,8 @@ struct AevoraWidgetView: View {
                     Label(entry.snapshot.isRunning ? "Suspendre" : "Reprendre",
                           systemImage: entry.snapshot.isRunning ? "pause.fill" : "play.fill")
                         .font(.caption.weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                         .foregroundStyle(renderingMode == .fullColor ? palette.interactivePrimaryLabel : palette.textPrimary)
                 }
                 .controlSize(.small)
@@ -399,6 +401,8 @@ struct AevoraWidgetView: View {
                     )) {
                         Text("+5 min")
                             .font(.caption.weight(.semibold).monospacedDigit())
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)

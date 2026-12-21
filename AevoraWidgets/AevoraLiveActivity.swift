@@ -156,7 +156,7 @@ private struct IslandExpandedLeadingView: View {
                 }
             }
         }
-        .frame(height: 34, alignment: .leading)
+        .frame(minHeight: 34, alignment: .leading)
     }
 }
 
