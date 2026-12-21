@@ -1,4 +1,4 @@
-# PROJECT_CONTEXT — index opérationnel Codex
+# PROJECT_CONTEXT — index opérationnel
 
 ## Architecture iCloud V3 — candidate source 3.6; autorité V2 jusqu’au marqueur
 
@@ -82,11 +82,11 @@ Dépendances conditionnelles : uniquement si le comportement touché les travers
 
 | Contrat / besoin | Document et entrée |
 | --- | --- |
-| Snapshot/restauration, sauvegarde idempotente, migration, attribution/corbeille | [AGENTS.md](AGENTS.md) : TimerSessionModel, SessionHistoryStore, OrganizationModels |
-| Import/cloud, validation/conflits, référence atomique, exclusions | [AGENTS.md](AGENTS.md) : LocalBackup, CloudMerge/CloudSyncService |
-| Moteur/callback unique, snapshots publics et copies identiques, extension sans écriture, hôte isolé | [AGENTS.md](AGENTS.md) : TimerRuntime, TimerSurfaces, AevoraApp |
+| Snapshot/restauration, sauvegarde idempotente, migration, attribution/corbeille | [CLAUDE.md](CLAUDE.md) : TimerSessionModel, SessionHistoryStore, OrganizationModels |
+| Import/cloud, validation/conflits, référence atomique, exclusions | [CLAUDE.md](CLAUDE.md) : LocalBackup, CloudMerge/CloudSyncService |
+| Moteur/callback unique, snapshots publics et copies identiques, extension sans écriture, hôte isolé | [CLAUDE.md](CLAUDE.md) : TimerRuntime, TimerSurfaces, AevoraApp |
 | Signature, App Group, autonomie locale, réactivation des capacités | [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md) |
-| Développement futur | [ROADMAP.md](ROADMAP.md) ; invariants permanents : AGENTS |
+| Développement futur | [ROADMAP.md](ROADMAP.md) ; invariants permanents : CLAUDE |
 | Procédures, cas réellement exécutés, limites système | [VALIDATION.md](VALIDATION.md) |
 
 ## 6. Validation Index

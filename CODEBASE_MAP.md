@@ -227,7 +227,7 @@ Générée par `python3 scripts/generate-codebase-map.py`. Cette carte facilite 
 
 ## Documents de contrat
 
-- `AGENTS.md`
+- `CLAUDE.md`
 - `ACTIVE_SESSION_PROTOCOL.md`
 - `CURRENT_STATE.md`
 - `DESIGN_SYSTEM.md`
@@ -237,4 +237,3 @@ Générée par `python3 scripts/generate-codebase-map.py`. Cette carte facilite 
 - `RELEASE_WORKFLOW.md`
 - `ROADMAP.md`
 - `VALIDATION.md`
-- `DEVELOPER_TOOLCHAIN.md`

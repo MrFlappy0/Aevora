@@ -62,7 +62,6 @@
 		A31D0C000000000000000002 /* CHANGELOG.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CHANGELOG.md; sourceTree = "<group>"; };
 		B10C10D00000000000000001 /* Aevora-Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = "Aevora-Debug.xcconfig"; path = "Configuration/Aevora-Debug.xcconfig"; sourceTree = SOURCE_ROOT; };
 		BEBC35C7AC1D06F4EBA0117B /* AevoraWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AevoraWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		C00000000000000000001001 /* DEVELOPER_TOOLCHAIN.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = DEVELOPER_TOOLCHAIN.md; sourceTree = "<group>"; };
 		C00000000000000000001002 /* CODEBASE_MAP.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CODEBASE_MAP.md; sourceTree = "<group>"; };
 		C00000000000000000001003 /* RELEASE_READINESS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = RELEASE_READINESS.md; sourceTree = "<group>"; };
 		C00000000000000000001004 /* DESIGN_AUDIT.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = DESIGN_AUDIT.md; sourceTree = "<group>"; };
@@ -147,7 +146,6 @@
 			isa = PBXGroup;
 			children = (
 				B10C10D00000000000000001 /* Aevora-Debug.xcconfig */,
-				C00000000000000000001001 /* DEVELOPER_TOOLCHAIN.md */,
 				C00000000000000000001002 /* CODEBASE_MAP.md */,
 				C00000000000000000001003 /* RELEASE_READINESS.md */,
 				C00000000000000000001004 /* DESIGN_AUDIT.md */,

@@ -83,9 +83,9 @@ widget_files = files_under("AevoraWidgets/**/*.swift")
 website_files = files_under("website/**/*")
 tool_files = files_under("scripts/*", "ci_scripts/*")
 reference_docs = [ROOT / name for name in (
-    "AGENTS.md", "ACTIVE_SESSION_PROTOCOL.md", "CURRENT_STATE.md", "DESIGN_SYSTEM.md",
+    "ACTIVE_SESSION_PROTOCOL.md", "CURRENT_STATE.md", "DESIGN_SYSTEM.md",
     "ICLOUD_PRODUCTION.md", "LOCAL_DEVELOPMENT.md", "PROJECT_CONTEXT.md", "RELEASE_WORKFLOW.md",
-    "ROADMAP.md", "VALIDATION.md", "DEVELOPER_TOOLCHAIN.md",
+    "ROADMAP.md", "VALIDATION.md",
 ) if (ROOT / name).is_file()]
 
 fingerprint = hashlib.sha256()
