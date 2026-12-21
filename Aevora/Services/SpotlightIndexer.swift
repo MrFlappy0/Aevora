@@ -62,11 +62,6 @@ enum SpotlightIndexStatus: Equatable, Sendable {
     case indexed(itemCount: Int, updatedAt: Date)
     case failed(kind: FailureKind, detail: String, failedAt: Date)
 
-    var hasFailure: Bool {
-        if case .failed = self { return true }
-        return false
-    }
-
     func localizedShortStatus(bundle: Bundle = .main, locale: Locale = .current) -> String {
         switch self {
         case .idle, .disabled:

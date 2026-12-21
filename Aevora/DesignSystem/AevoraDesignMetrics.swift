@@ -9,7 +9,6 @@ enum AevoraSpacing {
     static let lg: CGFloat = 20
     static let xl: CGFloat = 24
     static let xxl: CGFloat = 32
-    static let xxxl: CGFloat = 48
 }
 
 enum AevoraRadius {
@@ -69,12 +68,7 @@ enum AevoraMotion {
 
     static func selectionTransition(reduceMotion: Bool) -> Animation? {
         reduceMotion ? nil : .snappy(duration: 0.18)
-    }
-
-    static func progressTransition(reduceMotion: Bool) -> Animation? {
-        reduceMotion ? nil : .easeInOut(duration: 0.25)
-    }
-}
+    }}
 
 extension FocusSemanticTone {
     var role: AevoraSemanticRole {

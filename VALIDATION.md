@@ -2864,3 +2864,21 @@ Le set Mac App Store contient désormais trois compositions Focus/Tasks/History 
 - Test ajouté : `WorkspaceMigrationTests.mergeUndoKeepsProtectedSessionAbsentFromSnapshot()`.
 - Vérifié : `BuildProject` (Aevora, build pour tests) **réussi** ; `RunSomeTests` sur `WorkspaceMigrationTests` et `OrganizationDataTests` : **27/27 réussis**.
 - Non vérifié : parcours réel d'annulation dans l'app (toggle d'un minuteur actif pendant une fusion), recette CloudKit ; aucun build macOS séparé ni validation SwiftPM relancée.
+
+## Lot D1 — nettoyage Periphery (2026-12-21) : bloqué, aucun code supprimé
+
+- Périmètre : candidats Periphery (75 dans les sources modifiées, sur 272) de I9 / plan D1.
+- Outil : Periphery 3.8.0 présent (`/opt/homebrew/bin/periphery`), non documenté dans PROJECT.md. Aucun rapport enregistré dans le dépôt ni dans `scratch/` : la liste n'est plus disponible.
+- Tentative : `periphery scan --project Aevora.xcodeproj --schemes Aevora --skip-build` échoue : `Failed to find index datastore at path: /Users/theo/Library/Caches/com.github.peripheryapp/DerivedData-ebaa8a99-a6e49c83-a6e49c83`. Sans `--skip-build`, Periphery lance une compilation (équivalent d'un `xcodebuild` CLI), interdite pendant un lot.
+- Décision : aucun symbole supprimé, aucun commit. Une liste de candidats établie à l'aveugle (grep seul) risquait des faux positifs sur données dynamiques, API de données et previews.
+- Pour débloquer : autoriser un build (BuildProject Xcode MCP) qui produit l'index, puis lancer Periphery avec `--skip-build --index-store-path <datastore du build>`.
+- Non vérifié : builds macOS / iOS Simulator et `RunAllTests` du lot (non lancés, rien à valider).
+
+### Lot D1 — résultat (mise à jour, 2026-12-21)
+
+- Index : un `BuildProject` macOS (schéma Aevora) a produit l'index ; Periphery 3.8.0 a été lancé avec `--skip-build --index-store-path` sur le DataStore de ce build. Résultat : **202** candidats dans l'ensemble du projet (et non 75 dans les seules sources modifiées).
+- Faux positifs écartés après grep : `menuDraft`, `menuDraftInitialized`, `context` (WorkspaceScreen), `showFinished`, `additionalVisibleSessions`, `sessionSortOrder`, `isTodayRestDay`, `formattedDuration(locale:)`, `compactStatusDescription`, `makeHistoryWorkspacePreviewContainer`, `makeWeeklyReviewPreview*`, `visualCaptureDirectory`, entre autres : ils ont des appelants.
+- **Supprimés (7, appelants vérifiés absents par grep) :** `AevoraDesignMetrics.xxxl`, `AevoraMotion.progressTransition(reduceMotion:)`, `FocusScreen.compactTimer`, `FocusScreen.badgeTitleKey`, `HistoryScreen.showsOverview`, `Int.formattedDuration` (propriété ; la variante `(locale:)` reste), `TitleValidation.utf8ByteCount`, `SpotlightIndexer.Status.hasFailure`.
+- **Laissés et pourquoi :** `DesignLab/` (D4), `BackupScreen`, minuteur (`TimerSessionModel`, `MenuTimerView`), CloudKit et archives V3, Shared Focus (protocole, journal, `SharedSessionStatusView` non appelé mais surface UI à décider), widgets et Live Activity (`AevoraWidgets`, `TimerSurfaceSnapshot`, tokens), intents, `AevoraAppearancePreference` (type à valeur `Int`, persistance possible), `HistoryProjectSummary.isTaskCompleted` et `HistorySummary.comparisonInterval` (membres stockés, init de tests ou de modèles), `HistoryScreen.timeZoneIdentifier` (paramètre d'init), `DurationDial` (paramètre `diameter`), clés `AppStorage` (`focusMinutes`, `spotlightIndexingEnabled`), et les `DesignSystem`/widget tokens (`surfaceTertiary`, documentés dans `DESIGN_SYSTEM.md`).
+- **Builds et tests :** `BuildProject` macOS (Aevora) **réussi** (deux fois : index puis fin de lot) ; `BuildProject` iOS Simulator (iPhone 17) **réussi** ; `RunAllTests` : **533 réussis, 0 échec, 1 ignoré, 1 non exécuté** (sur 535).
+- **Non vérifié :** le test `miniWindowFrameRecoveryClampsOffscreenAndDisconnectedDisplays` (non exécuté, Mac), les 202 candidats restants hors ces 8 (à trier dans un lot dédié), et tout parcours réel dans l'app.

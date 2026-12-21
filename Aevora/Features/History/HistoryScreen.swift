@@ -47,9 +47,6 @@ struct HistoryScreen: View {
     #endif
     @State private var heatmapYearOffset = 0
     @State private var hasWideMobileOverview = false
-    private var showsOverview: Bool {
-        !showsSessions && !showTrash
-    }
     @State private var deletingSession: PomodoroSession?
     @State private var operationError: String?
     @State private var projectFilter = ""

@@ -33,10 +33,6 @@ extension HistoryPeriod {
 }
 
 extension Int {
-    var formattedDuration: String {
-        formattedDuration(locale: .current)
-    }
-
     func formattedDuration(locale: Locale) -> String {
         let bundle = Bundle.aevoraLocalized(for: locale)
         if self < 60 { return String(localized: "\(self) min", bundle: bundle, locale: locale) }

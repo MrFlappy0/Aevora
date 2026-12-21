@@ -1303,25 +1303,6 @@ struct FocusScreen: View {
     }
     #endif
 
-    private var compactTimer: some View {
-        VStack(spacing: AevoraSpacing.sm) {
-            Text(Duration.seconds(displayedSeconds).formatted(.time(pattern: .minuteSecond)))
-                .font(.system(.largeTitle, weight: .light).monospacedDigit())
-                .foregroundStyle(palette.textPrimary)
-                .accessibilityLabel("Temps restant")
-                .accessibilityValue(
-                    FocusPresentation.accessibleRemainingDescription(
-                        seconds: displayedSeconds,
-                        isRunning: isRunning,
-                        locale: locale
-                    )
-                )
-            if presentation.isFocusDurationAdjustable {
-                Stepper("Durée : \(focusMinutes) min", value: $focusMinutes, in: AevoraDialScale.minMinutes...AevoraDialScale.maxMinutes)
-            }
-        }
-    }
-
     @ViewBuilder
     private func activeMetaRow(includeExtendButton: Bool) -> some View {
         let metaLayout = dynamicTypeSize.isAccessibilitySize
@@ -2284,10 +2265,6 @@ extension FocusPrimaryAction {
 }
 
 extension FocusPresentation {
-    var badgeTitleKey: LocalizedStringKey {
-        isBreak ? "Pause" : "Concentration"
-    }
-
     var pillStatusKey: LocalizedStringKey {
         if isPendingCompletionSave { return "Enregistrement à réessayer" }
         if isPaused { return "En pause" }

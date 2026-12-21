@@ -27,10 +27,6 @@ nonisolated enum TitleValidation {
         value.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    static func utf8ByteCount(_ value: String) -> Int {
-        normalize(value).utf8.count
-    }
-
     static func validateRequired(
         _ value: String,
         maxBytes: Int = maxUTF8Bytes
