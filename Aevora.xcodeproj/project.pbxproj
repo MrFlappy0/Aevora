@@ -68,7 +68,6 @@
 		C00000000000000000001005 /* CLOUDKIT_RELIABILITY_REPORT.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CLOUDKIT_RELIABILITY_REPORT.md; sourceTree = "<group>"; };
 		C00000000000000000001006 /* MANUAL_DEVICE_VALIDATION.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = MANUAL_DEVICE_VALIDATION.md; sourceTree = "<group>"; };
 		D267D9F44A173D80BED2E3AF /* AevoraTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AevoraTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		DD4F34BE1538C115C0B88825 /* AGENTS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AGENTS.md; sourceTree = "<group>"; };
 		E44AF84B30C06B4000CEB08D /* AevoraUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AevoraUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		E475469430BDDDE800EA433B /* CURRENT_STATE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CURRENT_STATE.md; sourceTree = "<group>"; };
 		E475472D30BDE3C400EA433B /* ACTIVE_SESSION_PROTOCOL.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = ACTIVE_SESSION_PROTOCOL.md; sourceTree = "<group>"; };
@@ -157,7 +156,6 @@
 				FDE27960F432239541ED4F90 /* AevoraTests */,
 				120A1A99EE039A717FC77169 /* Configuration */,
 				3918CD6832A8657773A5258B /* Package.swift */,
-				DD4F34BE1538C115C0B88825 /* AGENTS.md */,
 				2AF963A636F0EB829C39F730 /* PROJECT_CONTEXT.md */,
 				A17D1700C000000000000002 /* ICLOUD_PRODUCTION.md */,
 				692472AD49E104E7BA8720B8 /* ROADMAP.md */,
