@@ -291,7 +291,8 @@ struct BackupScreen: View {
                     guard try BackupStore.snapshot(in: ModelContext(context.container)) == after else {
                         throw SharedFocusError.conflict
                     }
-                    try BackupStore.apply(before, container: context.container, preferences: true, removeAbsent: true)
+                    try BackupStore.apply(before, container: context.container, preferences: true, removeAbsent: true,
+                                          protectedSessionIDs: CalendarCoordinator.shared.activeCloudProtectedIDs)
                 }
                 await SpotlightIndexer.sync(
                     enabled: spotlightIndexingEnabled,

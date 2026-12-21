@@ -402,10 +402,10 @@ nonisolated struct LocalBackup: Codable, Equatable, Sendable {
             entryIDs.reserveCapacity(backup.organization.count)
             for item in backup.organization { entryIDs.insert(item.sessionID) }
 
-            for item in sessions where item.sessionID.map({ !sessionIDs.contains($0) }) == true { context.delete(item) }
+            for item in sessions where item.sessionID.map({ !sessionIDs.contains($0) && !protectedSessionIDs.contains($0) }) == true { context.delete(item) }
             for item in tasks where !taskIDs.contains(item.id) { context.delete(item) }
             for item in projects where !projectIDs.contains(item.id) { context.delete(item) }
-            for item in entries where !entryIDs.contains(item.sessionID) { context.delete(item) }
+            for item in entries where !entryIDs.contains(item.sessionID) && !protectedSessionIDs.contains(item.sessionID) { context.delete(item) }
         }
         if var workspace = backup.workspace {
             workspace.details.removeAll { protectedSessionIDs.contains($0.id) }

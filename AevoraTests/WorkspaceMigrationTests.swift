@@ -329,6 +329,23 @@ struct WorkspaceMigrationTests {
         #expect(restored.preferences == before.preferences)
         #expect(restored.workspace == before.workspace)
     }
+
+    @Test func mergeUndoKeepsProtectedSessionAbsentFromSnapshot() throws {
+        let store = try container()
+        let defaultsName = "MergeUndoProtected.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: defaultsName))
+        defer { defaults.removePersistentDomain(forName: defaultsName) }
+        let before = try BackupStore.snapshot(in: ModelContext(store), defaults: defaults)
+        let protectedID = UUID()
+        store.mainContext.insert(PomodoroSession(title: "Active", startedAt: .distantPast, durationMinutes: 25, sessionID: protectedID))
+        try store.mainContext.save()
+
+        try BackupStore.apply(before, container: store, defaults: defaults, preferences: false, removeAbsent: true,
+                              protectedSessionIDs: [protectedID])
+
+        let restored = try BackupStore.snapshot(in: ModelContext(store), defaults: defaults)
+        #expect(restored.sessions.contains { $0.id == protectedID })
+    }
 }
 
 #if !SWIFT_PACKAGE
