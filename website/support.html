@@ -3,47 +3,95 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Practical help for Aevora Focus, History, optional iCloud sync, Calendar, backups and exports.">
-  <meta name="theme-color" content="#f6f8fb">
-  <meta property="og:title" content="Aevora Support">
-  <meta property="og:description" content="Practical help for Aevora Focus, History, iCloud and Calendar.">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://aevora.mrflappy.com/support.html">
   <title>Aevora Support</title>
+  <meta name="description" content="Help with Aevora focus sessions, History, iCloud sync and Calendar.">
+  <meta name="theme-color" content="#f6f5f1">
+  <meta name="color-scheme" content="light dark">
   <link rel="canonical" href="https://aevora.mrflappy.com/support.html">
   <link rel="icon" href="assets/icon.png" type="image/png">
-  <link rel="stylesheet" href="assets/site.css?v=2026-12-14-9">
-  <script src="assets/site.js?v=2026-12-14-5" defer></script>
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/site.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header class="site-header"><div class="shell header-inner">
-    <a class="brand" href="index.html"><img src="assets/icon.png" width="32" height="32" alt=""><span>Aevora</span></a>
-    <nav aria-label="Main navigation"><a href="index.html#experience">Focus</a><a href="index.html#history">History</a><a href="index.html#continuity">iCloud</a><a href="#faq" aria-current="page">Support</a></nav>
-    <a class="header-cta" href="mailto:aevora@mrflappy.com?subject=Aevora%20support">Email support</a>
-  </div></header>
-  <main id="main">
-    <section class="shell subpage">
-      <div class="subpage-intro"><p class="eyebrow">Help with Aevora</p><h1>Support</h1><p class="lead">Find practical help with Focus, History, iCloud, and Calendar. For a faster answer, include your app version, device, system version, and the steps that led to the issue.</p><a class="button primary" href="mailto:aevora@mrflappy.com?subject=Aevora%20support">Email support</a><p class="address"><a href="mailto:aevora@mrflappy.com">aevora@mrflappy.com</a></p></div>
-      <div class="support-layout">
-        <aside class="contact-card"><h2>Reporting a problem?</h2><p>Tell us what you expected, what happened, and the steps that reproduce it. A screenshot of the message can help.</p><p>Please leave private session notes, backups, Apple Account details, and credentials out of support requests.</p></aside>
-        <section class="faq" id="faq" aria-labelledby="faq-title"><p class="eyebrow">Answers and next steps</p><h2 id="faq-title">Common questions</h2>
-          <div class="faq-search"><label for="faq-search-input">Find an answer</label><input id="faq-search-input" type="search" placeholder="Try “iCloud” or “Calendar”" autocomplete="off"><p data-faq-status aria-live="polite">11 answers</p></div>
-          <details><summary>How do I adjust a running session?</summary><p>Use −5 or +5 minutes in Focus. The −5 control is available when more than five minutes remain. Changing the remaining time preserves the time already spent focusing.</p></details>
-          <details><summary>Can I use Aevora offline?</summary><p>Yes. The local timer, tasks, and History work offline. Changes that use iCloud wait for a connection. A cross-device Focus command can remain pending until Aevora confirms it.</p></details>
-          <details><summary>How does continuity between my devices work?</summary><p>Turn on optional iCloud sync on compatible devices using the same Apple Account. A command remains pending until Aevora confirms the resulting state. This feature follows your own devices; it is not team collaboration. Delivery timing depends on your network, device use, and Apple services.</p></details>
-          <details id="sync-delay" open><summary>Why hasn’t another device updated yet?</summary><p>Apple controls network delivery and background execution, so instant updates cannot be guaranteed. Open Aevora on both devices, check that they use the same Apple Account, and review Settings → iCloud for an actionable error or conflict. Do not repeat a command while it is pending.</p><p>Before changing sync settings, make a JSON backup on the devices that hold important data. If a message persists, <a href="mailto:aevora@mrflappy.com?subject=Aevora%20iCloud%20sync">contact support</a> with the app versions, device models, system versions, and the exact message. Keep local app data in place while investigating.</p></details>
-          <details><summary>Why is the iCloud switch unavailable?</summary><p>Aevora can require you to finish the current session and resolve pending cross-device commands before changing sync. Complete or save the active work, wait for a pending command to be confirmed, and then return to Settings → iCloud.</p></details>
-          <details><summary>What should I check before changing iCloud settings?</summary><p>Save a current JSON backup from each device that contains important data, make sure your devices use the intended Apple Account, and keep Aevora up to date. If you see a conflict or account warning, preserve local data and contact support before reinstalling the app or resetting anything.</p></details>
-          <details><summary>How do I restore a session from Trash?</summary><p>Open History and select Trash. On a smaller layout, Trash may be in the toolbar’s More menu. Open the deleted session’s menu, then choose Restore.</p></details>
-          <details><summary>Which export should I use?</summary><p>Use CSV to analyze session history in a spreadsheet. Use JSON for a restorable backup. JSON can include private notes; CSV excludes them. Keep exported files somewhere you control.</p></details>
-          <details><summary>Can I record work without starting the timer?</summary><p>Yes. Add a manual session in History with its start time, duration, and optional project or note. It saves as a normal History entry. Calendar is a separate, optional action.</p></details>
-          <details><summary>Can I add a note to a Calendar event?</summary><p>A session note can be included in Calendar event details through an explicit add or update action and setting. Existing events are not rewritten in bulk. People who can view the selected calendar may be able to read the note.</p></details>
-          <details><summary>Why is a session missing from Calendar?</summary><p>Check that Calendar is enabled in Aevora, that system permission is granted, and that the expected calendar is selected. If a Calendar action is available for that session, open its History details to review the status or add it manually.</p></details>
-        </section>
-      </div>
-    </section>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="index.html"><img src="assets/icon.png" width="30" height="30" alt="">Aevora</a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="index.html#focus">Focus</a>
+        <a href="index.html#history">History</a>
+        <a href="index.html#platforms">Platforms</a>
+        <a href="index.html#continuity">iCloud</a>
+        <a href="support.html" aria-current="page">Support</a>
+      </nav>
+      <a class="btn btn-primary header-cta" href="mailto:aevora@mrflappy.com">Email support</a>
+    </div>
+  </header>
+
+  <main id="main" class="shell page">
+    <p class="eyebrow">Support</p>
+    <h1>Help with Aevora.</h1>
+    <p class="lead">Find practical help with Focus, History, iCloud and Calendar. For a faster answer, include your app version, device, system version and the steps that led to the issue.</p>
+    <p style="margin-top:24px"><a class="btn btn-primary" href="mailto:aevora@mrflappy.com">Email aevora@mrflappy.com</a></p>
+
+    <div class="prose">
+      <p>Reporting a problem? Tell us what you expected, what happened and the steps that reproduce it. A screenshot of the message can help. Please leave private session notes, backups, Apple Account details and credentials out of support requests.</p>
+    </div>
+
+    <h2 id="faq" style="font-size:1.6rem;letter-spacing:-0.02em;margin:64px 0 24px">Common questions</h2>
+    <div class="faq" style="max-width:780px">
+      <details>
+        <summary>How do I adjust a running session?</summary>
+        <p>Use −5 or +5 minutes in Focus. The −5 control is available when more than five minutes remain. Changing the remaining time keeps the time already focused.</p>
+      </details>
+      <details>
+        <summary>Can I use Aevora offline?</summary>
+        <p>Yes. The local timer, tasks and History work offline. Changes that use iCloud wait for a connection. A cross-device Focus command can stay pending until Aevora confirms it.</p>
+      </details>
+      <details>
+        <summary>How does continuity between my devices work?</summary>
+        <p>Turn on optional iCloud sync on compatible devices that use the same Apple Account. A command stays pending until Aevora confirms the resulting state. This follows your own devices; it is not team collaboration. Delivery timing depends on your network, device use and Apple services.</p>
+      </details>
+      <details id="sync">
+        <summary>Why hasn’t another device updated yet?</summary>
+        <p>Apple controls network delivery and background execution, so instant updates cannot be guaranteed. Open Aevora on both devices, check that they use the same Apple Account, and review Settings → iCloud for an actionable error or conflict. Do not repeat a command while it is pending. Before you change sync settings, make a JSON backup on each device that holds important data. If the problem persists, contact support with the app versions, device models, system versions and the exact message. Keep local data in place while you investigate.</p>
+      </details>
+      <details>
+        <summary>Why is the iCloud switch unavailable?</summary>
+        <p>Aevora can require you to finish the current session and resolve pending cross-device commands before it changes sync. Complete or save the active work, wait for a pending command to be confirmed, then return to Settings → iCloud.</p>
+      </details>
+      <details>
+        <summary>What should I check before changing iCloud settings?</summary>
+        <p>Save a current JSON backup from each device with important data, make sure your devices use the intended Apple Account, and keep Aevora up to date. If you see a conflict or account warning, keep local data and contact support before you reinstall the app or reset anything.</p>
+      </details>
+      <details>
+        <summary>How do I restore a session from Trash?</summary>
+        <p>Open History and select Trash. On a smaller layout, Trash may be in the toolbar’s More menu. Open the deleted session’s menu and choose Restore.</p>
+      </details>
+      <details>
+        <summary>Which export should I use?</summary>
+        <p>Use CSV to analyze session history in a spreadsheet. Use JSON for a restorable backup. JSON can include private notes; CSV excludes them. Keep exported files somewhere you control.</p>
+      </details>
+      <details>
+        <summary>Can I record work without starting the timer?</summary>
+        <p>Yes. Add a manual session in History with its start time, duration and optional project or note. It saves as a normal History entry. Calendar is a separate, optional action.</p>
+      </details>
+      <details>
+        <summary>Can I add a note to a Calendar event?</summary>
+        <p>A session note can be included in Calendar event details through an explicit add or update action and setting. Existing events are not rewritten in bulk. People who can view the selected calendar may see the note.</p>
+      </details>
+    </div>
   </main>
-  <footer class="site-footer"><div class="shell footer-inner"><a class="brand" href="index.html"><img src="assets/icon.png" width="32" height="32" alt=""><span>Aevora</span></a><p>Need more help? <a href="mailto:aevora@mrflappy.com">Email support</a></p><nav aria-label="Footer"><a href="index.html">Aevora</a><a href="privacy.html">Privacy</a></nav></div></footer>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <a class="brand" href="index.html" style="color:var(--ink)"><img src="assets/icon.png" width="24" height="24" alt="">Aevora</a>
+      <nav aria-label="Footer">
+        <a href="support.html">Support</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="mailto:aevora@mrflappy.com">Email</a>
+      </nav>
+    </div>
+  </footer>
 </body>
 </html>
