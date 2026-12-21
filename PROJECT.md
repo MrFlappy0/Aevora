@@ -7,7 +7,7 @@
 - Swift Package : Package.swift présent
 - Site : website/ (source unique, publication GitHub Pages)
 - Graphe : graphify-out/GRAPH_REPORT.md disponible
-- Règles projet : swift.md
+- Règles projet : .claude/rules/swift.md
 <!-- auto:end -->
 
 ## Projet
