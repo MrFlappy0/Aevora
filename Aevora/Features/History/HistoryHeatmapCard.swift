@@ -248,6 +248,11 @@ struct HistoryHeatmapCard: View {
             }
         }
         .onChange(of: yearOffset) { _, _ in selectedDay = nil }
+        .onChange(of: days) { _, newDays in
+            selectedDay = selectedDay.flatMap { picked in
+                newDays.first { $0.date == picked.date }
+            }
+        }
     }
 }
 #endif

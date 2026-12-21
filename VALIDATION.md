@@ -1,3 +1,12 @@
+## Lots F4 (vue annuelle History) et A1 (Dynamic Type) — 21 décembre 2026
+
+- **Périmètre F4 :** `HistoryScreen.swift` (vue annuelle iPhone/iPad) et `HistoryHeatmapCard.swift` (vue annuelle Mac). Sélection de jour réconciliée avec les comptes quand filtre, période ou projet changent (une sélection disparue est effacée) ; état vide « Aucune session sur cette année » ; marge basse de 32 pt sous la barre flottante iPhone pour atteindre T4 et la fin d'année. Pas de nouvelle donnée, pas de changement de modèle SwiftData, de snapshot, de CloudKit ni d'archive.
+- **Périmètre A1 :** tailles fixes `system(size: 10)` remplacées par `caption2` (annotations de barres et graduations des graphiques History) : `HistoryScreen.swift` 1050, 2312, 2519, 2559, 2572. Non modifiés, faute de capture AX5 : `DurationDial.swift` (géométrie du cadran), `MacFocusControls.swift`, `AevoraSharedComponents.swift`.
+- **Build :** `BuildProject` macOS via MCP, scheme `Aevora` : **réussi**, aucune erreur (un seul build de lot).
+- **Tests :** `RunSomeTests` sur `HistorySummaryTests` et `HistoryPerformanceTests` (cible `AevoraTests`) : **29/29 réussis**.
+- **Non vérifié :** rendu AX5 clair/sombre iPhone et iPad, Q4 sous la barre flottante, état vide annuel en rendu, sélection annuelle au toucher, VoiceOver, recette sur appareil. Aucune preview Xcode ni capture produite dans ce lot. Chaînes nouvelles à synchroniser dans `.xcstrings` si la validation statique les signale.
+- **Contrats :** minuteur, snapshot format 4, schémas SwiftData, CloudKit, archives, `BackupScreen.swift` non touchés.
+
 ## Lot F1 — découpage de `HistoryScreen.swift` — 21 décembre 2026
 
 - **Périmètre :** découpage pur, sans changement de comportement ni d'API publique. `HistoryScreen.swift` passe de 4 519 à 3 259 lignes. Vues déplacées dans `Aevora/Features/History/` : `HistoryTitleEditor.swift` (éditeur de titre et sa prévisualisation), `HistoryExport.swift` (CSV, document et feuille de rapport), `HistorySessionRow.swift` (ligne de session), `HistoryFormatting.swift` (extensions `HistoryPeriod` et `Int`), `HistoryHeatmapListView.swift`, `HistoryHeatmapCard.swift` (macOS), `HistorySessionsWorkspace.swift` (macOS), `ManualSessionSheet.swift` (`ManualSessionStore` et feuille de saisie manuelle). Les types déplacés perdent `private` (visibilité module interne), sans autre modification de code.

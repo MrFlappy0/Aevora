@@ -1047,7 +1047,7 @@ struct HistoryScreen: View {
                         .annotation(position: .top, spacing: 4) {
                             if showAnnotations && day.minutes > 0 {
                                 Text(verbatim: "\(day.minutes)")
-                                    .font(.system(size: 10, weight: isSelected ? .semibold : .regular).monospacedDigit())
+                                    .font(.caption2.weight(isSelected ? .semibold : .regular).monospacedDigit())
                                     .foregroundStyle(isSelected ? palette.statusText(for: .focus) : palette.textTertiary)
                             }
                         }
@@ -1316,6 +1316,8 @@ struct HistoryScreen: View {
                             )
                             .padding(.horizontal, AevoraPlatformMetrics.contentHorizontalMargin)
                             .padding(.vertical, AevoraSpacing.md)
+                            // Marge sous la barre flottante : le T4 et la fin d'année restent atteignables.
+                            .padding(.bottom, AevoraSpacing.xxl)
                         }
                         .background(palette.canvas)
                     }
@@ -2309,7 +2311,7 @@ struct HistoryScreen: View {
                         .annotation(position: .top, spacing: 4) {
                             if showAnnotations && day.minutes > 0 {
                                 Text(verbatim: "\(day.minutes)")
-                                    .font(.system(size: 10, weight: isSelected ? .semibold : .regular).monospacedDigit())
+                                    .font(.caption2.weight(isSelected ? .semibold : .regular).monospacedDigit())
                                     .foregroundStyle(isSelected ? palette.statusText(for: .focus) : palette.textTertiary)
                             }
                         }
@@ -2516,7 +2518,7 @@ struct HistoryScreen: View {
                             AxisValueLabel {
                                 if let m = value.as(Int.self) {
                                     Text(verbatim: "\(m)m")
-                                        .font(.system(size: 10).monospacedDigit())
+                                        .font(.caption2.monospacedDigit())
                                         .foregroundStyle(palette.textTertiary)
                                 }
                             }
@@ -2556,7 +2558,7 @@ struct HistoryScreen: View {
                             AxisValueLabel {
                                 if let hour = value.as(Int.self) {
                                     Text("\(hour) h")
-                                        .font(.system(size: 10).monospacedDigit())
+                                        .font(.caption2.monospacedDigit())
                                         .foregroundStyle(palette.textSecondary)
                                 }
                             }
@@ -2569,7 +2571,7 @@ struct HistoryScreen: View {
                             AxisValueLabel {
                                 if let m = value.as(Int.self) {
                                     Text(verbatim: "\(m)m")
-                                        .font(.system(size: 10).monospacedDigit())
+                                        .font(.caption2.monospacedDigit())
                                         .foregroundStyle(palette.textTertiary)
                                 }
                             }
@@ -2822,6 +2824,13 @@ struct HistoryScreen: View {
                         }
                     }
 
+                    if activeDays == 0 {
+                        Text("Aucune session sur cette année. Les jours actifs apparaîtront ici.")
+                            .font(.caption)
+                            .foregroundStyle(palette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
                     if !showsHeatmapList && !quarterTargets.isEmpty {
                         if dynamicTypeSize.isAccessibilitySize {
                             LazyVGrid(
@@ -3005,6 +3014,12 @@ struct HistoryScreen: View {
                         .foregroundStyle(palette.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+            }
+        }
+        // Une sélection périmée (filtre ou période changé) reprend les comptes à jour, ou disparaît.
+        .onChange(of: days) { _, newDays in
+            selectedHeatmapDay = selectedHeatmapDay.flatMap { picked in
+                newDays.first { $0.date == picked.date }
             }
         }
     }
