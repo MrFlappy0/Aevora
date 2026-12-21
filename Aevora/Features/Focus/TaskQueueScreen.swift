@@ -903,11 +903,11 @@ private struct TaskQueuePreview: View {
 }
 
 #Preview("File — petite fenêtre") {
-    TaskQueuePreview().frame(width: 360, height: 480)
+    TaskQueuePreview().frame(width: 480, height: 480)
 }
 
 #Preview("File — grands textes") {
-    TaskQueuePreview().environment(\.dynamicTypeSize, .accessibility5).frame(width: 360, height: 600)
+    TaskQueuePreview().environment(\.dynamicTypeSize, .accessibility5).frame(width: 480, height: 600)
 }
 
 /// Read-only inspection has no draft or persistence owner; editing stays in TaskEditor.

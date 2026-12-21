@@ -1,3 +1,14 @@
+## Lots A3 (libellés VoiceOver et gestes) et F5 (Tasks Mac, largeur minimale) — 21 décembre 2026
+
+- **Base :** `main` à `f713726`.
+- **A3, constat (`TaskQueueScreen.swift`, `DurationDial.swift`, `MenuPreparationView.swift`) :** les deux `swipeActions` iOS (`:794`, `:800`) portent un libellé texte (« Préparer », « Terminer »/« Rouvrir ») et ont une alternative dans le menu de ligne (`:752`, Préparer, Détails, Modifier, Terminer, Monter, Descendre). Le menu contextuel Mac (`:380`) couvre les mêmes actions. L'indicateur de ligne a un `accessibilityLabel` (« Préparer … ») ; le cadran expose libellé, valeur et `accessibilityAdjustableAction` ; les boutons icônes de `MenuPreparationView` ont des libellés. **Aucun défaut trouvé, aucun changement de code.**
+- **F5, correction :** previews « File — petite fenêtre » et « File — grands textes » passées de 360 pt à 480 pt de large (minimum de fenêtre Mac, `ContentView.swift:181`). À 360 pt la table (colonnes 132 + 82 + 132 pt minimum) ne tenait pas.
+- **F5, non corrigé :** rognage éventuel du premier rang de la table Mac (`TaskQueueScreen.swift:289`, `.padding(.top, 4)`). Aucun défaut prouvé par lecture ; à trancher sur capture Mac réelle.
+- **Build :** `BuildProject` macOS, scheme `Aevora` : **réussi**. Pas de build iOS (aucun changement de code iOS : seuls des nombres de previews, sous `#Preview`, ont changé).
+- **Tests :** `RunSomeTests` sur `TaskWorkspaceFilterTests` et `MacProductionRenderingTests` (cible `AevoraTests`) : **10/10 réussis**.
+- **Non vérifié :** VoiceOver réel sur les swipes et le cadran ; rendu de la table Mac à 480 pt de large ; capture du premier rang ; recette sur appareil.
+- **Contrats :** minuteur, snapshot format 4, schémas SwiftData, CloudKit, archives, `BackupScreen.swift` non touchés.
+
 ## Lots A2 (repli opaque et mouvement) et A4 (widgets et Live Activities en AX5) — 21 décembre 2026
 
 - **Base :** `main` à `51c33c2`. Commit A2 `68b92f7`, commit A4 : voir `git log` (message `fix(a11y): ...` ou `fix(widgets): ...`).
