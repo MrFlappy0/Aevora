@@ -1,3 +1,12 @@
+## Lot F1 — découpage de `HistoryScreen.swift` — 21 décembre 2026
+
+- **Périmètre :** découpage pur, sans changement de comportement ni d'API publique. `HistoryScreen.swift` passe de 4 519 à 3 259 lignes. Vues déplacées dans `Aevora/Features/History/` : `HistoryTitleEditor.swift` (éditeur de titre et sa prévisualisation), `HistoryExport.swift` (CSV, document et feuille de rapport), `HistorySessionRow.swift` (ligne de session), `HistoryFormatting.swift` (extensions `HistoryPeriod` et `Int`), `HistoryHeatmapListView.swift`, `HistoryHeatmapCard.swift` (macOS), `HistorySessionsWorkspace.swift` (macOS), `ManualSessionSheet.swift` (`ManualSessionStore` et feuille de saisie manuelle). Les types déplacés perdent `private` (visibilité module interne), sans autre modification de code.
+- **Projet Xcode :** dossier `Aevora/` en groupe synchronisé ; aucun changement de `project.pbxproj`.
+- **Build :** `BuildProject` macOS via MCP, scheme `Aevora` : **réussi**, aucune erreur.
+- **Tests :** `RunSomeTests` sur `HistorySummaryTests` et `HistoryPerformanceTests` (cible `AevoraTests`) : **29/29 réussis**.
+- **Non vérifié :** rendu visuel et captures iPhone/iPad, prévisualisations Xcode (non rendues), comportement à l'exécution hors tests, recette History sur appareil.
+- **Contrats :** attribution au jour local de départ, export CSV, format d'archive, SwiftData et CloudKit non touchés. `BackupScreen.swift` non modifié.
+
 ## Revue F3 (minuteur, Tasks, Shared Focus) et F6 (import/export) — 21 décembre 2026
 
 - **Base et périmètre :** `main` à `6c3f98b`, aucun code modifié, aucun build, aucun test lancé (revue par lecture, consigne du lot). Validation **non exécutée** : `FocusCommandTests`, `TimerSessionTests`, `OrganizationDataTests`, `WorkspaceMigrationTests`, à lancer par `RunSomeTests` (MCP Xcode) lors du prochain lot de code.
