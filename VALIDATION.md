@@ -1,3 +1,24 @@
+## Lot A5 (recette responsive et accessibilité du site public `website/`) — 21 décembre 2026
+
+- **Base :** `main` à `90ff311`. Site servi en local (`http.server` sur 127.0.0.1:8765), navigateur intégré. Aucune publication, aucun push, aucun workflow GitHub.
+- **Pages vues :** `index.html`, `support.html`, `privacy.html`. Largeurs 375, 768 et 1440 px (la passe 320 px du plan n'a pas été faite).
+- **Débordement horizontal :** 375 et 1440 px sans débordement. **768 px : débordement de 8 px** causé par `.hero-visual .phone` (positionnement `right: -2%`), corrigé (`website/assets/site.css`, media 960 px : `.hero { overflow-x: clip }`, `.hero-visual .phone { right: 0 }`). Après correction : `scrollWidth` = 768 px.
+- **Contraste (WCAG AA, mesuré en JS sur le texte rendu, clair et sombre) :**
+  - `.total` « 8h 35m » hérité de la couleur de bande (quasi blanc sur carte blanche, 1,14:1) : corrigé, `color: var(--ink)`.
+  - Légendes et définitions dans les bandes sombres (`figcaption`, `dd` de `.sync-list`) en gris clair sur fond nuit (3,13:1) : corrigé, `#aab1c2` ciblé (`.band .showcase figcaption`, `.band .sync-list dd`). Un essai avec `--muted` dans `.band` a été annulé : il cassait les légendes de la carte History (2,15:1).
+  - Onglets « iPhone » et « iPad » en texte clair sur fond clair (1,05:1) : corrigé (`.tab` en `--ink`, bordure `--muted`).
+  - Titre « Mac » du panneau sombre en encre sombre en mode clair (1,04:1) : corrigé (`.panel h3`).
+  - Après correction : aucun texte sous le seuil, en clair (375 px) et en sombre (375 px).
+- **Libellés ARIA :** `aria-label` posé sur des `div` sans rôle (`.timer`, `.hero-visual`, `.languages`) : ajout de `role="group"` (`website/index.html`). Vérifié : aucun `div[aria-label]` sans rôle.
+- **Focus :** anneau bleu `#3352d6` sur fond nuit à faible contraste (environ 2:1) : ajout de `.band :focus-visible { outline-color: #9db0ff }`, vérifié par calcul de style.
+- **Structure :** `lang="en"` sur les 3 pages ; `h1` unique puis `h2` et `h3` dans l'ordre ; images avec `alt` (aucune image sans `alt`) ; liens et boutons avec un nom accessible ; `tabindex` : seuls les onglets ont un `tabindex` (roving, flèches gérées par `site.js`) ; `#sync` présent sur `support.html`.
+- **Liens :** aucun lien vers `Delivery/`, aucun lien externe hors `aevora.mrflappy.com` et `mailto:`. Les assets référencés existent. `CNAME`, `robots.txt`, `sitemap.xml` non modifiés.
+- **Constat non modifié :** sous 680 px, `.site-nav` est masqué (`display: none`) : Focus, History, Platforms, iCloud et Support ne sont plus accessibles sur téléphone (le pied de page garde Support et Privacy). Changement de structure, hors périmètre A5.
+- **Constat non modifié :** `.DS_Store` présent dans `website/` sur le disque, non suivi par git (non publié).
+- **Non vérifié :** 320 px ; parcours clavier réel (ordre de focus seulement lu dans le DOM et via `tabindex`, pas parcouru au Tab) ; lecteur d'écran (VoiceOver) ; `prefers-reduced-motion` réel ; Safari/iOS (rendu testé dans le moteur du navigateur intégré seulement) ; liens publiés (site local seulement).
+- **Build :** non (aucun code Swift touché). **Tests :** non.
+- **Contrats :** minuteur, snapshot, SwiftData, CloudKit, archives, `Delivery/`, `CNAME` non touchés.
+
 ## Lots A3 (libellés VoiceOver et gestes) et F5 (Tasks Mac, largeur minimale) — 21 décembre 2026
 
 - **Base :** `main` à `f713726`.
