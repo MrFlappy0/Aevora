@@ -58,7 +58,7 @@ Les sorties exactes, dates, appareils et limites sont dans [VALIDATION.md](VALID
 
 - Prochaines actions : [ROADMAP.md](ROADMAP.md) et [HANDOFF.md](HANDOFF.md).
 - Preuves et résultats historiques : [VALIDATION.md](VALIDATION.md).
-- Risques iCloud : [CLOUDKIT_RELIABILITY_REPORT.md](CLOUDKIT_RELIABILITY_REPORT.md) et [MANUAL_DEVICE_VALIDATION.md](MANUAL_DEVICE_VALIDATION.md).
+- Risques iCloud : [CLOUDKIT_RELIABILITY_REPORT.md](docs/archive/CLOUDKIT_RELIABILITY_REPORT.md) et [MANUAL_DEVICE_VALIDATION.md](MANUAL_DEVICE_VALIDATION.md).
 - Revue de conception : [DESIGN_AUDIT.md](DESIGN_AUDIT.md).
 - Contrats d’architecture et de données : [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md), [ACTIVE_SESSION_PROTOCOL.md](ACTIVE_SESSION_PROTOCOL.md) et [ICLOUD_PRODUCTION.md](ICLOUD_PRODUCTION.md).
 

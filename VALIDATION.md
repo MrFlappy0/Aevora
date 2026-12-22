@@ -1,3 +1,12 @@
+## Lot D5 — tri des documents : archivage du rapport CloudKit — 22 décembre 2026
+
+- **Inventaire :** 21 documents à la racine et 3 entrées dans `docs/` (`PLAN_AMELIORATION.md`, `assets/`, `third_party_licenses/`), plus `docs/archive/` déjà en place. Les documents canoniques (`PROJECT.md`, `CLAUDE.md`, `VALIDATION.md`, `CURRENT_STATE.md`, `ROADMAP.md`, `DESIGN_SYSTEM.md`, `VISUAL_RENAISSANCE.md`, `CODEBASE_MAP.md`, `docs/PLAN_AMELIORATION.md`) ne bougent pas.
+- **Archivé :** `CLOUDKIT_RELIABILITY_REPORT.md` → `docs/archive/CLOUDKIT_RELIABILITY_REPORT.md`. Instantané daté du 11 décembre 2026 ; les états courants sont dans `CURRENT_STATE.md` et `VALIDATION.md`. Index mis à jour dans `docs/archive/README.md`.
+- **Gardés malgré un doublon apparent :** `RELEASE_READINESS.md` (VALIDATION le déclare actif), `DESIGN_AUDIT.md` (point de décision humaine dans `ROADMAP.md` et le plan), `MANUAL_DEVICE_VALIDATION.md` (protocole à exécuter avant publication), `HANDOFF.md` (volatile, non référencé par design), `CHANGELOG.md`, `README.md`, `LOCAL_DEVELOPMENT.md`, `TRANSFORMATION_PROGRESS.md`.
+- **Liens corrigés :** `CURRENT_STATE.md` (lien vers le rapport), `docs/archive/CLOUDKIT_RELIABILITY_REPORT.md` (lien relatif vers `MANUAL_DEVICE_VALIDATION.md`), références textuelles dans `VALIDATION.md`, et le chemin de référence Xcode dans `Aevora.xcodeproj/project.pbxproj` (`path = docs/archive/CLOUDKIT_RELIABILITY_REPORT.md`, une ligne).
+- **Validation :** le `pbxproj` a changé ; un `BuildProject` macOS (My Mac) et un `BuildProject` iPhone 17 (simulateur) ont réussi en fin de lot. Le build iOS a pris 4 s, probablement incrémental. Les builds ne prouvent pas que la référence de fichier s'affiche correctement dans l'éditeur Xcode.
+- **Non fait :** `Archives/` à la racine (CONSOLIDATION_REPORT, audit-2026-11-30…) est hors périmètre de ce lot ; à trier dans un lot séparé.
+
 ## Lot D4 — `DesignLab/` : décision « garder » — 22 décembre 2026
 
 - **Décision :** `Aevora/DesignLab/` est conservé, sans suppression ni allègement de son contenu. Aucun changement dans `Aevora.xcodeproj/project.pbxproj`.
@@ -253,7 +262,7 @@ Cette section est le statut prioritaire du checkout local `codex/aevora-quality-
 - Plan Xcode `Aevora` relancé après l’ajout de l’assertion `retryAfter` : **447/447 tests réussis, 0 échec, 0 ignoré, 0 non exécuté**. Résumé : `/var/folders/nn/d8b6264x38l1tx7x8bnghnhr0000gn/T/ActionArtifacts/default/RunAllTests/A560D5EA-E0D7-4765-9FCE-47C92FBB8980.txt`; journal console : `/var/folders/nn/d8b6264x38l1tx7x8bnghnhr0000gn/T/ActionArtifacts/default/RunAllTests/test-console-log-2026-12-11T09-36-20+01-00.txt`; résultat : `/var/folders/nn/d8b6264x38l1tx7x8bnghnhr0000gn/T/ActionArtifacts/default/RunAllTests/Test-Aevora-2026.12.11_09-36-20-+0100.xcresult`.
 - Avant ce run complet, sélection CloudSync + Shared Focus : **60/60**. La validation finale complète inclut ensuite les nouvelles gardes d’interface; aucune de ces simulations n’est une transaction CloudKit réelle.
 - `git diff --check` passe. `python3 scripts/validate-static.py` passe : 1 134 clés localisées, 8 asset catalogs, 13 fichiers plist/entitlement/privacy/projet, 148 liens Markdown locaux, Swift 6 + concurrence stricte sur 4 cibles.
-- Les quatre audits indépendants (`cloudsync_audit`, `sharedfocus_audit`, `account_error_ux`, `independent_icloud_qa`) ont mené aux corrections décrites dans `CLOUDKIT_RELIABILITY_REPORT.md`.
+- Les quatre audits indépendants (`cloudsync_audit`, `sharedfocus_audit`, `account_error_ux`, `independent_icloud_qa`) ont mené aux corrections décrites dans `docs/archive/CLOUDKIT_RELIABILITY_REPORT.md`.
 - **Non testé/réel** : propagation et durée 60/38 sur Development, hors ligne/reprise entre appareils, changement de compte, APNs, quota, `retryAfter` serveur, entitlement signé et convergence. Sonde du 11/12 : Mac `available`, iPhone `noAccount`; aucune écriture CloudKit/APNs n’a été tentée.
 
 ## Recette ciblée physique, navigateur et CloudKit — 10–11 décembre
@@ -287,7 +296,7 @@ Journaux console associés : iPhone `/var/folders/nn/d8b6264x38l1tx7x8bnghnhr000
 
 - Les neuf compositions App Store courantes ont source existante, dimensions attendues et SHA-256 conformes au manifeste `Delivery/Visual Renaissance/App Store Kit/compositions.json`. Les 11 visuels précédents restent archivés avec SHA-256; aucun upload n’a été effectué.
 - Les nouvelles captures générées pendant les runs de cette section sont dans `Delivery/Visual Renaissance/Original Captures/`, notamment `Runtime Visual Kit 2026-12-10 v8`; elles ne remplacent pas automatiquement les sources actives de la galerie.
-- CloudKit/APNs : uniquement transports et simulations déterministes. Aucune propagation, latence, transaction, quota, `retryAfter` serveur, changement de compte réel ou convergence à deux appareils n’a été exécuté. Voir `CLOUDKIT_RELIABILITY_REPORT.md` et `MANUAL_DEVICE_VALIDATION.md`.
+- CloudKit/APNs : uniquement transports et simulations déterministes. Aucune propagation, latence, transaction, quota, `retryAfter` serveur, changement de compte réel ou convergence à deux appareils n’a été exécuté. Voir `docs/archive/CLOUDKIT_RELIABILITY_REPORT.md` et `MANUAL_DEVICE_VALIDATION.md`.
 - Site : réinspection navigateur locale finale sur trois pages et quatre largeurs documentée dans la section ci-dessus. L’audit clavier/lecteur d’écran reste partiel et aucun déploiement n’est revendiqué.
 
 **État global :** suites automatisées Mac/iPhone/iPad sans assertions échouées sur leurs cas applicables; le workflow ciblé iPhone physique passe. La recette manuelle physique et CloudKit réel restent partielles/non testées; la revue navigateur finale du site passe aux mesures consignées, sans audit clavier/VoiceOver complet. Aucun commit, push, tag, bump de version, TestFlight, upload, publication du site ou déploiement CloudKit Production.
