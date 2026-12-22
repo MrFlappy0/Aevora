@@ -47,6 +47,17 @@
 - **Build :** non (aucun code Swift touché). **Tests :** non.
 - **Contrats :** minuteur, snapshot, SwiftData, CloudKit, archives, `Delivery/`, `CNAME` non touchés.
 
+## Lot N1 (navigation principale du site sous 680 px) — 22 décembre 2026
+
+- **Constat A5 traité :** sous 680 px, `.site-nav` était masqué ; les cinq liens (Focus, History, Platforms, iCloud, Support) étaient inaccessibles sur téléphone.
+- **Correction (`website/assets/site.css`, sans JavaScript) :** à 680 px et moins, le bandeau passe sur deux lignes ; la marque et le bouton « Try the timer » restent sur la première, la navigation prend la seconde en ligne flexible. Les liens ont une cible de 44 px de haut (règle de base, donc aussi à 768 et 1440 px). Contenu, `CNAME`, domaine et structure HTML inchangés.
+- **Mesures (navigateur intégré, `http://127.0.0.1:8765`, `index.html` et `support.html`) :**
+  - 375 px : débordement nul (`scrollWidth` = 375), cinq liens sur une ligne, hauteur 44 px chacun, bandeau de 99 px.
+  - 768 px : débordement nul (768), cinq liens sur une ligne, hauteur 44 px, bandeau de 65 px.
+  - 1440 px : débordement nul (1440), cinq liens à 44 px, bandeau inchangé en largeur.
+- **Non vérifié :** parcours réel au Tab et VoiceOver (ordre DOM inchangé, liens natifs) ; 320 px ; Safari/iOS ; contraste : couleurs inchangées par ce lot, aucune nouvelle mesure.
+- **Build :** non (aucun code Swift touché). **Tests :** non.
+
 ## Lots A3 (libellés VoiceOver et gestes) et F5 (Tasks Mac, largeur minimale) — 21 décembre 2026
 
 - **Base :** `main` à `f713726`.
