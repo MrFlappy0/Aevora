@@ -1,3 +1,11 @@
+## Lot D4 — `DesignLab/` : décision « garder » — 22 décembre 2026
+
+- **Décision :** `Aevora/DesignLab/` est conservé, sans suppression ni allègement de son contenu. Aucun changement dans `Aevora.xcodeproj/project.pbxproj`.
+- **Constat de compilation :** le dossier fait partie de la cible `Aevora` par le groupe synchronisé `Aevora/`, sans exception ni référence explicite dans le projet. Ses 10 fichiers Swift sont entièrement encadrés par `#if DEBUG` : une configuration Release ne compile aucun de leur contenu.
+- **Pourquoi pas d'exclusion :** retirer le dossier de la cible de release demanderait une entrée `membershipExceptions` dans le groupe synchronisé. Le harness SwiftPM (`Package.swift`, cible `AevoraCore`) et `AevoraTests/MacProductionRenderingTests.swift` dépendent aussi de `DesignLabMacRenderer`. Le gain est nul (code déjà absent en Release) et le risque n'est pas négligeable : le changement n'est donc pas fait.
+- **Validation :** aucun build (projet inchangé). Inspection statique seule : gardes `#if DEBUG` vérifiées sur les 10 fichiers.
+- **Limite :** le code DesignLab reste dans les builds Debug et les tests. Une exclusion ou une suppression reste une décision humaine.
+
 ## Lot D2 — découpage de `FocusScreen.swift` et `TaskQueueScreen.swift` — 21 décembre 2026
 
 - **Périmètre :** découpage pur, sans changement de comportement ni d'API publique, ni de modèle SwiftData, de snapshot, de CloudKit ou d'archive. Code copié par plages de lignes ; seul changement : retrait de `private` sur les membres et types utilisés depuis un autre fichier.
