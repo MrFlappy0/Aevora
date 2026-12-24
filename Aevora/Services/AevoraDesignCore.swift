@@ -1,12 +1,5 @@
 import Foundation
 
-/// Appearance mode preference matching `@AppStorage("appearanceMode")`.
-nonisolated enum AevoraAppearancePreference: Int, CaseIterable, Sendable {
-    case automatic = 0
-    case light = 1
-    case dark = 2
-}
-
 /// Pure geometric and non-linear scale math for Aevora's 300° open-arc chronograph dial.
 nonisolated enum AevoraDialScale {
     static let minMinutes: Int = 1

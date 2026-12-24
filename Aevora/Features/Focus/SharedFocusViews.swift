@@ -1,27 +1,5 @@
 import SwiftUI
 
-/// The canonical shared controller owns all cross-device state and commands.
-struct SharedSessionStatusView: View {
-    var body: some View {
-        if let shared = CalendarCoordinator.shared.sharedFocus, shared.enabled {
-            if shared.blockingMessage != nil || shared.message != nil || shared.historyFailureMessage != nil || shared.hasPendingCommand
-                || shared.archiveReservationActive || !shared.available || shared.checkedAt == nil {
-                SharedFocusStatusView(controller: shared)
-            } else {
-                HStack(spacing: AevoraSpacing.xxs) {
-                    Image(systemName: "icloud")
-                        .accessibilityHidden(true)
-                    Text("Continuité iCloud")
-                }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .accessibilityElement(children: .combine)
-            }
-        }
-    }
-}
-
 struct SharedFocusStatusView: View {
     let controller: SharedFocusController
     @Environment(\.aevoraPalette) private var palette
