@@ -32,6 +32,7 @@ struct ContentView: View {
     @Environment(\.openSettings) private var openSettings
     @State private var sidebarVisibility: NavigationSplitViewVisibility = .automatic
     #endif
+    @State private var focusImmersed = false
 
     init(notificationManager: NotificationManager, calendarCoordinator: CalendarCoordinator) {
         self.notificationManager = notificationManager
@@ -84,15 +85,23 @@ struct ContentView: View {
     /// The day on the left, the timer on the right; the timer takes the whole stage once started.
     private var todayScreen: some View {
         GeometryReader { geometry in
-            let showsDay = geometry.size.width >= 860
+            let showsDay = !focusImmersed && geometry.size.width >= 620
                 && timerSession.state == .ready && timerSession.pendingCompletion == nil
             HStack(spacing: 0) {
                 if showsDay {
                     DayTimelineView(day: .now).frame(maxWidth: .infinity)
                     Divider()
                 }
-                focusScreen.frame(width: showsDay ? 400 : geometry.size.width)
+                focusScreen.frame(width: showsDay ? min(360, max(300, geometry.size.width * 0.34)) : geometry.size.width)
+                    .modifier(ImmersiveDark(active: focusImmersed))
             }
+        }
+        .onPreferenceChange(FocusImmersionKey.self) { immersed in
+            guard focusImmersed != immersed else { return }
+            focusImmersed = immersed
+            #if os(macOS)
+            sidebarVisibility = immersed ? .detailOnly : .all
+            #endif
         }
     }
 
@@ -175,10 +184,9 @@ struct ContentView: View {
                 Label("Aujourd’hui", systemImage: "timer").tag(AppRoute.focus)
                 Label("Plan", systemImage: "calendar").tag(AppRoute.plan)
                 Label("Statistiques", systemImage: "chart.bar").tag(AppRoute.statistics)
-                Label("Historique", systemImage: "list.bullet").tag(AppRoute.history)
+                Label("Sessions", systemImage: "list.bullet").tag(AppRoute.history)
                 Label("Projets", systemImage: "folder").tag(AppRoute.projects)
                 Label("Bilan", systemImage: "checkmark").tag(AppRoute.review)
-                Label("Réglages", systemImage: "gearshape").tag(AppRoute.settings)
                 SidebarProjects()
             }
             .safeAreaInset(edge: .bottom) { SidebarSyncFooter() }
@@ -221,7 +229,7 @@ struct ContentView: View {
             Tab("Statistiques", systemImage: "chart.bar", value: AppRoute.statistics) {
                 StatisticsScreen(onStartFocus: { sceneCoordinator.selectedRoute = .focus })
             }
-            Tab("Historique", systemImage: "clock", value: AppRoute.history) {
+            Tab("Sessions", systemImage: "list.bullet", value: AppRoute.history) {
                 HistoryScreen(onStartFocus: { sceneCoordinator.selectedRoute = .focus })
             }
             Tab("Réglages", systemImage: "gearshape", value: AppRoute.settings) { settingsScreen }
@@ -276,6 +284,7 @@ struct ContentView: View {
                 _ = sceneCoordinator.handleSpotlightActivity(activity, modelContext: modelContext)
             }
             #endif
+            .modifier(DemoSeed())
             .userActivity(FocusHandoffPayload.activityType, isActive: sceneCoordinator.selectedRoute.isHandoffEligible) { activity in
                 sceneCoordinator.configureHandoffActivity(activity)
             }

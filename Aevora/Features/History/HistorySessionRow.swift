@@ -5,9 +5,11 @@ import SwiftData
 struct SessionRow: View {
     let session: PomodoroSession
     let projectName: String?
+    var projectID: UUID? = nil
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.aevoraPalette) private var palette
+    @AppStorage("calendarEnabled") private var calendarEnabled = false
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
@@ -49,7 +51,7 @@ struct SessionRow: View {
                 }
 
                 Capsule()
-                    .fill(HistoryProjectColor.color(for: projectName))
+                    .fill(Color.aevoraProject(projectID))
                     .frame(width: 4)
                     .frame(maxHeight: isStacked ? 36 : 22)
                     .accessibilityHidden(true)
@@ -86,9 +88,9 @@ struct SessionRow: View {
                         .frame(width: 72, alignment: .trailing)
                 }
             }
-            SessionRecordedDetails(id: session.sessionID)
+            if calendarEnabled { SessionRecordedDetails(id: session.sessionID) }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 8)
         #if os(iOS)
         .accessibilityElement(children: .combine)
         #else

@@ -93,7 +93,7 @@ struct HistoryScreen: View {
 
     private var content: some View {
         screen(makeSnapshot())
-            .navigationTitle(showTrash ? "Corbeille" : "Historique")
+            .navigationTitle(showTrash ? "Corbeille" : "Sessions")
             .searchable(text: $searchText, prompt: "Rechercher une session")
             .confirmationDialog("Supprimer cette session ?", isPresented: Binding(get: { deletingSession != nil }, set: { if !$0 { deletingSession = nil } }), titleVisibility: .visible) {
                 if let session = deletingSession {
@@ -358,7 +358,7 @@ struct HistoryScreen: View {
 
     @ViewBuilder
     private func row(_ session: PomodoroSession, lookup: HistoryLookup) -> some View {
-        let sessionRow = SessionRow(session: session, projectName: lookup.projectName(session))
+        let sessionRow = SessionRow(session: session, projectName: lookup.projectName(session), projectID: UUID(uuidString: lookup.projectKey(session)))
         #if os(macOS)
         sessionRow
         #else

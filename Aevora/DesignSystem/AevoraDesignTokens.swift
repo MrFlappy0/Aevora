@@ -1,8 +1,5 @@
 // Shared token contract. Keep identical between Aevora/DesignSystem and AevoraWidgets.
 import SwiftUI
-#if os(macOS)
-import AppKit
-#endif
 
 enum AevoraSemanticRole: Equatable, Sendable {
     case focus
@@ -338,6 +335,29 @@ private struct AevoraPaletteEnvironmentModifier: ViewModifier {
     }
 }
 
+/// Tells the surrounding layout to step aside while a session fills the screen.
+struct FocusImmersionKey: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
+
+/// Turns the running session black without touching the window's own appearance.
+struct ImmersiveDark: ViewModifier {
+    let active: Bool
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    func body(content: Content) -> some View {
+        let scheme = active ? .dark : colorScheme
+        let palette = AevoraPalette(colorScheme: scheme, contrast: contrast, reduceTransparency: reduceTransparency)
+        content
+            .environment(\.colorScheme, scheme)
+            .environment(\.aevoraPalette, palette)
+            .background((active ? Color.black : .clear).ignoresSafeArea())
+    }
+}
+
 private struct AevoraSceneThemeModifier: ViewModifier {
     let appearanceMode: Int
     @Environment(\.colorScheme) private var systemColorScheme
@@ -345,6 +365,7 @@ private struct AevoraSceneThemeModifier: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
+        // A running session fills the screen in black, whatever the appearance setting.
         let explicitScheme = AevoraAppearanceMode.colorScheme(for: appearanceMode)
         let resolvedScheme = explicitScheme ?? systemColorScheme
         let palette = AevoraPalette(

@@ -13,8 +13,7 @@ struct FocusScreen: View {
     @Environment(\.openWindow) private var openWindow
     #if os(macOS)
     @Environment(\.openSettings) private var openSettings
-    @State var showsMacFocusInspector = true
-    @State var macPinnedControlsHeight: CGFloat = 0
+    @State var showsMacPreparation = false
     #endif
     #if os(iOS)
     @Environment(\.supportsMultipleWindows) private var supportsMultipleWindows
@@ -22,7 +21,7 @@ struct FocusScreen: View {
     @AppStorage("showFocusTips") var showFocusTips = true
     @AppStorage("onboardingGuideDismissed.v1") var onboardingGuideDismissed = false
     @AppStorage("showDurationPresets") var showDurationPresets = true
-    @AppStorage("immersionAutomatically") private var immersionAutomatically = false
+    @AppStorage("immersionAutomatically") private var immersionAutomatically = true
     @AppStorage("focusProfiles.v1") var storedProfiles = Data()
     @AppStorage("breakMinutes") var breakMinutes = 5
     @AppStorage("preferredFocusProfileID.v1") var preferredProfileID = ""
@@ -141,6 +140,19 @@ struct FocusScreen: View {
         }
     }
 
+    /// Starting with no title takes the next planned block, as the screen announces it.
+    func performPrimaryAction() {
+        if !isIntervalStarted, !isBreak, trimmedDraftTitle.isEmpty,
+           let next = PlanStore.shared.blocks(on: .now, calendar: .current).first(where: { $0.end > .now }) {
+            if let task = openTasks.first(where: { $0.title == next.title }) {
+                selectTask(task)
+            } else {
+                taskName = next.title
+            }
+        }
+        onStartPause()
+    }
+
     func clearDraftAndSelection() {
         selectedTaskID = ""
         taskName = ""
@@ -164,9 +176,11 @@ struct FocusScreen: View {
                 interactionHapticsEnabled
             }
             #endif
-            .navigationTitle(isBreak ? Text("Pause") : isIntervalStarted ? Text("Concentration") : Text(verbatim: ""))
+            .navigationTitle(isImmersed ? Text(verbatim: "") : isBreak ? Text("Pause") : isIntervalStarted ? Text("Concentration") : Text(verbatim: ""))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar(isImmersed ? .hidden : .automatic, for: .tabBar)
+            .toolbarColorScheme(isImmersed ? .dark : nil, for: .navigationBar)
             #else
             .onExitCommand {
                 if isImmersed { immersionOverride = false }
@@ -207,12 +221,6 @@ struct FocusScreen: View {
                     }
                     .help("Mini-minuteur")
                     .accessibilityLabel("Mini-minuteur")
-                }
-                ToolbarItem(placement: .automatic) {
-                    Button("Inspecteur de préparation", systemImage: "sidebar.right") {
-                        showsMacFocusInspector.toggle()
-                    }
-                    .help(showsMacFocusInspector ? "Masquer l’inspecteur" : "Afficher l’inspecteur")
                 }
                 #endif
                 if isIntervalStarted {
@@ -347,17 +355,10 @@ struct FocusScreen: View {
                 return .handled
             }
             #endif
+            .preference(key: FocusImmersionKey.self, value: isImmersed)
             .onChange(of: isIntervalStarted) { _, started in
                 if !started { immersionOverride = nil }
             }
         }
-        #if os(macOS)
-        .inspector(isPresented: Binding(
-            get: { showsMacFocusInspector && !isImmersed },
-            set: { if !isImmersed { showsMacFocusInspector = $0 } }
-        )) {
-            macFocusInspector
-        }
-        #endif
     }
 }

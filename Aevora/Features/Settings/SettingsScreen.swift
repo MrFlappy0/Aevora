@@ -18,7 +18,7 @@ struct SettingsScreen: View {
     @AppStorage("menuBarTimerEnabled.v1") private var menuBarTimerEnabled = true
     @AppStorage("miniTimerFloating.v1") private var miniTimerFloating = false
     #endif
-    @AppStorage("immersionAutomatically") private var immersionAutomatically = false
+    @AppStorage("immersionAutomatically") private var immersionAutomatically = true
     @Binding var focusMinutes: Int
     @Binding var breakMinutes: Int
     @Binding var appearanceMode: Int

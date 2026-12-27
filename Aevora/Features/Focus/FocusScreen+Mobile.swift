@@ -17,7 +17,7 @@ extension FocusScreen {
             let hasStackedBottomControls = presentation.primaryAction != nil && presentation.canAbandonOrFinish
             let measuredControlsHeight = hasStackedBottomControls ? mobileStackedControlsHeight : mobileSingleControlHeight
             let fallbackControlsHeight: CGFloat = isTaskFocused ? 0 : (hasStackedBottomControls ? 130 : 74)
-            let effectiveControlsHeight: CGFloat = isTaskFocused
+            let effectiveControlsHeight: CGFloat = isTaskFocused || (!isIntervalStarted && !hasPendingCompletion)
                 ? 0
                 : (measuredControlsHeight > 0 ? measuredControlsHeight : fallbackControlsHeight)
             let availableViewportHeight = max(0, geometry.size.height - effectiveControlsHeight)
@@ -55,7 +55,7 @@ extension FocusScreen {
                     }
                     return min(274, max(192, referenceHeight * 0.48))
                 }
-                let readyReserve: CGFloat = (showDurationPresets ? 210 : 160) + (hasCycleSection ? 96 : 0)
+                let readyReserve: CGFloat = 330
                 return min(260, max(184, referenceHeight - readyReserve))
             }()
             let dialSize = max(172, min(rawDialTarget, availableWidth))
@@ -81,7 +81,7 @@ extension FocusScreen {
                             VStack(spacing: stackSpacing) {
                                 sharedFocusAttention
                                 if !usesCompactTimer {
-                                    if !isIntervalStarted && !hasPendingCompletion { TodayMobileHeader() } else { header }
+                                    if !isIntervalStarted && !hasPendingCompletion { mobileTodayHeader } else { header }
                                 }
                                 if hasPendingCompletion {
                                     AevoraErrorBanner(
@@ -110,22 +110,20 @@ extension FocusScreen {
                                 )
                                 .frame(maxWidth: isAXLinearDial ? .infinity : nil)
 
-                                if showsMobileActiveMetaRow {
+                                if showsMobileActiveMetaRow && !isImmersed {
                                     activeMetaRow(includeExtendButton: true)
                                 }
                                 if !isImmersed, isBreak, !hasPendingCompletion, let completion {
                                     completionCard(completion, compactPadding: isTightLayout)
                                 }
-                                if !isIntervalStarted {
-                                    if showDurationPresets {
-                                        mobilePresetsGrid(availableWidth: geometry.size.width - (AevoraPlatformMetrics.contentHorizontalMargin * 2))
+                                if !isIntervalStarted && !hasPendingCompletion {
+                                    if showDurationPresets && !isBreak {
+                                        DurationSegments(presets: DurationPresets.read(durationPresets), minutes: $focusMinutes)
                                     }
-                                    mobilePreparationSummaryCard
-                                    if !onboardingGuideDismissed && showFocusTips && !usesCompactTimer && !dynamicTypeSize.isAccessibilitySize && !isTightLayout && !hasCycleSection && availableViewportHeight >= 565 {
-                                        mobileOnboardingStrip
-                                    }
+                                    controls(fullWidth: true)
+                                        .buttonBorderShape(.capsule)
                                 }
-                                if !isImmersed, let cycle {
+                                if !isImmersed, isIntervalStarted, let cycle {
                                     cycleProgress(cycle)
                                 }
                                 if !isIntervalStarted && !hasPendingCompletion {
@@ -154,8 +152,8 @@ extension FocusScreen {
                         .clipped()
                         .scrollDismissesKeyboard(.interactively)
                         .safeAreaInset(edge: .bottom, spacing: 0) {
-                            if !isTaskFocused {
-                                controls(fullWidth: true)
+                            if !isTaskFocused && (isIntervalStarted || hasPendingCompletion) {
+                                controls(fullWidth: true, includeExtendButton: isImmersed && !isBreak && !hasPendingCompletion)
                                     .padding(.horizontal, 24)
                                     .padding(.vertical, 12)
                                     .frame(maxWidth: 460)
@@ -191,6 +189,42 @@ extension FocusScreen {
                     }
                 }
             }
+        }
+    }
+
+    /// "Today", the day's total and what comes next; tapping the title opens the preparation.
+    private var mobileTodayHeader: some View {
+        let next = PlanStore.shared.blocks(on: .now, calendar: .current).first { $0.end > .now }
+        let title = !trimmedDraftTitle.isEmpty ? trimmedDraftTitle : next?.title ?? ""
+        return VStack(spacing: AevoraSpacing.md) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Aujourd’hui")
+                    .font(.largeTitle.weight(.bold))
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: AevoraSpacing.xs)
+                FocusTodaySummary(style: .compact)
+            }
+            Button {
+                showsMobilePreparation = true
+            } label: {
+                VStack(spacing: 4) {
+                    HStack(spacing: 6) {
+                        if title.isEmpty { Text("Choisir une tâche") } else { Text(verbatim: title) }
+                        Image(systemName: "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(palette.textSecondary)
+                    }
+                    .font(.title2.weight(.semibold))
+                    .foregroundStyle(palette.textPrimary)
+                    if trimmedDraftTitle.isEmpty, let next {
+                        Text("Ensuite, \(next.start.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale)))")
+                            .font(.subheadline)
+                            .foregroundStyle(palette.textSecondary)
+                    }
+                }
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity, minHeight: AevoraPlatformMetrics.minimumHitTarget)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
         }
     }
 
@@ -703,48 +737,6 @@ extension FocusScreen {
                 }
             }
         }
-    }
-
-    private var mobileOnboardingStrip: some View {
-        HStack(spacing: AevoraSpacing.xs) {
-            Button {
-                commandHapticTick += 1
-                showOnboardingGuide = true
-            } label: {
-                HStack(spacing: AevoraSpacing.xs) {
-                    Image(systemName: "sparkles")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(palette.symbolColor(for: .focus))
-                        .accessibilityHidden(true)
-                    Text("Bien démarrer · Guide rapide")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(palette.textPrimary)
-                        .lineLimit(1)
-                    Spacer(minLength: 4)
-                    Text("Ouvrir")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(palette.statusText(for: .focus))
-                }
-                .padding(.leading, AevoraSpacing.sm)
-                .frame(maxWidth: .infinity, minHeight: AevoraPlatformMetrics.minControlHeight)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-
-            Button {
-                commandHapticTick += 1
-                onboardingGuideDismissed = true
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(palette.textTertiary)
-                    .frame(width: AevoraPlatformMetrics.minimumHitTarget, height: AevoraPlatformMetrics.minimumHitTarget)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Ignorer le guide")
-        }
-        .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous))
     }
     #endif
 }

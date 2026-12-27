@@ -1,34 +1,6 @@
 import SwiftData
 import SwiftUI
 
-/// "Today" title, the day's total and what is planned next.
-struct TodayMobileHeader: View {
-    @Environment(\.locale) private var locale
-
-    var body: some View {
-        let next = PlanStore.shared.blocks(on: .now, calendar: .current).first { $0.end > .now }
-        VStack(spacing: AevoraSpacing.md) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Aujourd’hui")
-                    .font(.largeTitle.weight(.bold))
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: AevoraSpacing.xs)
-                FocusTodaySummary(style: .compact)
-            }
-            if let next {
-                VStack(spacing: 4) {
-                    Text(verbatim: next.title).font(.title2.weight(.semibold))
-                    Text("Ensuite, \(next.start.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale)))")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                .multilineTextAlignment(.center)
-                .accessibilityElement(children: .combine)
-            }
-        }
-    }
-}
-
 /// Done, meetings and planned work of the day in one grouped list.
 struct TodayAgenda: View {
     @Environment(\.aevoraPalette) private var palette

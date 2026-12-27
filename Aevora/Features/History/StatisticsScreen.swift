@@ -83,6 +83,9 @@ struct StatisticsScreen: View {
         NavigationStack {
             page(makeSnapshot())
                 .navigationTitle("Statistiques")
+                #if os(iOS)
+                .navigationBarTitleDisplayMode(.inline)
+                #endif
                 .toolbar {
                     ToolbarItem {
                         Button("Synthèse hebdomadaire", systemImage: "calendar") { showsWeeklyReview = true }

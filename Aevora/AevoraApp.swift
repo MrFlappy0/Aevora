@@ -131,7 +131,7 @@ import SwiftData
             .aevoraIsolatedStorage(Self.isolatedDefaults)
         }
         #if os(macOS)
-        .defaultSize(width: 900, height: 700)
+        .defaultSize(width: 1180, height: 780)
         .handlesExternalEvents(matching: ["*"])
         .commands {
             if !Self.isTestHost {

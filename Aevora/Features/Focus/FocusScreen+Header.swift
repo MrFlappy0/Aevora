@@ -50,7 +50,7 @@ extension FocusScreen {
         VStack(spacing: AevoraSpacing.sm) {
             if !isBreak && includeExtendButton {
                 metaLayout {
-                    shortenControlButton(minHeight: AevoraPlatformMetrics.minControlHeight)
+                    if !isImmersed { shortenControlButton(minHeight: AevoraPlatformMetrics.minControlHeight) }
                     Button("+5 min") {
                         commandHapticTick += 1
                         onAddTime()
@@ -81,7 +81,7 @@ extension FocusScreen {
 
     @ViewBuilder
     private var headerCaption: some View {
-        if isIntervalStarted && !isImmersed {
+        if isIntervalStarted {
             if let project = selectedProject, !isBreak, !isPaused, !hasPendingCompletion {
                 Text(verbatim: project.name)
                     .font(.subheadline)

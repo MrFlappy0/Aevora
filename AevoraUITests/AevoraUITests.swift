@@ -12,12 +12,12 @@ final class AevoraUITests: XCTestCase {
         let show = app.toolbars.buttons["Afficher la barre latérale"].firstMatch
         if show.exists { show.click() }
         let outline = app.outlines.firstMatch
-        let labels = ["Aujourd’hui", "Plan", "Statistiques", "Historique", "Réglages"].map { outline.staticTexts[$0].firstMatch }
+        let labels = ["Aujourd’hui", "Plan", "Statistiques", "Sessions", "Projets"].map { outline.staticTexts[$0].firstMatch }
         for label in labels { XCTAssertTrue(label.waitForExistence(timeout: 5)) }
         for label in labels.dropFirst() {
             XCTAssertEqual(label.frame.minX, labels[0].frame.minX, accuracy: 2)
         }
-        labels[4].click()
+        app.typeKey(",", modifierFlags: .command)
         let profiles = app.descendants(matching: .any)["settings.category.profiles"].firstMatch
         XCTAssertTrue(profiles.waitForExistence(timeout: 5), app.debugDescription)
     }
@@ -385,7 +385,7 @@ final class AevoraUITests: XCTestCase {
     @MainActor
     private func openHistorySessions(in app: XCUIApplication) {
         #if os(macOS)
-        let historyLabels = ["Historique", "History"]
+        let historyLabels = ["Sessions"]
         let sidebarItem = historyLabels
             .map { app.outlines.staticTexts[$0].firstMatch }
             .first(where: { $0.exists })
@@ -410,7 +410,7 @@ final class AevoraUITests: XCTestCase {
             }
         }
         #else
-        let historyLabels = ["Historique", "History"]
+        let historyLabels = ["Sessions"]
         let tabBarButton = historyLabels
             .map { app.tabBars.buttons[$0].firstMatch }
             .first(where: { $0.exists })

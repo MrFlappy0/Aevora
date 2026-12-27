@@ -1,17 +1,6 @@
 import SwiftUI
 import SwiftData
 
-/// System colors only, derived from the project name so they stay stable across launches.
-enum HistoryProjectColor {
-    static func color(for name: String?) -> Color {
-        guard let name, !name.isEmpty else { return .gray }
-        let colors: [Color] = [.blue, .purple, .teal, .pink, .green, .indigo]
-        // `hashValue` is seeded per process: use a deterministic hash instead.
-        let hash = name.unicodeScalars.reduce(UInt64(5381)) { ($0 &* 33) &+ UInt64($1.value) }
-        return colors[Int(hash % UInt64(colors.count))]
-    }
-}
-
 /// One pass over the organization entries: metadata by session, and the active/binned split.
 @MainActor
 struct HistoryLookup {

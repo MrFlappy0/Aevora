@@ -173,6 +173,8 @@ struct PlanScreen: View {
                     fill([today])
                 }
                 .disabled(openTasks.isEmpty)
+                .lineLimit(1)
+                .fixedSize()
             }
         }
         .buttonStyle(.bordered)
@@ -184,7 +186,7 @@ struct PlanScreen: View {
         let days = visibleDays
         let byDay = days.map { entries(on: $0) }
         let hours = PlanWindow.hours(for: byDay.flatMap { $0 }, calendar: calendar)
-        let minimum: CGFloat = 96
+        let minimum: CGFloat = 64
         let available = width - 44 - AevoraPlatformMetrics.contentHorizontalMargin * 2
         let columnWidth = max(minimum, available / CGFloat(days.count))
         return HStack(alignment: .top, spacing: 0) {

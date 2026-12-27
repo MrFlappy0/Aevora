@@ -5,11 +5,20 @@ extension FocusScreen {
     @ViewBuilder
     func controls(fullWidth: Bool, includeExtendButton: Bool = false) -> some View {
         let secondaryHeight = fullWidth ? AevoraPlatformMetrics.minControlHeight : AevoraPlatformMetrics.prominentControlHeight
-        if dynamicTypeSize.isAccessibilitySize || fullWidth {
+        if fullWidth && isImmersed && !dynamicTypeSize.isAccessibilitySize {
+            // Running full screen: one main button, the rest side by side under it.
+            VStack(spacing: AevoraSpacing.sm) {
+                primaryControlButton(fullWidth: true)
+                HStack(spacing: AevoraSpacing.sm) {
+                    if includeExtendButton { extendControlButton(minHeight: secondaryHeight) }
+                    if presentation.canAbandonOrFinish { finishControlButton(minHeight: secondaryHeight) }
+                }
+            }
+        } else if dynamicTypeSize.isAccessibilitySize || fullWidth {
             VStack(spacing: AevoraSpacing.sm) {
                 primaryControlButton(fullWidth: fullWidth)
                 if includeExtendButton {
-                    shortenControlButton(minHeight: secondaryHeight)
+                    if !isImmersed { shortenControlButton(minHeight: secondaryHeight) }
                     extendControlButton(minHeight: secondaryHeight)
                 }
                 if presentation.canAbandonOrFinish {
@@ -21,7 +30,7 @@ extension FocusScreen {
                 HStack(spacing: AevoraSpacing.sm) {
                     primaryControlButton(fullWidth: false)
                     if includeExtendButton {
-                        shortenControlButton(minHeight: secondaryHeight)
+                        if !isImmersed { shortenControlButton(minHeight: secondaryHeight) }
                         extendControlButton(minHeight: secondaryHeight)
                     }
                     if presentation.canAbandonOrFinish {
@@ -33,7 +42,7 @@ extension FocusScreen {
                     if includeExtendButton || presentation.canAbandonOrFinish {
                         HStack(spacing: AevoraSpacing.sm) {
                             if includeExtendButton {
-                                shortenControlButton(minHeight: secondaryHeight)
+                                if !isImmersed { shortenControlButton(minHeight: secondaryHeight) }
                                 extendControlButton(minHeight: secondaryHeight)
                             }
                             if presentation.canAbandonOrFinish {
@@ -51,7 +60,7 @@ extension FocusScreen {
         if presentation.primaryAction != nil {
             Button {
                 commandHapticTick += 1
-                onStartPause()
+                performPrimaryAction()
             } label: {
                 Label(actionTitle, systemImage: presentation.primaryActionSymbolName)
                     .labelStyle(.titleOnly)
