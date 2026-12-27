@@ -49,6 +49,7 @@ private actor ControlledCloudTransport: CloudArchiveTransporting {
         return ownerID
     }
     func setOwner(_ value: String) { ownerID = value }
+    func setRemote(_ value: LocalBackup) { remote = value; recordChangeTag = UUID().uuidString }
     func setNextOwnerError(_ error: Error?) { nextOwnerError = error }
     func setNextFetchError(_ error: Error?) { nextFetchError = error }
     func setIncrementalChangesEnabled(_ enabled: Bool) { incrementalChangesEnabled = enabled }
@@ -616,6 +617,54 @@ struct CloudSyncServiceTests {
         #expect(service.status == String(localized: "Une modification locale est en cours d’enregistrement. La synchronisation reprendra automatiquement."))
     }
 
+    @Test func oneConflictDoesNotBlockTheRestAndCanBeSettledLater() async throws {
+        let suite = "Aevora.CloudTests.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: directory) }
+        let shared = UUID()
+        var remote = emptyArchive()
+        remote.projects = [.init(id: shared, name: "Départ")]
+        let transport = ControlledCloudTransport(remote: remote)
+        let store = try container()
+        let service = CloudSyncService(defaults: defaults, identifier: "iCloud.test", transport: transport,
+                                       baselineURL: directory.appendingPathComponent("baseline.json"), canApplyArchive: { true })
+        service.configure(container: store)
+        defaults.set(true, forKey: "cloudSyncEnabled.v1")
+        await service.synchronize()
+
+        let local = try #require(try store.mainContext.fetch(FetchDescriptor<FocusProject>()).first)
+        local.name = "Mac"
+        let here = FocusProject(name: "Ajouté ici")
+        store.mainContext.insert(here)
+        try store.mainContext.save()
+        var other = try #require(await transport.remote)
+        other.projects = [.init(id: shared, name: "iPhone"), .init(id: UUID(), name: "Ajouté là-bas")]
+        await transport.setRemote(other)
+
+        await service.synchronize()
+
+        #expect(service.syncState == .conflict(count: 1))
+        var names = try #require(await transport.remote).projects.map(\.name)
+        #expect(Set(names) == ["iPhone", "Ajouté là-bas", "Ajouté ici"])
+        var here2 = try ModelContext(store).fetch(FetchDescriptor<FocusProject>()).map(\.name)
+        #expect(Set(here2) == ["Mac", "Ajouté là-bas", "Ajouté ici"])
+
+        // A later automatic pass keeps the conflict open without touching either side.
+        await service.synchronize()
+        #expect(service.conflictDetails.count == 1)
+        #expect(Set(try #require(await transport.remote).projects.map(\.name)) == Set(names))
+
+        let conflict = try #require(service.conflictDetails.first)
+        await service.synchronize(choices: [conflict.id: false])
+
+        #expect(service.conflicts.isEmpty)
+        names = try #require(await transport.remote).projects.map(\.name)
+        here2 = try ModelContext(store).fetch(FetchDescriptor<FocusProject>()).map(\.name)
+        #expect(Set(names) == ["Mac", "Ajouté là-bas", "Ajouté ici"])
+        #expect(Set(here2) == Set(names))
+    }
+
     @Test func remoteChangesApplyLocallyWithoutUploadingThemAgain() async throws {
         let suite = "Aevora.CloudTests.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: suite))
@@ -957,16 +1006,19 @@ struct CloudSyncServiceTests {
         #expect(service.syncState == .conflict(count: 1))
         #expect(service.conflictDetails.first?.localSummary == "60 min")
         #expect(service.conflictDetails.first?.remoteSummary == "38 min")
-        #expect(await transport.uploads == 0)
-        #expect(await transport.remoteAcknowledgements == 0)
+        // Each side keeps its own value until the choice is made.
+        let held = try #require(await transport.remote?.workspace?.portablePreferences?["focusMinutes"])
+        #expect(try PortablePreferences.decoded(held, key: "focusMinutes") as? Int == 38)
         #expect(try PortablePreferences.decoded(PortablePreferences.snapshot(defaults)["focusMinutes"]!, key: "focusMinutes") as? Int == 60)
+        let uploads = await transport.uploads
+        let acknowledgements = await transport.remoteAcknowledgements
 
         await service.synchronize(preferRemote: true)
-        #expect(await transport.uploads == 1)
+        #expect(await transport.uploads == uploads)
         #expect(try PortablePreferences.decoded(PortablePreferences.snapshot(defaults)["focusMinutes"]!, key: "focusMinutes") as? Int == 38)
         #expect(service.conflicts.isEmpty)
         #expect(service.syncState != .conflict(count: 1))
-        #expect(await transport.remoteAcknowledgements == 1)
+        #expect(await transport.remoteAcknowledgements == acknowledgements + 1)
     }
 
     @Test func transientRetrySurvivesServiceRecreationAndUptimeReset() async throws {

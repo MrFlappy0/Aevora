@@ -95,6 +95,7 @@ struct PlanDayColumn: View {
                     let width = proxy.size.width / CGFloat(item.laneCount)
                     let height = max(22, CGFloat(item.entry.minutes) / 60 * hourHeight - 2)
                     PlanBlockView(entry: item.entry, showsDetail: showsDetail)
+                        .modifier(MeetingActions(entry: item.entry))
                         .frame(width: max(0, width - 4), height: height)
                         .offset(x: CGFloat(item.lane) * width + 2, y: y(for: item.entry.start))
                 }
@@ -201,11 +202,7 @@ private struct PlanBlockView: View {
             }
         }
         .contentShape(shape)
-        .contextMenu {
-            if entry.kind == .planned {
-                Button("Supprimer le bloc", systemImage: "trash", role: .destructive, action: delete)
-            }
-        }
+        .modifier(PlannedBlockMenu(isPlanned: entry.kind == .planned, delete: delete))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(entry.title), \(entry.start.formatted(date: .omitted, time: .shortened)), \(FocusHours.text(entry.minutes)), \(kindName)"))
         .accessibilityActions {
@@ -233,5 +230,20 @@ private struct PlanBlockView: View {
 
     private func delete() {
         if let id = UUID(uuidString: entry.id) { PlanStore.shared.remove(id) }
+    }
+}
+
+private struct PlannedBlockMenu: ViewModifier {
+    let isPlanned: Bool
+    let delete: () -> Void
+
+    func body(content: Content) -> some View {
+        if isPlanned {
+            content.contextMenu {
+                Button("Supprimer le bloc", systemImage: "trash", role: .destructive, action: delete)
+            }
+        } else {
+            content
+        }
     }
 }

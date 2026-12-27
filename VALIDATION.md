@@ -1,3 +1,20 @@
+## Recette synchro sur deux appareils (iPhone et Mac) — à faire
+
+**État : à faire. Aucune étape n'a été jouée sur des appareils réels.** Préparation : même compte iCloud, même build sur les deux appareils, synchronisation activée, une sauvegarde exportée depuis chacun. Environnement CloudKit Development uniquement.
+
+| # | Étapes | Résultat attendu | Résultat |
+|---|--------|------------------|----------|
+| 1 | Sur chaque appareil, créer un projet, une session manuelle et un bloc du Plan. Synchroniser. | Tout apparaît des deux côtés, une seule fois. | |
+| 2 | Mettre les deux en mode avion. Créer des éléments différents sur chacun. Rétablir le réseau. | Union des éléments, aucun doublon. | |
+| 3 | Créer une session, forcer l'arrêt de l'app pendant l'envoi, rouvrir. | Session présente une fois sur les deux. | |
+| 4 | Hors ligne, renommer le même projet différemment, et créer un autre projet sur le Mac. Rétablir. | L'autre projet se synchronise. « À vérifier : 1 ». Chaque appareil garde sa version jusqu'au choix. | |
+| 5 | Choisir une version dans Réglages, iCloud. | La version choisie arrive sur les deux, le repère disparaît. | |
+| 6 | Supprimer un bloc du Plan sur l'iPhone, synchroniser les deux. | Le bloc disparaît du Mac et ne revient pas. | |
+| 7 | Fixer des budgets différents pour le même projet, l'un après l'autre. | La dernière saisie gagne, sans conflit. | |
+| 8 | Calendrier autorisé : ajouter un événement dans Calendrier. | Il apparaît dans Plan et Aujourd'hui ; « Préparer une session » et « Prévoir un bloc » fonctionnent ; l'événement n'est pas modifié. | |
+
+Limite connue : une version d'Aevora antérieure à ce lot ne reconnaît pas les blocs et budgets synchronisés. Mettre à jour tous les appareils avant d'activer la synchronisation.
+
 ## Lot D5 — tri des documents : archivage du rapport CloudKit — 22 décembre 2026
 
 - **Inventaire :** 21 documents à la racine et 3 entrées dans `docs/` (`PLAN_AMELIORATION.md`, `assets/`, `third_party_licenses/`), plus `docs/archive/` déjà en place. Les documents canoniques (`PROJECT.md`, `CLAUDE.md`, `VALIDATION.md`, `CURRENT_STATE.md`, `ROADMAP.md`, `DESIGN_SYSTEM.md`, `VISUAL_RENAISSANCE.md`, `CODEBASE_MAP.md`, `docs/PLAN_AMELIORATION.md`) ne bougent pas.

@@ -22,7 +22,7 @@ let package = Package(
                       "Features/History/HistoryScreen.swift", "Features/History/CalendarSessionPanel.swift", "Features/History/SessionRecordedDetails.swift", "Features/History/WeeklyReviewScreen.swift", "Features/Settings", "Services/CalendarManager.swift", "Services/CalendarCoordinator.swift"],
             sources: ["Services/SharedFocusProtocol.swift", "Services/AppPersistence.swift", "Features/Focus/SessionPreparation.swift", "Features/Focus/TimerSessionModel.swift",
                       "Models/PomodoroSession.swift", "Models/OrganizationModels.swift", "Models/WorkspaceModels.swift", "Services/SessionHistoryStore.swift",
-                      "Services/LocalBackup.swift", "Services/PortablePreferences.swift", "Services/TimerRuntime.swift", "Services/FocusLaunchRequest.swift", "Services/FocusContinuity.swift", "Services/CloudMerge.swift", "Services/CloudSafetyCopy.swift",
+                      "Services/LocalBackup.swift", "Services/PortablePreferences.swift", "Services/PlanSync.swift", "Services/TimerRuntime.swift", "Services/FocusLaunchRequest.swift", "Services/FocusContinuity.swift", "Services/CloudMerge.swift", "Services/CloudSafetyCopy.swift",
                       "Features/History/HistorySummary.swift", "Features/History/HistoryProjectSummary.swift", "Services/NotificationManager.swift", "Services/NotificationTone.swift",
                       "Services/TimerSurfaceSnapshot.swift", "Services/FocusCommands.swift", "Services/FocusPresentation.swift", "Services/TitleValidation.swift", "Services/AevoraDesignCore.swift", "Services/CloudSyncV3Archive.swift",
                       "Services/SharedFocusV3Protocol.swift", "Services/SharedFocusV3Journal.swift", "Services/SharedFocusV3Store.swift"]

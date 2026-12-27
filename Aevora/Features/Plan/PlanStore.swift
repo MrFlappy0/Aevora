@@ -2,18 +2,7 @@ import Foundation
 import Observation
 import SwiftUI
 
-/// One intention placed on a day. Local to this device: no SwiftData migration, no sync.
-nonisolated struct PlanBlock: Codable, Identifiable, Equatable, Sendable {
-    var id = UUID()
-    var start: Date
-    var minutes: Int
-    var title: String
-    var taskID: UUID?
-    var projectID: UUID?
-
-    var end: Date { start.addingTimeInterval(Double(minutes) * 60) }
-}
-
+/// Blocks and budgets of this device, kept in step with iCloud through `PlanSync`.
 @MainActor @Observable
 final class PlanStore {
     static let shared = PlanStore(defaults: PlanStore.appDefaults)
@@ -23,18 +12,35 @@ final class PlanStore {
         return suite.isEmpty ? .standard : UserDefaults(suiteName: suite) ?? .standard
     }
 
-    private static let blocksKey = "plan.blocks.v1"
-    private static let budgetsKey = "plan.monthlyBudgetHours.v1"
+    private static let legacyBudgetsKey = "plan.monthlyBudgetHours.v1"
     private let defaults: UserDefaults
-    private(set) var blocks: [PlanBlock]
-    /// Monthly budget in hours, keyed by project identifier.
-    private(set) var budgets: [String: Int]
+    /// Every block, removed ones included.
+    private var stored: [PlanBlock]
+    private var storedBudgets: [String: PlanBudget]
+
+    var blocks: [PlanBlock] { stored.filter { $0.deletedAt == nil } }
 
     init(defaults: UserDefaults) {
         self.defaults = defaults
-        blocks = defaults.data(forKey: Self.blocksKey)
-            .flatMap { try? JSONDecoder().decode([PlanBlock].self, from: $0) } ?? []
-        budgets = defaults.dictionary(forKey: Self.budgetsKey) as? [String: Int] ?? [:]
+        stored = PlanSync.blocks(defaults.data(forKey: PlanSync.blocksKey))
+        storedBudgets = PlanSync.budgets(defaults.data(forKey: PlanSync.budgetsKey))
+        if defaults.data(forKey: PlanSync.budgetsKey) == nil,
+           let legacy = defaults.dictionary(forKey: Self.legacyBudgetsKey) as? [String: Int], !legacy.isEmpty {
+            storedBudgets = legacy.mapValues { PlanBudget(hours: $0, updatedAt: .distantPast) }
+            defaults.set(PlanSync.encode(storedBudgets), forKey: PlanSync.budgetsKey)
+        }
+        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: defaults,
+                                               queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.reload() }
+        }
+    }
+
+    /// Picks up what a synchronisation or an import wrote.
+    func reload() {
+        let blocks = PlanSync.blocks(defaults.data(forKey: PlanSync.blocksKey))
+        if blocks != stored { stored = blocks }
+        let budgets = PlanSync.budgets(defaults.data(forKey: PlanSync.budgetsKey))
+        if budgets != storedBudgets { storedBudgets = budgets }
     }
 
     func blocks(on day: Date, calendar: Calendar) -> [PlanBlock] {
@@ -42,25 +48,35 @@ final class PlanStore {
     }
 
     func save(_ block: PlanBlock) {
-        if let index = blocks.firstIndex(where: { $0.id == block.id }) { blocks[index] = block }
-        else { blocks.append(block) }
+        var block = block
+        block.updatedAt = .now
+        if let index = stored.firstIndex(where: { $0.id == block.id }) { stored[index] = block }
+        else { stored.append(block) }
         persist()
     }
 
     func remove(_ id: UUID) {
-        blocks.removeAll { $0.id == id }
+        guard let index = stored.firstIndex(where: { $0.id == id }) else { return }
+        stored[index].deletedAt = .now
+        stored[index].updatedAt = .now
         persist()
     }
 
-    func budgetHours(for projectID: UUID) -> Int { budgets[projectID.uuidString] ?? 0 }
+    func budgetHours(for projectID: UUID) -> Int { storedBudgets[projectID.uuidString]?.hours ?? 0 }
 
     func setBudgetHours(_ hours: Int, for projectID: UUID) {
-        budgets[projectID.uuidString] = hours > 0 ? hours : nil
-        defaults.set(budgets, forKey: Self.budgetsKey)
+        storedBudgets[projectID.uuidString] = PlanBudget(hours: max(0, hours), updatedAt: .now)
+        defaults.set(PlanSync.encode(storedBudgets), forKey: PlanSync.budgetsKey)
+        requestSync()
     }
 
     private func persist() {
-        if let data = try? JSONEncoder().encode(blocks) { defaults.set(data, forKey: Self.blocksKey) }
+        if let data = PlanSync.encode(stored) { defaults.set(data, forKey: PlanSync.blocksKey) }
+        requestSync()
+    }
+
+    private func requestSync() {
+        if self === Self.shared { CloudSyncService.shared.scheduleSync() }
     }
 }
 

@@ -37,6 +37,54 @@ nonisolated enum CloudMerge {
         return copy
     }
 
+    /// The same archive with every list in a stable order, for comparisons.
+    static func ordered(_ value: LocalBackup) -> LocalBackup {
+        (try? merge(local: value, remote: value, baseline: value).archive) ?? value
+    }
+
+    /// Everything without a conflict is shared at once. A conflicting item keeps its own
+    /// value on each side, and its old ancestor, until someone chooses.
+    struct Partial: Sendable {
+        let local: LocalBackup
+        let cloud: LocalBackup
+        let baseline: LocalBackup
+        let conflicts: [String]
+        let conflictDetails: [ConflictDetail]
+    }
+
+    static func partial(local: LocalBackup, remote: LocalBackup, baseline: LocalBackup?,
+                        choices: [String: Bool] = [:]) throws -> Partial {
+        let mine = try merge(local: local, remote: remote, baseline: baseline, choices: choices)
+        guard !mine.conflictDetails.isEmpty else {
+            return Partial(local: mine.archive, cloud: mine.archive, baseline: mine.archive,
+                           conflicts: [], conflictDetails: [])
+        }
+        let theirs = try merge(local: local, remote: remote, baseline: baseline, preferRemote: true, choices: choices)
+        let held = Set(mine.conflictDetails.map(\.id))
+        let ids = Set(held.compactMap { UUID(uuidString: String($0.suffix(36))) })
+        func restore<T>(_ items: [T], _ ancestor: [T], id: (T) -> UUID) -> [T] {
+            let old = Dictionary(ancestor.map { (id($0), $0) }, uniquingKeysWith: { first, _ in first })
+            return items.compactMap { ids.contains(id($0)) ? old[id($0)] : $0 }
+        }
+        var base = theirs.archive
+        base.sessions = restore(base.sessions, baseline?.sessions ?? [], id: { $0.id })
+        base.tasks = restore(base.tasks, baseline?.tasks ?? [], id: { $0.id })
+        base.projects = restore(base.projects, baseline?.projects ?? [], id: { $0.id })
+        base.organization = restore(base.organization, baseline?.organization ?? [], id: { $0.sessionID })
+        if var workspace = base.workspace {
+            workspace.categories = restore(workspace.categories, baseline?.workspace?.categories ?? [], id: { $0.id })
+            workspace.activities = restore(workspace.activities, baseline?.workspace?.activities ?? [], id: { $0.id })
+            workspace.details = restore(workspace.details, baseline?.workspace?.details ?? [], id: { $0.id })
+            for key in held where key.hasPrefix("preference:") {
+                let name = String(key.dropFirst("preference:".count))
+                workspace.portablePreferences?[name] = baseline?.workspace?.portablePreferences?[name]
+            }
+            base.workspace = workspace
+        }
+        return Partial(local: mine.archive, cloud: theirs.archive, baseline: prepare(base),
+                       conflicts: mine.conflicts, conflictDetails: mine.conflictDetails)
+    }
+
     static func merge(local: LocalBackup, remote: LocalBackup, baseline: LocalBackup?,
                       preferRemote: Bool? = nil, choices: [String: Bool] = [:]) throws -> Result {
         try local.validate()
@@ -155,7 +203,13 @@ nonisolated enum CloudMerge {
         )
         var portable = local.workspace?.portablePreferences ?? [:]
         for (key, theirs) in remote.workspace?.portablePreferences ?? [:] {
-            if let ours = portable[key], ours != theirs {
+            if let ours = portable[key], ours != theirs, PlanSync.keys.contains(key) {
+                let mine = try PortablePreferences.decoded(ours, key: key) as? Data
+                let other = try PortablePreferences.decoded(theirs, key: key) as? Data
+                if let both = PlanSync.merge(mine, other, key: key) {
+                    portable[key] = try PortablePreferences.encoded(both, key: key)
+                }
+            } else if let ours = portable[key], ours != theirs {
                 let base = baseline?.workspace?.portablePreferences?[key]
                 if ours != base && theirs != base, let takeRemote = choices["preference:" + key] {
                     if takeRemote { portable[key] = theirs }

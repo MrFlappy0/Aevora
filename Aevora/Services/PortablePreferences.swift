@@ -7,18 +7,23 @@ nonisolated enum PortablePreferences {
         "focusMinutes", "breakMinutes", "appearanceMode", "dailyFocusGoalMinutes", "weeklyFocusGoalMinutes", "restWeekdays.v1",
         "cyclesEnabled", "sessionsBeforeLongBreak", "longBreakMinutes", "autoStartBreak", "autoStartFocus",
         "immersionAutomatically", "focusProfiles.v1", "preferredFocusProfileID.v1", "pinnedFocusTasks.v1",
-        "focusDurationPresets.v1", "showDurationPresets", "historyDefaultPeriod", "historyDisplayLimit"
+        "focusDurationPresets.v1", "showDurationPresets", "historyDefaultPeriod", "historyDisplayLimit",
+        PlanSync.blocksKey, PlanSync.budgetsKey
     ]
 
     static func snapshot(_ defaults: UserDefaults) throws -> [String: Data] {
         var result: [String: Data] = [:]
         for key in keys {
             if let value = defaults.object(forKey: key) {
-                result[key] = try PropertyListSerialization.data(fromPropertyList: [key: value], format: .binary, options: 0)
+                result[key] = try encoded(value, key: key)
             }
         }
         try validate(result)
         return result
+    }
+
+    static func encoded(_ value: Any, key: String) throws -> Data {
+        try PropertyListSerialization.data(fromPropertyList: [key: value], format: .binary, options: 0)
     }
 
     static func decoded(_ data: Data, key: String) throws -> Any {
@@ -61,6 +66,8 @@ nonisolated enum PortablePreferences {
                         valid = titles.count <= 20 && titles.allSatisfy { TitleValidation.isValidArchiveRequired($0) }
                     } else { valid = false }
                 } else { valid = false }
+            case PlanSync.blocksKey, PlanSync.budgetsKey:
+                valid = (value as? Data).map { PlanSync.isValid($0, key: key) } ?? false
             default: valid = value is Bool
             }
             guard valid else { throw LocalBackup.BackupError.invalid(String(localized: "Préférences invalides.")) }
@@ -70,6 +77,14 @@ nonisolated enum PortablePreferences {
     static func apply(_ values: [String: Data], to defaults: UserDefaults) throws {
         try validate(values)
         // Missing keys never reset an existing choice.
-        for (key, data) in values { defaults.set(try decoded(data, key: key), forKey: key) }
+        for (key, data) in values {
+            let value = try decoded(data, key: key)
+            // Plan data is merged, so an older copy never removes what was just added here.
+            if PlanSync.keys.contains(key), let incoming = value as? Data {
+                defaults.set(PlanSync.merge(defaults.data(forKey: key), incoming, key: key), forKey: key)
+            } else {
+                defaults.set(value, forKey: key)
+            }
+        }
     }
 }

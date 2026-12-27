@@ -639,7 +639,7 @@ final class CloudSyncService {
         canSetEnabledFromUI
     }
     var canManuallySynchronize: Bool {
-        guard isEnabled, conflicts.isEmpty, syncState != .pausedForTimer else { return false }
+        guard isEnabled, syncState != .pausedForTimer else { return false }
         // The server minimum applies even when the visible state is `.error` after
         // automatic retries are exhausted. Wall-clock changes cannot enable the button.
         if let serverRetryNotBeforeUptime, uptime() < serverRetryNotBeforeUptime { return false }
@@ -945,10 +945,8 @@ final class CloudSyncService {
 
     private struct PreparedSyncStep: Sendable {
         enum Outcome: Sendable {
-            case refreshedConflicts(local: LocalBackup, remote: LocalBackup, result: CloudMerge.Result)
-            case conflicts(local: LocalBackup, remote: LocalBackup, result: CloudMerge.Result)
             case legacyConflicts(local: LocalBackup, cloud: LocalBackup, result: CloudMerge.Result)
-            case ready(local: LocalBackup, baseline: LocalBackup?, merged: LocalBackup, needsUpload: Bool)
+            case ready(local: LocalBackup, baseline: LocalBackup?, plan: CloudMerge.Partial, needsUpload: Bool, staleReview: Bool)
         }
         let outcome: Outcome
     }
@@ -1007,9 +1005,7 @@ final class CloudSyncService {
     }
 
     func synchronize(preferRemote: Bool? = nil, source: SyncTrigger, choices: [String: Bool] = [:]) async {
-        guard isEnabled, !isSyncing, let transport, let container,
-              conflicts.isEmpty || preferRemote != nil
-                || conflictDetails.allSatisfy({ choices[$0.id] != nil }) else { return }
+        guard isEnabled, !isSyncing, let transport, let container else { return }
         // CloudKit's retryAfter is a server minimum, including for a manual retry.
         // Manual retries may bypass our local backoff, but must not bypass that deadline.
         if let serverRetryNotBeforeUptime {
@@ -1126,7 +1122,8 @@ final class CloudSyncService {
                         }
                     }
                     let dataChangedSinceReview = (resolution != nil || !choices.isEmpty) && (
-                        previousReviewedLocal != local || previousReviewedRemote != candidateRemote
+                        previousReviewedLocal.map(CloudMerge.ordered) != CloudMerge.ordered(local)
+                            || previousReviewedRemote.map(CloudMerge.ordered) != candidateRemote.map(CloudMerge.ordered)
                             || (hadReviewedLegacyTag && previousReviewedLegacyTag != fetched.legacySourceChangeTag)
                     )
                     let effectiveResolution = dataChangedSinceReview ? nil : resolution
@@ -1154,33 +1151,22 @@ final class CloudSyncService {
                     }
 
                     if let synchronizedRemote {
-                        if dataChangedSinceReview {
-                            let refreshed = try CloudMerge.merge(local: local, remote: synchronizedRemote,
-                                                                 baseline: baseline, preferRemote: nil)
-                            if !refreshed.conflicts.isEmpty {
-                                return PreparedSyncStep(outcome: .refreshedConflicts(
-                                    local: local, remote: synchronizedRemote, result: refreshed))
-                            }
-                            let merged = refreshed.archive
-                            return PreparedSyncStep(outcome: .ready(local: local, baseline: baseline, merged: merged,
-                                needsUpload: merged != synchronizedRemote || fetched.usedLegacySource
-                                    || fetched.legacySourceChanged))
+                        let plan: CloudMerge.Partial
+                        if let effectiveResolution {
+                            let all = try CloudMerge.merge(local: local, remote: synchronizedRemote, baseline: baseline,
+                                                           preferRemote: effectiveResolution, choices: effectiveChoices).archive
+                            plan = .init(local: all, cloud: all, baseline: all, conflicts: [], conflictDetails: [])
                         } else {
-                            let result = try CloudMerge.merge(local: local, remote: synchronizedRemote,
-                                                              baseline: baseline, preferRemote: effectiveResolution,
-                                                              choices: effectiveChoices)
-                            if !result.conflicts.isEmpty && effectiveResolution == nil {
-                                return PreparedSyncStep(outcome: .conflicts(
-                                    local: local, remote: synchronizedRemote, result: result))
-                            }
-                            let merged = result.archive
-                            return PreparedSyncStep(outcome: .ready(local: local, baseline: baseline, merged: merged,
-                                needsUpload: merged != synchronizedRemote || fetched.usedLegacySource
-                                    || fetched.legacySourceChanged))
+                            plan = try CloudMerge.partial(local: local, remote: synchronizedRemote,
+                                                          baseline: baseline, choices: effectiveChoices)
                         }
+                        return PreparedSyncStep(outcome: .ready(local: local, baseline: baseline, plan: plan,
+                            needsUpload: plan.cloud != synchronizedRemote || fetched.usedLegacySource
+                                || fetched.legacySourceChanged, staleReview: dataChangedSinceReview))
                     } else {
-                        return PreparedSyncStep(outcome: .ready(local: local, baseline: baseline, merged: local,
-                            needsUpload: true))
+                        return PreparedSyncStep(outcome: .ready(local: local, baseline: baseline,
+                            plan: .init(local: local, cloud: local, baseline: local, conflicts: [], conflictDetails: []),
+                            needsUpload: true, staleReview: false))
                     }
                 }.value
 
@@ -1194,28 +1180,10 @@ final class CloudSyncService {
                 let local: LocalBackup
                 let baseline: LocalBackup?
                 let merged: LocalBackup
+                let plan: CloudMerge.Partial
                 let needsUpload: Bool
+                let staleReview: Bool
                 switch step.outcome {
-                case .refreshedConflicts(let preparedLocal, let checkedRemote, let refreshed):
-                    reviewedLocal = preparedLocal
-                    reviewedRemote = checkedRemote
-                    reviewedLegacySourceChangeTag = fetched.legacySourceChangeTag
-                    reviewedLegacySourceTagKnown = true
-                    conflicts = refreshed.conflicts
-                    conflictDetails = refreshed.conflictDetails
-                    syncState = .conflict(count: refreshed.conflicts.count)
-                    status = String(localized: "Les données ont changé. Vérifie les conflits actualisés puis confirme à nouveau.")
-                    return
-                case .conflicts(let preparedLocal, let checkedRemote, let result):
-                    reviewedLocal = preparedLocal
-                    reviewedRemote = checkedRemote
-                    reviewedLegacySourceChangeTag = fetched.legacySourceChangeTag
-                    reviewedLegacySourceTagKnown = true
-                    conflicts = result.conflicts
-                    conflictDetails = result.conflictDetails
-                    syncState = .conflict(count: result.conflicts.count)
-                    status = String(localized: "Choisis comment résoudre les conflits avant toute synchronisation.")
-                    return
                 case .legacyConflicts(let preparedLocal, let checkedCloud, let result):
                     reviewedLocal = preparedLocal
                     reviewedRemote = checkedCloud
@@ -1226,17 +1194,19 @@ final class CloudSyncService {
                     syncState = .conflict(count: result.conflicts.count)
                     status = String(localized: "Une ancienne archive iCloud contient des modifications concurrentes. Compare les valeurs avant de terminer la migration V3.")
                     return
-                case .ready(let preparedLocal, let loadedBaseline, let mergedArchive, let shouldUpload):
+                case .ready(let preparedLocal, let loadedBaseline, let prepared, let shouldUpload, let wasStale):
                     local = preparedLocal
                     baseline = loadedBaseline
-                    merged = mergedArchive
+                    plan = prepared
+                    merged = prepared.local
                     needsUpload = shouldUpload
+                    staleReview = wasStale
                 }
 
                 // Polling still fetches remote changes, but an identical archive needs no upload.
                 if needsUpload {
                     do {
-                        remoteChangeTag = try await transport.upload(merged, owner: cloudAccount)
+                        remoteChangeTag = try await transport.upload(plan.cloud, owner: cloudAccount)
                         archiveV3MigrationStatus = .complete
                     } catch where Self.isServerRecordChanged(error) && attempt == 0 {
                         guard generation == revision && isEnabled && !Task.isCancelled else { return }
@@ -1259,7 +1229,7 @@ final class CloudSyncService {
                         return (false, false, false, [])
                     }
                     let needsApply = merged != local
-                    let needsBaselineWrite = merged != baseline
+                    let needsBaselineWrite = plan.baseline != baseline
                     // Keep the data as it was before iCloud changes it; a failed copy blocks the apply.
                     if needsApply {
                         try CloudSafetyCopy.writeIfNeeded(local: local, merged: merged, directory: copiesURL, now: .now)
@@ -1310,13 +1280,14 @@ final class CloudSyncService {
                 }
                 if verification.needsBaselineWrite {
                     // Commit without suspension so account invalidation cannot race this write.
-                    try Self.writeBaseline(merged, to: baselineURL)
+                    try Self.writeBaseline(plan.baseline, to: baselineURL)
                     guard generation == revision && isEnabled && !Task.isCancelled else { return }
                     defaults.removeObject(forKey: Self.legacyBaselineKey)
                 }
                 guard generation == revision && isEnabled && !Task.isCancelled else { return }
                 defaults.set(owner, forKey: Self.baselineArchiveOwnerKey)
-                if let remoteChangeTag {
+                // While something is held, the baseline differs from iCloud and cannot stand in for it.
+                if let remoteChangeTag, plan.conflicts.isEmpty {
                     defaults.set(remoteChangeTag, forKey: Self.baselineRecordChangeTagKey)
                     defaults.set(owner, forKey: Self.baselineRecordOwnerKey)
                 } else {
@@ -1325,10 +1296,13 @@ final class CloudSyncService {
                 }
                 try await transport.acknowledgeRemoteChanges()
                 guard generation == revision && isEnabled && !Task.isCancelled else { return }
-                reviewedLocal = nil; reviewedRemote = nil
-                reviewedLegacySourceChangeTag = nil; reviewedLegacySourceTagKnown = false
-                conflicts = []
-                conflictDetails = []
+                // What is still waiting for a choice is kept for review; the rest is done.
+                reviewedLocal = plan.conflicts.isEmpty ? nil : plan.local
+                reviewedRemote = plan.conflicts.isEmpty ? nil : plan.cloud
+                reviewedLegacySourceChangeTag = plan.conflicts.isEmpty ? nil : fetched.legacySourceChangeTag
+                reviewedLegacySourceTagKnown = !plan.conflicts.isEmpty
+                conflicts = plan.conflicts
+                if conflictDetails != plan.conflictDetails { conflictDetails = plan.conflictDetails }
                 clearTransientRetryState()
                 clearAutomaticRetryPause()
                 nextAutoAttemptAt = .distantPast
@@ -1336,6 +1310,13 @@ final class CloudSyncService {
                 let completedAt = Date.now
                 lastSyncedAt = completedAt
                 defaults.set(completedAt, forKey: Self.lastSyncedAtKey)
+                if !plan.conflicts.isEmpty {
+                    syncState = .conflict(count: plan.conflicts.count)
+                    status = staleReview
+                        ? String(localized: "Les données ont changé. Vérifie les conflits actualisés puis confirme à nouveau.")
+                        : String(localized: "Tout le reste est synchronisé. Éléments à vérifier : \(plan.conflicts.count)")
+                    break
+                }
                 syncState = .synced(completedAt)
                 status = upgradedLegacyArchive
                     ? String(localized: "Migration de l’archive V3 terminée. L’ancienne archive reste conservée pour récupération ; les synchronisations utilisent maintenant V3.")

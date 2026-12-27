@@ -47,7 +47,13 @@ struct SidebarProjects: View {
 struct SidebarSyncFooter: View {
     var body: some View {
         let service = CloudSyncService.shared
-        if service.isEnabled, let date = service.lastSyncedAt {
+        if service.isEnabled, !service.conflicts.isEmpty {
+            Label("À vérifier : \(service.conflicts.count)", systemImage: "exclamationmark.triangle")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+        } else if service.isEnabled, let date = service.lastSyncedAt {
             Label {
                 Text("Synchronisé \(date, format: .relative(presentation: .named))")
             } icon: {

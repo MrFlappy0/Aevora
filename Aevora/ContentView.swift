@@ -248,8 +248,17 @@ struct ContentView: View {
         #endif
     }
 
+    private func prepareSession(title: String, minutes: Int) {
+        if timerSession.state == .ready, timerSession.pendingCompletion == nil {
+            sceneCoordinator.updateDraftTaskTitle(title)
+            dialMinutes.wrappedValue = minutes
+        }
+        sceneCoordinator.selectedRoute = .focus
+    }
+
     private var mainTabs: some View {
         appNavigation
+            .environment(\.prepareSession, prepareSession)
             .aevoraSceneTheme(appearanceMode: appearanceMode)
             .onAppear { updateSharedFocusScenePresence() }
             .onDisappear {
