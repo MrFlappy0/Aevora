@@ -385,6 +385,8 @@ actor CloudSyncV3Transport: CloudArchiveTransporting {
 
     private func decodeManifestRecord(_ record: CKRecord, zoneID: CKRecordZone.ID) throws
         -> CloudSyncV3Manifest {
+        do { try CloudSyncV3SyncEngine.rejectNewerFormat(record) }
+        catch { throw CloudTransportError.updateRequired }
         guard record.recordType == Self.recordType,
               record.recordID.recordName == CloudSyncV3Manifest.recordName,
               record.recordID.zoneID == zoneID,

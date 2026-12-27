@@ -12,6 +12,7 @@ nonisolated enum CloudTransportError: LocalizedError, Equatable, Sendable {
     case networkUnavailable
     case serverRecordChanged
     case archiveV3MigrationRequiresReview
+    case updateRequired
     case invalidArchive(String)
 
     var errorDescription: String? {
@@ -30,6 +31,8 @@ nonisolated enum CloudTransportError: LocalizedError, Equatable, Sendable {
             String(localized: "Connexion réseau indisponible. Les données restent locales.")
         case .serverRecordChanged:
             String(localized: "Un autre appareil vient de modifier l’archive iCloud.")
+        case .updateRequired:
+            String(localized: "Cette version d’Aevora ne peut pas lire les données iCloud plus récentes. Mets à jour l’app sur cet appareil ; les données locales sont conservées.")
         case .archiveV3MigrationRequiresReview:
             String(localized: "Avant le premier envoi V3, vérifie que tous les appareils ont été mis à jour et qu’aucune écriture legacy ne reste en attente.")
         case .invalidArchive(let reason):
@@ -344,12 +347,13 @@ final class CloudSyncService {
         case rateLimited(retryAt: Date)
         case conflict(count: Int)
         case accountChanged
+        case updateRequired
         case error(String)
         case synced(Date)
 
         var hasAttention: Bool {
             switch self {
-            case .waitingForAccount, .accountRestricted, .quotaExceeded, .conflict, .accountChanged, .error:
+            case .waitingForAccount, .accountRestricted, .quotaExceeded, .conflict, .accountChanged, .updateRequired, .error:
                 true
             case .disabled, .unavailable, .pending, .syncing, .pausedForTimer, .offline, .rateLimited, .synced:
                 false
@@ -385,6 +389,8 @@ final class CloudSyncService {
                 String(localized: "\(count) conflits à résoudre", bundle: bundle, locale: locale)
             case .accountChanged:
                 String(localized: "Compte iCloud modifié", bundle: bundle, locale: locale)
+            case .updateRequired:
+                String(localized: "Mise à jour requise", bundle: bundle, locale: locale)
             case .error:
                 String(localized: "Erreur de synchronisation", bundle: bundle, locale: locale)
             case .synced(let date):
@@ -1344,6 +1350,15 @@ final class CloudSyncService {
             recordTransientFailure(error.localizedDescription)
             return
         }
+        if (error as? CloudSyncV3SyncEngine.SyncError) == .newerFormat {
+            applyFailure(CloudTransportError.updateRequired)
+            return
+        }
+        if case .unsupportedVersion(let version) = error as? CloudSyncV3ArchiveError,
+           version > CloudSyncV3Manifest.currentFormatVersion {
+            applyFailure(CloudTransportError.updateRequired)
+            return
+        }
         if let cloudError = error as? CKError {
             let mapped = CloudKitTransportErrorMapper.map(cloudError)
             if !(mapped is CKError) {
@@ -1377,6 +1392,13 @@ final class CloudSyncService {
                 return
             case .serverRecordChanged:
                 recordTransientFailure(transportError.localizedDescription)
+                return
+            case .updateRequired:
+                // Paused in memory only: the app must retry on its own once it has been updated.
+                clearRetryState()
+                automaticRetryPaused = true
+                syncState = .updateRequired
+                status = transportError.localizedDescription
                 return
             case .archiveV3MigrationRequiresReview:
                 pauseAutomaticRetry(syncState: .error(transportError.localizedDescription),

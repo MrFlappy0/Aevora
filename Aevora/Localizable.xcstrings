@@ -75825,6 +75825,134 @@
           }
         }
       }
+    },
+    "Mise à jour requise" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualisierung erforderlich"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update required"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualización necesaria"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mise à jour requise"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "アップデートが必要です"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "업데이트 필요"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update vereist"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Atualização necessária"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Cần cập nhật"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "需要更新"
+          }
+        }
+      }
+    },
+    "Cette version d’Aevora ne peut pas lire les données iCloud plus récentes. Mets à jour l’app sur cet appareil ; les données locales sont conservées." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Version von Aevora kann die neueren iCloud-Daten nicht lesen. Aktualisiere die App auf diesem Gerät; lokale Daten bleiben erhalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This version of Aevora can’t read the newer iCloud data. Update the app on this device; local data is kept."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta versión de Aevora no puede leer los datos más recientes de iCloud. Actualiza la app en este dispositivo; los datos locales se conservan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette version d’Aevora ne peut pas lire les données iCloud plus récentes. Mets à jour l’app sur cet appareil ; les données locales sont conservées."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "このバージョンのAevoraでは、新しいiCloudデータを読み込めません。このデバイスのアプリをアップデートしてください。ローカルのデータは保持されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "이 버전의 Aevora는 더 새로운 iCloud 데이터를 읽을 수 없습니다. 이 기기의 앱을 업데이트하세요. 로컬 데이터는 유지됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze versie van Aevora kan de nieuwere iCloud-gegevens niet lezen. Werk de app op dit apparaat bij; lokale gegevens blijven behouden."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Esta versão do Aevora não consegue ler os dados mais recentes do iCloud. Atualize o app neste dispositivo; os dados locais são mantidos."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Phiên bản Aevora này không đọc được dữ liệu iCloud mới hơn. Hãy cập nhật ứng dụng trên thiết bị này; dữ liệu cục bộ vẫn được giữ."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "此版本的 Aevora 无法读取较新的 iCloud 数据。请在此设备上更新 App；本地数据会保留。"
+          }
+        }
+      }
     }
   },
   "version" : "1.3"

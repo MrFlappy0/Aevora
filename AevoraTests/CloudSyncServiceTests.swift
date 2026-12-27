@@ -844,6 +844,31 @@ struct CloudSyncServiceTests {
         }
     }
 
+    @Test func updateRequiredKeepsLocalDataAndDoesNotStayPausedAfterRelaunch() async throws {
+        let suite = "Aevora.CloudTests.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: directory) }
+        let store = try container()
+        store.mainContext.insert(FocusProject(name: "À conserver"))
+        try store.mainContext.save()
+        let transport = ControlledCloudTransport(remote: emptyArchive())
+        await transport.setNextFetchError(CloudTransportError.updateRequired)
+        let service = CloudSyncService(defaults: defaults, identifier: "iCloud.test", transport: transport,
+            baselineURL: directory.appendingPathComponent("baseline.json"), canApplyArchive: { true })
+        service.configure(container: store)
+        defaults.set(true, forKey: "cloudSyncEnabled.v1")
+
+        await service.synchronize()
+
+        #expect(service.syncState == .updateRequired)
+        #expect(service.syncState.hasAttention)
+        #expect(service.lastSyncedAt == nil)
+        #expect(await transport.uploads == 0)
+        #expect(try store.mainContext.fetch(FetchDescriptor<FocusProject>()).count == 1)
+        #expect(defaults.object(forKey: "cloudSyncAutomaticRetryPaused.v1") == nil)
+    }
+
     @Test func perConflictChoicesApplyOnlyWhileTheReviewedDataIsUnchanged() async throws {
         let suite = "Aevora.CloudTests.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: suite))

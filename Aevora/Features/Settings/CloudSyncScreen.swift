@@ -37,7 +37,7 @@ struct CloudSyncScreen: View {
         case .disabled, .unavailable: "icloud.slash"
         case .syncing: "arrow.triangle.2.circlepath.icloud"
         case .pausedForTimer: "pause.circle"
-        case .waitingForAccount, .accountRestricted, .accountChanged, .quotaExceeded, .conflict, .error: "exclamationmark.icloud"
+        case .waitingForAccount, .accountRestricted, .accountChanged, .quotaExceeded, .conflict, .updateRequired, .error: "exclamationmark.icloud"
         case .offline: "wifi.slash"
         case .pending, .rateLimited: "icloud"
         case .synced: "checkmark.icloud"
@@ -48,7 +48,7 @@ struct CloudSyncScreen: View {
         switch sync.syncState {
         case .synced: palette.statusText(for: .recovery)
         case .syncing, .pending: palette.statusText(for: .focus)
-        case .waitingForAccount, .accountRestricted, .quotaExceeded, .conflict, .accountChanged, .error: palette.statusText(for: .attention)
+        case .waitingForAccount, .accountRestricted, .quotaExceeded, .conflict, .accountChanged, .updateRequired, .error: palette.statusText(for: .attention)
         case .disabled, .unavailable, .pausedForTimer, .offline, .rateLimited: palette.textSecondary
         }
     }

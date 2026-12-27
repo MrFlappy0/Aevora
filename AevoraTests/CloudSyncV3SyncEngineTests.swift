@@ -328,6 +328,21 @@ struct CloudSyncV3SyncEngineTests {
         #expect(try await journal.load().engineState == nil)
     }
 
+    @Test func newerRecordVersionIsReportedAndNotStored() async throws {
+        let directory = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let scope = try scope()
+        let journal = CloudSyncV3Journal(scope: scope, fileURL: directory.appendingPathComponent("journal.json"))
+        let adapter = try CloudSyncV3SyncEngine(scope: scope, journal: journal, onReceivedChanges: { _ in })
+        let record = try manifestRecord()
+        record["formatVersion"] = Int64(CloudSyncV3Manifest.currentFormatVersion + 1) as CKRecordValue
+
+        await #expect(throws: CloudSyncV3SyncEngine.SyncError.newerFormat) {
+            try await adapter.recordFetchedChanges([record], deletions: [])
+        }
+        #expect(try await journal.load().inbox.isEmpty)
+    }
+
     @Test func privateDatabaseIsRequiredAtConstruction() throws {
         let scope = try CloudSyncV3Journal.Scope(
             containerIdentifier: "iCloud.example.Aevora",

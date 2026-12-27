@@ -48,6 +48,7 @@ actor CloudSyncV3SyncEngine: CKSyncEngineDelegate {
         case checkpointBlocked
         case conflictingServerRecord
         case confirmationTimedOut
+        case newerFormat
     }
 
     typealias ChangeHandler = @Sendable (ReceivedChanges) async -> Void
@@ -795,7 +796,16 @@ actor CloudSyncV3SyncEngine: CKSyncEngineDelegate {
         return shardKind.rawValue
     }
 
+    /// A record written by a newer app must never be reported as corruption.
+    static func rejectNewerFormat(_ record: CKRecord) throws {
+        if let version = record[versionKey] as? Int64,
+           version > Int64(CloudSyncV3Manifest.currentFormatVersion) {
+            throw SyncError.newerFormat
+        }
+    }
+
     static func validateV3Record(_ record: CKRecord) throws {
+        try rejectNewerFormat(record)
         let identity: CloudSyncV3Journal.RecordIdentity
         do { identity = try CloudSyncV3Journal.RecordIdentity(recordID: record.recordID) }
         catch { throw SyncError.invalidRecordArchive }

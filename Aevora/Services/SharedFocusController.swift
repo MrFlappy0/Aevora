@@ -766,7 +766,7 @@ final class SharedFocusController {
         if let transport = error as? CloudTransportError {
             switch transport {
             case .notAuthenticated, .accountRestricted, .accountChanged, .quotaExceeded,
-                 .archiveV3MigrationRequiresReview, .invalidArchive:
+                 .archiveV3MigrationRequiresReview, .updateRequired, .invalidArchive:
                 return true
             case .rateLimited, .networkUnavailable, .serverRecordChanged:
                 return false
