@@ -192,6 +192,7 @@ struct SettingsScreen: View {
     private var padSettings: some View {
         NavigationSplitView {
             List(selection: $selectedCategory) {
+                if searchText.isEmpty { PlusSettingsSection() }
                 ForEach(SettingsGroup.allCases) { group in
                     let categories = filteredCategories.filter { $0.group == group }
                     if !categories.isEmpty {
@@ -253,6 +254,7 @@ struct SettingsScreen: View {
                         Stepper("Concentration : \(focusMinutes) min", value: $focusMinutes, in: 1...180)
                         Stepper("Pause : \(breakMinutes) min", value: $breakMinutes, in: 1...30)
                     }
+                    PlusSettingsSection()
                 }
                 ForEach(SettingsGroup.allCases) { group in
                     let categories = filteredCategories.filter { $0.group == group }
