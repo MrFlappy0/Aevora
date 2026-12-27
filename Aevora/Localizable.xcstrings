@@ -82418,6 +82418,9 @@
         }
       }
     },
+    "Aevora Plus" : {
+      "shouldTranslate" : false
+    },
     "Aevora Plus est actif." : {
       "localizations" : {
         "de" : {

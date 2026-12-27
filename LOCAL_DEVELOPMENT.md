@@ -27,7 +27,7 @@ CLANG_MODULE_CACHE_PATH=/private/tmp/aevora-validation/cache SWIFTPM_MODULECACHE
 ./ci_scripts/ci_post_clone.sh
 ```
 
-Niveaux réutilisables : `./scripts/validate.sh quick` exécute diff + SwiftPM; `standard` ajoute les builds Debug Mac/iOS générique et la suite Xcode sur My Mac; `full` ajoute les builds Release et le contrôle de parité Xcode Cloud. `./scripts/validate.sh release-preflight <version> <build>` lance le préflight existant en dry-run. Les logs vont dans `/private/tmp/aevora-validation/logs`. Le parcours UI macOS peut révéler les limites de destination documentées dans VALIDATION.md; aucune étape ne lance Xcode Cloud.
+Niveaux réutilisables : `./scripts/validate.sh quick` exécute diff + contrôles statiques ; `standard` ajoute les builds Debug Mac/iOS générique ; `full` ajoute les builds Release et le contrôle de parité Xcode Cloud. `./scripts/validate.sh release-preflight <version> <build>` lance le préflight existant en dry-run. Les logs vont dans `/private/tmp/aevora-validation/logs`. Il n’y a plus de suite de tests depuis le 27 décembre 2026 ; aucune étape ne lance Xcode Cloud.
 
 Pour le benchmark seulement, préfixer swift test par `POMODORO_BENCHMARK=1` et filtrer HistoryPerformanceTests. Sans cette variable, succès du test ≠ mesure exécutée. Aucun CPU/mémoire/énergie déduit de ce benchmark.
 
@@ -45,7 +45,7 @@ Le candidat Development historique, ses dSYM et sa vérification sont documenté
 
 ## Pipeline QA et Deep Clean
 
-`./scripts/validate.sh quick` enregistre le SHA et les empreintes des changements, contrôle le diff, assets, catalogues, plists/privacy, liens Markdown et settings Swift puis lance SwiftPM. `standard` ajoute les builds Debug Mac/iOS générique, unitaires sur Mac/iPhone/iPad simulateur et UI sur iPhone/iPad. `full` ajoute builds Release macOS/iOS, benchmark Release, simulation isolée du post-clone CI et Time Profiler du bundle XCTest. `release-preflight <version> <build>` lance `full`, puis seulement le script Release existant en `--dry-run`; il ne signe ni ne distribue rien. Journaux et traces sous `/private/tmp/aevora-validation`. Les commandes ont besoin d’accéder aux macros Swift/Xcode, CoreSimulator et Instruments; si le sandbox les refuse, les lancer depuis un terminal autorisé. Aucun niveau ne déclenche Xcode Cloud. La matrice et les limites sont dans `VALIDATION.md`.
+`./scripts/validate.sh quick` enregistre le SHA et les empreintes des changements, puis contrôle le diff, assets, catalogues, plists/privacy, liens Markdown et settings Swift. `standard` ajoute les builds Debug Mac/iOS générique. `full` ajoute les builds Release macOS/iOS et la simulation isolée du post-clone CI. `release-preflight <version> <build>` lance `full`, puis seulement le script Release existant en `--dry-run` ; il ne signe ni ne distribue rien. Journaux sous `/private/tmp/aevora-validation`. Aucun niveau ne déclenche Xcode Cloud.
 
 ## Cloud et systèmes réels
 

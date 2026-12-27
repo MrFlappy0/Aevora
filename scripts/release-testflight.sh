@@ -10,13 +10,9 @@ set -eu
 #   --dry-run, -n         Execute all local & remote preflight checks and print preview without mutating Git/files.
 #   --build <N>           Explicit next CURRENT_PROJECT_VERSION integer (> current & > remote tags; VERSION-001).
 #   --confirm <TAG>       Explicit non-interactive authorization matching computed tag (or AEVORA_CONFIRM_RELEASE).
-#   --with-tests          Also run SwiftPM tests during --dry-run (always run on real release).
-#   --with-xcode-tests    Also run the xcodebuild macOS (My Mac) test suite during preflight.
 #   -h, --help            Show help.
 
 DRY_RUN=0
-WITH_TESTS=0
-WITH_XCODE_TESTS=0
 EXPLICIT_BUILD=""
 CONFIRM_TAG="${AEVORA_CONFIRM_RELEASE:-}"
 RAW_VERSION=""
@@ -29,8 +25,6 @@ Options:
   --dry-run, -n         Contrôle complet (Git, remote, parité, versions, tags) sans aucune écriture ni push.
   --build <N>           Force le prochain CURRENT_PROJECT_VERSION (entier strictement supérieur aux builds existants).
   --confirm <TAG>       Autorisation explicite non interactive égale au tag calculé (ou env AEVORA_CONFIRM_RELEASE).
-  --with-tests          Exécute swift test même en mode --dry-run (toujours exécuté en release réelle).
-  --with-xcode-tests    Exécute aussi la suite xcodebuild macOS (My Mac) durant le préflight.
   -h, --help            Affiche cette aide.
 
 Exemples:
@@ -45,14 +39,6 @@ while [ "$#" -gt 0 ]; do
     case "$1" in
         --dry-run|-n)
             DRY_RUN=1
-            shift
-            ;;
-        --with-tests)
-            WITH_TESTS=1
-            shift
-            ;;
-        --with-xcode-tests)
-            WITH_XCODE_TESTS=1
             shift
             ;;
         --build)
@@ -340,45 +326,6 @@ else
             fi
         fi
     fi
-fi
-
-# 5. Optional or release-mandatory local test execution
-RUN_SWIFTPM=0
-if [ "$DRY_RUN" -eq 0 ] || [ "$WITH_TESTS" -eq 1 ]; then
-    RUN_SWIFTPM=1
-fi
-
-if [ "$RUN_SWIFTPM" -eq 1 ]; then
-    if [ "$BLOCKERS" -gt 0 ] && [ "$DRY_RUN" -eq 0 ]; then
-        info_note "Tests SwiftPM ignorés car des blocages de préflight existent déjà."
-    else
-        echo "Exécution des tests SwiftPM (AevoraCore)..."
-        if CLANG_MODULE_CACHE_PATH="${CLANG_MODULE_CACHE_PATH:-/private/tmp/aevora-validation/cache}" \
-           SWIFTPM_MODULECACHE_OVERRIDE="${SWIFTPM_MODULECACHE_OVERRIDE:-/private/tmp/aevora-validation/cache}" \
-           swift test --package-path . --disable-sandbox \
-           --scratch-path "${AEVORA_SWIFTPM_SCRATCH:-/private/tmp/aevora-validation/swift-build}"; then
-            pass "Tests SwiftPM réussis"
-        else
-            fail_check "Échec des tests SwiftPM (AevoraCore)."
-        fi
-    fi
-else
-    info_note "Tests SwiftPM non lancés en --dry-run (passer --with-tests pour les inclure)."
-fi
-
-if [ "$WITH_XCODE_TESTS" -eq 1 ]; then
-    if [ "$BLOCKERS" -gt 0 ] && [ "$DRY_RUN" -eq 0 ]; then
-        info_note "Tests Xcode ignorés car des blocages de préflight existent déjà."
-    else
-        echo "Exécution des tests Xcode (My Mac)..."
-        if xcodebuild test -project Aevora.xcodeproj -scheme Aevora -destination 'platform=macOS'; then
-            pass "Tests Xcode macOS réussis"
-        else
-            fail_check "Échec des tests Xcode macOS."
-        fi
-    fi
-else
-    info_note "Vérification humaine requise avant envoi : suites Xcode Mac/iOS/iPad, Release signées et campagne R1–R7 (VALIDATION.md)."
 fi
 
 echo ""

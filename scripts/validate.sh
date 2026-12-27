@@ -4,10 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VALIDATION_ROOT="/private/tmp/aevora-validation"
 LOG_DIR="$VALIDATION_ROOT/logs"
-SWIFT_SCRATCH="$VALIDATION_ROOT/swift-build"
 DERIVED_DATA="$VALIDATION_ROOT/derived-data"
-IOS_DEVICE='platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2'
-IPAD_DEVICE='platform=iOS Simulator,name=iPad (A16),OS=27.2'
 
 usage() {
     cat <<'EOF'
@@ -18,9 +15,9 @@ Usage:
   ./scripts/validate.sh release-preflight <version> <build-number>
 
 Levels:
-  quick             identity, static integrity checks, diff check and SwiftPM tests
-  standard          quick plus Debug builds and macOS/iPhone/iPad simulator tests
-  full              standard plus Release builds, benchmark and CI configuration checks
+  quick             identity, static integrity checks and diff check
+  standard          quick plus Debug builds
+  full              standard plus Release builds and CI configuration checks
   release-preflight  full plus the existing non-mutating release dry run
 EOF
 }
@@ -65,10 +62,6 @@ quick() {
     record_identity
     run_step diff-check git diff --check
     run_step static-integrity python3 scripts/validate-static.py
-    run_step swiftpm-tests env \
-        CLANG_MODULE_CACHE_PATH="$VALIDATION_ROOT/cache" \
-        SWIFTPM_MODULECACHE_OVERRIDE="$VALIDATION_ROOT/cache" \
-        swift test --disable-sandbox --scratch-path "$SWIFT_SCRATCH"
 }
 
 debug_builds() {
@@ -87,41 +80,6 @@ debug_builds() {
 standard() {
     quick
     debug_builds
-    run_step xcode-unit-tests-macos xcodebuild \
-        -project Aevora.xcodeproj -scheme Aevora \
-        -destination 'platform=macOS' \
-        -derivedDataPath "$DERIVED_DATA" \
-        -parallel-testing-enabled NO \
-        -only-testing:AevoraTests \
-        CODE_SIGNING_ALLOWED=NO test
-    run_step xcode-unit-tests-iphone xcodebuild \
-        -project Aevora.xcodeproj -scheme Aevora \
-        -destination "$IOS_DEVICE" \
-        -derivedDataPath "$DERIVED_DATA" \
-        -parallel-testing-enabled NO \
-        -only-testing:AevoraTests \
-        CODE_SIGNING_ALLOWED=NO test
-    run_step xcode-unit-tests-ipad xcodebuild \
-        -project Aevora.xcodeproj -scheme Aevora \
-        -destination "$IPAD_DEVICE" \
-        -derivedDataPath "$DERIVED_DATA" \
-        -parallel-testing-enabled NO \
-        -only-testing:AevoraTests \
-        CODE_SIGNING_ALLOWED=NO test
-    run_step xcode-ui-tests-iphone xcodebuild \
-        -project Aevora.xcodeproj -scheme Aevora \
-        -destination "$IOS_DEVICE" \
-        -derivedDataPath "$DERIVED_DATA" \
-        -parallel-testing-enabled NO \
-        -only-testing:AevoraUITests \
-        CODE_SIGNING_ALLOWED=NO test
-    run_step xcode-ui-tests-ipad xcodebuild \
-        -project Aevora.xcodeproj -scheme Aevora \
-        -destination "$IPAD_DEVICE" \
-        -derivedDataPath "$DERIVED_DATA" \
-        -parallel-testing-enabled NO \
-        -only-testing:AevoraUITests \
-        CODE_SIGNING_ALLOWED=NO test
 }
 
 full() {
@@ -136,22 +94,7 @@ full() {
         -configuration Release -destination 'generic/platform=iOS' \
         -derivedDataPath "$DERIVED_DATA" \
         CODE_SIGNING_ALLOWED=NO build
-    run_step release-benchmark env \
-        CLANG_MODULE_CACHE_PATH="$VALIDATION_ROOT/cache" \
-        SWIFTPM_MODULECACHE_OVERRIDE="$VALIDATION_ROOT/cache" \
-        POMODORO_BENCHMARK=1 AEVORA_PHASE09_BENCHMARK=1 \
-        swift test -c release --disable-sandbox \
-        --scratch-path "$VALIDATION_ROOT/swift-release-build" \
-        --filter HistoryPerformanceTests
     run_step ci-configuration python3 scripts/test-cloud-test-configuration.py
-    local test_bundle="$VALIDATION_ROOT/swift-release-build/out/Products/Release/AevoraTests.xctest"
-    local trace_path="$VALIDATION_ROOT/history-release-$(date -u '+%Y%m%dT%H%M%SZ').trace"
-    [[ -d "$test_bundle" ]] || { printf 'Release XCTest bundle absent: %s\n' "$test_bundle" >&2; return 1; }
-    run_step time-profiler xcrun xctrace record \
-        --template 'Time Profiler' --output "$trace_path" --time-limit 120s \
-        --env POMODORO_BENCHMARK=1 --env AEVORA_PHASE09_BENCHMARK=1 \
-        --launch -- "$(xcrun --find xctest)" "$test_bundle"
-    printf '    Trace: %s\n' "$trace_path"
 }
 
 case "$1" in

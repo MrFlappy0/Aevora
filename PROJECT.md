@@ -28,14 +28,7 @@
 ## Commandes
 - Ouvrir et lancer l'app : `open -a Xcode Aevora.xcodeproj`, scheme `Aevora`, Run sur Mac ou simulateur/appareil iOS.
 - Build macOS : `xcodebuild -project Aevora.xcodeproj -scheme Aevora -destination 'platform=macOS' build`. Préférer le MCP Xcode (`BuildProject`, `RunSomeTests`, `XcodeRefreshCodeIssuesInFile`) quand il est disponible.
-- Tester le harness SwiftPM (sans Xcode requis) :
-  ```sh
-  AevoraValidation="${TMPDIR:-/tmp}/aevora-validation"
-  CLANG_MODULE_CACHE_PATH="$AevoraValidation/cache" \
-  SWIFTPM_MODULECACHE_OVERRIDE="$AevoraValidation/cache" \
-  swift test --disable-sandbox --scratch-path "$AevoraValidation/build"
-  ```
-- Tests Xcode : `xcodebuild -project Aevora.xcodeproj -scheme Aevora -destination 'platform=macOS' test` (destination iOS explicite pour les tests iOS).
+- Aucune suite de tests depuis le 27 décembre 2026 (supprimée à la demande) ; `Package.swift` ne garde que le harness `AevoraCore`.
 - Validation statique : `python3 scripts/validate-static.py`. Assets Xcode Cloud : `./ci_scripts/ci_post_clone.sh`.
 - Un build ou une suite complète par lot de changements, pas après chaque édition. Tests ciblés entre-temps.
 - Pendant un lot : pas de `xcodebuild` en CLI, pas de build ou de tests dans la même commande qu'un commit. Un build ou des tests par lot, en fin de lot, via MCP.

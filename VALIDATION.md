@@ -21,7 +21,7 @@ Vérifié : builds Mac et iPhone (cible Watch incluse), tests ciblés, et à l'�
 
 À faire :
 - Widgets et Live Activity restylés : vus au simulateur iPhone (widget moyen clair et sombre, Dynamic Island, écran verrouillé sombre). Restent le petit widget, la Live Activity en clair et les tailles AX.
-- Suites de tests supprimées le 27 décembre à la demande : il n’y a plus de vérification automatique ; `scripts/validate.sh` et `scripts/release-testflight.sh` appellent encore `swift test` et les cibles de test, à nettoyer avant une livraison.
+- Suites de tests supprimées le 27 décembre à la demande : il n’y a plus de vérification automatique ; `scripts/validate.sh` et `scripts/release-testflight.sh` ne les appellent plus.
 - Aevora Plus : achat, restauration et expiration avec `Configuration/Aevora.storekit` (à choisir dans le schéma), puis produits App Store Connect. Tant qu'aucun produit n'est disponible, rien n'est verrouillé.
 - Apple Watch : installer la plateforme watchOS dans Xcode, puis tester sur montre réelle (affichage, pause, reprise, démarrage, iPhone verrouillé).
 - Filtres iPhone : demander la capacité Family Controls à Apple, puis ajouter `AevoraFiltersEnabled` à l'Info.plist. Sans extension DeviceActivity, le blocage n'est levé qu'à la réouverture d'Aevora après l'échéance : à régler avant toute publication.
