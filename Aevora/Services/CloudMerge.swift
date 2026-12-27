@@ -38,7 +38,7 @@ nonisolated enum CloudMerge {
     }
 
     static func merge(local: LocalBackup, remote: LocalBackup, baseline: LocalBackup?,
-                      preferRemote: Bool? = nil) throws -> Result {
+                      preferRemote: Bool? = nil, choices: [String: Bool] = [:]) throws -> Result {
         try local.validate()
         try remote.validate()
         var conflicts: [String] = []
@@ -94,9 +94,15 @@ nonisolated enum CloudMerge {
                     continue
                 }
                 let itemTitle = title(ours)
+                let conflictID = itemTitle + ":" + key.uuidString
+                // An explicit per-item choice settles the conflict; true keeps the iCloud value.
+                if let takeRemote = choices[conflictID] {
+                    merged.append(takeRemote ? theirs : ours)
+                    continue
+                }
                 conflicts.append(itemTitle)
                 conflictDetails.append(ConflictDetail(
-                    id: itemTitle + ":" + key.uuidString,
+                    id: conflictID,
                     title: itemTitle,
                     localSummary: summary(ours),
                     remoteSummary: summary(theirs)
@@ -151,7 +157,9 @@ nonisolated enum CloudMerge {
         for (key, theirs) in remote.workspace?.portablePreferences ?? [:] {
             if let ours = portable[key], ours != theirs {
                 let base = baseline?.workspace?.portablePreferences?[key]
-                if ours != base && theirs != base {
+                if ours != base && theirs != base, let takeRemote = choices["preference:" + key] {
+                    if takeRemote { portable[key] = theirs }
+                } else if ours != base && theirs != base {
                     let label = key == "focusMinutes"
                         ? String(localized: "Durée de concentration")
                         : String(localized: "Préférence") + " : " + key

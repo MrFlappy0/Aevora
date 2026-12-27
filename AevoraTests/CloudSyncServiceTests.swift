@@ -844,6 +844,37 @@ struct CloudSyncServiceTests {
         }
     }
 
+    @Test func perConflictChoicesApplyOnlyWhileTheReviewedDataIsUnchanged() async throws {
+        let suite = "Aevora.CloudTests.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: directory) }
+        let project = FocusProject(name: "Mac")
+        let store = try container()
+        store.mainContext.insert(project)
+        try store.mainContext.save()
+        var remote = emptyArchive()
+        remote.projects = [.init(id: project.id, name: "iPhone")]
+        let transport = ControlledCloudTransport(remote: remote)
+        let service = CloudSyncService(defaults: defaults, identifier: "iCloud.test", transport: transport,
+            baselineURL: directory.appendingPathComponent("baseline.json"), canApplyArchive: { true })
+        service.configure(container: store)
+        defaults.set(true, forKey: "cloudSyncEnabled.v1")
+        await service.synchronize()
+        let key = try #require(service.conflictDetails.first?.id)
+
+        var changed = remote
+        changed.projects = [.init(id: project.id, name: "iPad")]
+        await transport.setRemote(changed)
+        await service.synchronize(choices: [key: true])
+        #expect(await transport.uploads == 0)
+        #expect(service.syncState == .conflict(count: 1))
+
+        await service.synchronize(choices: [key: true])
+        #expect(service.conflicts.isEmpty)
+        #expect(try store.mainContext.fetch(FetchDescriptor<FocusProject>()).first?.name == "iPad")
+    }
+
     @Test func portablePreferenceConflictRequiresExplicitChoiceAndAppliesOnlySelectedValue() async throws {
         let suite = "Aevora.CloudTests.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: suite))

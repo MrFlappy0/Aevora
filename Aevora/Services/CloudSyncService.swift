@@ -995,9 +995,15 @@ final class CloudSyncService {
         await synchronize(preferRemote: preferRemote, source: .manual)
     }
 
-    func synchronize(preferRemote: Bool? = nil, source: SyncTrigger) async {
+    /// Resolves reviewed conflicts one by one. Keys are `ConflictDetail.id`; true keeps the iCloud value.
+    func synchronize(choices: [String: Bool]) async {
+        await synchronize(preferRemote: nil, source: .manual, choices: choices)
+    }
+
+    func synchronize(preferRemote: Bool? = nil, source: SyncTrigger, choices: [String: Bool] = [:]) async {
         guard isEnabled, !isSyncing, let transport, let container,
-              conflicts.isEmpty || preferRemote != nil else { return }
+              conflicts.isEmpty || preferRemote != nil
+                || conflictDetails.allSatisfy({ choices[$0.id] != nil }) else { return }
         // CloudKit's retryAfter is a server minimum, including for a manual retry.
         // Manual retries may bypass our local backoff, but must not bypass that deadline.
         if let serverRetryNotBeforeUptime {
@@ -1113,22 +1119,23 @@ final class CloudSyncService {
                             candidateRemote = legacyRemote
                         }
                     }
-                    let dataChangedSinceReview = resolution != nil && (
+                    let dataChangedSinceReview = (resolution != nil || !choices.isEmpty) && (
                         previousReviewedLocal != local || previousReviewedRemote != candidateRemote
                             || (hadReviewedLegacyTag && previousReviewedLegacyTag != fetched.legacySourceChangeTag)
                     )
                     let effectiveResolution = dataChangedSinceReview ? nil : resolution
+                    let effectiveChoices = dataChangedSinceReview ? [:] : choices
                     var synchronizedRemote = candidateRemote
                     if let legacyRemote {
                         if let remote {
                             guard let candidateLegacyMerge else {
                                 throw CloudTransportError.invalidArchive(String(localized: "La fusion de l’ancienne archive est incomplète."))
                             }
-                            let migration = if effectiveResolution == nil {
+                            let migration = if effectiveResolution == nil && effectiveChoices.isEmpty {
                                 candidateLegacyMerge
                             } else {
                                 try CloudMerge.merge(local: remote, remote: legacyRemote,
-                                    baseline: baseline, preferRemote: effectiveResolution)
+                                    baseline: baseline, preferRemote: effectiveResolution, choices: effectiveChoices)
                             }
                             if !migration.conflicts.isEmpty && effectiveResolution == nil {
                                 return PreparedSyncStep(outcome: .legacyConflicts(
@@ -1154,7 +1161,8 @@ final class CloudSyncService {
                                     || fetched.legacySourceChanged))
                         } else {
                             let result = try CloudMerge.merge(local: local, remote: synchronizedRemote,
-                                                              baseline: baseline, preferRemote: effectiveResolution)
+                                                              baseline: baseline, preferRemote: effectiveResolution,
+                                                              choices: effectiveChoices)
                             if !result.conflicts.isEmpty && effectiveResolution == nil {
                                 return PreparedSyncStep(outcome: .conflicts(
                                     local: local, remote: synchronizedRemote, result: result))

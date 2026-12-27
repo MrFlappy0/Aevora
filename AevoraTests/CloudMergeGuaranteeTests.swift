@@ -50,6 +50,33 @@ struct CloudMergeGuaranteeTests {
         #expect(merged.conflicts.isEmpty)
     }
 
+    private func twoConflicts() -> (local: LocalBackup, remote: LocalBackup, base: LocalBackup, ids: [UUID]) {
+        let ids = [UUID(), UUID()].sorted(by: UUID.isOrderedBefore)
+        func make(_ title: String) -> LocalBackup {
+            archive(ids.map { .init(id: $0, title: title, startedAt: start, minutes: 25) })
+        }
+        return (make("local"), make("cloud"), make("base"), ids)
+    }
+
+    @Test func eachConflictTakesItsOwnChoice() throws {
+        let data = twoConflicts()
+        let pending = try CloudMerge.merge(local: data.local, remote: data.remote, baseline: data.base)
+        let keys = pending.conflictDetails.map(\.id)
+        let merged = try CloudMerge.merge(local: data.local, remote: data.remote, baseline: data.base,
+                                          choices: [keys[0]: false, keys[1]: true])
+        #expect(merged.archive.sessions.map(\.title) == ["local", "cloud"])
+        #expect(merged.conflicts.isEmpty)
+    }
+
+    @Test func unchosenConflictStaysListed() throws {
+        let data = twoConflicts()
+        let pending = try CloudMerge.merge(local: data.local, remote: data.remote, baseline: data.base)
+        let merged = try CloudMerge.merge(local: data.local, remote: data.remote, baseline: data.base,
+                                          choices: [pending.conflictDetails[0].id: true])
+        #expect(merged.conflicts.count == 1)
+        #expect(merged.conflictDetails.map(\.id) == [pending.conflictDetails[1].id])
+    }
+
     @Test func mergingTwiceAddsNothing() throws {
         let base = archive([session("Brief")])
         let once = try CloudMerge.merge(local: base, remote: base, baseline: nil).archive
