@@ -46,6 +46,9 @@ import SwiftData
 
     init() {
         guard !Self.isTestHost else { return }
+        #if os(iOS)
+        if !Self.isIsolatedValidation { WatchBridge.shared.activate() }
+        #endif
         if !Self.isIsolatedValidation {
             WelcomePolicy.prepare(in: .standard, storeURL: ModelConfiguration(cloudKitDatabase: .none).url)
         }

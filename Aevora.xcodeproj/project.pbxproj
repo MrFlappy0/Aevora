@@ -8,9 +8,17 @@
 
 /* Begin PBXBuildFile section */
 		B0549C7360EF5E3D3488BF94 /* AevoraWidgets.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = BEBC35C7AC1D06F4EBA0117B /* AevoraWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		E4AE5A6830E17F680051813B /* AevoraWatch Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = E4AE5A6730E17F680051813B /* AevoraWatch Watch App.app */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		E4AE5A6930E17F680051813B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 98F54143AB4E86B28C3AFEE0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E4AE5A6630E17F680051813B;
+			remoteInfo = "AevoraWatch Watch App";
+		};
 		E4FEFA8C30BC604300A6C0EB /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 98F54143AB4E86B28C3AFEE0 /* Project object */;
@@ -28,6 +36,17 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		E4AE5A7530E17F690051813B /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				E4AE5A6830E17F680051813B /* AevoraWatch Watch App.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		FB0D7E467A32CDE57EC8D450 /* Embed App Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -65,13 +84,14 @@
 		C00000000000000000001002 /* CODEBASE_MAP.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CODEBASE_MAP.md; sourceTree = "<group>"; };
 		C00000000000000000001003 /* RELEASE_READINESS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = RELEASE_READINESS.md; sourceTree = "<group>"; };
 		C00000000000000000001004 /* DESIGN_AUDIT.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = DESIGN_AUDIT.md; sourceTree = "<group>"; };
-		C00000000000000000001005 /* CLOUDKIT_RELIABILITY_REPORT.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = docs/archive/CLOUDKIT_RELIABILITY_REPORT.md; sourceTree = "<group>"; };
+		C00000000000000000001005 /* docs/archive/CLOUDKIT_RELIABILITY_REPORT.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = docs/archive/CLOUDKIT_RELIABILITY_REPORT.md; sourceTree = "<group>"; };
 		C00000000000000000001006 /* MANUAL_DEVICE_VALIDATION.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = MANUAL_DEVICE_VALIDATION.md; sourceTree = "<group>"; };
 		D267D9F44A173D80BED2E3AF /* AevoraTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AevoraTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		E44AF84B30C06B4000CEB08D /* AevoraUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AevoraUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		E475469430BDDDE800EA433B /* CURRENT_STATE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CURRENT_STATE.md; sourceTree = "<group>"; };
 		E475472D30BDE3C400EA433B /* ACTIVE_SESSION_PROTOCOL.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = ACTIVE_SESSION_PROTOCOL.md; sourceTree = "<group>"; };
 		E475472E30BDEA2C00EA433B /* audit-2026-11-30.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "audit-2026-11-30.md"; sourceTree = "<group>"; };
+		E4AE5A6730E17F680051813B /* AevoraWatch Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "AevoraWatch Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		E4B60E8130BF77320033E350 /* PHASE07_REVIEW.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = PHASE07_REVIEW.md; sourceTree = "<group>"; };
 		E4B60E8130BF77320033E351 /* PHASE12_ULTIMATE_QUALITY_REVIEW.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = PHASE12_ULTIMATE_QUALITY_REVIEW.md; sourceTree = "<group>"; };
 		E65E31F03338D91BF19075A4 /* VALIDATION.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = VALIDATION.md; sourceTree = "<group>"; };
@@ -91,6 +111,7 @@
 		5FFD219C33DBE5F45F930F18 /* AevoraWidgets */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (0A6A80FE9E245535E8ADBEDD /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = AevoraWidgets; sourceTree = "<group>"; };
 		C53B2DC5DCA1D152FD2DD73E /* Aevora */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Aevora; sourceTree = "<group>"; };
 		E44AF84C30C06B4000CEB08D /* AevoraUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = AevoraUITests; sourceTree = "<group>"; };
+		E4AE5A6B30E17F680051813B /* AevoraWatch Watch App */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = "AevoraWatch Watch App"; sourceTree = "<group>"; };
 		FDE27960F432239541ED4F90 /* AevoraTests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = AevoraTests; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
@@ -123,6 +144,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		E4AE5A6430E17F680051813B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -148,7 +176,7 @@
 				C00000000000000000001002 /* CODEBASE_MAP.md */,
 				C00000000000000000001003 /* RELEASE_READINESS.md */,
 				C00000000000000000001004 /* DESIGN_AUDIT.md */,
-				C00000000000000000001005 /* CLOUDKIT_RELIABILITY_REPORT.md */,
+				C00000000000000000001005 /* docs/archive/CLOUDKIT_RELIABILITY_REPORT.md */,
 				C00000000000000000001006 /* MANUAL_DEVICE_VALIDATION.md */,
 				9F0000000000000000000001 /* VISUAL_RENAISSANCE.md */,
 				C53B2DC5DCA1D152FD2DD73E /* Aevora */,
@@ -170,6 +198,7 @@
 				A17D1700C000000000000107 /* RELEASE_WORKFLOW.md */,
 				A17D1700C000000000000106 /* Archives */,
 				E44AF84C30C06B4000CEB08D /* AevoraUITests */,
+				E4AE5A6B30E17F680051813B /* AevoraWatch Watch App */,
 				FBDC4F23F93125BBEEAE800C /* Products */,
 			);
 			sourceTree = "<group>";
@@ -181,6 +210,7 @@
 				BEBC35C7AC1D06F4EBA0117B /* AevoraWidgets.appex */,
 				D267D9F44A173D80BED2E3AF /* AevoraTests.xctest */,
 				E44AF84B30C06B4000CEB08D /* AevoraUITests.xctest */,
+				E4AE5A6730E17F680051813B /* AevoraWatch Watch App.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -196,11 +226,13 @@
 				DB6900C2C772E7BD1236800F /* Frameworks */,
 				A0EFCC5462269BAB81CF5A75 /* Resources */,
 				FB0D7E467A32CDE57EC8D450 /* Embed App Extensions */,
+				E4AE5A7530E17F690051813B /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				16883B4D41B223F124B63CE6 /* PBXTargetDependency */,
+				E4AE5A6A30E17F680051813B /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				C53B2DC5DCA1D152FD2DD73E /* Aevora */,
@@ -273,6 +305,28 @@
 			productReference = E44AF84B30C06B4000CEB08D /* AevoraUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		E4AE5A6630E17F680051813B /* AevoraWatch Watch App */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E4AE5A7230E17F690051813B /* Build configuration list for PBXNativeTarget "AevoraWatch Watch App" */;
+			buildPhases = (
+				E4AE5A6330E17F680051813B /* Sources */,
+				E4AE5A6430E17F680051813B /* Frameworks */,
+				E4AE5A6530E17F680051813B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				E4AE5A6B30E17F680051813B /* AevoraWatch Watch App */,
+			);
+			name = "AevoraWatch Watch App";
+			packageProductDependencies = (
+			);
+			productName = "AevoraWatch Watch App";
+			productReference = E4AE5A6730E17F680051813B /* AevoraWatch Watch App.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -280,7 +334,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastSwiftUpdateCheck = 2720;
+				LastSwiftUpdateCheck = 2730;
 				LastUpgradeCheck = 2720;
 				TargetAttributes = {
 					05007C91DD3072B8E4019D08 = {
@@ -299,6 +353,9 @@
 					};
 					E44AF84A30C06B4000CEB08D = {
 						CreatedOnToolsVersion = 27.2;
+					};
+					E4AE5A6630E17F680051813B = {
+						CreatedOnToolsVersion = 27.3;
 					};
 				};
 			};
@@ -329,6 +386,7 @@
 				A1F3271F7AAD5AAE6DAF6E61 /* AevoraWidgets */,
 				64B29007B0930A3E8470C27D /* AevoraTests */,
 				E44AF84A30C06B4000CEB08D /* AevoraUITests */,
+				E4AE5A6630E17F680051813B /* AevoraWatch Watch App */,
 			);
 		};
 /* End PBXProject section */
@@ -349,6 +407,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		E44AF84930C06B4000CEB08D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E4AE5A6530E17F680051813B /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -393,6 +458,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		E4AE5A6330E17F680051813B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -405,6 +477,12 @@
 			isa = PBXTargetDependency;
 			target = 05007C91DD3072B8E4019D08 /* Aevora */;
 			targetProxy = E4FEFA8D30BC604300A6C0EB /* PBXContainerItemProxy */;
+		};
+		E4AE5A6A30E17F680051813B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			platformFilter = ios;
+			target = E4AE5A6630E17F680051813B /* AevoraWatch Watch App */;
+			targetProxy = E4AE5A6930E17F680051813B /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -735,6 +813,85 @@
 			};
 			name = Release;
 		};
+		E4AE5A7330E17F690051813B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 19;
+				DEVELOPMENT_TEAM = C5W2TS5D3V;
+				ENABLE_PREVIEWS = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Aevora;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.theonoel.Aevora;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 3.6;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				PRODUCT_BUNDLE_IDENTIFIER = com.theonoel.Aevora.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 27.0;
+			};
+			name = Debug;
+		};
+		E4AE5A7430E17F690051813B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 19;
+				DEVELOPMENT_TEAM = C5W2TS5D3V;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Aevora;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.theonoel.Aevora;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 3.6;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				PRODUCT_BUNDLE_IDENTIFIER = com.theonoel.Aevora.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 27.0;
+			};
+			name = Release;
+		};
 		E6DE6C99132752C914FEF632 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -866,6 +1023,15 @@
 			buildConfigurations = (
 				E44AF85030C06B4000CEB08D /* Debug */,
 				E44AF85130C06B4000CEB08D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E4AE5A7230E17F690051813B /* Build configuration list for PBXNativeTarget "AevoraWatch Watch App" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E4AE5A7330E17F690051813B /* Debug */,
+				E4AE5A7430E17F690051813B /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -77,6 +77,9 @@ final class TimerSurfaces {
         guard force || errorMessage != nil || comparable != lastSnapshot || enabled != lastEnabled else { return }
         lastSnapshot = comparable
         lastEnabled = enabled
+        #if os(iOS)
+        WatchBridge.shared.publish(snapshot)
+        #endif
         // Metadata persistence must not repeatedly reload widgets or update activities.
         if let sharedDefaults = TimerSurfaceSnapshot.sharedDefaults,
            let data = try? JSONEncoder().encode(snapshot) {

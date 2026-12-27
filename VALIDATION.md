@@ -15,6 +15,16 @@
 
 Limite connue : une version d'Aevora antérieure à ce lot ne reconnaît pas les blocs et budgets synchronisés. Mettre à jour tous les appareils avant d'activer la synchronisation.
 
+## Fonctions du 27 décembre 2026 — recettes à faire
+
+Vérifié : builds Mac et iPhone (cible Watch incluse), tests ciblés, et à l'écran sur Mac en démo isolée la fin de session, le compteur d'interruptions, la capacité du jour, la table des sessions et ⌘K.
+
+À faire :
+- Widgets et Live Activity restylés : clair, sombre, tailles AX.
+- Aevora Plus : achat, restauration et expiration avec `Configuration/Aevora.storekit` (à choisir dans le schéma), puis produits App Store Connect. Tant qu'aucun produit n'est disponible, rien n'est verrouillé.
+- Apple Watch : installer la plateforme watchOS dans Xcode, puis tester sur montre réelle (affichage, pause, reprise, démarrage, iPhone verrouillé).
+- Filtres iPhone : demander la capacité Family Controls à Apple, puis ajouter `AevoraFiltersEnabled` à l'Info.plist. Sans extension DeviceActivity, le blocage n'est levé qu'à la réouverture d'Aevora après l'échéance : à régler avant toute publication.
+
 ## Lot D5 — tri des documents : archivage du rapport CloudKit — 22 décembre 2026
 
 - **Inventaire :** 21 documents à la racine et 3 entrées dans `docs/` (`PLAN_AMELIORATION.md`, `assets/`, `third_party_licenses/`), plus `docs/archive/` déjà en place. Les documents canoniques (`PROJECT.md`, `CLAUDE.md`, `VALIDATION.md`, `CURRENT_STATE.md`, `ROADMAP.md`, `DESIGN_SYSTEM.md`, `VISUAL_RENAISSANCE.md`, `CODEBASE_MAP.md`, `docs/PLAN_AMELIORATION.md`) ne bougent pas.
