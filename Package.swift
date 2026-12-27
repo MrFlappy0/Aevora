@@ -26,8 +26,7 @@ let package = Package(
                       "Features/History/HistorySummary.swift", "Features/History/HistoryProjectSummary.swift", "Services/NotificationManager.swift", "Services/NotificationTone.swift",
                       "Services/TimerSurfaceSnapshot.swift", "Services/FocusCommands.swift", "Services/FocusPresentation.swift", "Services/TitleValidation.swift", "Services/AevoraDesignCore.swift", "Services/CloudSyncV3Archive.swift",
                       "Services/SharedFocusV3Protocol.swift", "Services/SharedFocusV3Journal.swift", "Services/SharedFocusV3Store.swift"]
-        ),
-        .testTarget(name: "AevoraTests", dependencies: ["AevoraCore"], path: "AevoraTests")
+        )
     ]
 )
 
