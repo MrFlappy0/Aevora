@@ -15,6 +15,9 @@ struct CloudSyncScreen: View {
     @Query private var tasks: [FocusTask]
     @Query private var projects: [FocusProject]
     @Query private var organization: [SessionOrganization]
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Per-conflict decision, keyed by `ConflictDetail.id`; true keeps the iCloud value.
+    @State private var choices: [String: Bool] = [:]
     private let sync: CloudSyncService
 
     @MainActor
@@ -37,7 +40,8 @@ struct CloudSyncScreen: View {
         case .disabled, .unavailable: "icloud.slash"
         case .syncing: "arrow.triangle.2.circlepath.icloud"
         case .pausedForTimer: "pause.circle"
-        case .waitingForAccount, .accountRestricted, .accountChanged, .quotaExceeded, .conflict, .updateRequired, .error: "exclamationmark.icloud"
+        case .waitingForAccount, .accountRestricted, .accountChanged, .quotaExceeded, .conflict, .error: "exclamationmark.icloud"
+        case .updateRequired: "arrow.down.circle"
         case .offline: "wifi.slash"
         case .pending, .rateLimited: "icloud"
         case .synced: "checkmark.icloud"
@@ -48,7 +52,8 @@ struct CloudSyncScreen: View {
         switch sync.syncState {
         case .synced: palette.statusText(for: .recovery)
         case .syncing, .pending: palette.statusText(for: .focus)
-        case .waitingForAccount, .accountRestricted, .quotaExceeded, .conflict, .accountChanged, .updateRequired, .error: palette.statusText(for: .attention)
+        case .conflict, .updateRequired: palette.identityAccent
+        case .waitingForAccount, .accountRestricted, .quotaExceeded, .accountChanged, .error: palette.statusText(for: .destructive)
         case .disabled, .unavailable, .pausedForTimer, .offline, .rateLimited: palette.textSecondary
         }
     }
@@ -80,39 +85,40 @@ struct CloudSyncScreen: View {
 
     var body: some View {
         Form {
-            Section("État iCloud") {
-                HStack(alignment: .top, spacing: 12) {
+            Section {
+                VStack(alignment: .leading, spacing: 8) {
                     Image(systemName: stateSymbol)
-                        .font(.title3.weight(.regular))
+                        .font(.title)
                         .foregroundStyle(stateTint)
-                        .frame(width: 28)
                         .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(sync.syncState.shortStatus(locale: locale))
-                            .font(.headline)
-                        Text(sync.status)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .textSelection(.enabled)
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
+                    Text(sync.syncState.shortStatus(locale: locale))
+                        .font(.title2.weight(.semibold))
+                        .accessibilityAddTraits(.isHeader)
+                    Text(sync.status)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
                 }
-                .padding(.vertical, 4)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Dernière synchronisation")
-                        .font(.subheadline.weight(.medium))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 6)
+                if sync.isSyncing { ProgressView("Synchronisation…") }
+            }
+            Section("État iCloud") {
+                LabeledContent("Dernière synchronisation") {
                     if let date = sync.lastSyncedAt {
                         Text(date.formatted(Date.FormatStyle(date: .abbreviated, time: .standard).locale(locale)))
                     } else {
                         Text("Aucune synchronisation réussie")
                     }
                 }
-                .fixedSize(horizontal: false, vertical: true)
+                if !sync.conflicts.isEmpty {
+                    LabeledContent("Conflits", value: sync.conflicts.count.formatted())
+                }
                 if sync.canManuallySynchronize {
                     Button(sync.syncState.hasAttention || sync.syncState == .offline ? "Réessayer" : "Synchroniser maintenant") {
                         Task { await sync.synchronize() }
                     }
-                    .buttonStyle(.borderedProminent)
                     .disabled(sync.isSyncing)
                 }
                 if needsSystemSettings || !sync.isAvailable {
@@ -124,38 +130,34 @@ struct CloudSyncScreen: View {
                         .fixedSize(horizontal: false, vertical: true)
 #endif
                 }
-                if sync.isSyncing { ProgressView("Synchronisation…") }
             }
             if !sync.conflicts.isEmpty {
-                Section("Conflits à résoudre") {
+                Section {
                     if sync.conflictDetails.isEmpty {
                         ForEach(Array(sync.conflicts.enumerated()), id: \.offset) { _, title in
                             Text(title)
                         }
                     } else {
                         ForEach(sync.conflictDetails) { detail in
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(detail.title)
-                                    .font(.subheadline.weight(.semibold))
-                                Text("Cet appareil : \(detail.localSummary)")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                Text("iCloud : \(detail.remoteSummary)")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            .padding(.vertical, 2)
+                            conflictReview(detail)
                         }
+                        Button("Appliquer") {
+                            let reviewed = choices
+                            Task { await sync.synchronize(choices: reviewed) }
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(sync.isSyncing || !allConflictsChosen)
                     }
-                    Text("Ces éléments ont changé sur les deux appareils depuis leur dernière version commune. Choisis la version à conserver ; aucun conflit n’est remplacé automatiquement.")
-                        .font(.footnote).foregroundStyle(.secondary)
                     Button("Conserver mes versions pour ces conflits") { Task { await sync.synchronize(preferRemote: false) } }
                         .disabled(sync.isSyncing)
                     Button("Conserver les versions iCloud pour ces conflits") { Task { await sync.synchronize(preferRemote: true) } }
                         .disabled(sync.isSyncing)
+                } header: {
+                    Text("Conflits à résoudre")
+                } footer: {
+                    Text("Ces éléments ont changé sur les deux appareils depuis leur dernière version commune. Choisis la version à conserver ; aucun conflit n’est remplacé automatiquement.")
                 }
             }
-
 
             Section("Synchronisation facultative") {
                 Toggle("Synchroniser avec iCloud", isOn: Binding(get: { sync.isEnabled }, set: { sync.setEnabledFromUI($0) }))
@@ -203,6 +205,68 @@ struct CloudSyncScreen: View {
         .formStyle(.grouped)
         .navigationTitle("iCloud")
         .task { sync.configure(container: context.container) }
+        // A refreshed review must be decided again.
+        .onChange(of: sync.conflictDetails) { choices = [:] }
+    }
+
+    private var allConflictsChosen: Bool {
+        sync.conflictDetails.allSatisfy { choices[$0.id] != nil }
+    }
+
+    private var localVersionTitle: LocalizedStringKey {
+        #if os(macOS)
+        "Ce Mac"
+        #else
+        "Cet appareil"
+        #endif
+    }
+
+    private func conflictReview(_ detail: CloudMerge.ConflictDetail) -> some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(detail.title)
+                .font(.headline)
+                .fixedSize(horizontal: false, vertical: true)
+            layout {
+                versionCard(localVersionTitle, summary: detail.localSummary, id: detail.id, keepsRemote: false)
+                versionCard("iCloud", summary: detail.remoteSummary, id: detail.id, keepsRemote: true)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.vertical, 6)
+    }
+
+    private func versionCard(_ title: LocalizedStringKey, summary: String, id: String, keepsRemote: Bool) -> some View {
+        let selected = choices[id] == keepsRemote
+        let shape = RoundedRectangle(cornerRadius: AevoraRadius.card, style: .continuous)
+        return Button {
+            choices[id] = keepsRemote
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text(title).font(.subheadline.weight(.semibold))
+                    Spacer(minLength: 4)
+                    Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                        .foregroundStyle(selected ? palette.identityAccent : palette.textTertiary)
+                        .accessibilityHidden(true)
+                }
+                Text(summary)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(selected ? palette.selectionFill : palette.surfaceSecondary, in: shape)
+            .overlay { shape.strokeBorder(selected ? palette.identityAccent : .clear, lineWidth: 2) }
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .disabled(sync.isSyncing)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 

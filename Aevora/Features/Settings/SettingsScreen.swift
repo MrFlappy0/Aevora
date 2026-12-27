@@ -151,7 +151,11 @@ struct SettingsScreen: View {
         .onChange(of: spotlightIndexingEnabled) { _, enabled in
             syncSpotlight(enabled: enabled)
         }
+        #if os(iOS)
+        .fullScreenCover(isPresented: $showsWelcome) { WelcomeExperience() }
+        #else
         .sheet(isPresented: $showsWelcome) { WelcomeExperience() }
+        #endif
         .sheet(isPresented: $showOnboardingGuide) {
             OnboardingGuideView(
                 isDismissedOnHome: onboardingGuideDismissed,
@@ -178,7 +182,7 @@ struct SettingsScreen: View {
         case .indexed(let count, _):
             return count > 0 ? palette.statusText(for: .recovery) : palette.textSecondary
         case .failed:
-            return palette.statusText(for: .attention)
+            return palette.statusText(for: .destructive)
         case .idle, .disabled, .unavailable, .syncing:
             return palette.textSecondary
         }
@@ -245,31 +249,6 @@ struct SettingsScreen: View {
         NavigationStack {
             Form {
                 if searchText.isEmpty {
-                    Section {
-                        let heroLayout = dynamicTypeSize.isAccessibilitySize
-                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-                            : AnyLayout(HStackLayout(alignment: .center, spacing: 16))
-                        heroLayout {
-                            Image(systemName: "slider.horizontal.3")
-                                .font(.title2.weight(.medium))
-                                .foregroundStyle(palette.identityAccent)
-                                .frame(width: dynamicTypeSize.isAccessibilitySize ? 44 : 56,
-                                       height: dynamicTypeSize.isAccessibilitySize ? 44 : 56)
-                                .background(palette.badgeFill(for: .focus), in: RoundedRectangle(cornerRadius: dynamicTypeSize.isAccessibilitySize ? 14 : 18))
-                                .accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: 5) {
-                                Text("À ton rythme.")
-                                    .font(.title2.weight(.semibold))
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .accessibilityAddTraits(.isHeader)
-                                Text("Personnalise tes sessions et ton espace de concentration.")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                        .padding(.vertical, 10)
-                    }
                     Section("Minuteur") {
                         Stepper("Concentration : \(focusMinutes) min", value: $focusMinutes, in: 1...180)
                         Stepper("Pause : \(breakMinutes) min", value: $breakMinutes, in: 1...30)
@@ -330,7 +309,7 @@ struct SettingsScreen: View {
 
     private func tint(for category: SettingsCategory) -> Color {
         if category == .icloud {
-            if cloudSync.syncState.hasAttention { return palette.statusText(for: .attention) }
+            if cloudSync.syncState.hasAttention { return palette.statusText(for: .destructive) }
             return cloudSync.isEnabled ? palette.identityAccent : palette.textSecondary
         }
         return category.semanticTint(palette: palette)
@@ -388,7 +367,7 @@ struct SettingsScreen: View {
                     .foregroundStyle(isSelected ? Color(nsColor: .selectedMenuItemTextColor) : palette.textPrimary)
                 Text(subtitle)
                     .font(.caption)
-                    .foregroundStyle(isSelected ? Color(nsColor: .selectedMenuItemTextColor).opacity(0.78) : (highlightSubtitle ? palette.statusText(for: .attention) : palette.textSecondary))
+                    .foregroundStyle(isSelected ? Color(nsColor: .selectedMenuItemTextColor).opacity(0.78) : (highlightSubtitle ? palette.statusText(for: .destructive) : palette.textSecondary))
             }
             .lineLimit(nil)
             .fixedSize(horizontal: false, vertical: true)
@@ -405,9 +384,7 @@ struct SettingsScreen: View {
             Image(systemName: symbol)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(tint)
-                .frame(width: dynamicTypeSize.isAccessibilitySize ? 32 : 40,
-                       height: dynamicTypeSize.isAccessibilitySize ? 32 : 40)
-                .background(tint.opacity(0.1), in: RoundedRectangle(cornerRadius: dynamicTypeSize.isAccessibilitySize ? 10 : 13))
+                .frame(width: 28, height: 28)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
@@ -415,7 +392,7 @@ struct SettingsScreen: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Text(subtitle)
                     .font(.caption)
-                    .foregroundStyle(highlightSubtitle ? palette.statusText(for: .attention) : palette.textSecondary)
+                    .foregroundStyle(highlightSubtitle ? palette.statusText(for: .destructive) : palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? 2 : 8)
@@ -812,7 +789,7 @@ struct SettingsScreen: View {
     }
 
     private var diagnosticSyncColor: Color {
-        if cloudSync.syncState.hasAttention { return palette.statusText(for: .attention) }
+        if cloudSync.syncState.hasAttention { return palette.statusText(for: .destructive) }
         if case .synced = cloudSync.syncState { return palette.statusText(for: .recovery) }
         return palette.textSecondary
     }
@@ -833,7 +810,7 @@ struct SettingsScreen: View {
             Section("Diagnostic local et capacités") {
                 LabeledContent("Stockage local") {
                     Text(AppPersistence.shared.container != nil ? "Disponible hors ligne" : "Erreur de stockage")
-                        .foregroundStyle(AppPersistence.shared.container != nil ? palette.statusText(for: .recovery) : palette.statusText(for: .attention))
+                        .foregroundStyle(AppPersistence.shared.container != nil ? palette.statusText(for: .recovery) : palette.statusText(for: .destructive))
                 }
                 LabeledContent("iCloud") {
                     Text(cloudSync.syncState.shortStatus(locale: locale))
@@ -908,7 +885,7 @@ private struct NotificationPermissionStatus: View {
     private var statusColor: Color {
         switch authorizationStatus {
         case .authorized, .provisional, .ephemeral: palette.statusText(for: .recovery)
-        case .denied: palette.statusText(for: .attention)
+        case .denied: palette.statusText(for: .destructive)
         case .notDetermined: palette.textSecondary
         @unknown default: palette.textSecondary
         }
@@ -950,7 +927,7 @@ private struct LiveActivityPermissionStatus: View {
     var body: some View {
         LabeledContent(title) {
             Text(allowed ? "Autorisée" : "Désactivée dans les réglages système")
-                .foregroundStyle(allowed ? palette.statusText(for: .recovery) : palette.statusText(for: .attention))
+                .foregroundStyle(allowed ? palette.statusText(for: .recovery) : palette.statusText(for: .destructive))
         }
         .onAppear { allowed = ActivityAuthorizationInfo().areActivitiesEnabled }
         .onChange(of: scenePhase) { _, phase in

@@ -31,9 +31,6 @@ extension FocusScreen {
                                 .font(.caption.weight(.medium))
                                 .foregroundStyle(palette.textSecondary)
                             Spacer(minLength: AevoraSpacing.xs)
-                            Text("Pivot 60 min")
-                                .font(.caption2)
-                                .foregroundStyle(palette.textTertiary)
                         }
                         if presets.count <= 5 {
                             HStack(spacing: 5) {
@@ -132,7 +129,7 @@ extension FocusScreen {
                                 HStack(spacing: 8) {
                                     Image(systemName: isPreferred ? "star.fill" : "slider.horizontal.3")
                                         .font(.caption2)
-                                        .foregroundStyle(isPreferred ? palette.symbolColor(for: .attention) : (isSelected ? palette.statusText(for: .focus) : palette.textTertiary))
+                                        .foregroundStyle(isPreferred ? palette.symbolColor(for: .focus) : (isSelected ? palette.statusText(for: .focus) : palette.textTertiary))
                                         .frame(width: 14)
                                     Text(profile.name)
                                         .font(.caption.weight(isSelected ? .semibold : .regular))
@@ -438,15 +435,15 @@ extension FocusScreen {
             .padding(isDesktopPanel ? 0 : (dynamicTypeSize.isAccessibilitySize ? AevoraSpacing.sm : AevoraPlatformMetrics.cardPadding))
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
-                isDesktopPanel ? Color.clear : palette.surfacePrimary,
+                isDesktopPanel ? Color.clear : palette.surfaceSecondary,
                 in: RoundedRectangle(cornerRadius: AevoraRadius.prominentCard, style: .continuous)
             )
             .overlay {
-                if !isDesktopPanel {
+                if !isDesktopPanel && palette.increasedContrast {
                     RoundedRectangle(cornerRadius: AevoraRadius.prominentCard, style: .continuous)
                         .strokeBorder(
-                            palette.increasedContrast ? palette.border : palette.borderSubtle,
-                            lineWidth: palette.increasedContrast ? 1.25 : 0.85
+                            palette.border,
+                            lineWidth: 1.25
                         )
                         .allowsHitTesting(false)
                 }
@@ -468,14 +465,8 @@ extension FocusScreen {
                 .frame(maxWidth: .infinity, minHeight: 32)
                 .background(
                     isSelected ? palette.interactivePrimaryFill(for: .focus) : palette.surfaceSecondary,
-                    in: RoundedRectangle(cornerRadius: AevoraRadius.field, style: .continuous)
+                    in: Capsule()
                 )
-                .overlay {
-                    if !isSelected {
-                        RoundedRectangle(cornerRadius: AevoraRadius.field, style: .continuous)
-                            .strokeBorder(palette.borderSubtle, lineWidth: 0.6)
-                    }
-                }
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])

@@ -9,7 +9,7 @@ import SwiftUI
 
 struct DesignSystemTests {
     @Test func paletteSpecPreservesValidatedBrandAndCTAHexes() {
-        #expect(AevoraPaletteSpec.accentLight == AevoraRGBA(hex: 0x0071E3))
+        #expect(AevoraPaletteSpec.accentLight == AevoraRGBA(hex: 0x0066CC))
         #expect(AevoraPaletteSpec.accentDark == AevoraRGBA(hex: 0x2997FF))
         #expect(AevoraPaletteSpec.ctaDarkPrimary == AevoraRGBA(hex: 0x0071E3))
         #expect(AevoraPaletteSpec.ctaDarkRecovery == AevoraRGBA(hex: 0x13743F))

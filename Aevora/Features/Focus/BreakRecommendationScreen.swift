@@ -8,16 +8,10 @@ struct BreakRecommendationScreen: View {
     var body: some View {
         ScrollView {
             VStack(spacing: AevoraSpacing.lg) {
-                Image(systemName: "leaf.fill")
-                    .font(.system(size: 32, weight: .medium))
-                    .foregroundStyle(palette.symbolColor(for: .recovery))
-                    .frame(width: 72, height: 72)
-                    .background(palette.badgeFill(for: .recovery), in: Circle())
-                    .accessibilityHidden(true)
-
                 VStack(spacing: AevoraSpacing.xs) {
                     Text("Le moment de souffler")
-                        .font(.title2.weight(.semibold))
+                        .font(.title.weight(.bold))
+                        .multilineTextAlignment(.center)
                         .foregroundStyle(palette.textPrimary)
                         .accessibilityAddTraits(.isHeader)
                     Text("Tu as cumulé 1 h 30 de concentration. Une pause peut t’aider à repartir.")
@@ -31,7 +25,7 @@ struct BreakRecommendationScreen: View {
                     Button("Démarrer 10 minutes") {
                         onChoose(10)
                     }
-                    .buttonStyle(AevoraPrimaryButtonStyle(role: .recovery, fullWidth: true))
+                    .buttonStyle(AevoraPrimaryButtonStyle(role: .focus, fullWidth: true))
 
                     Button("Démarrer 15 minutes") {
                         onChoose(15)
@@ -55,7 +49,7 @@ struct BreakRecommendationScreen: View {
             .padding(AevoraSpacing.xl)
             .frame(maxWidth: .infinity)
         }
-        .background(palette.canvas.ignoresSafeArea())
+        .background((palette.isDark ? Color.black : Color.white).ignoresSafeArea())
         .frame(minWidth: 280)
         .presentationDetents([.medium, .large])
     }

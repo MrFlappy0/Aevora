@@ -69,7 +69,9 @@ struct TaskWorkspaceInspector: View {
                         inspectorRow("Projet") {
                             HStack(spacing: 6) {
                                 Circle()
-                                    .fill(projectName == nil ? palette.textTertiary.opacity(0.45) : palette.identityAccent)
+                                    .fill(projectName == nil
+                                          ? palette.textTertiary.opacity(0.45)
+                                          : task.projectID.map { TaskQueueMetrics.projectColor(for: $0) } ?? palette.textTertiary.opacity(0.45))
                                     .frame(width: 6, height: 6)
                                 Group {
                                     if let projectName, !projectName.isEmpty {
@@ -192,8 +194,8 @@ struct TaskWorkspaceInspector: View {
     private func inspectorRow<Value: View>(_ label: LocalizedStringKey, @ViewBuilder value: () -> Value) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(label)
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(palette.textTertiary)
+                .font(.caption)
+                .foregroundStyle(palette.textSecondary)
             value()
         }
         .frame(maxWidth: .infinity, alignment: .leading)

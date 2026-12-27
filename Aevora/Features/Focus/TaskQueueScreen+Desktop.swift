@@ -31,109 +31,25 @@ extension TaskQueueScreen {
                     .padding(AevoraSpacing.xl)
                     .frame(maxWidth: 460)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if dynamicTypeSize.isAccessibilitySize {
-                List {
-                    if contentState == .filteredEmpty {
-                        desktopFilteredEmptyState
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
-                    } else {
-                        ForEach(filtered) { task in
-                            taskRow(task, metrics: metrics)
-                        }
-                    }
-                }
             } else {
-                Table(filtered, selection: $desktopSelection) {
-                    TableColumn("Tâche") { task in
-                        let isCompleted = task.completedAt != nil
-                        let isPrepared = selectedTaskID == task.id.uuidString && !isCompleted
-                        HStack(spacing: 10) {
-                            Image(systemName: isCompleted ? "checkmark.circle.fill" : (isPrepared ? "record.circle.fill" : "circle"))
-                                .font(.body)
-                                .foregroundStyle(isCompleted ? palette.symbolColor(for: .recovery) : (isPrepared ? palette.symbolColor(for: .focus) : palette.textTertiary))
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(task.title)
-                                    .font(.body.weight(isPrepared ? .semibold : .regular))
-                                    .foregroundStyle(isCompleted ? palette.textSecondary : palette.textPrimary)
-                                    .strikethrough(isCompleted)
-                                    .lineLimit(2)
-                                if isPrepared {
-                                    Text("Préparée")
-                                        .font(.caption2.weight(.semibold))
-                                        .foregroundStyle(palette.statusText(for: .focus))
-                                }
-                            }
-                        }
-                        .padding(.vertical, 4)
-                        .help(task.title)
-                    }
-                    .width(min: 132, ideal: 260)
-                    TableColumn("Projet") { task in
-                        let project = task.projectID.flatMap { metrics.projectsByID[$0] }
-                        HStack(spacing: 6) {
-                            Circle()
-                                .fill(project == nil ? palette.textTertiary.opacity(0.4) : palette.identityAccent)
-                                .frame(width: 6, height: 6)
-                            Group {
-                                if let project {
-                                    Text(verbatim: project.name)
+                List(selection: $desktopSelection) {
+                    ForEach(metrics.grouped(filtered)) { group in
+                        Section {
+                            ForEach(group.tasks) { task in
+                                if dynamicTypeSize.isAccessibilitySize {
+                                    taskRow(task, metrics: metrics)
+                                        .tag(task.id)
                                 } else {
-                                    Text("Sans projet")
+                                    desktopRow(task, metrics: metrics)
+                                        .tag(task.id)
                                 }
                             }
-                            .foregroundStyle(project == nil ? palette.textTertiary : palette.textPrimary)
-                            .lineLimit(1)
+                        } header: {
+                            projectHeader(group.project, metrics: metrics)
                         }
                     }
-                    .width(min: 82, ideal: 120)
-                    TableColumn("Progression") { task in
-                        let completed = metrics.counts[task.id, default: 0]
-                        let recorded = metrics.recordedMinutes[task.id, default: 0]
-                        let progress = task.estimatedSessions > 0
-                            ? Double(min(completed, task.estimatedSessions)) / Double(task.estimatedSessions)
-                            : 0
-                        VStack(alignment: .leading, spacing: 4) {
-                            if task.estimatedSessions > 0 {
-                                HStack(spacing: 5) {
-                                    Text(verbatim: "\(completed) / \(task.estimatedSessions)")
-                                        .font(.caption.weight(.semibold).monospacedDigit())
-                                        .foregroundStyle(palette.textPrimary)
-                                    if recorded > 0 {
-                                        HStack(spacing: 4) {
-                                            Text(verbatim: "·")
-                                            Text(formattedDurationKey(recorded))
-                                        }
-                                        .font(.caption.monospacedDigit())
-                                        .foregroundStyle(palette.textSecondary)
-                                    }
-                                }
-                                AevoraProgressTrack(
-                                    progress: progress,
-                                    role: task.completedAt != nil ? .recovery : .focus,
-                                    height: 4
-                                )
-                            } else {
-                                HStack(spacing: 5) {
-                                    Text("\(completed) sessions · Sans estimation")
-                                        .font(.caption.monospacedDigit())
-                                        .foregroundStyle(palette.textSecondary)
-                                        .lineLimit(2)
-                                    if recorded > 0 {
-                                        HStack(spacing: 4) {
-                                            Text(verbatim: "·")
-                                            Text(formattedDurationKey(recorded))
-                                        }
-                                        .font(.caption.monospacedDigit())
-                                        .foregroundStyle(palette.textTertiary)
-                                    }
-                                }
-                            }
-                        }
-                        .padding(.vertical, 4)
-                    }
-                    .width(min: 132, ideal: 190)
                 }
+                .listStyle(.inset)
                 .alternatingRowBackgrounds(.disabled)
                 .contextMenu(forSelectionType: UUID.self) { ids in
                     if let id = ids.first, let task = tasks.first(where: { $0.id == id }) {
@@ -141,11 +57,12 @@ extension TaskQueueScreen {
                         Button("Préparer") { onSelect(task) }
                             .disabled(!canPrepare || task.completedAt != nil)
                         Button(task.completedAt == nil ? "Terminer" : "Rouvrir") { toggleCompleted(task) }
-                        if let index = pending.firstIndex(where: { $0.id == id }) {
-                            Button("Monter") { move(source: IndexSet(integer: index), destination: index - 1) }
+                        let peers = groupPeers(of: task)
+                        if let index = peers.firstIndex(where: { $0.id == id }) {
+                            Button("Monter") { move(in: peers, source: IndexSet(integer: index), destination: index - 1) }
                                 .disabled(index == 0)
-                            Button("Descendre") { move(source: IndexSet(integer: index), destination: index + 2) }
-                                .disabled(index == pending.count - 1)
+                            Button("Descendre") { move(in: peers, source: IndexSet(integer: index), destination: index + 2) }
+                                .disabled(index == peers.count - 1)
                         }
                     }
                 } primaryAction: { ids in
@@ -156,7 +73,6 @@ extension TaskQueueScreen {
                 .overlay {
                     if contentState == .filteredEmpty { desktopFilteredEmptyState }
                 }
-                .padding(.top, 4)
             }
         }
         .background(palette.macWindowCanvas)
@@ -176,8 +92,9 @@ extension TaskQueueScreen {
         }
         .inspector(isPresented: $showInspector) {
             if let task = selectedTask {
+                let peers = groupPeers(of: task)
                 let pendingIndex = (activeProjectFilter == nil && !withoutProject)
-                    ? pending.firstIndex(where: { $0.id == task.id })
+                    ? peers.firstIndex(where: { $0.id == task.id })
                     : nil
                 TaskWorkspaceInspector(
                     task: task,
@@ -191,10 +108,10 @@ extension TaskQueueScreen {
                     onEdit: { editingTask = task },
                     onToggleCompleted: { toggleCompleted(task) },
                     onMoveUp: pendingIndex.flatMap { idx in
-                        idx > 0 ? { move(source: IndexSet(integer: idx), destination: idx - 1) } : nil
+                        idx > 0 ? { move(in: peers, source: IndexSet(integer: idx), destination: idx - 1) } : nil
                     },
                     onMoveDown: pendingIndex.flatMap { idx in
-                        idx < pending.count - 1 ? { move(source: IndexSet(integer: idx), destination: idx + 2) } : nil
+                        idx < peers.count - 1 ? { move(in: peers, source: IndexSet(integer: idx), destination: idx + 2) } : nil
                     }
                 )
                 .inspectorColumnWidth(min: 260, ideal: 300, max: 360)
@@ -216,6 +133,44 @@ extension TaskQueueScreen {
                 Button("Détails", systemImage: "sidebar.right") { showInspector.toggle() }
             }
         }
+    }
+
+    private func desktopRow(_ task: FocusTask, metrics: TaskQueueMetrics) -> some View {
+        let isCompleted = task.completedAt != nil
+        let isPrepared = selectedTaskID == task.id.uuidString && !isCompleted
+        let completed = metrics.counts[task.id, default: 0]
+        let recorded = metrics.recordedMinutes[task.id, default: 0]
+        return HStack(spacing: 10) {
+            Image(systemName: isCompleted ? "checkmark.circle.fill" : (isPrepared ? "record.circle.fill" : "circle"))
+                .foregroundStyle(isCompleted ? palette.symbolColor(for: .recovery) : (isPrepared ? palette.symbolColor(for: .focus) : palette.textTertiary))
+            Text(task.title)
+                .font(.body.weight(isPrepared ? .semibold : .regular))
+                .foregroundStyle(isCompleted ? palette.textSecondary : palette.textPrimary)
+                .strikethrough(isCompleted)
+                .lineLimit(2)
+            if isPrepared {
+                Text("Préparée")
+                    .font(.caption)
+                    .foregroundStyle(palette.statusText(for: .focus))
+            }
+            Spacer(minLength: 12)
+            HStack(spacing: 5) {
+                if task.estimatedSessions > 0 {
+                    Text("\(completed) / \(task.estimatedSessions) sessions")
+                } else {
+                    Text("\(completed) sessions · Sans estimation")
+                }
+                if recorded > 0 {
+                    Text(verbatim: "·")
+                    Text(formattedDurationKey(recorded))
+                }
+            }
+            .font(.callout.monospacedDigit())
+            .foregroundStyle(palette.textSecondary)
+            .lineLimit(1)
+        }
+        .padding(.vertical, 6)
+        .help(task.title)
     }
 
     private var desktopFilteredEmptyState: some View {

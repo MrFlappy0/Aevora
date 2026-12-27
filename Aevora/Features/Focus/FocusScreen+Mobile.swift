@@ -6,7 +6,7 @@ extension FocusScreen {
     private var showsMobileActiveMetaRow: Bool {
         guard isIntervalStarted && !hasPendingCompletion else { return false }
         if !isBreak { return true }
-        return !isImmersed && ((deadline != nil && isRunning) || isPaused)
+        return !isImmersed && isPaused
     }
 
     var mobileWorkspace: some View {
@@ -80,6 +80,12 @@ extension FocusScreen {
                         ScrollView {
                             VStack(spacing: stackSpacing) {
                                 sharedFocusAttention
+                                if !isIntervalStarted && !hasPendingCompletion && !usesCompactTimer {
+                                    HStack {
+                                        Spacer(minLength: 0)
+                                        FocusTodaySummary(style: .compact)
+                                    }
+                                }
                                 if !usesCompactTimer { header }
                                 if hasPendingCompletion {
                                     AevoraErrorBanner(
@@ -99,7 +105,8 @@ extension FocusScreen {
                                     prominence: 1.15,
                                     compact: usesCompactTimer,
                                     liveTimer: liveTimer,
-                                    breakMinutes: breakMinutes
+                                    breakMinutes: breakMinutes,
+                                    deadline: deadline
                                 )
                                 .frame(
                                     width: isAXLinearDial || usesCompactTimer ? nil : dialSize,
@@ -124,6 +131,9 @@ extension FocusScreen {
                                 }
                                 if !isImmersed, let cycle {
                                     cycleProgress(cycle)
+                                }
+                                if !isIntervalStarted && !hasPendingCompletion {
+                                    FocusTodaySummary(style: .sessions)
                                 }
                             }
                             .padding(.horizontal, AevoraPlatformMetrics.contentHorizontalMargin)
@@ -166,21 +176,7 @@ extension FocusScreen {
                                             mobileSingleControlHeight = newHeight
                                         }
                                     }
-                                    .background {
-                                        if palette.reduceTransparency || palette.increasedContrast {
-                                            palette.surfacePrimary
-                                        } else {
-                                            Rectangle().fill(.bar)
-                                        }
-                                    }
-                                    .overlay(alignment: .top) {
-                                        if palette.reduceTransparency || palette.increasedContrast {
-                                            Rectangle()
-                                                .fill(palette.borderSubtle)
-                                                .frame(height: 0.75)
-                                                .allowsHitTesting(false)
-                                        }
-                                    }
+                                    .background(palette.isDark ? Color.black : Color.white)
                                     .buttonBorderShape(.capsule)
                                     .animation(stateAnimation, value: transitionToken)
                             }
@@ -253,7 +249,7 @@ extension FocusScreen {
                                         .foregroundStyle(palette.textPrimary)
                                         .padding(.horizontal, 13)
                                         .padding(.vertical, 7)
-                                        .aevoraFloatingChrome(in: Capsule())
+                                        .background(palette.surfaceSecondary, in: Capsule())
                                 }
                                 .buttonStyle(.plain)
                                 #if os(iOS)
@@ -274,7 +270,8 @@ extension FocusScreen {
                             activeProgress: activeProgress,
                             prominence: dialProminence,
                             liveTimer: liveTimer,
-                            breakMinutes: breakMinutes
+                            breakMinutes: breakMinutes,
+                            deadline: deadline
                         )
                         .frame(width: dynamicTypeSize >= .accessibility3 ? nil : diameter,
                                height: dynamicTypeSize >= .accessibility3 ? nil : diameter)
@@ -288,6 +285,9 @@ extension FocusScreen {
                                 .font(.caption)
                                 .foregroundStyle(palette.textTertiary)
                         } else {
+                            if !isIntervalStarted && !hasPendingCompletion {
+                                FocusTodaySummary(style: .sessions)
+                            }
                             padKeyboardHints
                         }
                     }
@@ -382,7 +382,8 @@ extension FocusScreen {
                     prominence: 1.0,
                     compact: true,
                     liveTimer: liveTimer,
-                    breakMinutes: breakMinutes
+                    breakMinutes: breakMinutes,
+                    deadline: deadline
                 )
                 if isIntervalStarted && !hasPendingCompletion {
                     LiveFocusProgressTrack(
@@ -390,7 +391,7 @@ extension FocusScreen {
                         isRunning: isRunning,
                         breakMinutes: breakMinutes,
                         fallbackProgress: activeProgress,
-                        role: semanticRole,
+                        role: .focus,
                         height: 6
                     )
                     .frame(maxWidth: 220)
@@ -499,6 +500,8 @@ extension FocusScreen {
                 }
             }
         }
+        .padding(3)
+        .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: AevoraPlatformMetrics.minControlHeight / 2 + 3, style: .continuous))
         .animation(AevoraMotion.selectionTransition(reduceMotion: reduceMotion), value: focusMinutes)
     }
 
@@ -510,7 +513,7 @@ extension FocusScreen {
             .lineLimit(isAX ? nil : 1)
             .minimumScaleFactor(isAX ? 1.0 : 0.78)
             .fixedSize(horizontal: false, vertical: isAX)
-            .foregroundStyle(isSelected ? palette.interactivePrimaryLabel : palette.textPrimary)
+            .foregroundStyle(palette.textPrimary)
             .padding(.horizontal, isAX ? AevoraSpacing.sm : 6)
             .padding(.vertical, isAX ? AevoraSpacing.xs : 0)
             .frame(maxWidth: .infinity, minHeight: AevoraPlatformMetrics.minControlHeight)
@@ -519,31 +522,17 @@ extension FocusScreen {
             focusMinutes = value
             commandHapticTick += 1
         } label: {
-            if isAX {
-                label
-                    .background(
-                        isSelected ? palette.interactivePrimaryFill(for: .focus) : palette.surfacePrimary,
-                        in: RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous)
-                    )
-                    .overlay {
-                        if !isSelected {
-                            RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous)
-                                .strokeBorder(palette.border, lineWidth: 0.85)
-                        }
+            label
+                .background(
+                    isSelected ? (palette.isDark ? palette.surfaceTertiary : palette.surfacePrimary) : Color.clear,
+                    in: Capsule()
+                )
+                .overlay {
+                    if isSelected && palette.increasedContrast {
+                        Capsule().strokeBorder(palette.border, lineWidth: 1.25)
                     }
-            } else {
-                label
-                    .background(
-                        isSelected ? palette.interactivePrimaryFill(for: .focus) : palette.surfacePrimary,
-                        in: Capsule()
-                    )
-                    .overlay {
-                        if !isSelected {
-                            Capsule()
-                                .strokeBorder(palette.border, lineWidth: 0.85)
-                        }
-                    }
-            }
+                }
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -559,7 +548,7 @@ extension FocusScreen {
             ? "checklist"
             : (!trimmedDraftTitle.isEmpty ? "text.cursor" : "slider.horizontal.3")
 
-        return AevoraCardSurface(cornerRadius: AevoraRadius.card, padding: isAX ? AevoraSpacing.sm : AevoraSpacing.sm) {
+        return AevoraCardSurface(cornerRadius: AevoraRadius.compact, padding: AevoraSpacing.sm, secondary: true) {
             HStack(spacing: AevoraSpacing.xs) {
                 Button {
                     commandHapticTick += 1
@@ -571,7 +560,6 @@ extension FocusScreen {
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(palette.symbolColor(for: .focus))
                                 .frame(width: 34, height: 34)
-                                .background(palette.badgeFill(for: .focus), in: Circle())
                                 .accessibilityHidden(true)
                         }
 
@@ -761,10 +749,6 @@ extension FocusScreen {
             .accessibilityLabel("Ignorer le guide")
         }
         .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous)
-                .strokeBorder(palette.borderSubtle, lineWidth: 0.75)
-        }
     }
     #endif
 }

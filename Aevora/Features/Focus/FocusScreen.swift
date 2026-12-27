@@ -156,7 +156,7 @@ struct FocusScreen: View {
             #endif
             }
             .background {
-                palette.macWindowCanvas
+                (palette.isDark ? Color.black : Color.white)
                     .ignoresSafeArea()
             }
             #if os(iOS)

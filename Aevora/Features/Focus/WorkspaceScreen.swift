@@ -24,6 +24,7 @@ struct WorkspaceScreen: View {
                     } header: {
                         Button { editingCategory = category } label: {
                             Label(category.name, systemImage: category.archivedAt == nil ? "folder" : "archivebox")
+                                .textCase(nil)
                         }
                     }
                 }
@@ -109,6 +110,7 @@ private struct WorkspaceEditor: View {
                 Toggle("Archiver", isOn: $archived)
                 if let error { Text(error).foregroundStyle(.red) }
             }
+            .formStyle(.grouped)
             .navigationTitle(isCategory ? "Catégorie" : "Activité")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
@@ -234,6 +236,7 @@ struct SessionContextEditor: View {
                 }
                 if let error { Text(error).foregroundStyle(.red) }
             }
+            .formStyle(.grouped)
             .navigationTitle("Notes et activité")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }

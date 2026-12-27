@@ -70,6 +70,8 @@ struct ContentView: View {
             settingsScreen
         case .tasks:
             taskQueueScreen
+        case .statistics:
+            StatisticsScreen(onStartFocus: { sceneCoordinator.selectedRoute = .focus })
         }
     }
 
@@ -142,8 +144,9 @@ struct ContentView: View {
                 get: { sceneCoordinator.selectedRoute },
                 set: { sceneCoordinator.selectedRoute = $0 ?? .focus }
             )) {
-                Label("Concentration", systemImage: "timer").tag(AppRoute.focus)
+                Label("Aujourd’hui", systemImage: "timer").tag(AppRoute.focus)
                 Label("Tâches", systemImage: "checklist").tag(AppRoute.tasks)
+                Label("Statistiques", systemImage: "chart.bar").tag(AppRoute.statistics)
                 Label("Historique", systemImage: "clock").tag(AppRoute.history)
                 Label("Réglages", systemImage: "gearshape").tag(AppRoute.settings)
             }
@@ -181,8 +184,11 @@ struct ContentView: View {
         .frame(minWidth: 480, minHeight: 440)
         #else
         TabView(selection: $sceneCoordinator.selectedRoute) {
-            Tab("Concentration", systemImage: "timer", value: AppRoute.focus) { focusScreen }
+            Tab("Aujourd’hui", systemImage: "timer", value: AppRoute.focus) { focusScreen }
             Tab("Tâches", systemImage: "checklist", value: AppRoute.tasks) { taskQueueScreen }
+            Tab("Statistiques", systemImage: "chart.bar", value: AppRoute.statistics) {
+                StatisticsScreen(onStartFocus: { sceneCoordinator.selectedRoute = .focus })
+            }
             Tab("Historique", systemImage: "clock", value: AppRoute.history) {
                 HistoryScreen(onStartFocus: { sceneCoordinator.selectedRoute = .focus })
             }
@@ -314,7 +320,11 @@ struct ContentView: View {
                     }
                 )
             }
+            #if os(iOS)
+            .fullScreenCover(isPresented: $showsWelcome) { WelcomeExperience() }
+            #else
             .sheet(isPresented: $showsWelcome) { WelcomeExperience() }
+            #endif
             .task {
                 await sceneCoordinator.handleInitialAppearance(modelContext: modelContext)
                 updateSharedFocusScenePresence()

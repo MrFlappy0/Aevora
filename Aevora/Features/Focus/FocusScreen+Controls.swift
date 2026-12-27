@@ -54,8 +54,9 @@ extension FocusScreen {
                 onStartPause()
             } label: {
                 Label(actionTitle, systemImage: presentation.primaryActionSymbolName)
+                    .labelStyle(.titleOnly)
             }
-            .buttonStyle(AevoraPrimaryButtonStyle(role: semanticRole, fullWidth: fullWidth))
+            .buttonStyle(AevoraPrimaryButtonStyle(role: .focus, fullWidth: fullWidth))
             .keyboardShortcut(.return, modifiers: .command)
             .disabled(sharedStartBlocked)
             .accessibilityHint(sharedStartBlocked
@@ -100,6 +101,7 @@ extension FocusScreen {
             onReset()
         } label: {
             Label("Terminer", systemImage: "stop.fill")
+                .labelStyle(.titleOnly)
         }
         .buttonStyle(AevoraSecondaryButtonStyle(minHeight: minHeight))
         .disabled(!presentation.canAbandonOrFinish)
@@ -119,28 +121,16 @@ extension FocusScreen {
             ? (completedFocusCount == 0 ? total : completedFocusCount)
             : completedFocusCount
         let isLongPauseNext = current == total
-        return AevoraCardSurface(cornerRadius: AevoraRadius.card, padding: AevoraPlatformMetrics.cardPadding) {
+        return AevoraCardSurface(cornerRadius: AevoraRadius.compact, padding: AevoraPlatformMetrics.cardPadding, secondary: true) {
             VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
-                HStack(spacing: AevoraSpacing.sm) {
-                    Image(systemName: isBreak ? "leaf.fill" : "circle.grid.2x2")
-                        .font(.subheadline)
-                        .foregroundStyle(palette.symbolColor(for: semanticRole))
-                        .frame(width: 36, height: 36)
-                        .background(
-                            palette.badgeFill(for: semanticRole),
-                            in: RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous)
-                        )
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Session \(current) sur \(total)")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(palette.textPrimary)
-                        Text(hasPendingCompletion ? "Enregistrement en attente" : isBreak ? "Concentration enregistrée" : isLongPauseNext ? "Une pause longue suivra cette session." : "Une pause courte suivra cette session.")
-                            .font(.caption)
-                            .foregroundStyle(palette.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 0)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Session \(current) sur \(total)")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(palette.textPrimary)
+                    Text(hasPendingCompletion ? "Enregistrement en attente" : isBreak ? "Concentration enregistrée" : isLongPauseNext ? "Une pause longue suivra cette session." : "Une pause courte suivra cette session.")
+                        .font(.caption)
+                        .foregroundStyle(palette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 HStack(spacing: 6) {
                     ForEach(1...total, id: \.self) { step in
@@ -149,10 +139,10 @@ extension FocusScreen {
                         Capsule()
                             .fill(
                                 isDone
-                                    ? palette.progressColor(for: semanticRole)
+                                    ? palette.progressColor(for: .focus)
                                     : isActive
-                                        ? palette.progressColor(for: semanticRole).opacity(0.65)
-                                        : palette.progressTrack(for: semanticRole)
+                                        ? palette.progressColor(for: .focus).opacity(0.65)
+                                        : palette.progressTrack(for: .focus)
                             )
                             .frame(width: isActive ? 20 : 8, height: 8)
                     }
@@ -173,22 +163,16 @@ extension FocusScreen {
 
     func completionCard(_ completed: CompletedFocusInterval, compactPadding: Bool = false) -> some View {
         AevoraCardSurface(
-            cornerRadius: AevoraRadius.card,
+            cornerRadius: AevoraRadius.compact,
             padding: compactPadding ? AevoraSpacing.sm : AevoraPlatformMetrics.cardPadding,
-            secondary: false
+            secondary: true
         ) {
             VStack(alignment: .leading, spacing: compactPadding ? AevoraSpacing.xs : AevoraSpacing.sm) {
-                HStack(spacing: AevoraSpacing.xs) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(palette.symbolColor(for: .recovery))
-                        .accessibilityHidden(true)
-                    Text("\(completed.durationMinutes) min enregistrées")
-                        .foregroundStyle(palette.textPrimary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .font(.headline)
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isHeader)
+                Text("\(completed.durationMinutes) min enregistrées")
+                    .font(.title3.weight(.bold))
+                    .foregroundStyle(palette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
 
                 if !completed.title.isEmpty {
                     Text(completed.title)

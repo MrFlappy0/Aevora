@@ -123,7 +123,7 @@ nonisolated struct AevoraPaletteSpec: Equatable, Sendable {
     let increasedContrast: Bool
 
     // MARK: Validated Core Brand & CTA Hexes
-    static let accentLight = AevoraRGBA(hex: 0x0071E3)
+    static let accentLight = AevoraRGBA(hex: 0x0066CC)
     static let accentDark = AevoraRGBA(hex: 0x2997FF)
     static let ctaDarkPrimary = AevoraRGBA(hex: 0x0071E3)
     static let ctaDarkRecovery = AevoraRGBA(hex: 0x13743F)

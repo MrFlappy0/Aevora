@@ -16,8 +16,12 @@ struct OnboardingGuideView: View {
                     DurationDial(minutes: .constant(25), displayedSeconds: 1500, isAdjustable: false, isBreak: false)
                         .frame(height: dynamicTypeSize.isAccessibilitySize ? 140 : 230)
                         .frame(maxWidth: 250).frame(maxWidth: .infinity)
-                    Text("Maîtrisez votre temps.").font(.largeTitle.weight(.semibold))
-                    Text("Les essentiels, à votre rythme.").font(.title3).foregroundStyle(.secondary)
+                    VStack(spacing: 10) {
+                        Text("Maîtrisez votre temps.").font(.largeTitle.weight(.bold)).accessibilityAddTraits(.isHeader)
+                        Text("Les essentiels, à votre rythme.").foregroundStyle(.secondary)
+                    }
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
                     VStack(spacing: 0) {
                         ForEach(GuideChapter.allCases) { chapter in
                             NavigationLink {
@@ -40,6 +44,8 @@ struct OnboardingGuideView: View {
                             if chapter != GuideChapter.allCases.last { Divider() }
                         }
                     }
+                    .padding(.horizontal, 16)
+                    .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: AevoraRadius.card, style: .continuous))
                     if !isDismissedOnHome {
                         Button("Masquer l’invitation sur Focus") { onDismissFromHome() }
                             .font(.footnote)
@@ -52,7 +58,7 @@ struct OnboardingGuideView: View {
                 }
                 .padding(24).frame(maxWidth: 620).frame(maxWidth: .infinity)
             }
-            .background(palette.canvas)
+            .background(palette.surfacePrimary)
             .navigationTitle("Découvrir Aevora")
         }
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Terminé") { dismiss() } } }
@@ -132,7 +138,7 @@ private struct GuideChapterScreen: View {
             }
             .padding(24).frame(maxWidth: 620).frame(maxWidth: .infinity)
         }
-        .background(palette.canvas)
+        .background(palette.surfacePrimary)
         .navigationTitle(chapter.title)
     }
 

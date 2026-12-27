@@ -32,6 +32,34 @@ extension TaskQueueScreen {
         #endif
     }
 
+    func projectHeader(_ project: FocusProject?, metrics: TaskQueueMetrics) -> some View {
+        let minutes = project.map { metrics.projectMinutes[$0.id, default: 0] } ?? 0
+        return HStack(spacing: 8) {
+            Circle()
+                .fill(project.map { TaskQueueMetrics.projectColor(for: $0.id) } ?? palette.textTertiary)
+                .frame(width: 8, height: 8)
+                .accessibilityHidden(true)
+            Group {
+                if let project {
+                    Text(verbatim: project.name)
+                } else {
+                    Text("Sans projet")
+                }
+            }
+            .font(.headline)
+            .foregroundStyle(palette.textPrimary)
+            Spacer(minLength: 8)
+            if minutes > 0 {
+                Text(formattedDurationKey(minutes))
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(palette.textSecondary)
+            }
+        }
+        .textCase(nil)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
     @ViewBuilder var projectFilterBar: some View {
         #if os(iOS)
         if dynamicTypeSize.isAccessibilitySize {
@@ -62,13 +90,7 @@ extension TaskQueueScreen {
             .pickerStyle(.menu)
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .background(palette.surfacePrimary)
-            .overlay(alignment: .bottom) {
-                Rectangle()
-                    .fill(palette.borderSubtle)
-                    .frame(height: 0.75)
-                    .allowsHitTesting(false)
-            }
+            .background(palette.canvas)
         } else {
             projectFilterChips
         }
@@ -98,13 +120,11 @@ extension TaskQueueScreen {
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
         }
-        .background(palette.surfacePrimary)
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(palette.borderSubtle)
-                .frame(height: 0.75)
-                .allowsHitTesting(false)
-        }
+        #if os(macOS)
+        .background(palette.macWindowCanvas)
+        #else
+        .background(palette.canvas)
+        #endif
     }
 
     private func filterChip(titleKey: LocalizedStringKey? = nil, verbatimTitle: String? = nil, selected: Bool, action: @escaping () -> Void) -> some View {
@@ -125,8 +145,8 @@ extension TaskQueueScreen {
                     in: Capsule()
                 )
                 .overlay {
-                    if !selected {
-                        Capsule().strokeBorder(palette.borderSubtle, lineWidth: 0.6)
+                    if !selected && palette.increasedContrast {
+                        Capsule().strokeBorder(palette.border, lineWidth: 1)
                     }
                 }
         }
@@ -180,11 +200,11 @@ extension TaskQueueScreen {
                         VStack(alignment: .leading, spacing: 3) {
                             HStack(spacing: 6) {
                                 Circle()
-                                    .fill(project == nil ? palette.textTertiary.opacity(0.45) : palette.identityAccent)
+                                    .fill(project.map { TaskQueueMetrics.projectColor(for: $0.id) } ?? palette.textTertiary.opacity(0.45))
                                     .frame(width: 6, height: 6)
                                 if let project {
                                     Text(verbatim: project.name)
-                                        .foregroundStyle(palette.statusText(for: .focus))
+                                        .foregroundStyle(palette.textSecondary)
                                 } else {
                                     Text("Sans projet")
                                         .foregroundStyle(palette.textTertiary)
@@ -206,22 +226,6 @@ extension TaskQueueScreen {
                         .fixedSize(horizontal: false, vertical: true)
                     } else {
                         VStack(alignment: .leading, spacing: 2) {
-                            HStack(spacing: 6) {
-                                Circle()
-                                    .fill(project == nil ? palette.textTertiary.opacity(0.45) : palette.identityAccent)
-                                    .frame(width: 6, height: 6)
-                                if let project {
-                                    Text(verbatim: project.name)
-                                        .font(.caption.weight(.medium))
-                                        .foregroundStyle(palette.statusText(for: .focus))
-                                        .lineLimit(1)
-                                } else {
-                                    Text("Sans projet")
-                                        .font(.caption)
-                                        .foregroundStyle(palette.textTertiary)
-                                        .lineLimit(1)
-                                }
-                            }
                             HStack(spacing: 5) {
                                 if task.estimatedSessions > 0 {
                                     Text("\(completed) / \(task.estimatedSessions) sessions")
@@ -242,7 +246,7 @@ extension TaskQueueScreen {
                         }
                     }
 
-                    if task.estimatedSessions > 0 {
+                    if task.estimatedSessions > 0 && isAX {
                         AevoraProgressTrack(
                             progress: progress,
                             role: isCompleted ? .recovery : .focus,
@@ -284,16 +288,16 @@ extension TaskQueueScreen {
                            systemImage: isCompleted ? "arrow.uturn.backward" : "checkmark.circle") {
                         toggleCompleted(task)
                     }
-                    if activeProjectFilter == nil && !withoutProject, let index = pending.firstIndex(where: { $0.id == task.id }) {
+                    if activeProjectFilter == nil && !withoutProject, let index = groupPeers(of: task).firstIndex(where: { $0.id == task.id }) {
                         Divider()
                         Button("Monter", systemImage: "arrow.up") {
-                            move(source: IndexSet(integer: index), destination: index - 1)
+                            move(in: groupPeers(of: task), source: IndexSet(integer: index), destination: index - 1)
                         }
                         .disabled(index == 0)
                         Button("Descendre", systemImage: "arrow.down") {
-                            move(source: IndexSet(integer: index), destination: index + 2)
+                            move(in: groupPeers(of: task), source: IndexSet(integer: index), destination: index + 2)
                         }
-                        .disabled(index == pending.count - 1)
+                        .disabled(index == groupPeers(of: task).count - 1)
                     }
                 } label: {
                     Group {
@@ -325,7 +329,7 @@ extension TaskQueueScreen {
                    systemImage: isCompleted ? "arrow.uturn.backward" : "checkmark.circle") {
                 toggleCompleted(task)
             }
-            .tint(isCompleted ? palette.progressColor(for: .attention) : palette.progressColor(for: .recovery))
+            .tint(isCompleted ? palette.textSecondary : palette.progressColor(for: .recovery))
         }
         #endif
     }
@@ -386,10 +390,24 @@ extension TaskQueueScreen {
         }
     }
 
-    func move(source: IndexSet, destination: Int) {
+    /// Pending tasks shown in the same project group as `task`.
+    func groupPeers(of task: FocusTask) -> [FocusTask] {
+        let known = Set(projects.map(\.id))
+        func key(_ item: FocusTask) -> UUID? { item.projectID.flatMap { known.contains($0) ? $0 : nil } }
+        return pending.filter { key($0) == key(task) }
+    }
+
+    /// Reorders inside one project group without moving the other tasks' slots.
+    func move(in group: [FocusTask], source: IndexSet, destination: Int) {
+        var reordered = group
+        reordered.move(fromOffsets: source, toOffset: destination)
         var ordered = pending
+        let ids = Set(group.map(\.id))
+        var next = reordered.makeIterator()
+        for index in ordered.indices where ids.contains(ordered[index].id) {
+            if let task = next.next() { ordered[index] = task }
+        }
         let old = ordered.map { ($0, $0.position) }
-        ordered.move(fromOffsets: source, toOffset: destination)
         for (index, task) in ordered.enumerated() { task.position = index }
         do {
             try context.save()

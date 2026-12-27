@@ -78,19 +78,28 @@ struct ProjectEditorScreen: View {
             editing = project
             name = project.name
         } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(project.name)
-                    .font(.headline)
-                    .fixedSize(horizontal: false, vertical: true)
-                LabeledContent("Tâches", value: activeTaskCount(project.id).formatted())
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Text("\(recordedProjectMinutes(project.id)) min")
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(.secondary)
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Circle()
+                    .fill(TaskQueueMetrics.projectColor(for: project.id))
+                    .frame(width: 8, height: 8)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(project.name)
+                        .font(.body)
+                        .foregroundStyle(palette.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    LabeledContent("Tâches", value: activeTaskCount(project.id).formatted())
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    Text("\(recordedProjectMinutes(project.id)) min")
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
             }
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
         .accessibilityHint("Renommer le projet")
     }
 

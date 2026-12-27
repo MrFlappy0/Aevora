@@ -81,19 +81,24 @@ struct TaskQueueScreen: View {
                             .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 12, trailing: 0))
                     } else {
                         if mobileContentState.showsPending {
-                            Section {
-                                ForEach(filteredPending) { task in
-                                    taskRow(task, metrics: metrics)
-                                        .moveDisabled(activeProjectFilter != nil || withoutProject || !searchText.isEmpty)
+                            let groups = metrics.grouped(filteredPending)
+                            ForEach(groups) { group in
+                                Section {
+                                    ForEach(group.tasks) { task in
+                                        taskRow(task, metrics: metrics)
+                                            .moveDisabled(activeProjectFilter != nil || withoutProject || !searchText.isEmpty)
+                                    }
+                                    .onMove { source, destination in
+                                        guard activeProjectFilter == nil, !withoutProject, searchText.isEmpty else { return }
+                                        move(in: group.tasks, source: source, destination: destination)
+                                    }
+                                } header: {
+                                    projectHeader(group.project, metrics: metrics)
+                                } footer: {
+                                    if group.id == groups.last?.id {
+                                        Text("Choisir prépare la tâche sans démarrer le minuteur.")
+                                    }
                                 }
-                                .onMove { source, destination in
-                                    guard activeProjectFilter == nil, !withoutProject, searchText.isEmpty else { return }
-                                    move(source: source, destination: destination)
-                                }
-                            } header: {
-                                Text("À faire")
-                            } footer: {
-                                Text("Choisir prépare la tâche sans démarrer le minuteur.")
                             }
                         }
                     }
@@ -108,6 +113,7 @@ struct TaskQueueScreen: View {
                     }
                 }
                 .listStyle(.insetGrouped)
+                .scrollContentBackground(.hidden)
                 .background(palette.canvas)
                 #endif
             }

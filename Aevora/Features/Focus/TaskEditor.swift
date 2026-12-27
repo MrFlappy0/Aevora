@@ -33,26 +33,30 @@ struct TaskEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField("Titre de la tâche", text: $title, axis: .vertical)
-                    .accessibilityIdentifier("focus.task.editor.title")
-                if !TitleValidation.normalize(title).isEmpty,
-                   case .tooLongUTF8 = validationIssue,
-                   let message = validationIssue?.localizedDescription {
-                    Text(message)
-                        .font(.caption)
-                        .foregroundStyle(palette.statusText(for: .destructive))
-                        .fixedSize(horizontal: false, vertical: true)
+                Section {
+                    TextField("Titre de la tâche", text: $title, axis: .vertical)
+                        .accessibilityIdentifier("focus.task.editor.title")
+                    if !TitleValidation.normalize(title).isEmpty,
+                       case .tooLongUTF8 = validationIssue,
+                       let message = validationIssue?.localizedDescription {
+                        Text(message)
+                            .font(.caption)
+                            .foregroundStyle(palette.statusText(for: .destructive))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Picker("Projet", selection: $projectID) {
+                        Text("Sans projet").tag(nil as UUID?)
+                        ForEach(projects) { Text($0.name).tag(Optional($0.id)) }
+                    }
                 }
-                Picker("Projet", selection: $projectID) {
-                    Text("Sans projet").tag(nil as UUID?)
-                    ForEach(projects) { Text($0.name).tag(Optional($0.id)) }
+                Section {
+                    Toggle("Objectif de sessions", isOn: Binding(get: { estimate > 0 }, set: { estimate = $0 ? max(1, estimate) : 0 }))
+                    if estimate > 0 {
+                        Stepper("Estimation : \(estimate) sessions", value: $estimate, in: 1...999)
+                    }
+                } footer: {
+                    Text("Une estimation aide à préparer la journée. Le temps réellement concentré reste mesuré par le minuteur.")
                 }
-                Toggle("Objectif de sessions", isOn: Binding(get: { estimate > 0 }, set: { estimate = $0 ? max(1, estimate) : 0 }))
-                if estimate > 0 {
-                    Stepper("Estimation : \(estimate) sessions", value: $estimate, in: 1...999)
-                }
-                Text("Une estimation aide à préparer la journée. Le temps réellement concentré reste mesuré par le minuteur.")
-                    .font(.footnote).foregroundStyle(.secondary)
                 if let errorMessage { Text(errorMessage).foregroundStyle(palette.statusText(for: .destructive)) }
             }
             .formStyle(.grouped)

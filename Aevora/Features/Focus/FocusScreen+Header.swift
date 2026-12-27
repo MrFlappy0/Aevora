@@ -48,26 +48,17 @@ extension FocusScreen {
             ? AnyLayout(VStackLayout(spacing: AevoraSpacing.xs))
             : AnyLayout(HStackLayout(spacing: AevoraSpacing.sm))
         VStack(spacing: AevoraSpacing.sm) {
-            if !isBreak {
+            if !isBreak && includeExtendButton {
                 metaLayout {
-                    if includeExtendButton {
-                        shortenControlButton(minHeight: AevoraPlatformMetrics.minControlHeight)
+                    shortenControlButton(minHeight: AevoraPlatformMetrics.minControlHeight)
+                    Button("+5 min") {
+                        commandHapticTick += 1
+                        onAddTime()
                     }
-                    if !isImmersed, let deadline, isRunning {
-                        deadlineBadge(deadline)
-                    }
-                    if includeExtendButton {
-                        Button("+5 min") {
-                            commandHapticTick += 1
-                            onAddTime()
-                        }
-                            .buttonStyle(AevoraSecondaryButtonStyle())
-                            .disabled(!presentation.canExtendByFiveMinutes)
-                            .accessibilityHint("Ajoute cinq minutes restantes, sans changer le temps déjà concentré. Limite : 180 minutes restantes.")
-                    }
+                    .buttonStyle(AevoraSecondaryButtonStyle())
+                    .disabled(!presentation.canExtendByFiveMinutes)
+                    .accessibilityHint("Ajoute cinq minutes restantes, sans changer le temps déjà concentré. Limite : 180 minutes restantes.")
                 }
-            } else if !isImmersed, let deadline, isRunning {
-                deadlineBadge(deadline)
             }
             if !isImmersed && isPaused {
                 Text("Le temps reprendra avec toi.")
@@ -79,55 +70,41 @@ extension FocusScreen {
         }
     }
 
-    private func deadlineBadge(_ deadline: Date) -> some View {
-        let label = Label("Fin à \(deadline.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale)))", systemImage: "clock")
-            .font(.subheadline.monospacedDigit())
-            .foregroundStyle(palette.textSecondary)
-            .fixedSize(horizontal: false, vertical: dynamicTypeSize.isAccessibilitySize)
-            .padding(.horizontal, AevoraSpacing.sm)
-            .padding(.vertical, 7)
-
-        return Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                label.background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: AevoraRadius.compact, style: .continuous))
-            } else {
-                label.background(palette.surfaceSecondary, in: Capsule())
-            }
+    @ViewBuilder
+    var statusPill: some View {
+        if isIntervalStarted {
+            Text(presentation.pillStatusKey)
+                .font(.subheadline)
+                .foregroundStyle(palette.textSecondary)
         }
     }
 
     @ViewBuilder
-    var statusPill: some View {
-        if isIntervalStarted {
-            AevoraStatusPill(
-                title: presentation.pillStatusKey,
-                systemImage: presentation.stateSymbolName,
-                role: semanticRole
-            )
+    private var headerCaption: some View {
+        if isIntervalStarted && !isImmersed {
+            if let project = selectedProject, !isBreak, !isPaused, !hasPendingCompletion {
+                Text(verbatim: project.name)
+                    .font(.subheadline)
+                    .foregroundStyle(palette.textSecondary)
+            } else {
+                statusPill
+            }
+        } else if !isIntervalStarted, let selectedTask {
+            Group {
+                if let project = selectedProject {
+                    Text(verbatim: project.name)
+                } else if !selectedTask.title.isEmpty {
+                    Text("Tâche liée")
+                }
+            }
+            .font(.subheadline)
+            .foregroundStyle(palette.textSecondary)
         }
     }
 
     var header: some View {
-        VStack(spacing: AevoraSpacing.sm) {
-            if isIntervalStarted && !isImmersed {
-                statusPill
-            } else if !isIntervalStarted, let selectedTask {
-                if let project = selectedProject {
-                    AevoraStatusPill(
-                        title: "Tâche liée · \(project.name)",
-                        systemImage: "link",
-                        role: .focus,
-                        uppercase: true
-                    )
-                } else if !selectedTask.title.isEmpty {
-                    AevoraStatusPill(
-                        title: "Tâche liée",
-                        systemImage: "link",
-                        role: .focus,
-                        uppercase: true
-                    )
-                }
-            }
+        VStack(spacing: AevoraSpacing.xxs) {
+            headerCaption
             Group {
                 if hasPendingCompletion {
                     if !taskName.isEmpty {
@@ -149,19 +126,12 @@ extension FocusScreen {
                     Text("À ton rythme.")
                 }
             }
-            .font(isIntervalStarted || isBreak || hasPendingCompletion || selectedTask != nil
-                  ? .title2.weight(.semibold)
-                  : .largeTitle.weight(.semibold))
+            .font(.title2.weight(.bold))
             .foregroundStyle(palette.textPrimary)
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
-            if isIntervalStarted, let project = selectedProject, !isBreak {
-                Text(verbatim: project.name)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(palette.textSecondary)
-            }
         }
         .contentTransition(reduceMotion ? .identity : .opacity)
     }

@@ -17,7 +17,7 @@ extension FocusScreen {
             let pinsControls = geometry.size.width < 680 || geometry.size.height < 500 || dynamicTypeSize.isAccessibilitySize
             let showsInlineExtend = !pinsControls && isIntervalStarted && !hasPendingCompletion && !isBreak
             let showsActiveMetaRow = (isIntervalStarted && !hasPendingCompletion)
-                && (pinsControls && !isBreak || (!isImmersed && ((deadline != nil && isRunning) || isPaused)))
+                && (pinsControls && !isBreak || (!isImmersed && isPaused))
 
             VStack(spacing: 0) {
                 ScrollView {
@@ -34,12 +34,24 @@ extension FocusScreen {
                                         .foregroundStyle(palette.textPrimary)
                                         .padding(.horizontal, 13)
                                         .padding(.vertical, 7)
-                                        .aevoraFloatingChrome(in: Capsule())
+                                        .background(palette.surfaceSecondary, in: Capsule())
                                 }
                                 .buttonStyle(.plain)
                             }
                         } else {
                             sharedFocusAttention
+                            if !isIntervalStarted && !hasPendingCompletion {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Aujourd’hui")
+                                        .font(.largeTitle.weight(.bold))
+                                        .foregroundStyle(palette.textPrimary)
+                                        .accessibilityAddTraits(.isHeader)
+                                    Text(verbatim: Date.now.formatted(Date.FormatStyle().weekday(.wide).day().month(.wide).locale(locale)))
+                                        .font(.title3)
+                                        .foregroundStyle(palette.textSecondary)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            }
                         }
                         Spacer(minLength: 0)
                         header
@@ -57,7 +69,8 @@ extension FocusScreen {
                             activeProgress: activeProgress,
                             prominence: isImmersed ? 1.65 : 1.45,
                             liveTimer: liveTimer,
-                            breakMinutes: breakMinutes
+                            breakMinutes: breakMinutes,
+                            deadline: deadline
                         )
                         .frame(
                             width: dynamicTypeSize >= .accessibility3 ? nil : diameter,
@@ -67,6 +80,16 @@ extension FocusScreen {
                         if showsActiveMetaRow { activeMetaRow(includeExtendButton: pinsControls) }
                         if !pinsControls {
                             controls(fullWidth: false, includeExtendButton: showsInlineExtend)
+                        }
+                        if !isImmersed, !hasPendingCompletion {
+                            if isBreak, !isIntervalStarted, let completion {
+                                completionCard(completion)
+                                    .frame(maxWidth: 460)
+                            }
+                            if !isIntervalStarted {
+                                FocusTodaySummary(style: .sessions)
+                                    .frame(maxWidth: 460)
+                            }
                         }
                         Spacer(minLength: 0)
                         if isImmersed && !pinsControls {
@@ -86,21 +109,7 @@ extension FocusScreen {
                         .padding(.horizontal, AevoraSpacing.xl)
                         .padding(.vertical, AevoraSpacing.sm)
                         .frame(maxWidth: .infinity)
-                        .background {
-                            if palette.reduceTransparency || palette.increasedContrast {
-                                palette.surfacePrimary
-                            } else {
-                                Rectangle().fill(.bar)
-                            }
-                        }
-                        .overlay(alignment: .top) {
-                            if palette.reduceTransparency || palette.increasedContrast {
-                                Rectangle()
-                                    .fill(palette.borderSubtle)
-                                    .frame(height: 0.75)
-                                    .allowsHitTesting(false)
-                            }
-                        }
+                        .background(palette.isDark ? Color.black : Color.white)
                         .onGeometryChange(for: CGFloat.self) { proxy in
                             proxy.size.height
                         } action: { newHeight in
@@ -130,13 +139,14 @@ extension FocusScreen {
                     }
                     if let cycle { cycleProgress(cycle) }
                 }
+                FocusTodaySummary(style: .totals)
                 keyboardShortcutHint
             }
             .padding(.horizontal, AevoraSpacing.lg)
             .padding(.vertical, AevoraSpacing.xl)
         }
         .scrollIndicators(.automatic)
-        .aevoraMacInspectorSurface()
+        .background(palette.surfaceSecondary.opacity(0.4))
         .inspectorColumnWidth(min: 284, ideal: 336, max: 440)
     }
     #endif
