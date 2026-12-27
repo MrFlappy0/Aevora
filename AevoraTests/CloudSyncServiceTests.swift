@@ -844,6 +844,29 @@ struct CloudSyncServiceTests {
         }
     }
 
+    @Test func failedSafetyCopyBlocksTheApply() async throws {
+        let suite = "Aevora.CloudTests.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        // A plain file where the copies folder belongs makes every copy fail.
+        try Data().write(to: directory.appendingPathComponent("SafetyCopies"))
+        var remote = emptyArchive()
+        remote.projects = [.init(id: UUID(), name: "Distant")]
+        let transport = ControlledCloudTransport(remote: remote)
+        let store = try container()
+        let service = CloudSyncService(defaults: defaults, identifier: "iCloud.test", transport: transport,
+            baselineURL: directory.appendingPathComponent("baseline.json"), canApplyArchive: { true })
+        service.configure(container: store)
+        defaults.set(true, forKey: "cloudSyncEnabled.v1")
+
+        await service.synchronize()
+
+        #expect(try store.mainContext.fetch(FetchDescriptor<FocusProject>()).isEmpty)
+        #expect(service.lastSyncedAt == nil)
+    }
+
     @Test func updateRequiredKeepsLocalDataAndDoesNotStayPausedAfterRelaunch() async throws {
         let suite = "Aevora.CloudTests.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: suite))

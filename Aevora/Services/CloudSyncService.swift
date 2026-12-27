@@ -1251,13 +1251,19 @@ final class CloudSyncService {
                 }
                 // A disk edit during upload must survive; retry with a fresh three-way comparison.
                 let verifySnapshot = try BackupStore.snapshot(in: ModelContext(container), defaults: defaults)
-                let verification = await Task.detached(priority: .utility) { () -> (unchanged: Bool, needsApply: Bool, needsBaselineWrite: Bool, completedIDs: Set<UUID>) in
+                let copiesURL = baselineURL.deletingLastPathComponent()
+                    .appendingPathComponent("SafetyCopies", isDirectory: true)
+                let verification = try await Task.detached(priority: .utility) { () throws -> (unchanged: Bool, needsApply: Bool, needsBaselineWrite: Bool, completedIDs: Set<UUID>) in
                     let currentPrepared = CloudMerge.prepare(verifySnapshot)
                     guard currentPrepared == local else {
                         return (false, false, false, [])
                     }
                     let needsApply = merged != local
                     let needsBaselineWrite = merged != baseline
+                    // Keep the data as it was before iCloud changes it; a failed copy blocks the apply.
+                    if needsApply {
+                        try CloudSafetyCopy.writeIfNeeded(local: local, merged: merged, directory: copiesURL, now: .now)
+                    }
                     var completedIDs = Set<UUID>()
                     if needsApply {
                         completedIDs.reserveCapacity(local.sessions.count)
