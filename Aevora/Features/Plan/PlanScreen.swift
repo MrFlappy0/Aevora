@@ -122,6 +122,9 @@ struct PlanScreen: View {
                     controls
                 }
             }
+            if mode == .day {
+                DayCapacityLabel(day: anchor, entries: entries(on: anchor), sessions: sessions, organization: organization)
+            }
             if let notice {
                 Text(notice).font(.footnote).foregroundStyle(palette.textSecondary)
             }
