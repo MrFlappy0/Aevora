@@ -123,42 +123,42 @@ nonisolated struct AevoraPaletteSpec: Equatable, Sendable {
     let increasedContrast: Bool
 
     // MARK: Validated Core Brand & CTA Hexes
-    static let accentLight = AevoraRGBA(hex: 0x0060D6)
-    static let accentDark = AevoraRGBA(hex: 0x4099FF)
-    static let ctaDarkPrimary = AevoraRGBA(hex: 0x116AD5)
+    static let accentLight = AevoraRGBA(hex: 0x0071E3)
+    static let accentDark = AevoraRGBA(hex: 0x2997FF)
+    static let ctaDarkPrimary = AevoraRGBA(hex: 0x0071E3)
     static let ctaDarkRecovery = AevoraRGBA(hex: 0x13743F)
     static let ctaDarkAttention = AevoraRGBA(hex: 0xA24E00)
 
     // MARK: Surfaces
     var canvas: AevoraRGBA {
-        isDark ? AevoraRGBA(hex: 0x121418) : AevoraRGBA(hex: 0xF4F5F8)
+        isDark ? AevoraRGBA(hex: 0x000000) : AevoraRGBA(hex: 0xFFFFFF)
     }
 
     var surfacePrimary: AevoraRGBA {
-        isDark ? AevoraRGBA(hex: 0x1C1F25) : AevoraRGBA(hex: 0xFFFFFF)
+        isDark ? AevoraRGBA(hex: 0x1C1C1E) : AevoraRGBA(hex: 0xF5F5F7)
     }
 
     var surfaceSecondary: AevoraRGBA {
-        isDark ? AevoraRGBA(hex: 0x252931) : AevoraRGBA(hex: 0xEEF1F6)
+        isDark ? AevoraRGBA(hex: 0x2C2C2E) : AevoraRGBA(hex: 0xEBEBF0)
     }
 
     // MARK: Text Hierarchy
     var textPrimary: AevoraRGBA {
-        isDark ? AevoraRGBA(hex: 0xF5F7FA) : AevoraRGBA(hex: 0x14171C)
+        isDark ? AevoraRGBA(hex: 0xF5F5F7) : AevoraRGBA(hex: 0x1D1D1F)
     }
 
     var textSecondary: AevoraRGBA {
         if increasedContrast {
             return isDark ? AevoraRGBA(hex: 0xCFD6E3) : AevoraRGBA(hex: 0x333A48)
         }
-        return isDark ? AevoraRGBA(hex: 0xABB4C4) : AevoraRGBA(hex: 0x525A6B)
+        return isDark ? AevoraRGBA(hex: 0xAEAEB2) : AevoraRGBA(hex: 0x515154)
     }
 
     var textTertiary: AevoraRGBA {
         if increasedContrast {
             return isDark ? AevoraRGBA(hex: 0xB5BFCE) : AevoraRGBA(hex: 0x404757)
         }
-        return isDark ? AevoraRGBA(hex: 0x8F98AA) : AevoraRGBA(hex: 0x5E6678)
+        return isDark ? AevoraRGBA(hex: 0x98989D) : AevoraRGBA(hex: 0x636366)
     }
 
     // MARK: Identity & Progress

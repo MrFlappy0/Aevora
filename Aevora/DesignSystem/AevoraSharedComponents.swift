@@ -63,9 +63,7 @@ struct AevoraPrimaryButtonStyle: ButtonStyle {
         let isAX = dynamicTypeSize.isAccessibilitySize
         let fill = isEnabled ? palette.interactivePrimaryFill(for: role) : palette.disabledFill
         let foreground = isEnabled ? palette.interactivePrimaryLabel : palette.disabledText
-        let border = isEnabled
-            ? Color.white.opacity(palette.increasedContrast ? 0.35 : 0.14)
-            : palette.disabledBorder
+        let border = palette.increasedContrast ? Color.white.opacity(0.35) : Color.clear
 
         let labeled = configuration.label
             .font(.headline)
@@ -114,10 +112,10 @@ struct AevoraSecondaryButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         let isAX = dynamicTypeSize.isAccessibilitySize
-        let fill = isEnabled ? palette.interactiveSecondaryFill : palette.disabledFill
+        let fill = isEnabled ? palette.surfaceSecondary : palette.disabledFill
         let foreground = isEnabled ? palette.interactiveSecondaryText(for: role) : palette.disabledText
-        let border = isEnabled ? palette.interactiveSecondaryBorder(for: role) : palette.disabledBorder
-        let strokeWidth: CGFloat = palette.increasedContrast ? 1.25 : 0.85
+        let border = palette.increasedContrast ? palette.interactiveSecondaryBorder(for: role) : Color.clear
+        let strokeWidth: CGFloat = 1.25
 
         let labeled = configuration.label
             .font(.subheadline.weight(.medium))
@@ -156,47 +154,26 @@ struct AevoraSecondaryButtonStyle: ButtonStyle {
 /// Elevated L1/L2 surface card preserving readable content away from glass chrome.
 struct AevoraCardSurface<Content: View>: View {
     @Environment(\.aevoraPalette) private var palette
-    @Environment(\.displayScale) private var displayScale
 
     var cornerRadius: CGFloat = AevoraRadius.card
     var padding: CGFloat = AevoraPlatformMetrics.cardPadding
     var secondary: Bool = false
     @ViewBuilder let content: () -> Content
 
-    private var standardBorderWidth: CGFloat {
-        #if os(macOS)
-        1 / max(displayScale, 1)
-        #else
-        0.85
-        #endif
-    }
-
     var body: some View {
         content()
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                #if os(macOS)
-                let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                if palette.reduceTransparency || palette.increasedContrast {
-                    shape.fill(secondary ? palette.surfaceSecondary : palette.surfacePrimary)
-                } else if secondary {
-                    shape.fill(.thinMaterial)
-                } else {
-                    shape.fill(.regularMaterial)
-                }
-                #else
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(secondary ? palette.surfaceSecondary : palette.surfacePrimary)
-                #endif
-            }
+            .background(
+                secondary ? palette.surfaceSecondary : palette.surfacePrimary,
+                in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            )
             .overlay {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(
-                        palette.increasedContrast ? palette.border : palette.borderSubtle,
-                        lineWidth: palette.increasedContrast ? 1.25 : standardBorderWidth
-                    )
-                    .allowsHitTesting(false)
+                if palette.increasedContrast {
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .strokeBorder(palette.border, lineWidth: 1.25)
+                        .allowsHitTesting(false)
+                }
             }
     }
 }
@@ -208,10 +185,8 @@ struct AevoraSectionHeader: View {
 
     var body: some View {
         Text(title)
-            .font(.caption.weight(.semibold))
-            .tracking(0.6)
-            .textCase(.uppercase)
-            .foregroundStyle(palette.textTertiary)
+            .font(.headline)
+            .foregroundStyle(palette.textPrimary)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
     }

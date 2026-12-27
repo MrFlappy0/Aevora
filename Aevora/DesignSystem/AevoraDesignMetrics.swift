@@ -14,8 +14,8 @@ enum AevoraSpacing {
 enum AevoraRadius {
     static let field: CGFloat = 8
     static let compact: CGFloat = 12
-    static let card: CGFloat = 16
-    static let prominentCard: CGFloat = 20
+    static let card: CGFloat = 18
+    static let prominentCard: CGFloat = 22
 }
 
 enum AevoraPlatformMetrics {

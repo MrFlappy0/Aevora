@@ -9,9 +9,9 @@ import SwiftUI
 
 struct DesignSystemTests {
     @Test func paletteSpecPreservesValidatedBrandAndCTAHexes() {
-        #expect(AevoraPaletteSpec.accentLight == AevoraRGBA(hex: 0x0060D6))
-        #expect(AevoraPaletteSpec.accentDark == AevoraRGBA(hex: 0x4099FF))
-        #expect(AevoraPaletteSpec.ctaDarkPrimary == AevoraRGBA(hex: 0x116AD5))
+        #expect(AevoraPaletteSpec.accentLight == AevoraRGBA(hex: 0x0071E3))
+        #expect(AevoraPaletteSpec.accentDark == AevoraRGBA(hex: 0x2997FF))
+        #expect(AevoraPaletteSpec.ctaDarkPrimary == AevoraRGBA(hex: 0x0071E3))
         #expect(AevoraPaletteSpec.ctaDarkRecovery == AevoraRGBA(hex: 0x13743F))
         #expect(AevoraPaletteSpec.ctaDarkAttention == AevoraRGBA(hex: 0xA24E00))
 
