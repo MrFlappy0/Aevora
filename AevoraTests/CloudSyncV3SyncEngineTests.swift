@@ -247,6 +247,22 @@ struct CloudSyncV3SyncEngineTests {
         #expect(snapshot.engineState == checkpoint)
     }
 
+    @Test func identicalServerRecordAcknowledgesALostResponse() async throws {
+        let directory = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let scope = try scope()
+        let journal = CloudSyncV3Journal(scope: scope, fileURL: directory.appendingPathComponent("journal.json"))
+        let adapter = try CloudSyncV3SyncEngine(scope: scope, journal: journal, onReceivedChanges: { _ in })
+        let outgoing = try shardRecord(content: "saved")
+        try await adapter.enqueue(outgoing)
+
+        try await adapter.recordFailedSave(outgoing, error: CKError(.serverRecordChanged,
+            userInfo: [CKRecordChangedErrorServerRecordKey: outgoing]))
+        try await adapter.persistCheckpoint(try serializedState("lost-response"), pendingChanges: [])
+
+        #expect(try await journal.load().outbox.isEmpty)
+    }
+
     @Test func divergentManifestConflictRebasesOnlyAfterRefetchAndDoesNotPrematurelyAcknowledge() async throws {
         let directory = try temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }

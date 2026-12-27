@@ -313,4 +313,22 @@ struct CloudSyncV3ArchiveTests {
         #expect(writes.allSatisfy { $0.kind != .shard || !$0.recordName.contains("tombstone") })
         #expect(second.manifest.kindCounts.first(where: { $0.kind == .sessions })?.count == 1)
     }
+
+    @Test func hundredThousandSessionsRoundTripWithinRecordLimits() throws {
+        let startedAt = Date(timeIntervalSince1970: 1_800_000_000)
+        let sessions = (0..<100_000).map { index in
+            LocalBackup.Session(id: UUID(uuidString: String(format: "00000000-0000-0000-0000-%012x", index))!,
+                                title: "Session", startedAt: startedAt, minutes: 25)
+        }
+        let preferences = LocalBackup.Preferences(focusMinutes: 25, breakMinutes: 5, appearanceMode: 0,
+                                                  dailyGoalMinutes: 0, autoStartBreak: false,
+                                                  autoStartFocus: false, immersionAutomatically: false)
+        let archive = LocalBackup(sessions: sessions, tasks: [], projects: [], organization: [], preferences: preferences)
+        let snapshot = try CloudSyncV3ArchiveCodec.encode(archive)
+
+        #expect(snapshot.shards.allSatisfy { $0.payload.count <= CloudSyncV3Shard.maximumPayloadBytes })
+        #expect(snapshot.shards.count + snapshot.indices.count < CloudSyncV3Index.maximumRecordsPerSnapshot)
+        #expect(try CloudSyncV3ArchiveCodec.decode(manifest: snapshot.manifest, indices: snapshot.indices,
+                                                   shards: snapshot.shards).sessions.count == 100_000)
+    }
 }
