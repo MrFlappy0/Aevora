@@ -63,7 +63,13 @@ struct ContentView: View {
     @ViewBuilder private var selectedScreen: some View {
         switch sceneCoordinator.selectedRoute {
         case .focus:
-            focusScreen
+            todayScreen
+        case .plan:
+            planScreen
+        case .projects:
+            ProjectsScreen()
+        case .review:
+            WeeklyReviewScreen()
         case .history:
             HistoryScreen(onStartFocus: { sceneCoordinator.selectedRoute = .focus })
         case .settings:
@@ -73,6 +79,28 @@ struct ContentView: View {
         case .statistics:
             StatisticsScreen(onStartFocus: { sceneCoordinator.selectedRoute = .focus })
         }
+    }
+
+    /// The day on the left, the timer on the right; the timer takes the whole stage once started.
+    private var todayScreen: some View {
+        GeometryReader { geometry in
+            let showsDay = geometry.size.width >= 860
+                && timerSession.state == .ready && timerSession.pendingCompletion == nil
+            HStack(spacing: 0) {
+                if showsDay {
+                    DayTimelineView(day: .now).frame(maxWidth: .infinity)
+                    Divider()
+                }
+                focusScreen.frame(width: showsDay ? 400 : geometry.size.width)
+            }
+        }
+    }
+
+    private var planScreen: some View {
+        PlanContainer(onStartTask: { task in
+            sceneCoordinator.prepareTask(task, in: modelContext)
+            sceneCoordinator.selectedRoute = .focus
+        }, tasks: { AnyView(taskQueueScreen) })
     }
 
     private var focusScreen: some View {
@@ -145,14 +173,18 @@ struct ContentView: View {
                 set: { sceneCoordinator.selectedRoute = $0 ?? .focus }
             )) {
                 Label("Aujourd’hui", systemImage: "timer").tag(AppRoute.focus)
-                Label("Tâches", systemImage: "checklist").tag(AppRoute.tasks)
+                Label("Plan", systemImage: "calendar").tag(AppRoute.plan)
                 Label("Statistiques", systemImage: "chart.bar").tag(AppRoute.statistics)
-                Label("Historique", systemImage: "clock").tag(AppRoute.history)
+                Label("Historique", systemImage: "list.bullet").tag(AppRoute.history)
+                Label("Projets", systemImage: "folder").tag(AppRoute.projects)
+                Label("Bilan", systemImage: "checkmark").tag(AppRoute.review)
                 Label("Réglages", systemImage: "gearshape").tag(AppRoute.settings)
+                SidebarProjects()
             }
+            .safeAreaInset(edge: .bottom) { SidebarSyncFooter() }
             .listStyle(.sidebar)
             .navigationTitle("Aevora")
-            .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 240)
+            .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 260)
         } detail: {
             selectedScreen
                 .safeAreaInset(edge: .bottom) {
@@ -184,8 +216,8 @@ struct ContentView: View {
         .frame(minWidth: 480, minHeight: 440)
         #else
         TabView(selection: $sceneCoordinator.selectedRoute) {
-            Tab("Aujourd’hui", systemImage: "timer", value: AppRoute.focus) { focusScreen }
-            Tab("Tâches", systemImage: "checklist", value: AppRoute.tasks) { taskQueueScreen }
+            Tab("Aujourd’hui", systemImage: "timer", value: AppRoute.focus) { todayScreen }
+            Tab("Plan", systemImage: "calendar", value: AppRoute.plan) { planScreen }
             Tab("Statistiques", systemImage: "chart.bar", value: AppRoute.statistics) {
                 StatisticsScreen(onStartFocus: { sceneCoordinator.selectedRoute = .focus })
             }

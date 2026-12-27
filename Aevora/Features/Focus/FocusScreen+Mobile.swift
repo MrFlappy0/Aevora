@@ -80,13 +80,9 @@ extension FocusScreen {
                         ScrollView {
                             VStack(spacing: stackSpacing) {
                                 sharedFocusAttention
-                                if !isIntervalStarted && !hasPendingCompletion && !usesCompactTimer {
-                                    HStack {
-                                        Spacer(minLength: 0)
-                                        FocusTodaySummary(style: .compact)
-                                    }
+                                if !usesCompactTimer {
+                                    if !isIntervalStarted && !hasPendingCompletion { TodayMobileHeader() } else { header }
                                 }
-                                if !usesCompactTimer { header }
                                 if hasPendingCompletion {
                                     AevoraErrorBanner(
                                         message: String(localized: "La session est terminée, mais son enregistrement a échoué. Réessaie pour la conserver. Enregistre cette session avant d’en démarrer une autre.", bundle: Bundle.aevoraLocalized(for: locale), locale: locale),
@@ -133,7 +129,7 @@ extension FocusScreen {
                                     cycleProgress(cycle)
                                 }
                                 if !isIntervalStarted && !hasPendingCompletion {
-                                    FocusTodaySummary(style: .sessions)
+                                    TodayAgenda()
                                 }
                             }
                             .padding(.horizontal, AevoraPlatformMetrics.contentHorizontalMargin)
@@ -286,7 +282,7 @@ extension FocusScreen {
                                 .foregroundStyle(palette.textTertiary)
                         } else {
                             if !isIntervalStarted && !hasPendingCompletion {
-                                FocusTodaySummary(style: .sessions)
+                                TodayAgenda()
                             }
                             padKeyboardHints
                         }

@@ -16,167 +16,153 @@ import SwiftData
 struct WelcomeExperience: View {
     @Environment(\.aevoraPalette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("welcome31.step") private var step = 0
     @AppStorage("welcome31.status") private var status = "pending"
-    @AppStorage("welcome31.usage") private var usage = ""
     @AppStorage("calendarEnabled") private var calendarEnabled = false
+    /// Written only when the user taps a segment; any other stored value leaves the picker unselected.
+    @AppStorage("dailyFocusGoalMinutes") private var dailyGoal = 0
     @State private var demoMinutes = 25
+    @State private var notificationsGranted = false
     private var coordinator: CalendarCoordinator { .shared }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: AevoraSpacing.lg) {
-                    if step == 0 {
-                        WelcomeHero(minutes: $demoMinutes)
-                            .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? 220 : 320)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, AevoraSpacing.md)
-                        heading("Votre temps.\nÀ votre rythme.", subtitle: "Moins de distractions. Plus de place pour l’essentiel.")
-                            .welcomeReveal(delay: 0.9)
-                        Text("Essayez le cadran. Cette démonstration ne démarre aucune session.")
-                            .font(.footnote).foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center).frame(maxWidth: .infinity)
-                            .welcomeReveal(delay: 1.2)
-                    } else if step == 1 {
-                        heading("Un espace qui vous ressemble.", subtitle: "Sur quoi souhaitez-vous avancer ? Plusieurs réponses possibles.")
-                            .welcomeReveal(delay: 0.05)
-                        grouped {
-                            usageChoice("Études", symbol: "graduationcap", key: "study")
-                            Divider()
-                            usageChoice("Travail", symbol: "briefcase", key: "work")
-                            Divider()
-                            usageChoice("Projets personnels", symbol: "sparkles", key: "personal")
-                        }
-                        .welcomeReveal(delay: 0.25)
-                        Text("Aperçu facultatif").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-                        if usage.contains("study") { Text("Études · Anglais · Révisions").font(.callout) }
-                        if usage.contains("work") { Text("Travail · Rédaction · Projet").font(.callout) }
-                        if usage.contains("personal") { Text("Projets personnels · Lecture · Création").font(.callout) }
-                        Text("Aucune activité ni aucun objectif ne sont créés automatiquement.").font(.footnote).foregroundStyle(.secondary)
-                        Button("Ne pas répondre") { usage = ""; step = 2 }
-                    } else {
-                        HStack(spacing: 24) {
-                            Image(systemName: "laptopcomputer")
-                            Image(systemName: "iphone")
-                            Image(systemName: "ipad")
-                        }
-                        .font(.largeTitle).foregroundStyle(palette.identityAccent)
-                        .frame(maxWidth: .infinity).padding(.vertical, 24).accessibilityHidden(true)
-                        .welcomeReveal(delay: 0.05)
-                        heading("Un seul rythme.\nTous vos appareils.", subtitle: "Des choix indépendants, modifiables à tout moment. Aevora reste utilisable localement.")
-                        if status == "pending" {
-                            Text("Nous recommandons iCloud pour retrouver vos données et Calendrier pour garder une trace de vos sessions.")
-                                .font(.footnote).foregroundStyle(.secondary)
-                        }
-                        grouped {
-                            Toggle(isOn: Binding(get: { CloudSyncService.shared.isEnabled }, set: { CloudSyncService.shared.setEnabledFromUI($0) })) {
-                                Label("Historique et préférences iCloud", systemImage: "icloud")
-                            }
-                            .disabled(!CloudSyncService.shared.canSetEnabledFromUI)
-                            .padding(.vertical, 12)
-                            Divider()
-                            Toggle(isOn: $calendarEnabled) { Label("Inscrire les sessions dans Calendrier", systemImage: "calendar") }
-                                .padding(.vertical, 12)
-                        }
-                        .toggleStyle(.switch)
-                        .welcomeReveal(delay: 0.3)
-                        if let reason = CloudSyncService.shared.modeChangeRestriction,
-                           !CloudSyncService.shared.canSetEnabledFromUI {
-                            Text(reason).font(.footnote).foregroundStyle(.secondary)
-                        }
-                        if let shared = coordinator.sharedFocus {
-                            Text("Une session commune sur vos appareils")
-                                .font(.footnote).foregroundStyle(.secondary)
-                            if shared.enabled { SharedFocusStatusView(controller: shared) }
-                        }
-                        if calendarEnabled {
-                            Button("Autoriser Calendrier") { Task { await coordinator.calendarManager.requestAccessAndLoadCalendars() } }
-                            Text(coordinator.calendarManager.accessDescription).font(.footnote).foregroundStyle(.secondary)
-                        }
-                        Button("Configurer les notifications de fin", systemImage: "bell") {
-                            Task {
-                                let granted = await NotificationManager.shared.requestAuthorization()
-                                UserDefaults.standard.set(granted, forKey: "notificationsEnabled")
-                            }
-                        }
-                        Text("Chaque autorisation système reste facultative. Vous pouvez aussi tout configurer plus tard dans Réglages.")
-                            .font(.footnote).foregroundStyle(.secondary)
-                    }
+                VStack(spacing: AevoraSpacing.md) {
+                    WelcomeHero(minutes: $demoMinutes)
+                        .frame(maxWidth: 210)
+                        .padding(.vertical, AevoraSpacing.md)
+                    heading.welcomeReveal(delay: 0.55)
+                    choices.welcomeReveal(delay: 0.75)
+                    Button("Commencer ma première session") { finish("completed") }
+                        .buttonStyle(AevoraPrimaryButtonStyle(fullWidth: true))
+                        .keyboardShortcut(.defaultAction)
+                        .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : 320)
+                        .welcomeReveal(delay: 0.95)
+                    footer.welcomeReveal(delay: 1.1)
                 }
-                .padding(24).frame(maxWidth: 580).frame(maxWidth: .infinity)
+                .padding(AevoraSpacing.xl)
+                .frame(maxWidth: 528)
+                .frame(maxWidth: .infinity)
             }
-            .background(Color.black)
-            .safeAreaInset(edge: .bottom) {
-                VStack(spacing: 12) {
-                    Button(step == 0 ? "Découvrir Aevora" : step == 1 ? "Continuer" : "Entrer dans Aevora") {
-                        if step < 2 { step += 1 } else { finish("completed") }
-                    }
-                    .buttonStyle(AevoraPrimaryButtonStyle(fullWidth: true))
-                    HStack(spacing: 7) {
-                        ForEach(0..<3) { index in Capsule().fill(index == step ? palette.identityAccent : Color.white.opacity(0.25)).frame(width: 24, height: 4) }
-                    }.accessibilityLabel("Étape \(step + 1) sur 3")
-                }
-                .padding(20).frame(maxWidth: 580).frame(maxWidth: .infinity).background(Color.black)
-            }
+            .scrollBounceBehavior(.basedOnSize)
+            .background(palette.surfacePrimary)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    if step > 0 {
-                        Button("Précédent", systemImage: "chevron.backward") { step -= 1 }
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
                     Button("Passer") { finish("skipped") }
                 }
             }
         }
-        .environment(\.colorScheme, .dark)
-        .environment(\.aevoraPalette, AevoraPalette(colorScheme: .dark))
-        .preferredColorScheme(.dark)
-        .tint(AevoraPalette(colorScheme: .dark).identityAccent)
         #if os(macOS)
-        .frame(minWidth: 500, minHeight: 620)
+        .frame(minWidth: 560, minHeight: 620, idealHeight: 720)
         #endif
     }
 
-    private func heading(_ title: LocalizedStringKey, subtitle: LocalizedStringKey) -> some View {
-        VStack(spacing: 10) {
-            Text(title).font(.largeTitle.weight(.bold)).accessibilityAddTraits(.isHeader)
-            Text(subtitle).foregroundStyle(.secondary)
+    private var heading: some View {
+        VStack(spacing: AevoraSpacing.xs) {
+            Text("Planifiez la journée, puis faites une seule chose")
+                .font(.title.weight(.bold))
+                .accessibilityAddTraits(.isHeader)
+            Text("Trois choix et vous êtes prêt. Modifiables à tout moment.")
+                .font(.callout).foregroundStyle(.secondary)
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity)
     }
 
-    private func grouped<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        let rows = content()
-        return AevoraCardSurface(padding: 0, secondary: true) {
-            VStack(spacing: 0) { rows }.padding(.horizontal, 16)
-        }
-    }
-
-    private func usageChoice(_ title: LocalizedStringKey, symbol: String, key: String) -> some View {
-        let selected = Set(usage.split(separator: ",").map(String.init))
-        return Button {
-            var next = selected
-            if !next.insert(key).inserted { next.remove(key) }
-            usage = next.sorted().joined(separator: ",")
-        } label: {
-            HStack(spacing: 14) {
-                Image(systemName: symbol).frame(width: 28).foregroundStyle(palette.identityAccent)
-                Text(title).font(.headline)
-                Spacer()
-                Image(systemName: selected.contains(key) ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(selected.contains(key) ? palette.identityAccent : palette.textTertiary)
+    private var choices: some View {
+        AevoraCardSurface(padding: 0, secondary: true) {
+            VStack(alignment: .leading, spacing: 0) {
+                goalRow.padding(.vertical, AevoraSpacing.sm)
+                Divider()
+                Toggle(isOn: Binding(get: { calendarEnabled }, set: { enabled in
+                    calendarEnabled = enabled
+                    if enabled { Task { await coordinator.calendarManager.requestAccessAndLoadCalendars() } }
+                })) {
+                    rowLabel("Afficher les réunions du Calendrier", symbol: "calendar", on: calendarEnabled)
+                }
+                .padding(.vertical, AevoraSpacing.sm)
+                if calendarEnabled {
+                    note(Text(coordinator.calendarManager.accessDescription))
+                }
+                Divider()
+                Toggle(isOn: Binding(get: { CloudSyncService.shared.isEnabled },
+                                     set: { CloudSyncService.shared.setEnabledFromUI($0) })) {
+                    rowLabel("Synchroniser mes appareils avec iCloud", symbol: "icloud",
+                             on: CloudSyncService.shared.isEnabled)
+                }
+                .disabled(!CloudSyncService.shared.canSetEnabledFromUI)
+                .padding(.vertical, AevoraSpacing.sm)
+                if let reason = CloudSyncService.shared.modeChangeRestriction,
+                   !CloudSyncService.shared.canSetEnabledFromUI {
+                    note(Text(reason))
+                }
+                if let shared = coordinator.sharedFocus, shared.enabled {
+                    SharedFocusStatusView(controller: shared).padding(.bottom, AevoraSpacing.sm)
+                }
             }
-            .padding(.vertical, 14)
-            .contentShape(Rectangle())
+            .toggleStyle(.switch)
+            .padding(.horizontal, AevoraSpacing.md)
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected.contains(key) ? .isSelected : [])
+        .sensoryFeedback(.selection, trigger: calendarEnabled)
+        .sensoryFeedback(.selection, trigger: dailyGoal)
+    }
+
+    private var goalRow: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: AevoraSpacing.xs))
+            : AnyLayout(HStackLayout(spacing: AevoraSpacing.sm))
+        return layout {
+            rowLabel("Objectif de concentration quotidien", symbol: "target", on: dailyGoal > 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Picker("Objectif de concentration quotidien", selection: $dailyGoal) {
+                Text("1 h").tag(60)
+                Text("2 h").tag(120)
+                Text("4 h").tag(240)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : 160)
+        }
+    }
+
+    private func rowLabel(_ title: LocalizedStringKey, symbol: String, on: Bool) -> some View {
+        Label {
+            Text(title).fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: symbol)
+                .foregroundStyle(on ? palette.identityAccent : palette.textTertiary)
+                .symbolEffect(.bounce, value: on)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func note(_ text: Text) -> some View {
+        text.font(.footnote).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.bottom, AevoraSpacing.sm)
+    }
+
+    private var footer: some View {
+        VStack(spacing: AevoraSpacing.sm) {
+            Text("Calendrier et iCloud sont facultatifs.")
+                .font(.footnote).foregroundStyle(.secondary)
+            Button {
+                Task {
+                    let granted = await NotificationManager.shared.requestAuthorization()
+                    UserDefaults.standard.set(granted, forKey: "notificationsEnabled")
+                    notificationsGranted = granted
+                }
+            } label: {
+                Label("Configurer les notifications de fin",
+                      systemImage: notificationsGranted ? "bell.badge.fill" : "bell")
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(minHeight: AevoraPlatformMetrics.minimumHitTarget)
+            }
+            .buttonStyle(.borderless)
+            .font(.footnote)
+        }
+        .multilineTextAlignment(.center)
     }
 
     private func finish(_ value: String) {
@@ -185,76 +171,101 @@ struct WelcomeExperience: View {
     }
 }
 
-/// Opening moment: the sixty ticks ignite one after the other while the time rolls up.
+/// Opening moment: the ticks ignite one by one while the minutes roll up, then a shockwave.
 private struct WelcomeHero: View {
     @Binding var minutes: Int
     @Environment(\.aevoraPalette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var litCount = 0
     @State private var appeared = false
     @State private var ignited = false
+    @State private var shockwave = false
 
-    private var lit: Bool { appeared || reduceMotion }
+    private var shown: Int { ignited || reduceMotion ? minutes : litCount }
 
     var body: some View {
         GeometryReader { proxy in
             let side = min(proxy.size.width, proxy.size.height)
             ZStack {
                 if !reduceMotion {
-                    // A single shockwave once the dial is complete.
-                    Circle()
-                        .stroke(palette.identityAccent, lineWidth: 2)
-                        .scaleEffect(ignited ? 1.45 : 0.9)
-                        .opacity(ignited ? 0 : appeared ? 0.7 : 0)
-                        .animation(.easeOut(duration: 1.1).delay(1.1), value: ignited)
+                    ForEach(0..<2, id: \.self) { wave in
+                        Circle()
+                            .stroke(palette.identityAccent, lineWidth: wave == 0 ? 2 : 1)
+                            .scaleEffect(shockwave ? (wave == 0 ? 1.35 : 1.7) : 0.92)
+                            .opacity(shockwave ? 0 : ignited ? 0.6 : 0)
+                            .animation(.easeOut(duration: 1).delay(Double(wave) * 0.12), value: shockwave)
+                            .allowsHitTesting(false)
+                    }
                 }
                 ForEach(0..<60, id: \.self) { index in
-                    let active = index < minutes
+                    let active = index < shown
+                    let major = index.isMultiple(of: 5)
                     Capsule()
-                        .fill(active ? palette.identityAccent : Color.white.opacity(0.16))
-                        .frame(width: 3, height: index.isMultiple(of: 5) ? side * 0.075 : side * 0.045)
+                        .fill(active ? palette.identityAccent : palette.textTertiary.opacity(0.3))
+                        .frame(width: 2.5, height: side * (major ? 0.072 : 0.042))
+                        .scaleEffect(y: !ignited && !reduceMotion && index == litCount - 1 ? 1.7 : 1)
                         .offset(y: -side * 0.45)
                         .rotationEffect(.degrees(Double(index) * 6))
-                        .scaleEffect(lit ? 1 : 0.6)
-                        .opacity(lit ? 1 : 0)
-                        .animation(
-                            reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.45).delay(Double(index) * 0.018),
-                            value: appeared
-                        )
+                        .scaleEffect(appeared || reduceMotion ? 1 : 0.7)
+                        .opacity(appeared || reduceMotion ? 1 : 0)
+                        .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.4).delay(ignited ? 0 : Double(index) * 0.004),
+                                   value: appeared)
+                        .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: litCount)
                 }
-                Text(verbatim: String(format: "%02d:00", lit ? minutes : 0))
-                    .font(.system(size: side * 0.22, weight: .thin))
-                    .monospacedDigit()
-                    .foregroundStyle(.white)
-                    .contentTransition(.numericText(value: Double(lit ? minutes : 0)))
-                    .animation(reduceMotion ? nil : .snappy(duration: appeared && ignited ? 0.2 : 1.1), value: lit ? minutes : 0)
+                VStack(spacing: 0) {
+                    Text(verbatim: "\(shown)")
+                        .font(.system(size: side * 0.27, weight: .light))
+                        .monospacedDigit()
+                        .contentTransition(.numericText(value: Double(shown)))
+                        .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: shown)
+                    Text("minutes")
+                        .font(.system(size: side * 0.065))
+                        .foregroundStyle(.secondary)
+                }
             }
             .frame(width: side, height: side)
-            .frame(maxWidth: .infinity)
-            .contentShape(Circle())
+            // Only the tick band is draggable, so the page still scrolls from the centre.
+            .contentShape(Circle().inset(by: side * 0.07).stroke(lineWidth: side * 0.2))
             .gesture(DragGesture(minimumDistance: 0).onChanged { value in
-                let dx = value.location.x - proxy.size.width / 2
-                let dy = value.location.y - side / 2
-                var degrees = atan2(dx, -dy) * 180 / .pi
+                var degrees = atan2(value.location.x - side / 2, side / 2 - value.location.y) * 180 / .pi
                 if degrees < 0 { degrees += 360 }
+                ignited = true
                 minutes = max(5, Int((degrees / 30).rounded()) * 5)
             })
+            .frame(maxWidth: .infinity)
         }
         .aspectRatio(1, contentMode: .fit)
-        .sensoryFeedback(.selection, trigger: minutes)
-        .onAppear {
-            appeared = true
-            ignited = true
-        }
+        .sensoryFeedback(.selection, trigger: shown)
+        .sensoryFeedback(.success, trigger: shockwave)
+        .task { await ignite() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Durée")
         .accessibilityValue("\(minutes) min")
         .accessibilityAdjustableAction { direction in
+            ignited = true
             switch direction {
             case .increment: minutes = min(60, minutes + 5)
             case .decrement: minutes = max(5, minutes - 5)
             @unknown default: break
             }
         }
+    }
+
+    private func ignite() async {
+        appeared = true
+        guard !reduceMotion, !ignited else { return }
+        do {
+            try await Task.sleep(for: .milliseconds(300))
+            while !ignited, litCount < minutes {
+                litCount += 1
+                try await Task.sleep(for: .milliseconds(36))
+            }
+            guard !ignited else { return }
+            ignited = true
+            // Let the ring be drawn at rest once before it expands.
+            try await Task.sleep(for: .milliseconds(30))
+            shockwave = true
+        } catch {}
     }
 }
 

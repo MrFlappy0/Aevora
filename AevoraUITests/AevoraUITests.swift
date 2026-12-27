@@ -12,7 +12,7 @@ final class AevoraUITests: XCTestCase {
         let show = app.toolbars.buttons["Afficher la barre latérale"].firstMatch
         if show.exists { show.click() }
         let outline = app.outlines.firstMatch
-        let labels = ["Aujourd’hui", "Tâches", "Statistiques", "Historique", "Réglages"].map { outline.staticTexts[$0].firstMatch }
+        let labels = ["Aujourd’hui", "Plan", "Statistiques", "Historique", "Réglages"].map { outline.staticTexts[$0].firstMatch }
         for label in labels { XCTAssertTrue(label.waitForExistence(timeout: 5)) }
         for label in labels.dropFirst() {
             XCTAssertEqual(label.frame.minX, labels[0].frame.minX, accuracy: 2)

@@ -164,7 +164,7 @@ struct FocusScreen: View {
                 interactionHapticsEnabled
             }
             #endif
-            .navigationTitle(Text(isBreak ? "Pause" : "Concentration"))
+            .navigationTitle(isBreak ? Text("Pause") : isIntervalStarted ? Text("Concentration") : Text(verbatim: ""))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #else

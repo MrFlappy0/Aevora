@@ -8,6 +8,9 @@ nonisolated enum AppRoute: Int, Codable, Hashable, CaseIterable, Sendable {
     case settings = 2
     case tasks = 3
     case statistics = 4
+    case plan = 5
+    case projects = 6
+    case review = 7
 
     init(handoffTab: Int) {
         self = handoffTab == AppRoute.tasks.rawValue ? .tasks : .focus
