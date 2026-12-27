@@ -72,6 +72,11 @@ nonisolated struct WorkspaceArchive: Codable, Equatable, Sendable {
         var originalMinutes: Int?
         var calendarState = "notAdded"
         var calendarReference: String?
+        // Optional so that details written before the end-of-session review still decode.
+        var interruptions: Int?
+        var focusRating: Int?
+        var finished: Bool?
+        var resumeNote: String?
     }
     var version = 1
     var categories: [Category] = []
@@ -110,7 +115,10 @@ nonisolated struct WorkspaceArchive: Codable, Equatable, Sendable {
                             "confirmed", "uncertain", "missing"].contains(detail.calendarState)
                         && (detail.calendarReference?.utf8.count ?? 0) <= 4096
                         && (detail.originalStartedAt?.timeIntervalSince1970.isFinite ?? true)
-                        && (detail.originalMinutes.map { (1...100_000).contains($0) } ?? true))
+                        && (detail.originalMinutes.map { (1...100_000).contains($0) } ?? true)
+                        && (detail.interruptions.map { (0...999).contains($0) } ?? true)
+                        && (detail.focusRating.map { (1...3).contains($0) } ?? true)
+                        && (detail.resumeNote?.utf8.count ?? 0) <= 4_096)
         }
     }
 }

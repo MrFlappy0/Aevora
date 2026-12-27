@@ -171,6 +171,12 @@ struct FocusScreen: View {
                 (palette.isDark ? Color.black : Color.white)
                     .ignoresSafeArea()
             }
+            .safeAreaInset(edge: .bottom) {
+                if !hasPendingCompletion {
+                    SessionReviewBar(runningID: isIntervalStarted && !isBreak ? liveTimer?.sessionID : nil,
+                                     completion: liveTimer?.lastCompletion)
+                }
+            }
             #if os(iOS)
             .sensoryFeedback(.impact(flexibility: .soft), trigger: commandHapticTick) { _, _ in
                 interactionHapticsEnabled

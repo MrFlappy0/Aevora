@@ -274,7 +274,7 @@ struct AevoraWidgetView: View {
                 if entry.showTitle && !entry.snapshot.title.isEmpty {
                     VStack(alignment: .leading, spacing: 5) {
                         countdownView(isReadyConfigured: isReadyConfigured)
-                            .font(.system(size: 32, weight: .semibold, design: .rounded))
+                            .font(.system(size: 34, weight: .light))
                             .foregroundStyle(countdownColor)
                             .minimumScaleFactor(0.7)
                             .lineLimit(1)
@@ -287,7 +287,7 @@ struct AevoraWidgetView: View {
                     }
                 } else {
                     countdownView(isReadyConfigured: isReadyConfigured)
-                        .font(.system(size: 32, weight: .semibold, design: .rounded))
+                        .font(.system(size: 34, weight: .light))
                         .foregroundStyle(countdownColor)
                         .minimumScaleFactor(0.7)
                         .lineLimit(1)
@@ -305,7 +305,7 @@ struct AevoraWidgetView: View {
             HStack(spacing: 10) {
                 widgetDial(tint: statusTint, diameter: 58)
                 countdownView(isReadyConfigured: isReadyConfigured)
-                    .font(.system(size: 27, weight: .semibold, design: .rounded))
+                    .font(.system(size: 29, weight: .light))
                     .foregroundStyle(countdownColor)
                     .minimumScaleFactor(0.7)
                     .lineLimit(1)
@@ -538,11 +538,18 @@ struct AevoraFocusControl: ControlWidget {
 }
 #endif
 
+/// Same flat black or white as the app's timer screen.
+private struct AevoraWidgetBackground: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View { colorScheme == .dark ? Color.black : Color.white }
+}
+
 struct AevoraWidgets: Widget {
     let kind = "PomodoroTimer"
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: kind, intent: TimerWidgetConfiguration.self, provider: TimerProvider()) { entry in
-            AevoraWidgetView(entry: entry).containerBackground(.fill.tertiary, for: .widget)
+            AevoraWidgetView(entry: entry).containerBackground(for: .widget) { AevoraWidgetBackground() }
         }
         .configurationDisplayName("Concentration")
         .description("Choisis un profil ou une durée. Ton titre reste masqué par défaut.")

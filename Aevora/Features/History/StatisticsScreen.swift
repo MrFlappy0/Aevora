@@ -23,6 +23,7 @@ struct StatisticsScreen: View {
     @State private var currentDayReference = Date()
     @State private var hasLoadedPreferences = false
     @State private var period = HistoryPeriod.month
+    @State private var showsPlus = false
     @State private var projectFilter = ""
     @State private var selectedDay: Date?
     @State private var chartSelection: Date?
@@ -107,9 +108,10 @@ struct StatisticsScreen: View {
         .historyDayRefresh($currentDayReference)
         .onAppear {
             guard !hasLoadedPreferences else { return }
-            period = Self.period(for: historyDefaultPeriod)
+            period = PlusStore.shared.isLocked ? .week : Self.period(for: historyDefaultPeriod)
             hasLoadedPreferences = true
         }
+        .sheet(isPresented: $showsPlus) { PlusScreen() }
         .onChange(of: historyDefaultPeriod) { _, value in
             period = Self.period(for: value)
             clearSelection()
@@ -219,6 +221,10 @@ struct StatisticsScreen: View {
     private func periodButton(_ item: HistoryPeriod, title: LocalizedStringKey, label: LocalizedStringKey) -> some View {
         let isSelected = period == item
         return Button {
+            if item != .week && PlusStore.shared.isLocked {
+                showsPlus = true
+                return
+            }
             period = item
             clearSelection()
         } label: {

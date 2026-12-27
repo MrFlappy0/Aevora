@@ -44,6 +44,7 @@ struct HistoryScreen: View {
     @State private var reportPreviewText: String?
     #if os(macOS)
     @State private var selectedSessionID: PersistentIdentifier?
+    @AppStorage("historyShowsTable.v1") private var showsTable = false
     @State private var isWide = false
     #endif
 
@@ -134,8 +135,15 @@ struct HistoryScreen: View {
         #if os(macOS)
         let selected = selectedSessionID.flatMap { id in data.filtered.first { $0.persistentModelID == id } }
         return HStack(spacing: 0) {
-            sessionList(data)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Group {
+                if showsTable && !data.filtered.isEmpty {
+                    SessionTable(sessions: data.filtered, lookup: data.lookup, selection: $selectedSessionID,
+                                 onEdit: { editingSession = $0 }) { actions($0) }
+                } else {
+                    sessionList(data)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             if isWide {
                 Divider()
                 HistorySidePanel(
@@ -172,6 +180,11 @@ struct HistoryScreen: View {
 
     @ToolbarContentBuilder
     private func toolbar(_ data: Snapshot) -> some ToolbarContent {
+        #if os(macOS)
+        ToolbarItem {
+            Toggle("Tableau", systemImage: "tablecells", isOn: $showsTable)
+        }
+        #endif
         ToolbarItem {
             Menu {
                 Picker("Période", selection: $period) {

@@ -474,6 +474,7 @@ struct SettingsScreen: View {
     private var generalSettings: some View {
         #if os(macOS)
         Form {
+            PlusSettingsSection()
             Section("Général") {
                 LoginItemSettingsControl()
             }
@@ -1129,3 +1130,17 @@ private struct LoginItemSettingsControl: View {
     }
 }
 #endif
+
+private struct PlusSettingsSection: View {
+    @State private var showsPlus = false
+
+    var body: some View {
+        Section {
+            Button("Aevora Plus") { showsPlus = true }
+                .sheet(isPresented: $showsPlus) { PlusScreen() }
+            #if os(iOS)
+            if AppShield.isAvailable { AppShieldSettings() }
+            #endif
+        }
+    }
+}

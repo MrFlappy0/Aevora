@@ -33,6 +33,7 @@ struct ContentView: View {
     @State private var sidebarVisibility: NavigationSplitViewVisibility = .automatic
     #endif
     @State private var focusImmersed = false
+    @State private var showsPalette = false
 
     init(notificationManager: NotificationManager, calendarCoordinator: CalendarCoordinator) {
         self.notificationManager = notificationManager
@@ -70,7 +71,7 @@ struct ContentView: View {
         case .projects:
             ProjectsScreen()
         case .review:
-            WeeklyReviewScreen()
+            WeeklyReviewScreen().requiresPlus()
         case .history:
             HistoryScreen(onStartFocus: { sceneCoordinator.selectedRoute = .focus })
         case .settings:
@@ -256,9 +257,46 @@ struct ContentView: View {
         sceneCoordinator.selectedRoute = .focus
     }
 
+    private var commandPalette: some View {
+        let routes: [(AppRoute, String, String)] = [
+            (.focus, String(localized: "Aujourd’hui"), "timer"),
+            (.plan, String(localized: "Plan"), "calendar"),
+            (.statistics, String(localized: "Statistiques"), "chart.bar"),
+            (.history, String(localized: "Sessions"), "list.bullet"),
+            (.projects, String(localized: "Projets"), "folder"),
+            (.review, String(localized: "Bilan"), "checkmark"),
+            (.settings, String(localized: "Réglages"), "gearshape")
+        ]
+        let toggle = CommandPalette.Command(
+            id: "toggle",
+            title: timerSession.state == .focusing ? String(localized: "Suspendre") : String(localized: "Démarrer"),
+            symbol: "playpause"
+        ) {
+            sceneCoordinator.selectedRoute = .focus
+            sceneCoordinator.toggleTimer(in: modelContext)
+        }
+        return CommandPalette(
+            commands: [toggle] + routes.map { route, title, symbol in
+                CommandPalette.Command(id: title, title: title, symbol: symbol) {
+                    sceneCoordinator.selectedRoute = route
+                }
+            },
+            onPrepareTask: { task in
+                if canPrepareTaskOrProfile { sceneCoordinator.prepareTask(task, in: modelContext) }
+                sceneCoordinator.selectedRoute = .focus
+            }
+        )
+    }
+
     private var mainTabs: some View {
         appNavigation
             .environment(\.prepareSession, prepareSession)
+            .background {
+                Button("Palette de commandes") { showsPalette = true }
+                    .keyboardShortcut("k", modifiers: .command)
+                    .hidden()
+            }
+            .sheet(isPresented: $showsPalette) { commandPalette }
             .aevoraSceneTheme(appearanceMode: appearanceMode)
             .onAppear { updateSharedFocusScenePresence() }
             .onDisappear {
@@ -376,6 +414,11 @@ struct ContentView: View {
             .sheet(isPresented: $showsWelcome) { WelcomeExperience() }
             #endif
             .task {
+                PlusStore.shared.recordEligibility(
+                    hasHistory: ((try? modelContext.fetchCount(FetchDescriptor<PomodoroSession>())) ?? 0) > 0)
+                await PlusStore.shared.start()
+            }
+            .task {
                 await sceneCoordinator.handleInitialAppearance(modelContext: modelContext)
                 updateSharedFocusScenePresence()
                 showsWelcome = calendarCoordinator.defaults.string(forKey: "welcome31.status") == "pending"
@@ -439,7 +482,10 @@ struct ContentView: View {
             .onChange(of: focusMinutes) { _, newValue in
                 sceneCoordinator.applyFocusDurationChange(newValue, in: modelContext)
             }
-            .onChange(of: timerSession.state) { _, newState in
+            .onChange(of: timerSession.state, initial: true) { _, newState in
+                #if os(iOS)
+                AppShield.shared.update(focusing: newState == .focusing)
+                #endif
                 if newState == .ready {
                     sceneCoordinator.resetCompletedFreePreparationIfReady()
                     sceneCoordinator.applyFocusFilterProfileIfReady(in: modelContext)

@@ -28,6 +28,7 @@ struct PlanScreen: View {
     @State private var anchor = Date.now
     @State private var meetings: [CalendarEventRecord] = []
     @State private var notice: String?
+    @State private var showsPlus = false
 
     private let hourHeight: CGFloat = 56
 
@@ -65,6 +66,7 @@ struct PlanScreen: View {
         .onAppear(perform: loadMeetings)
         .onChange(of: anchor) { loadMeetings() }
         .onChange(of: scenePhase) { loadMeetings() }
+        .sheet(isPresented: $showsPlus) { PlusScreen() }
         .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged).receive(on: RunLoop.main)) { _ in
             loadMeetings()
         }
@@ -296,6 +298,10 @@ struct PlanScreen: View {
 
     /// Fills the days in order; a task is placed once per run and never twice on the same day.
     private func fill(_ days: [Date], only task: FocusTask? = nil) {
+        if PlusStore.shared.isLocked {
+            showsPlus = true
+            return
+        }
         var queue = task.map { [$0] } ?? openTasks
         // Over several days, work already planned on one of them is not planned again.
         if task == nil {

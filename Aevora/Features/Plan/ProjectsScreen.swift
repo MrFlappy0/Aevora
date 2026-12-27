@@ -147,7 +147,7 @@ struct ProjectsScreen: View {
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(isSelected ? .isSelected : [])
-            budget(project, minutes: data.month)
+            if !PlusStore.shared.isLocked { budget(project, minutes: data.month) }
             weekBars(data.weeks, color: Color.aevoraProject(project.id))
         }
         .frame(maxWidth: .infinity, alignment: .leading)

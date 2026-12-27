@@ -33,6 +33,7 @@ struct DayTimelineView: View {
         VStack(alignment: .leading, spacing: AevoraSpacing.md) {
             header
             TimelineView(.everyMinute) { _ in figures(entries) }
+            capacity(entries)
             if entries.isEmpty {
                 Text("Rien pour ce jour. Touchez + pour prévoir un bloc, ou démarrez une session.")
                     .font(.subheadline)
@@ -129,6 +130,26 @@ struct DayTimelineView: View {
         }
         .fixedSize()
         .accessibilityElement(children: .combine)
+    }
+
+    /// What was planned against what a day usually holds: the last two weeks' worked days.
+    @ViewBuilder
+    private func capacity(_ entries: [DayEntry]) -> some View {
+        let planned = entries.filter { $0.kind != .meeting }.reduce(0) { $0 + $1.minutes }
+        if entries.contains(where: { $0.kind == .planned }),
+           let typical = DayCapacity.typicalMinutes(
+               before: day, sessions: HistoryLookup(sessions: sessions, organization: organization).active,
+               calendar: calendar) {
+            let heavy = DayCapacity.isHeavy(planned: planned, typical: typical)
+            Label {
+                Text("Prévu et fait : \(FocusHours.text(planned)). Habituellement : \(FocusHours.text(typical)) par jour.")
+            } icon: {
+                Image(systemName: heavy ? "exclamationmark.triangle" : "gauge.with.dots.needle.50percent")
+            }
+            .font(.footnote)
+            .foregroundStyle(heavy ? palette.textPrimary : palette.textSecondary)
+            .accessibilityValue(heavy ? Text("Journée chargée") : Text(verbatim: ""))
+        }
     }
 
     private func loadMeetings() {

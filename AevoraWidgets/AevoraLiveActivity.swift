@@ -93,7 +93,7 @@ private struct LockScreenLiveActivityView: View {
                 }
                 Spacer(minLength: 8)
                 SurfaceCountdown(snapshot: snapshot)
-                    .font(.system(.title, design: .rounded, weight: .semibold))
+                    .font(.system(.title, weight: .light))
                     .foregroundStyle(tint)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -171,7 +171,7 @@ private struct IslandExpandedTrailingView: View {
         let palette = AevoraPalette(colorScheme: .dark, contrast: contrast, reduceTransparency: reduceTransparency)
         let tint = palette.statusText(for: activityRole(snapshot, stale: isStale))
         SurfaceCountdown(snapshot: snapshot)
-            .font(.system(size: 24, weight: .semibold, design: .rounded))
+            .font(.system(size: 26, weight: .light))
             .foregroundStyle(tint)
             .lineLimit(1)
             .minimumScaleFactor(0.72)

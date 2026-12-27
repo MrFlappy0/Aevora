@@ -93,6 +93,21 @@ nonisolated struct DayEntry: Identifiable, Equatable, Sendable {
     var end: Date { start.addingTimeInterval(Double(minutes) * 60) }
 }
 
+@MainActor enum DayCapacity {
+    /// Average focused minutes over the worked days of the two weeks before `day`; nil below three days.
+    static func typicalMinutes(before day: Date, sessions: [PomodoroSession], calendar: Calendar) -> Int? {
+        let end = calendar.startOfDay(for: day)
+        guard let start = calendar.date(byAdding: .day, value: -14, to: end) else { return nil }
+        var days: [Date: Int] = [:]
+        for session in sessions where session.startedAt >= start && session.startedAt < end {
+            days[calendar.startOfDay(for: session.startedAt), default: 0] += session.durationMinutes
+        }
+        return days.count >= 3 ? days.values.reduce(0, +) / days.count : nil
+    }
+
+    static func isHeavy(planned: Int, typical: Int) -> Bool { planned * 4 > typical * 5 }
+}
+
 nonisolated enum DayPlanner {
     /// Places waiting work in the free gaps of `window`, five minutes apart, in the given order.
     static func fill(
