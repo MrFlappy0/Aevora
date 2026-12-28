@@ -1,10 +1,7 @@
-# Aevora : instructions Claude
+@PROJECT.md
 
-- Règles centrales : `~/.claude/CLAUDE.md`. Elles s'appliquent d'abord.
-- Faits, commandes, contrats à préserver, livraison et routage des skills : @PROJECT.md
-- Sous-agents : aucun par défaut. Rôles et limites dans PROJECT.md, seulement si l'utilisateur le demande.
-- Build et tests : un lot, une fois, via MCP Xcode en fin de lot. Jamais de build et de commit dans la même commande.
-- Commits : fichiers du lot seulement, conventional commits, jamais `git add .`. Aucun push, tag, TestFlight ou release sans autorisation explicite.
-- Ne jamais toucher : `Delivery/` (lourd), `xcuserdata/`, `graphify-out/`, `.serena/`, `.build/`, `DerivedData/`.
-- Site web : `~/.claude/reference/site-web.md`, `website/` est la seule source.
-- Déblocage : 2 essais avec une action différente, puis `BLOQUÉ` avec la commande exacte (voir règles centrales).
+# Aevora rules
+- Read `CODEBASE_MAP.md`, `CURRENT_STATE.md` and the relevant `ROADMAP.md` item before a significant task; `DESIGN_SYSTEM.md` for UI.
+- Do not touch `Delivery/`, `xcuserdata/`, `graphify-out/`, `.serena/`, `.build/`, `DerivedData/`.
+- No tag, TestFlight, release, upload or CloudKit Production deployment without explicit authorization of the milestone and channel.
+- Never delete an old app, data, CloudKit zone or preference. No destructive reset, history rewrite, or signing/version change outside `RELEASE_WORKFLOW.md`.
