@@ -3,65 +3,60 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Aevora Privacy Policy</title>
-  <meta name="description" content="How Aevora stores your sessions, notes, settings and optional iCloud and Calendar data.">
-  <meta name="theme-color" content="#f6f5f1">
+  <title>Aevora Privacy — Your data and permissions</title>
+  <meta name="description" content="Learn what Aevora saves locally, what goes to iCloud, Calendar or Reminders, and how to manage your exports.">
   <meta name="color-scheme" content="light dark">
   <link rel="canonical" href="https://aevora.mrflappy.com/privacy.html">
   <link rel="icon" href="assets/icon.png" type="image/png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Aevora Privacy — Your data and permissions">
+  <meta property="og:description" content="Learn what Aevora saves locally, what goes to iCloud, Calendar or Reminders, and how to manage your exports.">
+  <meta property="og:url" content="https://aevora.mrflappy.com/privacy.html">
+  <meta property="og:image" content="https://aevora.mrflappy.com/assets/icon.png">
+  <meta property="og:image:alt" content="Aevora app icon">
+  <meta name="twitter:card" content="summary">
+
   <link rel="stylesheet" href="assets/site.css">
-  <script src="assets/site.js" defer></script>
+
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header class="site-header">
-    <div class="shell header-inner">
-      <a class="brand" href="index.html"><img src="assets/icon.png" width="30" height="30" alt="">Aevora</a>
-      <nav class="site-nav" aria-label="Main">
-        <a href="index.html#focus">Focus</a>
-        <a href="index.html#history">History</a>
-        <a href="index.html#platforms">Platforms</a>
-        <a href="index.html#continuity">iCloud</a>
-        <a href="support.html">Support</a>
-      </nav>
-      <a class="btn btn-ghost header-cta" href="support.html">Get help</a>
+  <header>
+    <div class="shell top">
+      <a class="brand" href="index.html"><img src="assets/icon.png" width="36" height="36" alt="">Aevora</a>
+      <nav aria-label="Main"><a href="index.html#plan">Plan</a><a href="index.html#history">Statistics</a><a href="index.html#platforms">Devices</a><a href="index.html#plus">Plus</a><a href="support.html">Support</a></nav>
+      <a class="btn" href="index.html#focus">Try the timer</a>
     </div>
   </header>
-
-  <main id="main" class="shell page">
-    <p class="eyebrow">Privacy</p>
-    <h1>Your data, explained.</h1>
-    <p class="lead">This page explains how Aevora handles your sessions, notes, settings and optional system integrations. Last updated 11 December 2026.</p>
-
-    <div class="prose">
-      <h2>Data stored on your device</h2>
-      <p>Aevora stores focus sessions, titles, private notes, tasks, projects and settings on your device, so the timer and History stay useful without iCloud. A separate Aevora account is not required.</p>
-
-      <h2>Optional iCloud sync</h2>
-      <p>If you turn on sync, Aevora stores supported data in the private CloudKit database of your Apple Account. This can include session history and Trash, tasks, projects, categories, activities, notes, profiles, goals and portable settings.</p>
-      <p>Shared Focus records help compatible devices reconcile session changes. A command is not treated as confirmed until Aevora receives confirmation. Apple controls delivery timing, so updates may be delayed when a device is offline or not running Aevora. Apple provides iCloud under its own privacy policy.</p>
-
-      <h2>System permissions</h2>
-      <p>Calendar and notification access depend on your settings and on system permissions. If you enable Calendar logging or add a session explicitly, Aevora writes session information to the calendar you choose.</p>
-      <p>A session note is included in a Calendar event only through an explicit add or update action and setting. Existing events are not updated in bulk. People with access to the selected calendar may be able to read those event details. Notes are excluded from CSV exports and public system surfaces.</p>
-
-      <h2>Exports, Trash and deletion</h2>
-      <p>You can export session history as CSV or as a restorable JSON backup. JSON can contain private notes, so choose where you save it. You control where exported files go. A session moved to Trash stays there until you restore it or permanently delete it in Aevora. Manage exported files and Calendar events at their own destinations. For questions about synced data, contact support.</p>
-
-      <h2>This website</h2>
-      <p>This website is made of static pages. It includes no analytics scripts, advertising or contact form. GitHub Pages hosts the site and may process visits under GitHub’s privacy statement. When you email support, your message is used to respond and to investigate the issue.</p>
-
-      <h2>Contact</h2>
-      <p>Send privacy and support questions to <a href="mailto:aevora@mrflappy.com">aevora@mrflappy.com</a>.</p>
-    </div>
+  <main id="main">
+    <article class="page">
+      <p class="eyebrow">Privacy · 30 December 2026</p>
+      <h1>Where your data goes.</h1>
+      <p>Use Aevora without creating an account. Your device stores sessions, titles, notes, tasks, projects, local plans and settings. You can use the timer and History without granting access to other apps.</p>
+      <h2>Apple Calendar</h2>
+      <p>With your permission, Plan reads timed events to show your schedule and find free time. When you choose an Apple calendar for a new block, Aevora writes the title and times there. The event lives in Calendar. Aevora keeps local identifiers to associate events with tasks and projects.</p>
+      <p>Logging completed sessions is a separate setting. A session note can be included when you explicitly add or update the event with that option enabled. Anyone with access to the calendar may see the details. Turning off the integration leaves calendar events in place.</p>
+      <h2>Apple Reminders</h2>
+      <p>With access, Aevora reads reminders from the list you select and can display due dates. You choose which items to copy or update and in which direction. Transfers include the title and completion state. Local identifiers link the items. People who share the destination list may see changes.</p>
+      <h2>iCloud and your devices</h2>
+      <p>If you enable sync, Aevora uses your Apple Account’s private CloudKit database. Supported data includes history, Trash, projects, tasks, local plan blocks, budgets, notes, categories, activities, profiles, goals and portable settings.</p>
+      <p>Shared Focus uses records to coordinate timer commands across your devices. A command stays pending until confirmed. Apple manages delivery and iCloud under its own privacy policy. Calendar and Reminders follow the accounts you use for those apps.</p>
+      <h2>Notifications and purchases</h2>
+      <p>Notifications are optional. Private session notes stay off public system surfaces. Apple handles purchases through StoreKit. Aevora checks transaction status and stores local eligibility for Plus.</p>
+      <h2>Backups and deletion</h2>
+      <p>A session stays in Trash until you restore or permanently delete it. CSV exports exclude notes. JSON backups can contain private notes. Manage exported files, calendar events and reminders separately where you saved them.</p>
+      <h2>This site and support</h2>
+      <p>The timer and sample chart run in your browser. Refreshing clears the preview. These pages use no analytics scripts, advertising or contact forms. GitHub Pages may process visits under GitHub’s privacy statement.</p>
+      <p>We use support emails to answer questions and investigate issues. For help with your data, email <a href="mailto:aevora@mrflappy.com">aevora@mrflappy.com</a>.</p>
+    </article>
   </main>
-
-  <footer class="site-footer">
-    <div class="shell footer-inner">
-      <a class="brand" href="index.html" style="color:var(--ink)"><img src="assets/icon.png" width="24" height="24" alt="">Aevora</a>
+  <footer>
+    <div class="shell">
+      <a class="brand" href="index.html"><img src="assets/icon.png" width="30" height="30" alt="">Aevora</a>
       <nav aria-label="Footer">
         <a href="support.html">Support</a>
         <a href="privacy.html">Privacy</a>
+        <a href="https://github.com/MrFlappy0/Aevora">GitHub</a>
         <a href="mailto:aevora@mrflappy.com">Email</a>
       </nav>
     </div>

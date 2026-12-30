@@ -1,144 +1,71 @@
 <div align="center">
-  <img src="Aevora/Assets.xcassets/AppIcon.appiconset/AppIcon-mac-128@1x.png" width="88" alt="Aevora app icon">
+  <img src="website/assets/icon.png" width="84" alt="">
   <h1>Aevora</h1>
-  <p><strong>Make room for focused work.</strong></p>
-  <p>A native focus timer and time journal for Mac, iPhone, and iPad.</p>
-  <p><a href="https://aevora.mrflappy.com/">Product site</a> · <a href="https://aevora.mrflappy.com/privacy.html">Privacy</a> · <a href="https://aevora.mrflappy.com/support.html">Support</a></p>
-  <p><code>Source version 3.6 (19) — development candidate</code> · Public App Store availability has not been confirmed.</p>
+  <p><strong>A daily planner, focus timer and time journal for Mac, iPhone and iPad.</strong></p>
+  <p><a href="https://aevora.mrflappy.com/">Website</a> · <a href="#run-the-app">Build locally</a> · <a href="website/support.html">Support</a> · <a href="website/privacy.html">Privacy</a> · <a href="LICENSE">MPL-2.0</a></p>
 </div>
 
-## A calmer way to keep your time
+## From a free half hour to a finished draft
 
-Aevora helps individual Apple users start a focused interval, keep the next task close, and understand the time they chose to spend. It works as a lightweight personal workspace for study, independent work, and creative projects—not as a full project-management suite.
+You have a meeting at ten and a draft to finish. Open **Plan** to see the gap in your calendar. Drop the draft into that gap, set the dial to 25 minutes and start. At the end of the week, compare the time you actually spent writing with the time you set aside.
 
-<div align="center">
-  <img src="website/assets/visual-renaissance-focus-iphone.jpg" width="145" alt="Aevora Focus screen ready to start on iPhone">
-  <img src="website/assets/visual-renaissance-focus-ipad.jpg" width="210" alt="Aevora Focus screen ready to start on iPad">
-  <img src="website/assets/tasks-ipad.jpg" width="210" alt="Aevora task list on iPad with sample tasks">
-  <img src="website/assets/history-mac.jpg" width="260" alt="Aevora History on Mac with sample session data">
-  <p><sub>Current product captures. The sample names and session records shown are illustrative.</sub></p>
-</div>
-
-## What you can do
-
-- **Focus:** Start a 1–180 minute focus interval or choose a short or long break. Pause, resume, or adjust the remaining time without losing the time already focused. Cycles and automatic starts are optional and off by default.
-- **Keep context nearby:** Prepare a task, project, activity, profile, or private session note. Tasks provide just enough direction for a focus block; they do not turn Aevora into a general task manager.
-- **Record work manually:** Add a session to History when the work happened outside the timer, with its start time, duration, and optional project or note.
-- **Understand your rhythm:** Review saved sessions, summaries, charts, activity breakdowns, and progress goals. Correct a saved entry, restore it from Trash, or export CSV or a restorable JSON backup.
-- **Continue across Apple devices:** Optional private iCloud sync can carry supported history, organization, notes, and settings. Shared Focus continuity is for compatible devices using the same Apple Account; it is not team collaboration. A command remains pending until Aevora receives confirmation.
-
-## Platforms and integrations
-
-| Surface | What it provides |
+| In Aevora | What you can do |
 | --- | --- |
-| **Mac** | Native Focus and History screens, menu bar controls, Mini Player, and an in-session note editor. |
-| **iPhone** | Native Focus, Tasks, and History, widgets, and Live Activities on supported devices. |
-| **iPad** | Native Focus, Tasks, and History, widgets, and Live Activities on supported devices. |
-| **Shortcuts and App Intents** | Focus actions and selectable profiles, projects, and tasks where supported by the system version. |
-| **Calendar and notifications** | Optional system integrations. Calendar access is requested only when the user enables or invokes a Calendar action. |
+| **Today** | Choose a task or project. Set 1–180 minutes with the circular dial or ruler. Pause, adjust the remaining time or take a break. Cycles and automatic starts are opt-in. |
+| **Plan** | See timed calendar events, planned blocks and completed sessions together. Drag a task into a day or review a proposed schedule before saving it. |
+| **Tasks** | Estimate work in sessions. Select items to transfer between Aevora and Apple Reminders. |
+| **History** | Record work you did away from the timer, correct entries, restore sessions from Trash or export your data. |
+| **Statistics** | Explore weekly totals, compare periods, filter by project and open the weekly review in the same workspace. |
 
-The local timer and History remain available without iCloud or Calendar. CloudKit delivery depends on the network, the device, and Apple’s services; Aevora does not promise instant or uninterrupted background sync. Normal polling stays quiet, while actionable errors and conflicts can be surfaced.
+On Mac, use the menu bar or Mini Player during a session. Press **⌘,** for Settings in the main window. On iPhone and iPad, widgets and Live Activities show the running timer on supported devices. The Apple Watch companion mirrors the phone timer.
 
-Calendar is a separate destination from local History. A session note is added to a Calendar event only through an explicit action and setting; people with access to that calendar may see it. CSV exports exclude notes. JSON backups can contain private notes, so choose their save location carefully.
+## Where your work goes
 
-The app has localization catalogs for English, French, German, Spanish, Dutch, Vietnamese, Simplified Chinese, Brazilian Portuguese, Japanese, and Korean. Brazilian Portuguese, Japanese, and Korean are machine-translated and still need native-speaker review.
+Aevora works locally without an account. Each integration is optional.
 
-## Privacy and accessibility
+- **Apple Calendar** — In Plan, enable Calendar and choose where new blocks go. A block saved to an Apple calendar lives in that calendar. Moving or deleting its event changes what appears in Plan. Existing local blocks stay in Aevora. Task and project links are device-local and depend on the event identifier.
+- **Apple Reminders** — Choose a list, items and transfer direction. The manual exchange copies titles and completion status. Notes and deadlines stay in their original app.
+- **iCloud** — Enable private CloudKit sync for supported records and settings across your own devices. Shared Focus commands wait for confirmation. See [sync troubleshooting](https://aevora.mrflappy.com/support.html#sync).
+- **Exports** — CSV excludes private notes. A restorable JSON backup can include them. Keep backups somewhere private.
 
-Aevora stores your work locally and uses your private CloudKit space only when you enable iCloud sync. Calendar, notifications, and system surfaces remain optional. Read the [privacy policy](https://aevora.mrflappy.com/privacy.html) for storage, permissions, exports, Calendar notes, and support contact details.
+## Aevora Plus
 
-The app uses native SwiftUI controls and adapts to supported screen sizes and text settings. Physical VoiceOver, large-text, haptics, and full keyboard reviews are still part of release validation; this README does not claim those device checks are complete.
+The timer, manual planning, tasks, Calendar, Reminders, weekly statistics, history and exports are free. Plus adds automatic scheduling, project budgets, weekly reviews and monthly and yearly statistics.
 
-## Availability and current validation
+The **Aevora Plus Local** scheme uses [a StoreKit configuration](Configuration/Aevora.storekit) with a €19.99 lifetime purchase for development. The public price and release date are unconfirmed. Existing eligible users retain access. See the [product and pricing notes](CURRENT_STATE.md).
 
-Version **3.6 (19)** is a development candidate and has not been distributed. A public App Store listing or download link has not been confirmed. This GitHub repository is public. Aevora source code is licensed under the Mozilla Public License 2.0 (MPL-2.0); see [LICENSE](LICENSE). Repository visibility is separate from licensing.
+## Run the app
 
-The latest recorded validation is from **14 December 2026**, on the local 3.6 candidate:
+This repository contains the **3.6 (19) development build**. Use Xcode 27.2 with the macOS, iOS or iPadOS 27.2 SDK. Open the project, select **Aevora**, choose **My Mac** or an iPhone or iPad simulator, then press **⌘R**.
 
-- Xcode on My Mac: **532 passed, 1 failed, 3 not run**; the failed UI assertion observed a 1,512-point window where the test expects 900–918 points.
-- macOS Release and iOS Simulator `buildForTesting`: **passed**. iOS UI suite: **5 passed, 1 failed** because a capture fixture refuses to overwrite an existing screenshot.
-- SwiftPM: **209 tests passed in 24 suites**.
-- CloudSync and Shared Focus targeted suites: **73/73 passed**.
-- Real paired-device CloudKit/APNs delivery, offline convergence, account changes, and server quota or `retryAfter` behavior: **not validated**.
+```sh
+open Aevora.xcodeproj
+```
 
-No CloudKit Production action, TestFlight upload, App Store submission, GitHub Release, or physical-device recipe was part of this candidate validation. See [VALIDATION.md](VALIDATION.md) for evidence and limits, and [ROADMAP.md](ROADMAP.md) for remaining product work.
+For command-line checks from the repository root, run the static validator and build the destinations you need.
+
+```sh
+python3 scripts/validate-static.py
+xcodebuild -project Aevora.xcodeproj -scheme Aevora \
+  -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build
+xcodebuild -project Aevora.xcodeproj -scheme Aevora \
+  -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+```
+
+Signed device builds need provisioning for the app, extensions and shared containers. Use synthetic data and CloudKit Development for integration checks. [Validation](VALIDATION.md) tracks which device and purchase flows still need verification.
+
+## Find your way around
+
+| Location | Contents |
+| --- | --- |
+| [Features](Aevora/Features) and [DesignSystem](Aevora/DesignSystem) | SwiftUI screens, controls and adaptive layouts |
+| [Models](Aevora/Models) and [Services](Aevora/Services) | SwiftData records, timer runtime, EventKit, StoreKit and CloudKit |
+| [Widgets](AevoraWidgets) and [Watch](AevoraWatch%20Watch%20App) | Companion surfaces for the shared timer |
+| [Package.swift](Package.swift) | Standalone AevoraCore harness. Build the app in Xcode. |
+| [Website](website) | Static product, support and privacy pages. Preview with `python3 -m http.server 8000 --bind 127.0.0.1 --directory website`. |
+
+[Local development](LOCAL_DEVELOPMENT.md) · [Design system](DESIGN_SYSTEM.md) · [Roadmap](ROADMAP.md) · [iCloud schema](ICLOUD_PRODUCTION.md) · [Release workflow](RELEASE_WORKFLOW.md)
 
 ## License
 
-The Aevora source code is licensed under MPL-2.0. When redistributing covered source files or executables built from them, provide the corresponding covered source and modifications under the same license. Separate files that contain no MPL-covered code may use other terms. The license does not grant rights to the Aevora name, logos, or trademarks; third-party code and assets remain under their own licenses.
-
-## Build and run
-
-### Requirements
-
-- macOS 27.2 or later for Mac; iOS/iPadOS 27.2 or later for iPhone and iPad.
-- Xcode 27.2 or later. The verified toolchain is Xcode 27.2 with Swift 6.4.2; the project uses Swift 6 language mode and complete strict concurrency on all four Xcode targets.
-- Open `Aevora.xcodeproj`, choose the **Aevora** scheme, then select **My Mac**, an iOS simulator, or a provisioned device and choose **Product → Run**.
-
-For a signed device build, use the existing team, bundle identifiers, entitlements, and App Group. CloudKit Development uses test data separate from Production; real-service validation requires an authorized Development account and devices.
-
-### SwiftPM core checks
-
-`Package.swift` is a standalone, dependency-free harness for `AevoraCore`. It does not build the SwiftUI app or Xcode UI tests.
-
-```sh
-AevoraValidation="${TMPDIR:-/tmp}/aevora-validation"
-CLANG_MODULE_CACHE_PATH="$AevoraValidation/cache" \
-SWIFTPM_MODULECACHE_OVERRIDE="$AevoraValidation/cache" \
-swift test --disable-sandbox --scratch-path "$AevoraValidation/build"
-```
-
-### Xcode build and tests
-
-```sh
-xcodebuild -project Aevora.xcodeproj -scheme Aevora \
-  -destination 'platform=macOS' build
-
-xcodebuild -project Aevora.xcodeproj -scheme Aevora \
-  -destination 'platform=macOS' test
-```
-
-Use an explicit iOS destination for an iOS build or test. `./ci_scripts/ci_post_clone.sh` validates Xcode Cloud build assets; it does not start a Cloud build. A compile, a simulator test, a screenshot, and a real-device or CloudKit transaction are different evidence.
-
-## How the code is organized
-
-```text
-SwiftUI app · widgets · Live Activities · App Intents
-                         │
-              Shared Focus command path
-                         │
-                 TimerRuntime
-                         │
-                  SwiftData history
-                /          |          \
-        CloudKit archive  EventKit    local use
-        (optional)       (optional)
-
-Shared Focus authority and receipts use the private CloudKit container when enabled.
-```
-
-| Path | Responsibility |
-| --- | --- |
-| `Aevora/Features/` · `Aevora/DesignSystem/` | App screens, feature flows, and shared UI components. |
-| `Aevora/Models/` · `Aevora/Services/` | SwiftData models, timer commands, synchronization, and Apple integrations. |
-| `AevoraWidgets/` | Widgets, App Intents, and Live Activities backed by the app timer state. |
-| `AevoraTests/` · `AevoraUITests/` | Integration and interface test targets. |
-| `Package.swift` | Independent SwiftPM harness for `AevoraCore`. |
-| `Aevora.xcodeproj/` · `Configuration/` | Xcode targets, build settings, entitlements, and export configuration. |
-| `website/` | Static product, support, and privacy pages; mirrored to the dedicated website repository. |
-| `docs/` · `Delivery/` | Project documentation and App Store materials. |
-| `scripts/` · `ci_scripts/` | Validation and release-preflight tools. |
-
-## Project references
-
-- [Current project state](CURRENT_STATE.md)
-- [Validation record](VALIDATION.md)
-- [Roadmap](ROADMAP.md)
-- [Design system](DESIGN_SYSTEM.md)
-- [Local development](LOCAL_DEVELOPMENT.md)
-- [iCloud Production schema record](ICLOUD_PRODUCTION.md)
-- [Project context](PROJECT_CONTEXT.md)
-- [Release workflow](RELEASE_WORKFLOW.md)
-- [Transformation progress](TRANSFORMATION_PROGRESS.md)
-- [Support and common questions](https://aevora.mrflappy.com/support.html)
-- [Privacy policy](https://aevora.mrflappy.com/privacy.html)
+Aevora source code is available under the [Mozilla Public License 2.0](LICENSE). Third-party assets retain their own licenses. The Aevora name, logo and trademarks are separate from the source license.

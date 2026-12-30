@@ -1,53 +1,81 @@
 (() => {
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  // Reveal on scroll
-  const reveals = document.querySelectorAll('.reveal');
-  if (!reduce && 'IntersectionObserver' in window) {
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
-    }, { threshold: 0.12 });
-    reveals.forEach((el) => io.observe(el));
-  } else {
-    reveals.forEach((el) => el.classList.add('in'));
-  }
-
-  // Focus timer demo (illustrative, not connected to the app)
   const ring = document.querySelector('[data-ring]');
   const readout = document.querySelector('[data-readout]');
   const label = document.querySelector('[data-label]');
   const toggle = document.querySelector('[data-toggle]');
-  const reset = document.querySelector('[data-reset]');
-  if (ring && readout && toggle && reset) {
-    const C = 2 * Math.PI * 120;
-    ring.style.strokeDasharray = C;
-    let total = 25 * 60, left = total, timer = null;
-    const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-    const draw = () => {
-      readout.textContent = fmt(left);
-      ring.style.strokeDashoffset = C * (1 - left / total);
-    };
-    const stop = () => { clearInterval(timer); timer = null; toggle.textContent = 'Start focus'; };
-    document.querySelectorAll('[data-minutes]').forEach((b) => b.addEventListener('click', () => {
-      document.querySelectorAll('[data-minutes]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-      stop(); total = left = Number(b.dataset.minutes) * 60; draw();
-    }));
-    document.querySelectorAll('[data-task]').forEach((b) => b.addEventListener('click', () => {
-      document.querySelectorAll('[data-task]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-      label.textContent = `Focus on ${b.dataset.task}`;
-    }));
-    toggle.addEventListener('click', () => {
-      if (timer) { stop(); return; }
-      if (left === 0) left = total;
-      toggle.textContent = 'Pause';
-      timer = setInterval(() => {
-        left = Math.max(0, left - 1); draw();
-        if (left === 0) { stop(); label.textContent = 'Session complete'; }
-      }, 1000);
-    });
-    reset.addEventListener('click', () => { stop(); left = total; label.textContent = 'Ready when you are'; draw(); });
+  const lengths = document.querySelectorAll('[data-minutes]');
+  const circumference = 240 * Math.PI;
+  ring.style.strokeDasharray = circumference;
+  let duration = 25 * 60000;
+  let remaining = duration;
+  let deadline = 0;
+  let interval;
+  let task = '';
+
+  function draw() {
+    const seconds = Math.ceil(remaining / 1000);
+    const format = n => String(n).padStart(2, '0');
+    readout.textContent = format(Math.floor(seconds / 60)) + ':' + format(seconds % 60);
+    ring.style.strokeDashoffset = circumference * (1 - remaining / duration);
+  }
+
+  function stop() {
+    clearInterval(interval);
+    deadline = 0;
+    lengths.forEach(button => button.disabled = false);
+  }
+
+  function tick() {
+    if (!deadline) return;
+    remaining = Math.max(0, Math.min(duration, deadline - Date.now()));
+    draw();
+    if (remaining === 0) {
+      stop();
+      label.textContent = 'Session complete';
+      toggle.textContent = 'Start again';
+    }
+  }
+
+  function prepare(minutes, title = '') {
+    stop();
+    task = title;
+    duration = remaining = minutes * 60000;
+    lengths.forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.minutes) === minutes)));
+    label.textContent = task || 'Ready to focus';
+    toggle.textContent = 'Start focus';
     draw();
   }
+
+  lengths.forEach(button => button.addEventListener('click', () => prepare(Number(button.dataset.minutes), task)));
+  document.querySelectorAll('[data-task]').forEach(link => link.addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (remaining < duration && remaining > 0 && !confirm('Reset the timer and prepare this task?')) {
+      event.preventDefault();
+      return;
+    }
+    prepare(Number(link.dataset.length), link.dataset.task);
+    toggle.focus({ preventScroll: true });
+  }));
+  toggle.addEventListener('click', () => {
+    if (deadline) {
+      tick();
+      if (!remaining) return;
+      stop();
+      label.textContent = 'Paused';
+      toggle.textContent = 'Resume';
+      return;
+    }
+    if (!remaining) remaining = duration;
+    deadline = Date.now() + remaining;
+    lengths.forEach(button => button.disabled = true);
+    toggle.textContent = 'Pause';
+    label.textContent = task || 'Focusing';
+    tick();
+    interval = setInterval(tick, 250);
+  });
+  document.querySelector('[data-reset]').addEventListener('click', () => prepare(duration / 60000));
+  document.addEventListener('visibilitychange', tick);
+  draw();
 
   // History demo (illustrative data)
   const hist = document.querySelector('[data-history]');
@@ -99,15 +127,4 @@
     if (focus) tab.focus();
   }
 
-  // Active section in nav
-  const links = [...document.querySelectorAll('.site-nav a[href^="#"]')];
-  const sections = links.map((a) => document.querySelector(a.getAttribute('href'))).filter(Boolean);
-  if (sections.length && 'IntersectionObserver' in window) {
-    const nav = new IntersectionObserver((entries) => {
-      entries.forEach((e) => {
-        if (e.isIntersecting) links.forEach((a) => a.setAttribute('aria-current', String(a.getAttribute('href') === '#' + e.target.id)));
-      });
-    }, { rootMargin: '-45% 0px -50% 0px' });
-    sections.forEach((s) => nav.observe(s));
-  }
 })();
