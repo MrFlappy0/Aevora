@@ -1,3 +1,10 @@
+## 30 décembre 2026 — Refonte et agenda unifié
+
+- Xcode Debug sans signature, schéma Aevora, macOS et destination générique iOS Simulator réussis. Compilation séparée du schéma Aevora Plus Local sur Mac avant la dernière passe sur Plan.
+- Contrôle statique réussi sur 1 337 clés et quatre cibles. Contrôle Swift ponctuel hors dépôt sur données fictives réussi pour quatre tâches, une réunion, cinq minutes de marge et une journée saturée. Aucune suite recréée.
+- À vérifier sur appareils avec calendrier et liste de test dédiés. Refuser les accès et préparer une session. Autoriser, choisir le calendrier des nouveaux blocs, ajouter, glisser puis confirmer une proposition. Déplacer, renommer puis supprimer dans Calendrier et vérifier une seule occurrence actualisée dans Plan et Aujourd’hui. Tester les récurrences, les changements de calendrier et les pertes d’accès.
+- Importer et mettre à jour un rappel dans les deux sens. Vérifier les réglages intégrés sur Mac, iPhone et iPad. Tester achat, annulation, restauration et révocation en environnement StoreKit de test. Aucune transaction réelle ni distribution.
+
 ## Recette synchro sur deux appareils (iPhone et Mac) — à faire
 
 **État : à faire. Aucune étape n'a été jouée sur des appareils réels.** Préparation : même compte iCloud, même build sur les deux appareils, synchronisation activée, une sauvegarde exportée depuis chacun. Environnement CloudKit Development uniquement.

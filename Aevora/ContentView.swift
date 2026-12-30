@@ -29,10 +29,12 @@ struct ContentView: View {
     @State private var sceneCoordinator: AppSceneCoordinator
     @State private var sharedFocusSceneID = UUID()
     #if os(macOS)
-    @Environment(\.openSettings) private var openSettings
     @State private var sidebarVisibility: NavigationSplitViewVisibility = .automatic
     #endif
     @State private var focusImmersed = false
+    @State private var today = Date.now
+    @Environment(\.calendar) private var calendar
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var showsPalette = false
 
     init(notificationManager: NotificationManager, calendarCoordinator: CalendarCoordinator) {
@@ -70,33 +72,41 @@ struct ContentView: View {
             planScreen
         case .projects:
             ProjectsScreen()
-        case .review:
-            WeeklyReviewScreen().requiresPlus()
         case .history:
             HistoryScreen(onStartFocus: { sceneCoordinator.selectedRoute = .focus })
         case .settings:
             settingsScreen
         case .tasks:
             taskQueueScreen
-        case .statistics:
-            StatisticsScreen(onStartFocus: { sceneCoordinator.selectedRoute = .focus })
+        case .statistics, .review:
+            statisticsScreen
         }
     }
 
-    /// The day on the left, the timer on the right; the timer takes the whole stage once started.
+    private var statisticsScreen: some View {
+        StatisticsScreen(showsWeeklyReview: Binding(
+            get: { sceneCoordinator.selectedRoute == .review },
+            set: { sceneCoordinator.selectedRoute = $0 ? .review : .statistics }
+        ), onStartFocus: { sceneCoordinator.selectedRoute = .focus })
+    }
+
+    /// Keep the timer anchored when the day panel disappears.
     private var todayScreen: some View {
         GeometryReader { geometry in
-            let showsDay = !focusImmersed && geometry.size.width >= 620
-                && timerSession.state == .ready && timerSession.pendingCompletion == nil
+            let showsDay = !focusImmersed && geometry.size.width >= 660 && geometry.size.height >= 480
+                && !typeSize.isAccessibilitySize && timerSession.state == .ready && timerSession.pendingCompletion == nil
             HStack(spacing: 0) {
-                if showsDay {
-                    DayTimelineView(day: .now).frame(maxWidth: .infinity)
-                    Divider()
-                }
-                focusScreen.frame(width: showsDay ? min(360, max(300, geometry.size.width * 0.34)) : geometry.size.width)
+                focusScreen(showsDay: showsDay)
+                    .frame(maxWidth: .infinity)
                     .modifier(ImmersiveDark(active: focusImmersed))
+                if showsDay {
+                    Divider()
+                    DayTimelineView(day: calendar.startOfDay(for: today))
+                        .frame(width: min(520, max(310, geometry.size.width * 0.43)))
+                }
             }
         }
+        .historyDayRefresh($today)
         .onPreferenceChange(FocusImmersionKey.self) { immersed in
             guard focusImmersed != immersed else { return }
             focusImmersed = immersed
@@ -110,10 +120,10 @@ struct ContentView: View {
         PlanContainer(onStartTask: { task in
             sceneCoordinator.prepareTask(task, in: modelContext)
             sceneCoordinator.selectedRoute = .focus
-        }, tasks: { AnyView(taskQueueScreen) })
+        }, canPrepare: canPrepareTaskOrProfile, navigate: { sceneCoordinator.selectedRoute = $0 })
     }
 
-    private var focusScreen: some View {
+    private func focusScreen(showsDay: Bool) -> some View {
         let presentation = currentPresentation
         return FocusScreen(
             focusMinutes: dialMinutes,
@@ -135,7 +145,8 @@ struct ContentView: View {
             onRemoveTime: { sceneCoordinator.removeFiveMinutes(in: modelContext) },
             onOpenTasks: { sceneCoordinator.selectedRoute = .tasks },
             onSelectTask: { sceneCoordinator.prepareTask($0, in: modelContext) },
-            liveTimer: timerSession
+            liveTimer: timerSession,
+            isDayColumnVisible: showsDay
         )
     }
 
@@ -179,18 +190,38 @@ struct ContentView: View {
         GeometryReader { geometry in
         NavigationSplitView(columnVisibility: $sidebarVisibility) {
             List(selection: Binding<AppRoute?>(
-                get: { sceneCoordinator.selectedRoute },
-                set: { sceneCoordinator.selectedRoute = $0 ?? .focus }
+                get: { sceneCoordinator.selectedRoute == .review ? .statistics : sceneCoordinator.selectedRoute },
+                set: { if let route = $0 { sceneCoordinator.selectedRoute = route } }
             )) {
-                Label("Aujourd’hui", systemImage: "timer").tag(AppRoute.focus)
-                Label("Plan", systemImage: "calendar").tag(AppRoute.plan)
-                Label("Statistiques", systemImage: "chart.bar").tag(AppRoute.statistics)
-                Label("Sessions", systemImage: "list.bullet").tag(AppRoute.history)
-                Label("Projets", systemImage: "folder").tag(AppRoute.projects)
-                Label("Bilan", systemImage: "checkmark").tag(AppRoute.review)
+                Section {
+                    Label("Aujourd’hui", systemImage: "timer").tag(AppRoute.focus)
+                    Label("Plan", systemImage: "calendar").tag(AppRoute.plan)
+                    Label("Tâches", systemImage: "checklist").tag(AppRoute.tasks)
+                    Label("Projets", systemImage: "folder").tag(AppRoute.projects)
+                }
+                Section {
+                    Label("Statistiques", systemImage: "chart.bar").tag(AppRoute.statistics)
+                    Label("Sessions", systemImage: "clock.arrow.circlepath").tag(AppRoute.history)
+                    Label("Réglages", systemImage: "gearshape").tag(AppRoute.settings)
+                }
                 SidebarProjects()
             }
-            .safeAreaInset(edge: .bottom) { SidebarSyncFooter() }
+            .safeAreaInset(edge: .bottom) {
+                VStack(spacing: 0) {
+                    SidebarSyncFooter()
+                    Button { showsPalette = true } label: {
+                        HStack {
+                            Label("Palette de commandes", systemImage: "magnifyingglass")
+                            Spacer()
+                            Text(verbatim: "⌘K").foregroundStyle(.secondary)
+                        }
+                        .padding(10)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(6)
+                }
+            }
             .listStyle(.sidebar)
             .navigationTitle("Aevora")
             .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 260)
@@ -215,20 +246,15 @@ struct ContentView: View {
         .onChange(of: geometry.size.width < 700, initial: true) { _, compact in
             sidebarVisibility = compact ? .detailOnly : .all
         }
-        .onChange(of: sceneCoordinator.selectedRoute) { previous, route in
-            if route == .settings {
-                openSettings()
-                sceneCoordinator.selectedRoute = previous == .settings ? .focus : previous
-            }
-        }
         }
         .frame(minWidth: 480, minHeight: 440)
         #else
-        TabView(selection: $sceneCoordinator.selectedRoute) {
+        TabView(selection: Binding(get: { sceneCoordinator.selectedRoute.parentTab },
+                                   set: { sceneCoordinator.selectedRoute = $0 })) {
             Tab("Aujourd’hui", systemImage: "timer", value: AppRoute.focus) { todayScreen }
             Tab("Plan", systemImage: "calendar", value: AppRoute.plan) { planScreen }
             Tab("Statistiques", systemImage: "chart.bar", value: AppRoute.statistics) {
-                StatisticsScreen(onStartFocus: { sceneCoordinator.selectedRoute = .focus })
+                statisticsScreen
             }
             Tab("Sessions", systemImage: "list.bullet", value: AppRoute.history) {
                 HistoryScreen(onStartFocus: { sceneCoordinator.selectedRoute = .focus })
@@ -236,6 +262,22 @@ struct ContentView: View {
             Tab("Réglages", systemImage: "gearshape", value: AppRoute.settings) { settingsScreen }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .sheet(isPresented: Binding(
+            get: { sceneCoordinator.selectedRoute == .tasks || sceneCoordinator.selectedRoute == .projects },
+            set: { if !$0 && [.tasks, .projects].contains(sceneCoordinator.selectedRoute) { sceneCoordinator.selectedRoute = .plan } }
+        )) {
+            selectedScreen
+                .safeAreaInset(edge: .top) {
+                    if sceneCoordinator.selectedRoute == .tasks || sceneCoordinator.selectedRoute == .projects {
+                        HStack {
+                            Spacer()
+                            Button("Fermer") { sceneCoordinator.selectedRoute = sceneCoordinator.selectedRoute.parentTab }
+                                .padding(.horizontal)
+                                .frame(minHeight: 44)
+                        }
+                    }
+                }
+        }
         .tabViewBottomAccessory(isEnabled: hasActiveSessionBar) {
             ActiveSessionBarContainer(
                 timerSession: timerSession,
@@ -261,26 +303,29 @@ struct ContentView: View {
         let routes: [(AppRoute, String, String)] = [
             (.focus, String(localized: "Aujourd’hui"), "timer"),
             (.plan, String(localized: "Plan"), "calendar"),
+            (.tasks, String(localized: "Tâches"), "checklist"),
             (.statistics, String(localized: "Statistiques"), "chart.bar"),
             (.history, String(localized: "Sessions"), "list.bullet"),
             (.projects, String(localized: "Projets"), "folder"),
             (.review, String(localized: "Bilan"), "checkmark"),
             (.settings, String(localized: "Réglages"), "gearshape")
         ]
-        let toggle = CommandPalette.Command(
-            id: "toggle",
-            title: timerSession.state == .focusing ? String(localized: "Suspendre") : String(localized: "Démarrer"),
-            symbol: "playpause"
-        ) {
-            sceneCoordinator.selectedRoute = .focus
-            sceneCoordinator.toggleTimer(in: modelContext)
+        let presentation = currentPresentation
+        var commands = routes.map { route, title, symbol in
+            CommandPalette.Command(id: "route-\(route.rawValue)", title: title, symbol: symbol) {
+                sceneCoordinator.selectedRoute = route
+            }
+        }
+        if let action = presentation.primaryAction {
+            commands.insert(CommandPalette.Command(id: "toggle", title: action.localizedCommand,
+                                                    symbol: presentation.primaryActionSymbolName) {
+                guard currentPresentation.primaryAction == action else { return }
+                sceneCoordinator.selectedRoute = .focus
+                sceneCoordinator.toggleTimer(in: modelContext)
+            }, at: 0)
         }
         return CommandPalette(
-            commands: [toggle] + routes.map { route, title, symbol in
-                CommandPalette.Command(id: title, title: title, symbol: symbol) {
-                    sceneCoordinator.selectedRoute = route
-                }
-            },
+            commands: commands, canPrepare: canPrepareTaskOrProfile,
             onPrepareTask: { task in
                 if canPrepareTaskOrProfile { sceneCoordinator.prepareTask(task, in: modelContext) }
                 sceneCoordinator.selectedRoute = .focus
@@ -290,7 +335,7 @@ struct ContentView: View {
 
     private var mainTabs: some View {
         appNavigation
-            .environment(\.prepareSession, prepareSession)
+            .environment(\.prepareSession, SessionPreparation(perform: prepareSession))
             .background {
                 Button("Palette de commandes") { showsPalette = true }
                     .keyboardShortcut("k", modifiers: .command)
@@ -347,6 +392,7 @@ struct ContentView: View {
                 updateSharedFocusScenePresence()
                 guard phase == .active else { return }
                 Task { await sceneCoordinator.handleSceneDidBecomeActive(modelContext: modelContext) }
+                Task { await PlusStore.shared.start() }
             }
             .onChange(of: calendarManager.hasFullAccess) { _, hasAccess in
                 guard hasAccess else { return }
@@ -414,8 +460,9 @@ struct ContentView: View {
             .sheet(isPresented: $showsWelcome) { WelcomeExperience() }
             #endif
             .task {
-                PlusStore.shared.recordEligibility(
-                    hasHistory: ((try? modelContext.fetchCount(FetchDescriptor<PomodoroSession>())) ?? 0) > 0)
+                if let count = try? modelContext.fetchCount(FetchDescriptor<PomodoroSession>()) {
+                    PlusStore.shared.recordEligibility(hasHistory: count > 0)
+                }
                 await PlusStore.shared.start()
             }
             .task {
@@ -784,4 +831,26 @@ private struct ActiveSessionBar: View {
     .padding(20)
     .frame(width: 420, height: 130)
     .aevoraThemed()
+}
+
+private extension AppRoute {
+    var parentTab: AppRoute {
+        switch self {
+        case .tasks, .projects: .plan
+        case .review: .statistics
+        default: self
+        }
+    }
+}
+
+private extension FocusPrimaryAction {
+    var localizedCommand: String {
+        switch self {
+        case .retrySave: String(localized: "Réessayer l’enregistrement")
+        case .startFocus: String(localized: "Démarrer")
+        case .pause: String(localized: "Suspendre")
+        case .resume: String(localized: "Reprendre")
+        case .startBreak: String(localized: "Commencer la pause")
+        }
+    }
 }

@@ -11,6 +11,7 @@ struct CommandPalette: View {
     }
 
     let commands: [Command]
+    let canPrepare: Bool
     let onPrepareTask: (FocusTask) -> Void
 
     @Query(sort: \FocusTask.position) private var tasks: [FocusTask]
@@ -19,7 +20,7 @@ struct CommandPalette: View {
     @FocusState private var searching: Bool
 
     private var results: [Command] {
-        let taskCommands = tasks.filter { $0.completedAt == nil }.map { task in
+        let taskCommands = tasks.filter { canPrepare && $0.completedAt == nil }.map { task in
             Command(id: task.id.uuidString, title: task.title, symbol: "scope") { onPrepareTask(task) }
         }
         let all = commands + taskCommands
@@ -28,15 +29,25 @@ struct CommandPalette: View {
     }
 
     var body: some View {
+        let matches = results
         VStack(spacing: 0) {
-            TextField("Rechercher une action ou une tâche", text: $query)
+            HStack {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField("Rechercher une action ou une tâche", text: $query)
                 .textFieldStyle(.plain)
                 .font(.title3)
-                .padding()
                 .focused($searching)
-                .onSubmit { if let first = results.first { run(first) } }
+                .onSubmit { if let first = matches.first { run(first) } }
+                Button("Fermer", systemImage: "xmark.circle.fill") { dismiss() }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
+                    .frame(minWidth: 36, minHeight: 36)
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 8)
             Divider()
-            List(results) { command in
+            List(matches) { command in
                 Button { run(command) } label: {
                     Label { Text(verbatim: command.title) } icon: { Image(systemName: command.symbol) }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -45,6 +56,9 @@ struct CommandPalette: View {
                 .buttonStyle(.plain)
             }
             .listStyle(.plain)
+            .overlay {
+                if matches.isEmpty { ContentUnavailableView.search(text: query) }
+            }
         }
         .frame(minWidth: 320, idealWidth: 460, minHeight: 320, idealHeight: 380)
         .onAppear { searching = true }

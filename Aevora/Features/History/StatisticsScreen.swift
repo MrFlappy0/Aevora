@@ -5,7 +5,10 @@ import SwiftData
 struct StatisticsScreen: View {
     let onStartFocus: () -> Void
 
-    init(onStartFocus: @escaping () -> Void) {
+    @Binding var showsWeeklyReview: Bool
+
+    init(showsWeeklyReview: Binding<Bool> = .constant(false), onStartFocus: @escaping () -> Void) {
+        _showsWeeklyReview = showsWeeklyReview
         self.onStartFocus = onStartFocus
     }
 
@@ -28,7 +31,6 @@ struct StatisticsScreen: View {
     @State private var selectedDay: Date?
     @State private var chartSelection: Date?
     @State private var heatmapYearOffset = 0
-    @State private var showsWeeklyReview = false
     @State private var reportPreviewText: String?
     @State private var isWide = false
 
@@ -52,7 +54,7 @@ struct StatisticsScreen: View {
         let matching: [PomodoroSession]
         let filtered: [PomodoroSession]
         let summary: StatisticsSummary
-        let previousMinutes: Int?
+        let comparison: HistoryComparison?
     }
 
     private func makeSnapshot() -> Snapshot {
@@ -76,29 +78,39 @@ struct StatisticsScreen: View {
             matching: matching,
             filtered: filtered,
             summary: StatisticsSummary(entries: entries, bucket: bucket, calendar: calendar),
-            previousMinutes: HistoryComparison(sessions: matching, period: period, now: now, calendar: calendar)?.previous.minutes
+            comparison: HistoryComparison(sessions: matching, period: period, now: now, calendar: calendar)
         )
     }
 
     var body: some View {
         NavigationStack {
-            page(makeSnapshot())
-                .navigationTitle("Statistiques")
-                #if os(iOS)
-                .navigationBarTitleDisplayMode(.inline)
-                #endif
-                .toolbar {
-                    ToolbarItem {
-                        Button("Synthèse hebdomadaire", systemImage: "calendar") { showsWeeklyReview = true }
+            let data = makeSnapshot()
+            VStack(spacing: 0) {
+                HStack {
+                    Picker("Statistiques", selection: $showsWeeklyReview) {
+                        Text("Statistiques").tag(false)
+                        Text("Bilan").tag(true)
                     }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .frame(maxWidth: 320)
+                    Spacer(minLength: 0)
                 }
-                .sheet(isPresented: $showsWeeklyReview) {
-                    WeeklyReviewScreen(searchQuery: "", projectFilter: projectFilter)
-                        #if os(iOS)
-                        .presentationDetents([.large])
-                        .presentationBackground(palette.canvas)
-                        #endif
+                .padding(.horizontal, AevoraPlatformMetrics.contentHorizontalMargin)
+                .padding(.top, AevoraSpacing.sm)
+                .frame(maxWidth: 1100)
+                if showsWeeklyReview {
+                    WeeklyReviewScreen(projectFilter: projectFilter, filter: { projectMenu(data) })
+                        .requiresPlus()
+                } else {
+                    page(data)
                 }
+            }
+            .background(palette.canvas)
+            .navigationTitle(showsWeeklyReview ? "Bilan hebdomadaire" : "Statistiques")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
                 .sheet(isPresented: Binding(get: { reportPreviewText != nil }, set: { if !$0 { reportPreviewText = nil } })) {
                     if let reportPreviewText {
                         HistoryReportSheet(reportText: reportPreviewText)
@@ -106,14 +118,19 @@ struct StatisticsScreen: View {
                 }
         }
         .historyDayRefresh($currentDayReference)
+        .onChange(of: projectFilter) { clearSelection() }
+        .onChange(of: currentDayReference) { clearSelection() }
         .onAppear {
             guard !hasLoadedPreferences else { return }
             period = PlusStore.shared.isLocked ? .week : Self.period(for: historyDefaultPeriod)
             hasLoadedPreferences = true
         }
         .sheet(isPresented: $showsPlus) { PlusScreen() }
+        .onChange(of: PlusStore.shared.isLocked) { _, locked in
+            if locked { period = .week; clearSelection() }
+        }
         .onChange(of: historyDefaultPeriod) { _, value in
-            period = Self.period(for: value)
+            period = PlusStore.shared.isLocked ? .week : Self.period(for: value)
             clearSelection()
         }
     }
@@ -137,17 +154,16 @@ struct StatisticsScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: AevoraSpacing.xl) {
                     header(data)
-                    metrics(data)
-                    Divider()
+                    AevoraCardSurface { metrics(data) }
                     if data.filtered.isEmpty {
                         emptyState(hasSessions: !data.lookup.active.isEmpty)
                     } else {
-                        activityChart(data)
+                        AevoraCardSurface { activityChart(data) }
                         let layout = isWide && !dynamicTypeSize.isAccessibilitySize
                             ? AnyLayout(HStackLayout(alignment: .top, spacing: AevoraSpacing.xl))
                             : AnyLayout(VStackLayout(alignment: .leading, spacing: AevoraSpacing.xl))
                         layout {
-                            hourGrid(data)
+                            AevoraCardSurface { hourGrid(data) }
                             insights(data)
                         }
                     }
@@ -190,31 +206,52 @@ struct StatisticsScreen: View {
     }
 
     private func header(_ data: Snapshot) -> some View {
-        let layout = isWide && !dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(HStackLayout(alignment: .center, spacing: AevoraSpacing.sm))
-            : AnyLayout(VStackLayout(alignment: .leading, spacing: AevoraSpacing.sm))
-        return layout {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: periodTitle(data))
-                    .font(.largeTitle.weight(.bold))
-                    .foregroundStyle(palette.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
-                Text(comparisonCaption)
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textSecondary)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: AevoraSpacing.md) {
+                periodHeading(data)
+                periodSelector
+                filterMenus(data)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            HStack(spacing: 2) {
-                periodButton(.week, title: "Semaine", label: "Cette semaine")
-                periodButton(.month, title: "Mois", label: "Ce mois")
-                periodButton(.year, title: "Année", label: "Cette année")
+            VStack(alignment: .leading, spacing: AevoraSpacing.md) {
+                periodHeading(data)
+                ViewThatFits(in: .horizontal) {
+                    HStack { periodSelector; Spacer(); filterMenus(data) }
+                    VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
+                        periodSelector
+                        filterMenus(data)
+                    }
+                }
             }
-            .padding(3)
-            .background(palette.surfaceSecondary, in: Capsule())
-            HStack(spacing: AevoraSpacing.sm) {
-                projectMenu(data)
-                exportMenu(data)
-            }
+        }
+    }
+
+    private func periodHeading(_ data: Snapshot) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: periodTitle(data))
+                .font(.largeTitle.weight(.bold))
+                .foregroundStyle(palette.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            Text(comparisonCaption)
+                .font(.subheadline)
+                .foregroundStyle(palette.textSecondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var periodSelector: some View {
+        HStack(spacing: 2) {
+            periodButton(.week, title: "Semaine", label: "Cette semaine")
+            periodButton(.month, title: "Mois", label: "Ce mois")
+            periodButton(.year, title: "Année", label: "Cette année")
+        }
+        .padding(3)
+        .background(palette.surfaceSecondary, in: Capsule())
+    }
+
+    private func filterMenus(_ data: Snapshot) -> some View {
+        HStack(spacing: AevoraSpacing.sm) {
+            projectMenu(data)
+            exportMenu(data)
         }
     }
 
@@ -310,10 +347,11 @@ struct StatisticsScreen: View {
     }
 
     private func deltaText(_ data: Snapshot) -> String {
-        guard let previous = data.previousMinutes, previous > 0 else {
+        guard let comparison = data.comparison, comparison.previous.minutes > 0 else {
             return String(localized: "au total", bundle: bundle, locale: locale)
         }
-        let percent = Int((Double(data.summary.total - previous) / Double(previous) * 100).rounded())
+        let previous = comparison.previous.minutes
+        let percent = Int((Double(comparison.current.minutes - previous) / Double(previous) * 100).rounded())
         let signed = percent > 0 ? "+\(percent)" : "\(percent)"
         return String(localized: "\(signed) % sur la période précédente", bundle: bundle, locale: locale)
     }
@@ -410,7 +448,16 @@ struct StatisticsScreen: View {
             .frame(height: 200)
             .chartXScale(domain: data.interval.start...data.interval.end)
             .chartYScale(domain: 0...yMax)
-            .chartYAxis(.hidden)
+            .chartYAxis {
+                AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { value in
+                    AxisGridLine()
+                    AxisValueLabel {
+                        if let minutes = value.as(Int.self) {
+                            Text(verbatim: FocusHours.text(minutes)).font(.caption2.monospacedDigit())
+                        }
+                    }
+                }
+            }
             .chartXAxis {
                 AxisMarks(values: .stride(by: bucket, count: period == .month ? 2 : 1, calendar: data.calendar)) { _ in
                     AxisValueLabel(format: axisFormat, centered: true)
@@ -452,7 +499,8 @@ struct StatisticsScreen: View {
             Text("Quand tu te concentres")
                 .font(.headline)
                 .foregroundStyle(palette.textPrimary)
-            Grid(horizontalSpacing: 3, verticalSpacing: 3) {
+            ScrollView(.horizontal) {
+                Grid(horizontalSpacing: 3, verticalSpacing: 3) {
                 ForEach(weekdays, id: \.self) { weekday in
                     GridRow {
                         Text(verbatim: calendar.shortWeekdaySymbols[weekday - 1])
@@ -463,7 +511,7 @@ struct StatisticsScreen: View {
                             let minutes = cells[StatisticsSummary.Cell(weekday: weekday, hour: hour)] ?? 0
                             RoundedRectangle(cornerRadius: 3)
                                 .fill(minutes == 0 ? palette.surfaceSecondary : accent.opacity(0.2 + 0.8 * Double(minutes) / Double(peak)))
-                                .frame(height: 18)
+                                .frame(minWidth: 15, minHeight: 18, maxHeight: 18)
                                 .accessibilityHidden(minutes == 0)
                                 .accessibilityLabel(Text(verbatim: "\(calendar.weekdaySymbols[weekday - 1]), \(hour) h"))
                                 .accessibilityValue(Text(verbatim: FocusHours.text(minutes)))
@@ -482,7 +530,12 @@ struct StatisticsScreen: View {
                             .accessibilityHidden(true)
                     }
                 }
+                }
+                .containerRelativeFrame(.horizontal) { available, _ in
+                    max(available, CGFloat(hours.count) * 21 + 60)
+                }
             }
+            .scrollBounceBehavior(.basedOnSize)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }

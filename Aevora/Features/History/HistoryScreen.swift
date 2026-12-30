@@ -127,6 +127,8 @@ struct HistoryScreen: View {
             }
             .onChange(of: searchText) { _, _ in additionalVisibleSessions = 0 }
             .onChange(of: projectFilter) { _, _ in additionalVisibleSessions = 0 }
+            .onChange(of: customStart) { additionalVisibleSessions = 0 }
+            .onChange(of: customEnd) { additionalVisibleSessions = 0 }
             .onChange(of: period) { _, _ in additionalVisibleSessions = 0 }
             .onChange(of: showTrash) { _, _ in additionalVisibleSessions = 0 }
     }
@@ -139,6 +141,10 @@ struct HistoryScreen: View {
                 if showsTable && !data.filtered.isEmpty {
                     SessionTable(sessions: data.filtered, lookup: data.lookup, selection: $selectedSessionID,
                                  onEdit: { editingSession = $0 }) { actions($0) }
+                        .safeAreaInset(edge: .top) {
+                            resultSummary(data).frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal).background(palette.canvas)
+                        }
                 } else {
                     sessionList(data)
                 }
@@ -261,6 +267,40 @@ struct HistoryScreen: View {
         ([10, 30, 50, 100].contains(historyDisplayLimit) ? historyDisplayLimit : 30) + additionalVisibleSessions
     }
 
+    private func resultSummary(_ data: Snapshot) -> some View {
+        let duration = data.filtered.reduce(0) { $0 + $1.durationMinutes }
+        return VStack(alignment: .leading, spacing: AevoraSpacing.sm) {
+            ViewThatFits(in: .horizontal) {
+                HStack { filterActions(data) }
+                VStack(alignment: .leading) { filterActions(data) }
+            }
+            if period == .custom {
+                DatePicker("Du", selection: $customStart, in: ...customEnd, displayedComponents: .date)
+                DatePicker("Au (inclus)", selection: $customEnd, in: customStart..., displayedComponents: .date)
+            }
+            Text("\(data.filtered.count) sessions · \(duration.formattedDuration(locale: locale))")
+                .font(.title3.weight(.semibold).monospacedDigit())
+                .foregroundStyle(palette.textPrimary)
+        }
+        .padding(.vertical, AevoraSpacing.xs)
+    }
+
+    @ViewBuilder private func filterActions(_ data: Snapshot) -> some View {
+        Picker("Période", selection: $period) {
+            ForEach(HistoryPeriod.allCases) { Text($0.titleKey).tag($0) }
+        }
+        .labelsHidden()
+        .pickerStyle(.menu)
+        if let project = data.projectChoices.first(where: { $0.id == projectFilter }) {
+            (project.id == "none" ? Text("Sans projet") : Text(verbatim: project.name))
+                .font(.subheadline)
+                .foregroundStyle(palette.textSecondary)
+        }
+        if hasActiveFilters {
+            Button("Effacer les filtres", action: clearFilters).buttonStyle(.borderless)
+        }
+    }
+
     @ViewBuilder
     private func sessionList(_ data: Snapshot) -> some View {
         #if os(macOS)
@@ -292,20 +332,7 @@ struct HistoryScreen: View {
         }
 
         Section {
-            if period == .custom {
-                DatePicker("Du", selection: $customStart, in: ...customEnd, displayedComponents: .date)
-                DatePicker("Au (inclus)", selection: $customEnd, in: customStart..., displayedComponents: .date)
-            }
-            HStack {
-                Text("\(data.filtered.count) sessions · \(data.filtered.reduce(0) { $0 + $1.durationMinutes }.formattedDuration(locale: locale))")
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(palette.textSecondary)
-                Spacer(minLength: AevoraSpacing.xs)
-                if hasActiveFilters {
-                    Button("Effacer les filtres", action: clearFilters)
-                        .buttonStyle(.borderless)
-                }
-            }
+            resultSummary(data)
             if showTrash {
                 Text("Les sessions de la corbeille ne comptent pas dans les objectifs, statistiques et exports. Elles restent récupérables sans limite de temps.")
                     .font(.footnote)
@@ -429,8 +456,7 @@ struct HistoryScreen: View {
 
     private func toggleTrash() {
         showTrash.toggle()
-        period = .all
-        projectFilter = ""
+        clearFilters()
         #if os(macOS)
         selectedSessionID = nil
         #endif

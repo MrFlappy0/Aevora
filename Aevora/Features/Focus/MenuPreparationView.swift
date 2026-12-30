@@ -120,13 +120,13 @@ struct MenuPreparationView: View {
         } label: {
             Text("\(value) min")
                 .font(.caption.weight(isSelected ? .semibold : .medium).monospacedDigit())
-                .foregroundStyle(isSelected ? palette.interactivePrimaryLabel : palette.textPrimary)
+                .foregroundStyle(isSelected ? palette.identityAccent : palette.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
                 .frame(maxWidth: .infinity, minHeight: 28)
                 .padding(.horizontal, 6)
                 .background(
-                    isSelected ? palette.interactivePrimaryFill(for: .focus) : palette.surfacePrimary,
+                    isSelected ? palette.selectionFill : palette.surfacePrimary,
                     in: RoundedRectangle(cornerRadius: AevoraRadius.field, style: .continuous)
                 )
                 .overlay {

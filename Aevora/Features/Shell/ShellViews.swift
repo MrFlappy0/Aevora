@@ -37,7 +37,7 @@ struct SidebarProjects: View {
             if entry.deletedAt != nil { deleted.insert(entry.sessionID) }
         }
         return sessions.reduce(into: [:]) { result, session in
-            guard week.contains(session.startedAt), let id = session.sessionID, !deleted.contains(id),
+            guard session.startedAt >= week.start, session.startedAt < week.end, let id = session.sessionID, !deleted.contains(id),
                   let project = projectBySession[id] else { return }
             result[project, default: 0] += session.durationMinutes
         }
@@ -53,7 +53,7 @@ struct SidebarSyncFooter: View {
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)
-        } else if service.isEnabled, let date = service.lastSyncedAt {
+        } else if service.isEnabled, case .synced(let date) = service.syncState {
             Label {
                 Text("Synchronisé \(date, format: .relative(presentation: .named))")
             } icon: {
@@ -63,6 +63,12 @@ struct SidebarSyncFooter: View {
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
+        } else if service.isEnabled {
+            Label(service.syncState.shortStatus(locale: .current), systemImage: "icloud")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
         }
     }
 }
@@ -70,41 +76,18 @@ struct SidebarSyncFooter: View {
 /// The plan, with task and project management one tap away.
 struct PlanContainer: View {
     var onStartTask: (FocusTask) -> Void
-    var tasks: () -> AnyView
-    @State private var sheet: Sheet?
-
-    private enum Sheet: String, Identifiable {
-        case tasks, projects
-        var id: String { rawValue }
-    }
+    let canPrepare: Bool
+    var navigate: (AppRoute) -> Void
 
     var body: some View {
         NavigationStack {
-            PlanScreen(onStartTask: onStartTask)
+            PlanScreen(onStartTask: onStartTask, canPrepare: canPrepare)
                 .toolbar {
                     ToolbarItemGroup(placement: .primaryAction) {
-                        Button("Tâches", systemImage: "checklist") { sheet = .tasks }
-                        #if os(iOS)
-                        Button("Projets", systemImage: "folder") { sheet = .projects }
-                        #endif
+                        Button("Tâches", systemImage: "checklist") { navigate(.tasks) }
+                        Button("Projets", systemImage: "folder") { navigate(.projects) }
                     }
                 }
-        }
-        .sheet(item: $sheet) { item in
-            NavigationStack {
-                Group {
-                    switch item {
-                    case .tasks: tasks()
-                    case .projects: ProjectsScreen()
-                    }
-                }
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Fermer") { sheet = nil } }
-                }
-            }
-            #if os(macOS)
-            .frame(minWidth: 640, minHeight: 520)
-            #endif
         }
     }
 }

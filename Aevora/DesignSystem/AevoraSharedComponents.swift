@@ -164,16 +164,16 @@ struct AevoraCardSurface<Content: View>: View {
         content()
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                secondary ? palette.surfaceSecondary : palette.surfacePrimary,
-                in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            )
+            .background {
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(secondary ? palette.surfaceSecondary : palette.surfacePrimary)
+                    .shadow(color: .black.opacity(palette.isDark || secondary ? 0 : 0.045), radius: 8, y: 3)
+            }
             .overlay {
-                if palette.increasedContrast {
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .strokeBorder(palette.border, lineWidth: 1.25)
-                        .allowsHitTesting(false)
-                }
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(palette.border.opacity(palette.increasedContrast ? 1 : 0.32),
+                                  lineWidth: palette.increasedContrast ? 1.25 : 0.5)
+                    .allowsHitTesting(false)
             }
     }
 }

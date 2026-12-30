@@ -145,41 +145,6 @@ import SwiftData
         #endif
 
         #if os(macOS)
-        Settings {
-            Group {
-                if !Self.isTestHost, let container = persistence?.container {
-                    MacSettingsRoot().modelContainer(container)
-                } else {
-                    VStack(alignment: .leading, spacing: 12) {
-                        ContentUnavailableView {
-                            Label("Historique indisponible", systemImage: "externaldrive.badge.exclamationmark")
-                        } description: {
-                            if let message = persistence?.errorMessage {
-                                Text(verbatim: message)
-                            } else {
-                                Text("Le stockage local n’a pas pu être ouvert. Réessaie après avoir vérifié l’espace disponible. Aucun fichier n’a été supprimé.")
-                            }
-                        } actions: {
-                            Button("Réessayer") {
-                                persistence?.load()
-                                if let container = persistence?.container {
-                                    CalendarCoordinator.shared.configureRuntime(container: container)
-                                    if !Self.isIsolatedValidation {
-                                        CloudSyncService.shared.configure(container: container)
-                                    }
-                                }
-                            }
-                            .buttonStyle(.borderedProminent)
-                        }
-                    }
-                    .padding(24)
-                }
-            }
-            .aevoraSceneTheme(appearanceMode: appearanceMode)
-            .aevoraIsolatedStorage(Self.isolatedDefaults)
-        }
-        .defaultSize(width: 820, height: 620)
-
         MenuBarExtra(isInserted: Self.isTestHost ? .constant(false) : Binding(
             get: { showsMenuBarTimer },
             set: { newValue in

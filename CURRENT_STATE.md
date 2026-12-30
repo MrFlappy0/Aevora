@@ -1,6 +1,18 @@
 # Aevora — état courant
 
-**Mise à jour : 14 décembre 2026.** Les preuves datées et limites restent dans [VALIDATION.md](VALIDATION.md); les décisions de migration sont précisées dans [ICLOUD_PRODUCTION.md](ICLOUD_PRODUCTION.md).
+**Mise à jour : 30 décembre 2026.** Les preuves datées et limites restent dans [VALIDATION.md](VALIDATION.md); les décisions de migration sont précisées dans [ICLOUD_PRODUCTION.md](ICLOUD_PRODUCTION.md).
+
+## Refonte et offre Plus
+
+Plan regroupe événements horaires, sessions et blocs. Dans Plan, activer Calendrier Apple puis choisir le calendrier des nouveaux blocs pour y enregistrer les ajouts, dépôts et propositions confirmées. Un bloc lié existe dans EventKit uniquement. Les associations aux tâches et projets restent locales et dépendent de la stabilité de l’identifiant Apple. Les blocs locaux antérieurs restent dans Aevora. Désactiver l’affichage masque les événements et remet la destination locale. Tâches propose un transfert manuel du titre et de l’état avec Rappels.
+
+### Modèle économique proposé
+
+Le minuteur, les tâches, les intégrations Apple, le Plan manuel, l’historique, les exports et les statistiques de la semaine restent gratuits. Plus propose les budgets, le remplissage automatique, le bilan et les statistiques au mois et à l’année. Présenter l’achat lorsque l’utilisateur cherche à automatiser sa semaine ou à analyser une période longue.
+
+Hypothèse France de 19,99 € en achat unique à vie, configurée pour les essais locaux. Pour 1 000 nouvelles installations éligibles, des conversions hypothétiques de 2 %, 5 % et 8 % correspondent à 20, 50 et 80 achats, soit 399,80 €, 999,50 € et 1 599,20 € de dépenses brutes avant frais, taxes et remboursements. Ces montants ne sont pas récurrents. Pour suivre le seuil de rentabilité, diviser les coûts de la période par le produit net moyen réellement reçu par achat.
+
+Le schéma Aevora Plus Local utilise le produit com.theonoel.Aevora.plus.lifetime. Vérifier sa disponibilité et son prix dans App Store Connect avant commercialisation. Le prix affiché vient de StoreKit. Les anciens droits valides et les installations avec historique au premier contrôle gardent leur accès. Si le produit est indisponible, les fonctions restent ouvertes.
 
 ## Candidate source 3.6 (19) — intégrée dans main
 

@@ -90,6 +90,8 @@ struct CloudSyncScreen: View {
                     Image(systemName: stateSymbol)
                         .font(.title)
                         .foregroundStyle(stateTint)
+                        .frame(width: 52, height: 52)
+                        .background(stateTint.opacity(0.10), in: RoundedRectangle(cornerRadius: 16))
                         .accessibilityHidden(true)
                     Text(sync.syncState.shortStatus(locale: locale))
                         .font(.title2.weight(.semibold))

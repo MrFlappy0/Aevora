@@ -99,50 +99,13 @@ struct SettingsScreen: View {
     var body: some View {
         Group {
             #if os(macOS)
-            NavigationSplitView {
-                List(selection: $selectedCategory) {
-                    ForEach(SettingsGroup.allCases) { group in
-                        let categories = filteredCategories.filter { $0.group == group }
-                        if !categories.isEmpty {
-                            Section(group.titleKey) {
-                                ForEach(categories) { category in
-                                    settingsLabel(category.titleKey, subtitle: subtitle(for: category),
-                                        symbol: category.symbol, tint: tint(for: category),
-                                        highlightSubtitle: category == .icloud && cloudSync.syncState.hasAttention,
-                                        isSelected: selectedCategory == category)
-                                        .tag(category)
-                                        .accessibilityIdentifier("settings.category.\(category.rawValue)")
-                                }
-                            }
-                        }
-                    }
-                }
-                .listStyle(.sidebar)
-                .navigationTitle("Réglages")
-                .searchable(text: $searchText, prompt: "Rechercher un réglage")
-                .navigationSplitViewColumnWidth(min: 240, ideal: 280, max: 360)
-            } detail: {
-                if let activeCategory = selectedCategory ?? filteredCategories.first {
-                    destination(for: activeCategory)
-                        .navigationTitle(activeCategory.titleKey)
-                        .formStyle(.grouped)
-                        .background(palette.macWindowCanvas)
-                } else {
-                    ContentUnavailableView("Aucun réglage trouvé", systemImage: "magnifyingglass",
-                        description: Text("Essayez un autre terme de recherche."))
-                }
-            }
-            .onChange(of: filteredCategories.map(\.id)) { _, ids in
-                if let selectedCategory, !ids.contains(selectedCategory) { self.selectedCategory = ids.first }
-                else if selectedCategory == nil { selectedCategory = ids.first }
-            }
-            .frame(minWidth: 680, minHeight: 480)
+            stackedSettings
             #else
             Group {
                 if usesPadSplit && horizontalSizeClass == .regular && !dynamicTypeSize.isAccessibilitySize {
                     padSettings
                 } else {
-                    mobileSettings
+                    stackedSettings
                 }
             }
             .onGeometryChange(for: Bool.self) { $0.size.width >= 760 } action: { usesPadSplit = $0 }
@@ -246,7 +209,7 @@ struct SettingsScreen: View {
     }
     #endif
 
-    private var mobileSettings: some View {
+    private var stackedSettings: some View {
         NavigationStack {
             Form {
                 if searchText.isEmpty {
@@ -314,7 +277,7 @@ struct SettingsScreen: View {
             if cloudSync.syncState.hasAttention { return palette.statusText(for: .destructive) }
             return cloudSync.isEnabled ? palette.identityAccent : palette.textSecondary
         }
-        return category.semanticTint(palette: palette)
+        return palette.identityAccent
     }
 
     private func subtitle(for category: SettingsCategory) -> String {
@@ -361,7 +324,8 @@ struct SettingsScreen: View {
             Image(systemName: symbol)
                 .font(.body.weight(.regular))
                 .foregroundStyle(tint)
-                .frame(width: 20, height: 20)
+                .frame(width: 30, height: 30)
+                .background(tint.opacity(0.10), in: RoundedRectangle(cornerRadius: 9))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
@@ -386,7 +350,8 @@ struct SettingsScreen: View {
             Image(systemName: symbol)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(tint)
-                .frame(width: 28, height: 28)
+                .frame(width: 36, height: 36)
+                .background(tint.opacity(0.10), in: RoundedRectangle(cornerRadius: 11))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
@@ -499,6 +464,7 @@ struct SettingsScreen: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Écran de concentration") {
+                LabeledContent("Minuteur") { DialStylePicker() }
                 Toggle("Immersion automatique pendant les sessions", isOn: $immersionAutomatically)
                 Text("Masque les informations secondaires. Les commandes et le bouton pour quitter l’immersion restent accessibles.")
                     .font(.caption).foregroundStyle(.secondary)
@@ -580,6 +546,7 @@ struct SettingsScreen: View {
             Section("Calendrier") {
                 LabeledContent("Accès système", value: calendarManager.accessDescription)
                 systemSettingsButton
+                PlanCalendarToggle()
                 Toggle("Ajouter les sessions au calendrier", isOn: $calendarEnabled)
                 Toggle("Proposer l’ajout des pauses", isOn: $calendarBreaksEnabled)
                     .disabled(!calendarEnabled)
@@ -942,38 +909,6 @@ private struct LiveActivityPermissionStatus: View {
 }
 #endif
 
-#if os(macOS)
-/// The preferences window shares storage and services with the workspace, never its timer lifecycle.
-struct MacSettingsRoot: View {
-    @AppStorage("focusMinutes") private var focusMinutes = 25
-    @AppStorage("breakMinutes") private var breakMinutes = 5
-    @AppStorage("appearanceMode") private var appearanceMode = 0
-    @AppStorage("calendarEnabled") private var calendarEnabled = false
-    @AppStorage("calendarBreaksEnabled") private var calendarBreaksEnabled = true
-    @AppStorage("calendarIncludeSessionNotes.v1") private var calendarIncludeSessionNotes = false
-    @AppStorage("selectedCalendarIdentifier") private var calendarIdentifier = ""
-    @AppStorage("notificationsEnabled") private var notificationsEnabled = false
-
-    var body: some View {
-        SettingsScreen(
-            focusMinutes: $focusMinutes, breakMinutes: $breakMinutes,
-            appearanceMode: $appearanceMode, calendarEnabled: $calendarEnabled,
-            calendarBreaksEnabled: $calendarBreaksEnabled,
-            calendarIncludeSessionNotes: $calendarIncludeSessionNotes,
-            selectedCalendarIdentifier: $calendarIdentifier,
-            calendarManager: CalendarCoordinator.shared.calendarManager,
-            notificationsEnabled: $notificationsEnabled,
-            notificationManager: NotificationManager.shared,
-            canRestoreData: {
-                FocusPresentation(session: CalendarCoordinator.shared.timerSession,
-                                  focusMinutes: focusMinutes, breakMinutes: breakMinutes).canRestoreBackup
-                    && CalendarCoordinator.shared.sharedDataIsIdle
-            }
-        )
-    }
-}
-#endif
-
 private enum SettingsGroup: String, CaseIterable, Identifiable {
     case customization, integrations, information
     var id: Self { self }
@@ -1138,7 +1073,10 @@ private struct PlusSettingsSection: View {
 
     var body: some View {
         Section {
-            Button("Aevora Plus") { showsPlus = true }
+            Button { showsPlus = true } label: {
+                Label(PlusStore.shared.unlocked ? "Aevora Plus est actif." : "Aevora Plus",
+                      systemImage: PlusStore.shared.unlocked ? "checkmark.seal" : "sparkles")
+            }
                 .sheet(isPresented: $showsPlus) { PlusScreen() }
             #if os(iOS)
             if AppShield.isAvailable { AppShieldSettings() }

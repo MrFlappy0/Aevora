@@ -36,8 +36,11 @@ struct SessionRow: View {
 
     private var duration: some View {
         Text(session.durationMinutes.formattedDurationKey)
-            .font(.subheadline.monospacedDigit())
-            .foregroundStyle(palette.textPrimary)
+            .font(.subheadline.weight(.semibold).monospacedDigit())
+            .foregroundStyle(palette.identityAccent)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(palette.selectionFill, in: Capsule())
     }
 
     var body: some View {
@@ -58,7 +61,7 @@ struct SessionRow: View {
 
                 if isStacked {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(session.title)
+                        Text(session.title.isEmpty ? String(localized: "Concentration") : session.title)
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(palette.textPrimary)
                         HStack(spacing: 4) {
@@ -73,7 +76,7 @@ struct SessionRow: View {
                     Spacer(minLength: AevoraSpacing.xs)
                     if !dynamicTypeSize.isAccessibilitySize { duration }
                 } else {
-                    Text(session.title)
+                    Text(session.title.isEmpty ? String(localized: "Concentration") : session.title)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(palette.textPrimary)
                         .lineLimit(1)

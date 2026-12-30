@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Choisissez les rappels à importer et les tâches à ajouter ou mettre à jour dans Rappels.</string>
 	<key>AevoraCloudContainerIdentifier</key>
 	<string>iCloud.com.theonoel.Aevora</string>
 	<key>CFBundleURLTypes</key>

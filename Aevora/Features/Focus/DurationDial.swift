@@ -4,7 +4,56 @@ enum DurationDialMilestones {
     static let minutes = [15, 30, 45, 60, 90, 120, 150, 180]
 }
 
-/// Full 60-tick ring around a light monospaced-digit readout.
+/// Both layouts share the same preference, scale, editor, keyboard and timer.
+struct DialStylePicker: View {
+    @AppStorage("focus.circularDial.v1") private var circular = true
+    @Environment(\.aevoraPalette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: 0) {
+            choice(true, "Cercle", "circle.dotted")
+            choice(false, "Règle", "ruler")
+        }
+        .padding(3)
+        .background(palette.surfaceSecondary, in: Capsule())
+    }
+
+    private func choice(_ value: Bool, _ title: LocalizedStringKey, _ symbol: String) -> some View {
+        let active = circular == value
+        return Button {
+            withAnimation(AevoraMotion.selectionTransition(reduceMotion: reduceMotion)) { circular = value }
+        } label: {
+            Image(systemName: symbol)
+                .font(.body.weight(.medium))
+                .foregroundStyle(active ? palette.identityAccent : palette.textSecondary)
+                .frame(width: 44, height: AevoraPlatformMetrics.minimumHitTarget)
+                .background(active ? palette.surfacePrimary : Color.clear, in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(title))
+        .accessibilityAddTraits(active ? .isSelected : [])
+        .help(Text(title))
+    }
+}
+
+struct FocusBackdrop: View {
+    @Environment(\.aevoraPalette) private var palette
+    var immersed = false
+
+    var body: some View {
+        ZStack {
+            immersed ? Color.black : palette.canvas
+            if !palette.increasedContrast && !palette.reduceTransparency {
+                LinearGradient(colors: [palette.identityAccent.opacity(immersed ? 0.08 : 0.045), .clear],
+                               startPoint: .top, endPoint: .bottom)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
 struct DurationDial: View {
     @Environment(\.aevoraPalette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -28,8 +77,9 @@ struct DurationDial: View {
     var deadline: Date? = nil
 
     @FocusState private var isDialFocused: Bool
-    @State private var lastGestureAngle: Double?
-    @State private var draggedFraction: Double?
+    @AppStorage("focus.circularDial.v1") private var circular = true
+    @State private var lastAngle: Double?
+    @State private var rotationFraction = 0.0
     @State private var isDragging = false
     @GestureState private var gestureIsActive = false
 
@@ -56,7 +106,7 @@ struct DurationDial: View {
     private var statusSubtitleKey: LocalizedStringKey {
         if hasPendingCompletion { return "Enregistrement à réessayer" }
         if isPaused { return "En pause" }
-        return isAdjustable ? "Tourne pour ajuster" : "Temps restant"
+        return "Temps restant"
     }
 
     @ViewBuilder
@@ -117,7 +167,7 @@ struct DurationDial: View {
             } else if compact {
                 compactDial
             } else {
-                circularDial
+                minuteDial
             }
         }
         .onAppear { isDialVisible = true }
@@ -148,107 +198,144 @@ struct DurationDial: View {
         .frame(maxWidth: .infinity)
     }
 
-    // MARK: - Tick Ring
-
-    private var circularDial: some View {
-        GeometryReader { geometry in
-            let diameter = min(geometry.size.width, geometry.size.height)
-            let center = CGPoint(x: geometry.size.width / 2, y: geometry.size.height / 2)
-
-            if diameter > 80 {
-                // Live 1 Hz leaf boundary: only ticks, countdown text and live a11y value update while running.
-                withLiveValues { liveSeconds, liveProgress in
-                    ZStack {
-                        tickRing(fraction: hasPendingCompletion ? 0 : arcFraction(for: liveProgress))
-                            .frame(width: diameter, height: diameter)
-                        if isDialFocused {
-                            Circle()
-                                .strokeBorder(palette.focusRing, lineWidth: 2)
-                                .frame(width: diameter * 0.86, height: diameter * 0.86)
-                                .accessibilityHidden(true)
+    private var minuteDial: some View {
+        GeometryReader { proxy in
+            withLiveValues { seconds, progress in
+                let fraction = hasPendingCompletion ? 0 : arcFraction(for: progress)
+                Group {
+                    if circular {
+                        ring(side: min(proxy.size.width, proxy.size.height), seconds: seconds, fraction: fraction)
+                    } else {
+                        VStack(spacing: min(20, proxy.size.height * 0.08)) {
+                            centerReadout(diameter: min(proxy.size.width, proxy.size.height * 1.65), secondsValue: seconds)
+                            ruler(fraction: fraction)
                         }
-                        centerReadout(diameter: diameter, secondsValue: liveSeconds)
-                            .frame(width: diameter * 0.72)
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(isAdjustable ? "Durée de concentration" : (isBreak ? "Temps restant de pause" : "Temps de concentration restant"))
-                    .accessibilityValue(accessibilityTime(for: liveSeconds))
                 }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .contentShape(Circle())
-            #if os(iOS)
-            .sensoryFeedback(.selection, trigger: minutes) { oldValue, newValue in
-                interactionHapticsEnabled && isDragging && oldValue != newValue
-            }
-            #endif
-            .gesture(
-                DragGesture(minimumDistance: 8)
-                    .updating($gestureIsActive) { _, active, _ in active = true }
-                    .onChanged { value in
-                        guard isAdjustable else { return }
-                        // Only an intentional rotation beginning on the scale adjusts time.
-                        // A scroll beginning in the readout must leave the duration unchanged.
-                        let startRadius = hypot(value.startLocation.x - center.x, value.startLocation.y - center.y)
-                        guard startRadius >= diameter * 0.34, startRadius <= diameter * 0.55 else { return }
-                        isDragging = true
-                        let dx = value.location.x - center.x
-                        let dy = value.location.y - center.y
-                        let angle = atan2(dy, dx) * 180.0 / .pi
-
-                        if let previousAngle = lastGestureAngle {
-                            var delta = angle - previousAngle
-                            if delta < -180 { delta += 360 }
-                            if delta > 180 { delta -= 360 }
-                            let currentBase = draggedFraction ?? AevoraDialScale.fraction(forMinutes: minutes)
-                            let updatedFraction = min(max(currentBase + delta / 360, 0.005), 1.0)
-                            draggedFraction = updatedFraction
-                            minutes = AevoraDialScale.minutes(forFraction: updatedFraction)
-                        } else {
-                            draggedFraction = AevoraDialScale.fraction(forMinutes: minutes)
-                        }
-                        lastGestureAngle = angle
-                    }
-                    .onEnded { _ in
-                        isDragging = false
-                        lastGestureAngle = nil
-                        draggedFraction = nil
-                    },
-                including: isAdjustable ? .all : .none
-            )
-            .onChange(of: gestureIsActive) { _, active in
-                if !active {
-                    isDragging = false
-                    lastGestureAngle = nil
-                    draggedFraction = nil
-                }
-            }
-            .onChange(of: isAdjustable) { _, _ in
-                isDragging = false
-                lastGestureAngle = nil
-                draggedFraction = nil
-            }
-            .modifier(
-                DialKeyboardAndA11yModifier(
-                    isAdjustable: isAdjustable,
-                    isFocused: $isDialFocused,
-                    minutes: $minutes,
-                    onOpenEditor: openDurationEditor
-                )
-            )
-            } else {
-                Color.clear
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(isAdjustable ? "Durée de concentration" : (isBreak ? "Temps restant de pause" : "Temps de concentration restant"))
+                .accessibilityValue(accessibilityTime(for: seconds))
+                .modifier(DialKeyboardAndA11yModifier(isAdjustable: isAdjustable, isFocused: $isDialFocused,
+                                                      minutes: $minutes, onOpenEditor: openDurationEditor))
             }
         }
+        .onChange(of: gestureIsActive) { if !gestureIsActive { resetGesture() } }
+        .onChange(of: isAdjustable) { resetGesture() }
+        .onChange(of: circular) { resetGesture() }
+        #if os(iOS)
+        .sensoryFeedback(.selection, trigger: minutes) { old, new in
+            interactionHapticsEnabled && isDragging && old != new
+        }
+        #endif
+    }
+
+    private func resetGesture() {
+        lastAngle = nil
+        isDragging = false
+    }
+
+    private func ring(side: CGFloat, seconds: Int, fraction: Double) -> some View {
+        let stroke = max(palette.increasedContrast ? 6 : 4, side * 0.016)
+        let radius = side * 0.5 - 10
+        let tint = ringTint
+        let angle = fraction * 2 * Double.pi
+        return ZStack {
+            Circle().fill(palette.surfacePrimary.opacity(0.65))
+                .padding(10)
+            Circle()
+                .stroke(palette.textSecondary.opacity(palette.increasedContrast ? 0.35 : 0.13), lineWidth: stroke)
+                .padding(10)
+            Circle()
+                .trim(from: 0, to: fraction)
+                .stroke(tint, style: StrokeStyle(lineWidth: stroke, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .padding(10)
+            Canvas { context, size in
+                context.translateBy(x: size.width / 2, y: size.height / 2)
+                for tick in 0..<12 {
+                    let major = tick.isMultiple(of: 3)
+                    let mark = CGRect(x: -0.75, y: -radius + 12, width: 1.5, height: major ? 8 : 4)
+                    context.fill(Path(roundedRect: mark, cornerRadius: 1),
+                                 with: .color(palette.textSecondary.opacity(major ? 0.58 : 0.32)))
+                    context.rotate(by: .degrees(30))
+                }
+            }
+            if fraction > 0 && isAdjustable {
+                Circle()
+                    .fill(tint)
+                    .frame(width: 14, height: 14)
+                    .overlay { Circle().stroke(palette.surfacePrimary, lineWidth: 2) }
+                    .offset(x: sin(angle) * radius, y: -cos(angle) * radius)
+            }
+            centerReadout(diameter: side * 0.76, secondsValue: seconds)
+                .frame(width: side * 0.69)
+        }
+        .frame(width: side, height: side)
+        .contentShape(Circle())
+        .simultaneousGesture(DragGesture(minimumDistance: 6)
+            .updating($gestureIsActive) { _, active, _ in active = true }
+            .onChanged { value in
+                let center = side / 2
+                let distance = hypot(value.startLocation.x - center, value.startLocation.y - center)
+                guard isAdjustable, distance >= side * 0.35 else { return }
+                let angle = atan2(value.location.y - center, value.location.x - center)
+                if let lastAngle {
+                    let delta = angle - lastAngle
+                    rotationFraction = min(1, max(0.01, rotationFraction + atan2(sin(delta), cos(delta)) / (2 * .pi)))
+                    let updated = AevoraDialScale.minutes(forFraction: rotationFraction)
+                    if minutes != updated { minutes = updated }
+                } else {
+                    rotationFraction = AevoraDialScale.fraction(forMinutes: minutes)
+                }
+                lastAngle = angle
+                isDragging = true
+            }, including: isAdjustable ? .all : .none)
+    }
+
+    private func ruler(fraction: Double) -> some View {
+        GeometryReader { proxy in
+            let width = max(1, proxy.size.width - 16)
+            let tint = ringTint
+            let muted = palette.textSecondary
+            Canvas { context, _ in
+                for index in 0...60 {
+                    let position = Double(index) / 60
+                    let height: CGFloat = index.isMultiple(of: 5) ? 18 : 8
+                    let x = 8 + width * position
+                    let lit = fraction > 0 && position <= fraction
+                    let tick = CGRect(x: x - 0.8, y: 16 - height / 2, width: 1.6, height: height)
+                    context.fill(Path(roundedRect: tick, cornerRadius: 1), with: .color(lit ? tint : muted.opacity(0.45)))
+                }
+                let marker = CGRect(x: 6 + width * fraction, y: 0, width: 4, height: 32)
+                context.fill(Path(roundedRect: marker, cornerRadius: 2), with: .color(tint))
+                if isAdjustable && !isIntervalStarted {
+                    for mark in [0, 15, 30, 45, 60, 120, 180] where width >= 240 || mark.isMultiple(of: 30) {
+                        let position = mark == 0 ? 0 : AevoraDialScale.fraction(forMinutes: mark)
+                        let label = Text(verbatim: String(mark)).font(.caption2.monospacedDigit()).foregroundStyle(muted)
+                        context.draw(label, at: CGPoint(x: 8 + width * position, y: 45))
+                    }
+                }
+            }
+            .contentShape(Rectangle())
+            .simultaneousGesture(DragGesture(minimumDistance: 6)
+                .updating($gestureIsActive) { _, active, _ in active = true }
+                .onChanged { value in
+                    guard isAdjustable, isDragging || abs(value.translation.width) > abs(value.translation.height) else { return }
+                    isDragging = true
+                    let newValue = AevoraDialScale.minutes(forFraction: (value.location.x - 8) / width)
+                    if newValue != minutes { minutes = newValue }
+                }, including: isAdjustable ? .all : .none)
+        }
+        .frame(height: isAdjustable && !isIntervalStarted ? 56 : 36)
     }
 
     @ViewBuilder
     private func centerReadout(diameter: CGFloat, secondsValue: Int) -> some View {
-        let timeFontSize = min(scaledTimeFont * prominence, diameter * 0.24)
+        let timeFontSize = min(scaledTimeFont * prominence, diameter * 0.29)
         let content = VStack(spacing: max(4, diameter * 0.02)) {
             Text(formattedTime(for: secondsValue))
-                .font(.system(size: timeFontSize, weight: palette.increasedContrast ? .regular : .light))
+                .font(.system(size: timeFontSize, weight: palette.increasedContrast ? .medium : .light, design: .rounded))
                 .monospacedDigit()
                 .tracking(-0.8)
                 .contentTransition(reduceMotion ? .identity : .numericText())
@@ -275,30 +362,6 @@ struct DurationDial: View {
         } else {
             content
         }
-    }
-
-    // MARK: - Ticks
-
-    private func tickRing(fraction: Double) -> some View {
-        let tint = ringTint
-        let unlit = palette.textPrimary.opacity(palette.increasedContrast ? 0.4 : 0.18)
-        return Canvas { context, size in
-            let radius = min(size.width, size.height) / 2
-            let lineWidth = max(1.8, radius * 0.018)
-            let litCount = fraction > 0 ? max(1, Int((fraction * 60).rounded(.up))) : 0
-            context.translateBy(x: size.width / 2, y: size.height / 2)
-            for index in 0..<60 {
-                let angle = Double(index) / 60 * 2 * .pi - .pi / 2
-                let length = radius * (index % 5 == 0 ? 0.072 : 0.044)
-                let outer = radius - lineWidth
-                var path = Path()
-                path.move(to: CGPoint(x: cos(angle) * outer, y: sin(angle) * outer))
-                path.addLine(to: CGPoint(x: cos(angle) * (outer - length), y: sin(angle) * (outer - length)))
-                context.stroke(path, with: .color(index < litCount ? tint : unlit),
-                               style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
-            }
-        }
-        .accessibilityHidden(true)
     }
 
     // MARK: - AX3–AX5 Accessible Linear Dial

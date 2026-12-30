@@ -30,6 +30,7 @@ struct CalendarEventRecord: Equatable, Sendable {
     var startDate: Date
     var endDate: Date
     var calendarIdentifier: String
+    var isAllDay = false
 }
 
 enum CalendarSessionNotes {
@@ -62,6 +63,7 @@ enum CalendarSessionNotes {
 protocol CalendarStoreProviding: AnyObject {
     var authorizationStatus: CalendarAuthorizationState { get }
     func requestFullAccessToEvents() async throws -> Bool
+    func addPlanBlocks(_ blocks: [PlanBlock], to calendarID: String) throws -> [String?]
     func writableCalendars() -> [CalendarDescriptor]
     func defaultCalendarForNewEvents() -> CalendarDescriptor?
     func calendar(withIdentifier identifier: String) -> CalendarDescriptor?
@@ -137,6 +139,25 @@ private final class SystemCalendarStoreProvider: CalendarStoreProviding {
         return store.events(matching: predicate).map(Self.record(for:))
     }
 
+    func addPlanBlocks(_ blocks: [PlanBlock], to calendarID: String) throws -> [String?] {
+        // Keep staged changes separate from session writes and their retry queue.
+        let writer = EKEventStore()
+        guard let target = writer.calendar(withIdentifier: calendarID), target.allowsContentModifications else {
+            throw SystemCalendarStoreError.calendarUnavailable
+        }
+        let events = try blocks.map { block in
+            let event = EKEvent(eventStore: writer)
+            event.calendar = target
+            event.title = try TitleValidation.validateRequired(block.title).get()
+            event.startDate = block.start
+            event.endDate = block.end
+            try writer.save(event, span: .thisEvent, commit: false)
+            return event
+        }
+        try writer.commit()
+        return events.map { $0.eventIdentifier }
+    }
+
     func createEvent(
         title: String,
         notes: String?,
@@ -201,11 +222,12 @@ private final class SystemCalendarStoreProvider: CalendarStoreProviding {
     private static func record(for event: EKEvent) -> CalendarEventRecord {
         CalendarEventRecord(
             identifier: event.eventIdentifier,
-            title: event.title,
+            title: event.title ?? "",
             notes: event.notes,
             startDate: event.startDate,
             endDate: event.endDate,
-            calendarIdentifier: event.calendar.calendarIdentifier
+            calendarIdentifier: event.calendar.calendarIdentifier,
+            isAllDay: event.isAllDay
         )
     }
 }
@@ -301,5 +323,31 @@ final class CalendarManager {
         return storeProvider.events(matchingStart: searchStart, end: searchEnd)
             .filter { CalendarSessionNotes.matches($0.notes, id: sessionID) }
             .sorted { $0.startDate < $1.startDate }
+    }
+}
+
+extension CalendarManager {
+    func addPlanBlocks(_ blocks: [PlanBlock], to calendarID: String) throws {
+        guard !blocks.isEmpty, refreshAuthorizationStatus(),
+              calendar(identifier: calendarID)?.allowsContentModifications == true else {
+            throw SystemCalendarStoreError.calendarUnavailable
+        }
+        for block in blocks {
+            let duplicate = storeProvider.events(matchingStart: block.start, end: block.end).contains {
+                $0.calendarIdentifier == calendarID && $0.startDate == block.start &&
+                    $0.endDate == block.end && $0.title == block.title
+            }
+            guard !duplicate else {
+                throw NSError(domain: "Aevora.Plan", code: 1, userInfo: [
+                    NSLocalizedDescriptionKey: String(localized: "Cet événement existe déjà dans ce calendrier.")
+                ])
+            }
+        }
+        let identifiers = try storeProvider.addPlanBlocks(blocks, to: calendarID)
+        for (block, identifier) in zip(blocks, identifiers) {
+            if let identifier {
+                PlanStore.shared.link(identifier, taskID: block.taskID, projectID: block.projectID)
+            }
+        }
     }
 }

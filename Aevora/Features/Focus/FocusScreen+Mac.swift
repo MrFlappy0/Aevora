@@ -6,17 +6,24 @@ extension FocusScreen {
     var macWorkspace: some View {
         GeometryReader { geometry in
             let idle = !isIntervalStarted && !hasPendingCompletion
-            let reserved: CGFloat = idle ? 330 : 290
-            let diameter = max(160, min(idle ? 250 : 440, geometry.size.width - 48, geometry.size.height - reserved))
+            let width = max(160, min(idle ? 420 : 520, geometry.size.width - 48))
+            let height = max(180, min(circularDial ? width : 240, geometry.size.height - (idle ? 318 : 226)))
             ScrollView {
-                VStack(spacing: AevoraSpacing.lg) {
+                VStack(spacing: geometry.size.height < 600 ? 12 : 18) {
                     sharedFocusAttention
                     if idle {
-                        macNextHeader
+                        HStack {
+                            Text(isBreak ? "Pause" : "Concentration")
+                                .font(.title2.bold())
+                                .accessibilityAddTraits(.isHeader)
+                            Spacer()
+                            if dynamicTypeSize < .accessibility3 { DialStylePicker() }
+                        }
+                        .frame(maxWidth: 420)
                     } else {
-                        Spacer(minLength: 0)
                         header
                     }
+                    Spacer(minLength: 0)
                     DurationDial(
                         minutes: $focusMinutes,
                         displayedSeconds: displayedSeconds,
@@ -31,21 +38,26 @@ extension FocusScreen {
                         breakMinutes: breakMinutes,
                         deadline: deadline
                     )
-                    .frame(width: diameter, height: diameter)
+                    .frame(width: width, height: dynamicTypeSize >= .accessibility3 ? nil : height)
+                    if idle && !isBreak {
+                        TimelineView(.everyMinute) { _ in macNextHeader }
+                            .frame(maxWidth: 360)
+                    }
                     if idle && !isBreak && showDurationPresets {
                         DurationSegments(presets: DurationPresets.read(durationPresets), minutes: $focusMinutes)
                     }
                     controls(fullWidth: idle, includeExtendButton: isIntervalStarted && !hasPendingCompletion && !isBreak)
-                        .frame(maxWidth: idle ? 300 : nil)
+                        .frame(maxWidth: idle ? 336 : nil)
                     if idle {
-                        Text(verbatim: "⌘↩").font(.caption).foregroundStyle(palette.textTertiary)
-                            .accessibilityHidden(true)
                         if isBreak, let completion { completionCard(completion).frame(maxWidth: 320) }
                     } else {
                         if let cycle { cycleProgress(cycle).frame(maxWidth: 320) }
                     }
                     Spacer(minLength: 0)
-                    if idle { TodayBudgets().frame(maxWidth: 300) }
+                    if idle && !isBreak && !isDayColumnVisible {
+                        TodayAgenda().frame(maxWidth: 420)
+                        TodayBudgets().frame(maxWidth: 360)
+                    }
                 }
                 .padding(AevoraSpacing.lg)
                 .frame(maxWidth: .infinity, minHeight: geometry.size.height)
@@ -69,11 +81,16 @@ extension FocusScreen {
                 showsMacPreparation = true
             } label: {
                 HStack(spacing: 6) {
+                    Image(systemName: "checklist").foregroundStyle(palette.identityAccent)
                     if title.isEmpty { Text("Choisir une tâche") } else { Text(verbatim: title) }
+                    Spacer(minLength: 4)
                     Image(systemName: "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(palette.textSecondary)
                 }
-                .font(.title2.weight(.semibold))
-                .lineLimit(2)
+                .font(.headline)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                .padding(.horizontal, 12)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(palette.surfacePrimary, in: RoundedRectangle(cornerRadius: 14))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

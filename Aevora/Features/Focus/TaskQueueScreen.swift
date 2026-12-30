@@ -1,9 +1,6 @@
 import SwiftUI
 import SwiftData
 
-import SwiftUI
-import SwiftData
-
 struct TaskQueueScreen: View {
     @Environment(\.modelContext) var context
     @Environment(\.aevoraPalette) var palette
@@ -21,6 +18,7 @@ struct TaskQueueScreen: View {
     @Environment(\.supportsMultipleWindows) var supportsMultipleWindows
     @State var inspectorFits = true
     #endif
+    @State private var showsReminders = false
     @State var addingTask = false
     @State private var showProjects = false
     @State private var showWorkspace = false
@@ -119,7 +117,7 @@ struct TaskQueueScreen: View {
             }
             .searchable(text: $searchText, prompt: "Rechercher une tâche ou un projet")
             .safeAreaInset(edge: .top, spacing: 0) {
-                if !projects.isEmpty || !tasks.isEmpty {
+                if !projects.isEmpty || withoutProject {
                     projectFilterBar
                 }
             }
@@ -135,7 +133,12 @@ struct TaskQueueScreen: View {
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
+            .sheet(isPresented: $showsReminders) { ReminderExchange() }
             .toolbar {
+                ToolbarItem {
+                    Button("Rappels Apple", systemImage: "list.bullet.circle") { showsReminders = true }
+                        .help("Rappels Apple")
+                }
                 ToolbarItem(placement: .automatic) {
                     Button("Activités", systemImage: "square.grid.2x2") { showWorkspace = true }
                 }

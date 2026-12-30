@@ -22,6 +22,7 @@ final class PlanStore {
 
     init(defaults: UserDefaults) {
         self.defaults = defaults
+        links = (try? JSONDecoder().decode([String: Link].self, from: defaults.data(forKey: Self.linksKey) ?? Data())) ?? [:]
         stored = PlanSync.blocks(defaults.data(forKey: PlanSync.blocksKey))
         storedBudgets = PlanSync.budgets(defaults.data(forKey: PlanSync.budgetsKey))
         if defaults.data(forKey: PlanSync.budgetsKey) == nil,
@@ -47,11 +48,44 @@ final class PlanStore {
         blocks.filter { calendar.isDate($0.start, inSameDayAs: day) }.sorted { $0.start < $1.start }
     }
 
+    // EventKit owns the date, title and lifetime. Keep only device-local associations.
+    struct Link: Codable {
+        let taskID: UUID?
+        let projectID: UUID?
+    }
+    private static let linksKey = "plan.eventLinks.v1"
+    private(set) var links: [String: Link] = [:]
+
+    func link(_ identifier: String, taskID: UUID? = nil, projectID: UUID? = nil) {
+        links[identifier] = Link(taskID: taskID, projectID: projectID)
+        if let data = try? JSONEncoder().encode(links) { defaults.set(data, forKey: Self.linksKey) }
+    }
+
+    func schedule(_ blocks: [PlanBlock], calendarID: String) throws {
+        if calendarID.isEmpty {
+            addPlannedBlocks(blocks)
+        } else {
+            try CalendarCoordinator.shared.calendarManager.addPlanBlocks(blocks, to: calendarID)
+        }
+    }
+
     func save(_ block: PlanBlock) {
         var block = block
         block.updatedAt = .now
         if let index = stored.firstIndex(where: { $0.id == block.id }) { stored[index] = block }
         else { stored.append(block) }
+        persist()
+    }
+
+    /// Commit the reviewed proposal in a single preferences write and sync request.
+    func addPlannedBlocks(_ blocks: [PlanBlock]) {
+        guard !blocks.isEmpty else { return }
+        let now = Date.now
+        stored.append(contentsOf: blocks.map { original in
+            var block = original
+            block.updatedAt = now
+            return block
+        })
         persist()
     }
 
@@ -89,6 +123,9 @@ nonisolated struct DayEntry: Identifiable, Equatable, Sendable {
     var minutes: Int
     var title: String
     var projectID: UUID?
+    var taskID: UUID?
+    var eventID: String?
+    var isLocalBlock: Bool { kind == .planned && eventID == nil }
 
     var end: Date { start.addingTimeInterval(Double(minutes) * 60) }
 }
@@ -109,6 +146,10 @@ nonisolated struct DayEntry: Identifiable, Equatable, Sendable {
 }
 
 nonisolated enum DayPlanner {
+    static func estimate(sessions: Int, focusMinutes: Int) -> Int {
+        min(180, max(1, min(180, sessions)) * AevoraDialScale.clampedMinutes(focusMinutes))
+    }
+
     /// Places waiting work in the free gaps of `window`, five minutes apart, in the given order.
     static func fill(
         _ waiting: [(taskID: UUID?, projectID: UUID?, title: String, minutes: Int)],
@@ -118,10 +159,11 @@ nonisolated enum DayPlanner {
         var taken = busy.sorted { $0.start < $1.start }
         var result: [PlanBlock] = []
         for item in waiting {
+            guard item.minutes > 0 else { continue }
             var start = window.start
             let length = Double(item.minutes) * 60
-            for interval in taken where interval.end > start {
-                if interval.start.timeIntervalSince(start) >= length { break }
+            for interval in taken where interval.end.addingTimeInterval(300) > start {
+                if interval.start.timeIntervalSince(start) >= length + 300 { break }
                 start = interval.end.addingTimeInterval(300)
             }
             guard start.addingTimeInterval(length) <= window.end else { continue }
@@ -154,15 +196,21 @@ extension DayEntry {
                                    start: session.startedAt, minutes: session.durationMinutes, title: session.title,
                                    projectID: session.sessionID.flatMap { projects[$0] ?? nil }))
         }
-        for (index, event) in meetings.enumerated() where calendar.isDate(event.startDate, inSameDayAs: day) {
-            // Aevora writes its own sessions to Calendar: never count them twice.
-            if result.contains(where: { $0.title == event.title && abs($0.start.timeIntervalSince(event.startDate)) < 60 }) { continue }
-            result.append(DayEntry(id: "m\(event.identifier ?? "\(index)")", kind: .meeting, start: event.startDate,
-                                   minutes: max(1, Int(event.endDate.timeIntervalSince(event.startDate) / 60)), title: event.title))
+        let dayStart = calendar.startOfDay(for: day)
+        let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart
+        for (index, event) in meetings.enumerated() where event.startDate < dayEnd && event.endDate > dayStart {
+            if result.contains(where: { $0.kind == .done && $0.title == event.title && abs($0.start.timeIntervalSince(event.startDate)) < 60 }) { continue }
+            let start = max(event.startDate, dayStart)
+            let end = min(event.endDate, dayEnd)
+            let occurrence = "\(event.identifier ?? String(index))-\(event.startDate.timeIntervalSinceReferenceDate)"
+            let link = event.identifier.flatMap { PlanStore.shared.links[$0] }
+            result.append(DayEntry(id: "m\(occurrence)", kind: link == nil ? .meeting : .planned, start: start,
+                                   minutes: max(1, Int(ceil(end.timeIntervalSince(start) / 60))), title: event.title,
+                                   projectID: link?.projectID, taskID: link?.taskID, eventID: event.identifier))
         }
         for block in blocks where calendar.isDate(block.start, inSameDayAs: day) {
             result.append(DayEntry(id: block.id.uuidString, kind: .planned, start: block.start,
-                                   minutes: block.minutes, title: block.title, projectID: block.projectID))
+                                   minutes: block.minutes, title: block.title, projectID: block.projectID, taskID: block.taskID))
         }
         return result.sorted { $0.start < $1.start }
     }
@@ -171,10 +219,12 @@ extension DayEntry {
     @MainActor
     static func meetings(from start: Date, to end: Date) -> [CalendarEventRecord] {
         let manager = CalendarCoordinator.shared.calendarManager
-        guard PlanStore.appDefaults.bool(forKey: "calendarEnabled"),
+        let defaults = PlanStore.appDefaults
+        let visible = defaults.object(forKey: "plan.showCalendar.v1") as? Bool ?? defaults.bool(forKey: "calendarEnabled")
+        guard visible,
               manager.storeProvider.authorizationStatus == .fullAccess else { return [] }
         return manager.storeProvider.events(matchingStart: start, end: end)
-            .filter { $0.endDate.timeIntervalSince($0.startDate) < 20 * 3600 }
+            .filter { !$0.isAllDay && $0.endDate > $0.startDate }
     }
 }
 

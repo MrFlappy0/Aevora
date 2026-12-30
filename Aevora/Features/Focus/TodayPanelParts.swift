@@ -8,17 +8,18 @@ struct DurationSegments: View {
     @Binding var minutes: Int
 
     var body: some View {
-        HStack(spacing: 2) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 66), spacing: 6)], spacing: 6) {
             ForEach(presets, id: \.self) { value in
                 let selected = value == minutes
                 Button {
                     minutes = value
                 } label: {
-                    Text(verbatim: "\(value)")
+                    Text("\(value) min")
                         .font(.subheadline.weight(selected ? .semibold : .regular))
                         .monospacedDigit()
-                        .frame(minWidth: 52, minHeight: 28)
-                        .background(selected ? (palette.isDark ? Color(white: 0.28) : .white) : .clear, in: Capsule())
+                        .frame(maxWidth: .infinity, minHeight: AevoraPlatformMetrics.minimumHitTarget)
+                        .foregroundStyle(selected ? palette.identityAccent : palette.textSecondary)
+                        .background(selected ? palette.selectionFill : palette.surfacePrimary, in: Capsule())
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
@@ -26,8 +27,7 @@ struct DurationSegments: View {
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
-        .padding(3)
-        .background(palette.surfaceSecondary, in: Capsule())
+        .frame(maxWidth: CGFloat(presets.count) * 84)
     }
 }
 
@@ -49,14 +49,14 @@ struct TodayBudgets: View {
         VStack(spacing: AevoraSpacing.sm) {
             ForEach(projects.filter { PlanStore.shared.budgetHours(for: $0.id) > 0 }.prefix(3)) { project in
                 let done = kept.filter { session in
-                    month?.contains(session.startedAt) == true
+                    month.map { session.startedAt >= $0.start && session.startedAt < $0.end } == true
                         && session.sessionID.flatMap { projectBySession[$0] ?? nil } == project.id
                 }.reduce(0) { $0 + $1.durationMinutes }
                 row(Text(verbatim: project.name), done: done, goal: PlanStore.shared.budgetHours(for: project.id) * 60,
                     color: .aevoraProject(project.id))
             }
             if weeklyGoal > 0 {
-                let done = kept.filter { week?.contains($0.startedAt) == true }.reduce(0) { $0 + $1.durationMinutes }
+                let done = kept.filter { session in week.map { session.startedAt >= $0.start && session.startedAt < $0.end } == true }.reduce(0) { $0 + $1.durationMinutes }
                 row(Text("Semaine"), done: done, goal: weeklyGoal, color: palette.identityAccent)
             }
         }

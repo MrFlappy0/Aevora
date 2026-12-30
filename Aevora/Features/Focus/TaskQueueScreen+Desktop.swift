@@ -141,8 +141,16 @@ extension TaskQueueScreen {
         let completed = metrics.counts[task.id, default: 0]
         let recorded = metrics.recordedMinutes[task.id, default: 0]
         return HStack(spacing: 10) {
-            Image(systemName: isCompleted ? "checkmark.circle.fill" : (isPrepared ? "record.circle.fill" : "circle"))
-                .foregroundStyle(isCompleted ? palette.symbolColor(for: .recovery) : (isPrepared ? palette.symbolColor(for: .focus) : palette.textTertiary))
+            Button { toggleCompleted(task) } label: {
+                Image(systemName: isCompleted ? "checkmark.circle.fill" : (isPrepared ? "record.circle.fill" : "circle"))
+                    .font(.title3)
+                    .foregroundStyle(isCompleted ? palette.symbolColor(for: .recovery) : (isPrepared ? palette.symbolColor(for: .focus) : palette.textTertiary))
+                    .frame(width: 32, height: 32)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(isCompleted ? "Rouvrir" : "Terminer")
+            .help(isCompleted ? "Rouvrir" : "Terminer")
             Text(task.title)
                 .font(.body.weight(isPrepared ? .semibold : .regular))
                 .foregroundStyle(isCompleted ? palette.textSecondary : palette.textPrimary)
@@ -154,20 +162,30 @@ extension TaskQueueScreen {
                     .foregroundStyle(palette.statusText(for: .focus))
             }
             Spacer(minLength: 12)
-            HStack(spacing: 5) {
+            VStack(alignment: .trailing, spacing: 4) {
                 if task.estimatedSessions > 0 {
                     Text("\(completed) / \(task.estimatedSessions) sessions")
                 } else {
                     Text("\(completed) sessions · Sans estimation")
                 }
                 if recorded > 0 {
-                    Text(verbatim: "·")
-                    Text(formattedDurationKey(recorded))
+                    Text(formattedDurationKey(recorded)).font(.caption)
                 }
             }
             .font(.callout.monospacedDigit())
             .foregroundStyle(palette.textSecondary)
             .lineLimit(1)
+            if !isCompleted && canPrepare {
+                Button { onSelect(task) } label: {
+                    Image(systemName: "timer")
+                        .foregroundStyle(palette.identityAccent)
+                        .frame(width: 32, height: 32)
+                        .background(palette.selectionFill, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Préparer")
+                .help("Préparer une concentration")
+            }
         }
         .padding(.vertical, 6)
         .help(task.title)

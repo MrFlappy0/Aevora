@@ -18,7 +18,6 @@ struct WelcomeExperience: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.dismiss) private var dismiss
     @AppStorage("welcome31.status") private var status = "pending"
-    @AppStorage("calendarEnabled") private var calendarEnabled = false
     /// Written only when the user taps a segment; any other stored value leaves the picker unselected.
     @AppStorage("dailyFocusGoalMinutes") private var dailyGoal = 0
     @State private var demoMinutes = 25
@@ -29,9 +28,11 @@ struct WelcomeExperience: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: AevoraSpacing.md) {
-                    WelcomeHero(minutes: $demoMinutes)
-                        .frame(maxWidth: 210)
+                    DurationDial(minutes: $demoMinutes, displayedSeconds: demoMinutes * 60, isAdjustable: true, isBreak: false)
+                        .frame(maxWidth: 260)
+                        .frame(height: dynamicTypeSize >= .accessibility3 ? nil : 210)
                         .padding(.vertical, AevoraSpacing.md)
+                    DialStylePicker()
                     heading.welcomeReveal(delay: 0.55)
                     choices.welcomeReveal(delay: 0.75)
                     Button("Commencer ma première session") { finish("completed") }
@@ -46,7 +47,7 @@ struct WelcomeExperience: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollBounceBehavior(.basedOnSize)
-            .background(palette.surfacePrimary)
+            .background { FocusBackdrop().ignoresSafeArea() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Passer") { finish("skipped") }
@@ -75,16 +76,8 @@ struct WelcomeExperience: View {
             VStack(alignment: .leading, spacing: 0) {
                 goalRow.padding(.vertical, AevoraSpacing.sm)
                 Divider()
-                Toggle(isOn: Binding(get: { calendarEnabled }, set: { enabled in
-                    calendarEnabled = enabled
-                    if enabled { Task { await coordinator.calendarManager.requestAccessAndLoadCalendars() } }
-                })) {
-                    rowLabel("Afficher les réunions du Calendrier", symbol: "calendar", on: calendarEnabled)
-                }
-                .padding(.vertical, AevoraSpacing.sm)
-                if calendarEnabled {
-                    note(Text(coordinator.calendarManager.accessDescription))
-                }
+                PlanCalendarToggle()
+                    .padding(.vertical, AevoraSpacing.sm)
                 Divider()
                 Toggle(isOn: Binding(get: { CloudSyncService.shared.isEnabled },
                                      set: { CloudSyncService.shared.setEnabledFromUI($0) })) {
@@ -104,7 +97,6 @@ struct WelcomeExperience: View {
             .toggleStyle(.switch)
             .padding(.horizontal, AevoraSpacing.md)
         }
-        .sensoryFeedback(.selection, trigger: calendarEnabled)
         .sensoryFeedback(.selection, trigger: dailyGoal)
     }
 
@@ -168,104 +160,6 @@ struct WelcomeExperience: View {
     private func finish(_ value: String) {
         status = value
         dismiss()
-    }
-}
-
-/// Opening moment: the ticks ignite one by one while the minutes roll up, then a shockwave.
-private struct WelcomeHero: View {
-    @Binding var minutes: Int
-    @Environment(\.aevoraPalette) private var palette
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var litCount = 0
-    @State private var appeared = false
-    @State private var ignited = false
-    @State private var shockwave = false
-
-    private var shown: Int { ignited || reduceMotion ? minutes : litCount }
-
-    var body: some View {
-        GeometryReader { proxy in
-            let side = min(proxy.size.width, proxy.size.height)
-            ZStack {
-                if !reduceMotion {
-                    ForEach(0..<2, id: \.self) { wave in
-                        Circle()
-                            .stroke(palette.identityAccent, lineWidth: wave == 0 ? 2 : 1)
-                            .scaleEffect(shockwave ? (wave == 0 ? 1.35 : 1.7) : 0.92)
-                            .opacity(shockwave ? 0 : ignited ? 0.6 : 0)
-                            .animation(.easeOut(duration: 1).delay(Double(wave) * 0.12), value: shockwave)
-                            .allowsHitTesting(false)
-                    }
-                }
-                ForEach(0..<60, id: \.self) { index in
-                    let active = index < shown
-                    let major = index.isMultiple(of: 5)
-                    Capsule()
-                        .fill(active ? palette.identityAccent : palette.textTertiary.opacity(0.3))
-                        .frame(width: 2.5, height: side * (major ? 0.072 : 0.042))
-                        .scaleEffect(y: !ignited && !reduceMotion && index == litCount - 1 ? 1.7 : 1)
-                        .offset(y: -side * 0.45)
-                        .rotationEffect(.degrees(Double(index) * 6))
-                        .scaleEffect(appeared || reduceMotion ? 1 : 0.7)
-                        .opacity(appeared || reduceMotion ? 1 : 0)
-                        .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.4).delay(ignited ? 0 : Double(index) * 0.004),
-                                   value: appeared)
-                        .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: litCount)
-                }
-                VStack(spacing: 0) {
-                    Text(verbatim: "\(shown)")
-                        .font(.system(size: side * 0.27, weight: .light))
-                        .monospacedDigit()
-                        .contentTransition(.numericText(value: Double(shown)))
-                        .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: shown)
-                    Text("minutes")
-                        .font(.system(size: side * 0.065))
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .frame(width: side, height: side)
-            // Only the tick band is draggable, so the page still scrolls from the centre.
-            .contentShape(Circle().inset(by: side * 0.07).stroke(lineWidth: side * 0.2))
-            .gesture(DragGesture(minimumDistance: 0).onChanged { value in
-                var degrees = atan2(value.location.x - side / 2, side / 2 - value.location.y) * 180 / .pi
-                if degrees < 0 { degrees += 360 }
-                ignited = true
-                minutes = max(5, Int((degrees / 30).rounded()) * 5)
-            })
-            .frame(maxWidth: .infinity)
-        }
-        .aspectRatio(1, contentMode: .fit)
-        .sensoryFeedback(.selection, trigger: shown)
-        .sensoryFeedback(.success, trigger: shockwave)
-        .task { await ignite() }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Durée")
-        .accessibilityValue("\(minutes) min")
-        .accessibilityAdjustableAction { direction in
-            ignited = true
-            switch direction {
-            case .increment: minutes = min(60, minutes + 5)
-            case .decrement: minutes = max(5, minutes - 5)
-            @unknown default: break
-            }
-        }
-    }
-
-    private func ignite() async {
-        appeared = true
-        guard !reduceMotion, !ignited else { return }
-        do {
-            try await Task.sleep(for: .milliseconds(300))
-            while !ignited, litCount < minutes {
-                litCount += 1
-                try await Task.sleep(for: .milliseconds(36))
-            }
-            guard !ignited else { return }
-            ignited = true
-            // Let the ring be drawn at rest once before it expands.
-            try await Task.sleep(for: .milliseconds(30))
-            shockwave = true
-        } catch {}
     }
 }
 

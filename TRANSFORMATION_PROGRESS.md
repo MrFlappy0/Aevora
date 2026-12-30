@@ -1,6 +1,12 @@
 # Aevora — progression actuelle
 
-**Mise à jour : 14 décembre 2026.** Cette page suit le jalon courant, sans journaliser chaque passe. Les détails et preuves restent dans [VALIDATION.md](VALIDATION.md); les anciennes versions sont conservées dans l’historique Git.
+**Mise à jour : 30 décembre 2026.** Cette page suit le jalon courant, sans journaliser chaque passe. Les détails et preuves restent dans [VALIDATION.md](VALIDATION.md); les anciennes versions sont conservées dans l’historique Git.
+
+## Refonte multiplateforme
+
+- Cadran circulaire ou règle, accueil adaptatif, réglages dans la fenêtre principale et bilan dans les statistiques.
+- Agenda unifié avec Calendrier Apple, échanges manuels avec Rappels et proposition de planning à confirmer.
+- Aevora Plus en achat unique avec schéma local dédié. Compilations Mac et simulateur iOS réussies. Recette matérielle et commerciale en attente.
 
 ## Candidate 3.6 (19) — code intégré dans main
 

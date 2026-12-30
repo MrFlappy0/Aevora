@@ -1,9 +1,6 @@
 import SwiftUI
 import SwiftData
 
-import SwiftUI
-import SwiftData
-
 struct FocusScreen: View {
     @Environment(\.modelContext) var modelContext
     @Environment(\.aevoraPalette) var palette
@@ -12,12 +9,12 @@ struct FocusScreen: View {
     @Environment(\.locale) var locale
     @Environment(\.openWindow) private var openWindow
     #if os(macOS)
-    @Environment(\.openSettings) private var openSettings
     @State var showsMacPreparation = false
     #endif
     #if os(iOS)
     @Environment(\.supportsMultipleWindows) private var supportsMultipleWindows
     #endif
+    @AppStorage("focus.circularDial.v1") var circularDial = true
     @AppStorage("showFocusTips") var showFocusTips = true
     @AppStorage("onboardingGuideDismissed.v1") var onboardingGuideDismissed = false
     @AppStorage("showDurationPresets") var showDurationPresets = true
@@ -64,6 +61,7 @@ struct FocusScreen: View {
     var onOpenTasks: () -> Void = {}
     var onSelectTask: ((FocusTask) -> Void)? = nil
     var liveTimer: TimerSessionModel? = nil
+    var isDayColumnVisible = false
 
     var displayedSeconds: Int { presentation.displayedSeconds }
     var isIntervalStarted: Bool { presentation.isActiveInterval }
@@ -144,7 +142,7 @@ struct FocusScreen: View {
     func performPrimaryAction() {
         if !isIntervalStarted, !isBreak, trimmedDraftTitle.isEmpty,
            let next = PlanStore.shared.blocks(on: .now, calendar: .current).first(where: { $0.end > .now }) {
-            if let task = openTasks.first(where: { $0.title == next.title }) {
+            if let task = openTasks.first(where: { $0.id == next.taskID }) {
                 selectTask(task)
             } else {
                 taskName = next.title
@@ -168,7 +166,7 @@ struct FocusScreen: View {
             #endif
             }
             .background {
-                (palette.isDark ? Color.black : Color.white)
+                FocusBackdrop(immersed: isImmersed)
                     .ignoresSafeArea()
             }
             .safeAreaInset(edge: .bottom) {
@@ -264,11 +262,7 @@ struct FocusScreen: View {
                     isDismissedOnHome: onboardingGuideDismissed,
                     onDismissFromHome: { onboardingGuideDismissed = true },
                     onOpenSettings: {
-                        #if os(macOS)
-                        openSettings()
-                        #else
                         onOpenSettings()
-                        #endif
                     }
                 )
             }

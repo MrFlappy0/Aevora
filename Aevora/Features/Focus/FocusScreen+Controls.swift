@@ -63,7 +63,8 @@ extension FocusScreen {
                 performPrimaryAction()
             } label: {
                 Label(actionTitle, systemImage: presentation.primaryActionSymbolName)
-                    .labelStyle(.titleOnly)
+                    .labelStyle(.titleAndIcon)
+                    .frame(minHeight: fullWidth ? 40 : nil)
             }
             .buttonStyle(AevoraPrimaryButtonStyle(role: .focus, fullWidth: fullWidth))
             .keyboardShortcut(.return, modifiers: .command)

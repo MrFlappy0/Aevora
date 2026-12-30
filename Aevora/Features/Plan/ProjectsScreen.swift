@@ -16,6 +16,7 @@ struct ProjectsScreen: View {
 
     @State private var currentDayReference = Date()
     @State private var selectedID: UUID?
+    @State private var showsPlus = false
     @State private var showsEditor = false
     @State private var isWide = false
 
@@ -74,10 +75,17 @@ struct ProjectsScreen: View {
                         Text("Crée un projet pour suivre son temps et son budget.")
                             .foregroundStyle(palette.textSecondary)
                     } else {
-                        VStack(spacing: 0) {
+                        LazyVStack(spacing: AevoraSpacing.sm) {
                             ForEach(projects) { project in
-                                row(project, data.projects[project.id] ?? ProjectData(), isSelected: project.id == selected?.id)
-                                Divider()
+                                let active = project.id == selected?.id
+                                AevoraCardSurface(padding: AevoraSpacing.md) {
+                                    row(project, data.projects[project.id] ?? ProjectData(), isSelected: active)
+                                }
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: AevoraRadius.card)
+                                        .strokeBorder(active ? palette.identityAccent : .clear, lineWidth: 1.5)
+                                        .allowsHitTesting(false)
+                                }
                             }
                         }
                     }
@@ -99,13 +107,17 @@ struct ProjectsScreen: View {
             .background(palette.canvas)
             .onGeometryChange(for: Bool.self) { $0.size.width >= 720 } action: { isWide = $0 }
             .navigationTitle("Projets")
+            .sheet(isPresented: $showsPlus) { PlusScreen() }
             .sheet(isPresented: $showsEditor) { ProjectEditorScreen() }
         }
         .historyDayRefresh($currentDayReference)
     }
 
     private func header(_ data: Snapshot) -> some View {
-        HStack(alignment: .top) {
+        let layout = isWide && !dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(HStackLayout(alignment: .top))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: AevoraSpacing.sm))
+        return layout {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Projets")
                     .font(.largeTitle.weight(.bold))
@@ -115,7 +127,7 @@ struct ProjectsScreen: View {
                     .font(.subheadline)
                     .foregroundStyle(palette.textSecondary)
             }
-            Spacer(minLength: AevoraSpacing.sm)
+            if isWide { Spacer(minLength: AevoraSpacing.sm) }
             Button("Nouveau projet") { showsEditor = true }
                 .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: false))
         }
@@ -147,11 +159,15 @@ struct ProjectsScreen: View {
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(isSelected ? .isSelected : [])
-            if !PlusStore.shared.isLocked { budget(project, minutes: data.month) }
+            if PlusStore.shared.isLocked {
+                Button("Budget mensuel", systemImage: "lock") { showsPlus = true }
+                    .buttonStyle(.borderless)
+            } else {
+                budget(project, minutes: data.month)
+            }
             weekBars(data.weeks, color: Color.aevoraProject(project.id))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, AevoraSpacing.md)
     }
 
     private func budget(_ project: FocusProject, minutes: Int) -> some View {

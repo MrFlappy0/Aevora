@@ -3,33 +3,33 @@
   "nonRenewingSubscriptions" : [],
   "products" : [
     {
-      "displayPrice" : "24.99",
+      "displayPrice" : "19.99",
       "familyShareable" : true,
       "internalID" : "AE000001",
-      "localizations" : [{ "description" : "Aevora Plus", "displayName" : "À vie", "locale" : "fr" }],
+      "localizations" : [
+        {
+          "locale" : "fr",
+          "description" : "Budgets, planification automatique, bilan et statistiques avancées.",
+          "displayName" : "Aevora Plus à vie"
+        },
+        {
+          "locale" : "en_US",
+          "description" : "Project budgets, automatic planning, weekly reviews and advanced statistics.",
+          "displayName" : "Aevora Plus Lifetime"
+        }
+      ],
       "productID" : "com.theonoel.Aevora.plus.lifetime",
       "referenceName" : "Plus Lifetime",
       "type" : "NonConsumable"
     }
   ],
-  "settings" : {},
-  "subscriptionGroups" : [
-    {
-      "id" : "AE000010",
-      "localizations" : [],
-      "name" : "Aevora Plus",
-      "subscriptions" : [
-        { "adHocOffers" : [], "displayPrice" : "0.99", "familyShareable" : true, "groupNumber" : 1, "internalID" : "AE000011",
-          "localizations" : [{ "description" : "Aevora Plus", "displayName" : "Mensuel", "locale" : "fr" }],
-          "productID" : "com.theonoel.Aevora.plus.monthly", "recurringSubscriptionPeriod" : "P1M",
-          "referenceName" : "Plus Monthly", "subscriptionGroupID" : "AE000010", "type" : "RecurringSubscription" },
-        { "adHocOffers" : [], "displayPrice" : "9.99", "familyShareable" : true, "groupNumber" : 1, "internalID" : "AE000012",
-          "introductoryOffer" : { "internalID" : "AE000013", "paymentMode" : "free", "subscriptionPeriod" : "P2W" },
-          "localizations" : [{ "description" : "Aevora Plus", "displayName" : "Annuel", "locale" : "fr" }],
-          "productID" : "com.theonoel.Aevora.plus.yearly", "recurringSubscriptionPeriod" : "P1Y",
-          "referenceName" : "Plus Yearly", "subscriptionGroupID" : "AE000010", "type" : "RecurringSubscription" }
-      ]
-    }
-  ],
-  "version" : { "major" : 3, "minor" : 0 }
+  "settings" : {
+    "_storefront" : "FRA",
+    "_locale" : "fr_FR"
+  },
+  "subscriptionGroups" : [],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
 }

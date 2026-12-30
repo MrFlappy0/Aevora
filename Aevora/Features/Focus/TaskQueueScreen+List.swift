@@ -137,11 +137,11 @@ extension TaskQueueScreen {
                 }
             }
                 .font(.subheadline.weight(selected ? .semibold : .medium))
-                .foregroundStyle(selected ? palette.interactivePrimaryLabel : palette.textSecondary)
+                .foregroundStyle(selected ? palette.identityAccent : palette.textSecondary)
                 .padding(.horizontal, 13)
-                .padding(.vertical, 6)
+                .frame(minHeight: AevoraPlatformMetrics.minimumHitTarget)
                 .background(
-                    selected ? palette.interactivePrimaryFill(for: .focus) : palette.surfaceSecondary,
+                    selected ? palette.selectionFill : palette.surfacePrimary,
                     in: Capsule()
                 )
                 .overlay {

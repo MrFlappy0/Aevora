@@ -80,6 +80,13 @@ struct MacTimerCommands: Commands {
     var body: some Commands {
         let presentation = FocusPresentation.coarse(session: timer, focusMinutes: focusMinutes, breakMinutes: breakMinutes)
         let primaryTitle: LocalizedStringKey = presentation.primaryAction?.titleKey ?? "Suspendre"
+        CommandGroup(replacing: .appSettings) {
+            Button("Réglages") {
+                MacTimerActions.showMainWindow(using: openWindow, route: .settings)
+            }
+            .keyboardShortcut(",", modifiers: .command)
+            .disabled(!isStorageAvailable)
+        }
         CommandMenu("Minuteur") {
             Button(primaryTitle, systemImage: presentation.primaryActionSymbolName) {
                 MacTimerActions.toggle()
@@ -211,7 +218,7 @@ struct MenuTimerView: View {
                     }
                 }
 
-                AevoraCardSurface(cornerRadius: AevoraRadius.compact, padding: AevoraSpacing.sm) {
+                AevoraCardSurface(cornerRadius: AevoraRadius.card, padding: AevoraSpacing.md) {
                     VStack(alignment: .leading, spacing: 6) {
                         MacFocusReadout(
                             timer: timer,
@@ -311,10 +318,10 @@ struct MenuTimerView: View {
                 draft.title = ""
             }
         }
-        .frame(width: 348)
+        .frame(width: 368)
         .frame(height: min(max(contentHeight, 120), 600))
         .foregroundStyle(palette.textPrimary)
-        .background(palette.canvas)
+        .background { FocusBackdrop() }
         .onAppear {
             coordinator.runtime?.process()
             guard !initialized else { return }

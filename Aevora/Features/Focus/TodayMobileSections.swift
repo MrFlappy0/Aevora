@@ -9,47 +9,99 @@ struct TodayAgenda: View {
     @Environment(\.locale) private var locale
     @Query(sort: \PomodoroSession.startedAt) private var sessions: [PomodoroSession]
     @Query private var organization: [SessionOrganization]
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var calendarRevision = 0
+    @Environment(\.calendar) private var calendar
+    @State private var reference = Date.now
+    @State private var meetings: [CalendarEventRecord] = []
+    @State private var adding = false
+    @AppStorage("calendarEnabled") private var calendarEnabled = false
+    @AppStorage("plan.showCalendar.v1") private var planCalendar: Bool?
+
+    private func refresh() {
+        let start = calendar.startOfDay(for: reference)
+        guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return }
+        meetings = DayEntry.meetings(from: start, to: end)
+    }
 
     var body: some View {
-        let calendar = Calendar.current
-        let start = calendar.startOfDay(for: .now)
-        let _ = calendarRevision
         let entries = DayEntry.entries(
-            on: .now, calendar: calendar, sessions: sessions, organization: organization,
+            on: reference, calendar: calendar, sessions: sessions, organization: organization,
             blocks: PlanStore.shared.blocks,
-            meetings: DayEntry.meetings(from: start, to: start.addingTimeInterval(86_400))
+            meetings: meetings
         )
-        Group {
-            if !entries.isEmpty {
-                VStack(spacing: 0) {
-                    ForEach(entries) { entry in
-                        HStack(alignment: .firstTextBaseline, spacing: AevoraSpacing.xs) {
-                            Circle().fill(Color.aevoraProject(entry.projectID)).frame(width: 8, height: 8)
-                            Text(verbatim: entry.start.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale)))
-                                .monospacedDigit()
-                            Group {
-                                if entry.title.isEmpty { Text("Concentration") } else { Text(verbatim: entry.title) }
-                            }
-                            .lineLimit(2)
-                            Spacer(minLength: AevoraSpacing.xs)
-                            kindLabel(entry.kind).foregroundStyle(palette.textSecondary)
-                        }
-                        .font(.subheadline)
-                        .padding(.vertical, AevoraSpacing.sm)
-                        .accessibilityElement(children: .combine)
-                        .modifier(MeetingActions(entry: entry))
-                        if entry.id != entries.last?.id { Divider() }
-                    }
-                }
-                .padding(.horizontal, AevoraSpacing.md)
-                .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: AevoraRadius.card, style: .continuous))
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(reference, format: .dateTime.weekday(.wide).day().month(.wide))
+                    .font(.headline).accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button("Ajouter un bloc", systemImage: "plus.circle.fill") { adding = true }
+                    .labelStyle(.iconOnly)
+                    .font(.title2)
+                    .buttonStyle(.borderless)
+                    .frame(minWidth: 44, minHeight: 44)
+            }
+            if entries.isEmpty {
+                Button("Ajouter un bloc", systemImage: "calendar.badge.plus") { adding = true }
+                    .buttonStyle(AevoraSecondaryButtonStyle(fullWidth: true))
+            } else {
+                AgendaRows(entries: entries)
             }
         }
-        .onChange(of: scenePhase) { calendarRevision += 1 }
+        .historyDayRefresh($reference)
+        .onChange(of: reference, initial: true) { refresh() }
+        .onChange(of: planCalendar) { refresh() }
+        .onChange(of: CalendarCoordinator.shared.calendarManager.hasFullAccess) { refresh() }
+        .onChange(of: calendarEnabled) { refresh() }
+        .sheet(isPresented: $adding) { AddBlockSheet(day: reference) }
         .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged).receive(on: RunLoop.main)) { _ in
-            calendarRevision += 1
+            refresh()
+        }
+    }
+
+}
+
+struct AgendaRows: View {
+    let entries: [DayEntry]
+    @Environment(\.aevoraPalette) private var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        LazyVStack(spacing: 10) {
+            ForEach(entries) { entry in
+                let color = entry.projectID.map { Color.aevoraProject($0) } ?? palette.identityAccent
+                let layout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                    : AnyLayout(HStackLayout(spacing: 10))
+                layout {
+                    Text(entry.start, style: .time)
+                        .font(.subheadline.weight(.medium).monospacedDigit())
+                        .foregroundStyle(palette.textSecondary)
+                    if !typeSize.isAccessibilitySize {
+                        Capsule().fill(color).frame(width: 3, height: 34)
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        if entry.title.isEmpty { Text("Concentration") } else { Text(verbatim: entry.title) }
+                        HStack(spacing: 5) {
+                            kindLabel(entry.kind)
+                            Text(verbatim: "·")
+                            Text(verbatim: FocusHours.text(entry.minutes))
+                        }
+                        .font(.caption)
+                        .foregroundStyle(palette.textSecondary)
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: entry.kind == .done ? "checkmark.circle.fill" : entry.kind == .meeting ? "calendar" : "circle.dashed")
+                        .foregroundStyle(color)
+                        .accessibilityHidden(true)
+                }
+                .padding(12)
+                .background(palette.surfacePrimary, in: RoundedRectangle(cornerRadius: 15))
+                .accessibilityElement(children: .combine)
+                .modifier(MeetingActions(entry: entry))
+                .modifier(PlannedBlockMenu(isPlanned: entry.isLocalBlock) {
+                    if let id = UUID(uuidString: entry.id) { PlanStore.shared.remove(id) }
+                })
+            }
         }
     }
 

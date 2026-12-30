@@ -7,7 +7,10 @@ import SwiftUI
 struct PlanScreen: View {
     let onStartTask: (FocusTask) -> Void
 
-    init(onStartTask: @escaping (FocusTask) -> Void) {
+    let canPrepare: Bool
+
+    init(onStartTask: @escaping (FocusTask) -> Void, canPrepare: Bool = true) {
+        self.canPrepare = canPrepare
         self.onStartTask = onStartTask
     }
 
@@ -28,6 +31,21 @@ struct PlanScreen: View {
     @State private var anchor = Date.now
     @State private var meetings: [CalendarEventRecord] = []
     @State private var notice: String?
+    @AppStorage("focusMinutes") private var focusMinutes = 25
+    @AppStorage("calendarEnabled") private var calendarEnabled = false
+    @AppStorage("plan.showCalendar.v1") private var planCalendar: Bool?
+    @AppStorage("plan.target.v1") private var target = ""
+    @State private var showsWaiting = false
+    private struct Draft: Identifiable {
+        let id = UUID()
+        var taskID: UUID?
+    }
+    @State private var draft: Draft?
+    private struct Proposal: Identifiable {
+        let id = UUID()
+        let blocks: [PlanBlock]
+    }
+    @State private var proposal: Proposal?
     @State private var showsPlus = false
 
     private let hourHeight: CGFloat = 56
@@ -36,7 +54,7 @@ struct PlanScreen: View {
 
     var body: some View {
         GeometryReader { proxy in
-            if proxy.size.width >= 700 {
+            if proxy.size.width >= 760 {
                 HStack(spacing: 0) {
                     VStack(alignment: .leading, spacing: AevoraSpacing.md) {
                         header
@@ -45,26 +63,57 @@ struct PlanScreen: View {
                     .padding(AevoraPlatformMetrics.contentHorizontalMargin)
                     Divider()
                     VStack(spacing: AevoraSpacing.md) {
-                        ScrollView { waiting }
+                        ScrollView { waiting(showHeader: true) }
                         fillButton
                     }
                     .padding(AevoraPlatformMetrics.contentHorizontalMargin)
                     .frame(width: 280)
+                    .background(palette.surfacePrimary)
                 }
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: AevoraSpacing.lg) {
                         header
+                        DisclosureGroup(isExpanded: $showsWaiting) {
+                            VStack(spacing: 12) {
+                                waiting(showHeader: false)
+                                fillButton
+                            }
+                            .padding(.top, 10)
+                        } label: {
+                            HStack {
+                                Label("En attente", systemImage: "checklist")
+                                Spacer()
+                                Text(openTasks.count, format: .number).monospacedDigit()
+                            }
+                            .font(.headline)
+                        }
+                        .padding(14)
+                        .background(palette.surfacePrimary, in: RoundedRectangle(cornerRadius: 16))
                         grid(width: proxy.size.width)
-                        waiting
-                        fillButton
                     }
                     .padding(AevoraPlatformMetrics.contentHorizontalMargin)
                 }
             }
         }
+        .background(palette.canvas)
+        .toolbar {
+            Button("Ajouter un bloc", systemImage: "plus") { draft = Draft() }
+        }
+        .sheet(item: $draft, onDismiss: loadMeetings) { item in
+            AddBlockSheet(day: anchor, taskID: item.taskID) { start in
+                anchor = start
+                notice = nil
+            }
+        }
+        .sheet(item: $proposal) { review in
+            PlanReview(blocks: review.blocks, target: target, confirm: commit)
+        }
         .onAppear(perform: loadMeetings)
         .onChange(of: anchor) { loadMeetings() }
+        .onChange(of: planCalendar) { loadMeetings() }
+        .onChange(of: CalendarCoordinator.shared.calendarManager.hasFullAccess) { loadMeetings() }
+        .onChange(of: calendarEnabled) { loadMeetings() }
         .onChange(of: scenePhase) { loadMeetings() }
         .sheet(isPresented: $showsPlus) { PlusScreen() }
         .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged).receive(on: RunLoop.main)) { _ in
@@ -122,6 +171,7 @@ struct PlanScreen: View {
                     controls
                 }
             }
+            PlanCalendarToggle()
             if mode == .day {
                 DayCapacityLabel(day: anchor, entries: entries(on: anchor), sessions: sessions, organization: organization)
             }
@@ -164,25 +214,31 @@ struct PlanScreen: View {
                 Button { move(1) } label: { Image(systemName: "chevron.right") }
                     .accessibilityLabel(Text("Période suivante"))
             }
-            HStack(spacing: AevoraSpacing.xs) {
-                Picker("Affichage", selection: $mode) {
-                    Text("Jour").tag(Mode.day)
-                    Text("Semaine").tag(Mode.week)
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
-                Button("Planifier ma journée") {
-                    let today = Date.now
-                    anchor = today
-                    fill([today])
-                }
-                .disabled(openTasks.isEmpty)
-                .lineLimit(1)
-                .fixedSize()
+            ViewThatFits(in: .horizontal) {
+                HStack { planningControls }
+                VStack(alignment: .leading) { planningControls }
             }
         }
         .buttonStyle(.bordered)
+    }
+
+    @ViewBuilder private var planningControls: some View {
+        Picker("Affichage", selection: $mode) {
+            Text("Jour").tag(Mode.day)
+            Text("Semaine").tag(Mode.week)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+        Button("Planifier ma journée") {
+            let today = Date.now
+            anchor = today
+            loadMeetings()
+            fill([today])
+        }
+        .disabled(openTasks.isEmpty)
+        .lineLimit(1)
+        .fixedSize()
     }
 
     // MARK: - Grid
@@ -223,9 +279,9 @@ struct PlanScreen: View {
 
     // MARK: - Waiting
 
-    private var waiting: some View {
+    private func waiting(showHeader: Bool) -> some View {
         VStack(alignment: .leading, spacing: AevoraSpacing.xs) {
-            Text("En attente").font(.headline).accessibilityAddTraits(.isHeader)
+            if showHeader { Text("En attente").font(.headline).accessibilityAddTraits(.isHeader) }
             if openTasks.isEmpty {
                 Text("Aucune tâche en attente. Ajoutez une tâche pour la placer dans la semaine.")
                     .font(.subheadline)
@@ -255,7 +311,10 @@ struct PlanScreen: View {
             .accessibilityElement(children: .combine)
             Spacer(minLength: 0)
             Menu {
-                Button("Démarrer", systemImage: "play") { onStartTask(task) }
+                Button("Préparer une concentration", systemImage: "timer") { onStartTask(task) }.disabled(!canPrepare)
+                Button("Ajouter un bloc", systemImage: "calendar.badge.plus") {
+                    draft = Draft(taskID: task.id)
+                }
                 Button("Placer dans le prochain créneau libre", systemImage: "calendar.badge.plus") {
                     fill(mode == .week ? week : [anchor], only: task)
                 }
@@ -272,7 +331,7 @@ struct PlanScreen: View {
         }
         .padding(.leading, AevoraSpacing.sm)
         .padding(.vertical, AevoraSpacing.xxs)
-        .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: AevoraRadius.compact))
+        .background(palette.canvas, in: RoundedRectangle(cornerRadius: AevoraRadius.compact))
         .contentShape(Rectangle())
         .draggable(task.id.uuidString)
     }
@@ -288,13 +347,19 @@ struct PlanScreen: View {
     // MARK: - Planning
 
     private func minutes(of task: FocusTask) -> Int {
-        min(100, max(25, 25 * task.estimatedSessions))
+        DayPlanner.estimate(sessions: task.estimatedSessions, focusMinutes: focusMinutes)
     }
 
     private func place(_ taskID: UUID, at start: Date) -> Bool {
         guard let task = openTasks.first(where: { $0.id == taskID }) else { return false }
-        PlanStore.shared.save(PlanBlock(start: start, minutes: minutes(of: task), title: task.title,
-                                        taskID: task.id, projectID: task.projectID))
+        do {
+            try PlanStore.shared.schedule([PlanBlock(start: start, minutes: minutes(of: task), title: task.title,
+                                                     taskID: task.id, projectID: task.projectID)], calendarID: target)
+            loadMeetings()
+        } catch {
+            notice = error.localizedDescription
+            return false
+        }
         notice = nil
         return true
     }
@@ -308,26 +373,121 @@ struct PlanScreen: View {
         var queue = task.map { [$0] } ?? openTasks
         // Over several days, work already planned on one of them is not planned again.
         if task == nil {
-            let planned = Set(days.flatMap { PlanStore.shared.blocks(on: $0, calendar: calendar) }.compactMap(\.taskID))
+            let planned = Set(days.flatMap { entries(on: $0) }.compactMap(\.taskID))
             queue.removeAll { planned.contains($0.id) }
         }
-        var count = 0
+        var proposed: [PlanBlock] = []
         for day in days where !queue.isEmpty {
             guard let window = PlanWindow.remaining(on: day, calendar: calendar) else { continue }
             let busy = entries(on: day).map { DateInterval(start: $0.start, duration: Double($0.minutes) * 60) }
-            let onDay = Set(PlanStore.shared.blocks(on: day, calendar: calendar).compactMap(\.taskID))
+            let onDay = Set(entries(on: day).compactMap(\.taskID))
             let waiting = queue.filter { !onDay.contains($0.id) }.map {
                 (taskID: UUID?.some($0.id), projectID: $0.projectID, title: $0.title, minutes: minutes(of: $0))
             }
             let blocks = DayPlanner.fill(waiting, busy: busy, window: window)
             for block in blocks {
-                PlanStore.shared.save(block)
+                proposed.append(block)
                 queue.removeAll { $0.id == block.taskID }
             }
-            count += blocks.count
         }
-        notice = count == 0
-            ? String(localized: "Rien à placer : aucun créneau libre entre 9 h et 18 h, ou tout est déjà prévu.")
-            : String(localized: "Blocs ajoutés : \(count)")
+        if proposed.isEmpty {
+            notice = String(localized: "Rien à placer : aucun créneau libre entre 9 h et 18 h, ou tout est déjà prévu.")
+        } else {
+            notice = nil
+            proposal = Proposal(blocks: proposed.sorted { $0.start < $1.start })
+        }
+    }
+
+    private func commit(_ blocks: [PlanBlock]) -> Bool {
+        guard !PlusStore.shared.isLocked, !blocks.isEmpty else { return false }
+        loadMeetings()
+        let store = PlanStore.shared
+        let now = Date.now
+        let tasksByID = Dictionary(openTasks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let byDay = Dictionary(grouping: blocks) { calendar.startOfDay(for: $0.start) }
+        for (day, proposed) in byDay {
+            let existing = entries(on: day)
+            let planned = Set(existing.compactMap(\.taskID))
+            for block in proposed {
+                guard let id = block.taskID, let task = tasksByID[id], !planned.contains(id),
+                      task.title == block.title, task.projectID == block.projectID,
+                      minutes(of: task) == block.minutes, block.start >= now,
+                      !existing.contains(where: { $0.start < block.end && block.start < $0.end })
+                else { return false }
+            }
+        }
+        do {
+            try store.schedule(blocks, calendarID: target)
+            loadMeetings()
+        } catch {
+            notice = error.localizedDescription
+            return false
+        }
+        notice = String(localized: "Blocs ajoutés : \(blocks.count)")
+        return true
+    }
+}
+
+private struct PlanReview: View {
+    let blocks: [PlanBlock]
+    let target: String
+    let confirm: ([PlanBlock]) -> Bool
+    @Environment(\.dismiss) private var dismiss
+    @State private var excluded: Set<UUID> = []
+    @State private var stale = false
+
+    var body: some View {
+        let selected = blocks.filter { !excluded.contains($0.id) }
+        NavigationStack {
+            List {
+                if !target.isEmpty {
+                    Label(CalendarCoordinator.shared.calendarManager.calendars.first { $0.id == target }?.title
+                          ?? String(localized: "Indisponible"), systemImage: "calendar")
+                }
+                if stale {
+                    Label("Le planning a changé. Annulez puis relancez la planification.", systemImage: "exclamationmark.triangle")
+                }
+                ForEach(blocks) { block in
+                    let included = !excluded.contains(block.id)
+                    Button {
+                        if included { excluded.insert(block.id) } else { excluded.remove(block.id) }
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: included ? "checkmark.circle.fill" : "circle")
+                                .foregroundStyle(included ? Color.accentColor : .secondary)
+                            VStack(alignment: .leading) {
+                                Text(verbatim: block.title).font(.headline)
+                                Text(block.start, format: .dateTime.weekday().day().month().hour().minute())
+                                    .font(.subheadline).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Text(verbatim: FocusHours.text(block.minutes)).monospacedDigit()
+                        }
+                        .padding(.vertical, 6)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(included ? .isSelected : [])
+                }
+            }
+            .navigationTitle("Plan")
+            .safeAreaInset(edge: .bottom) {
+                LabeledContent("Durée", value: FocusHours.text(selected.reduce(0) { $0 + $1.minutes }))
+                    .font(.headline.monospacedDigit())
+                    .padding()
+            }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Ajouter") {
+                        if confirm(selected) { dismiss() } else { stale = true }
+                    }
+                    .disabled(selected.isEmpty || stale)
+                }
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 420, minHeight: 340)
+        #endif
     }
 }

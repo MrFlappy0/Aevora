@@ -176,7 +176,7 @@ private struct PlanBlockView: View {
         HStack(alignment: .top, spacing: AevoraSpacing.xs) {
             Text(entry.title)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(entry.kind == .planned ? color : palette.textPrimary)
+                .foregroundStyle(palette.textPrimary)
                 .lineLimit(2)
             Spacer(minLength: 0)
             if showsDetail {
@@ -190,7 +190,9 @@ private struct PlanBlockView: View {
         .padding(.vertical, AevoraSpacing.xxs)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background {
-            if entry.kind != .planned {
+            if entry.kind == .planned {
+                palette.selectionFill
+            } else {
                 color.opacity(entry.kind == .done ? 0.14 : 0.12)
                     .overlay(alignment: .leading) { color.frame(width: 3) }
             }
@@ -198,15 +200,15 @@ private struct PlanBlockView: View {
         .clipShape(shape)
         .overlay {
             if entry.kind == .planned {
-                shape.strokeBorder(color.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                shape.strokeBorder(palette.identityAccent.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
             }
         }
         .contentShape(shape)
-        .modifier(PlannedBlockMenu(isPlanned: entry.kind == .planned, delete: delete))
+        .modifier(PlannedBlockMenu(isPlanned: entry.isLocalBlock, delete: delete))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(entry.title), \(entry.start.formatted(date: .omitted, time: .shortened)), \(FocusHours.text(entry.minutes)), \(kindName)"))
         .accessibilityActions {
-            if entry.kind == .planned {
+            if entry.isLocalBlock {
                 Button("Supprimer le bloc", action: delete)
             }
         }
@@ -233,7 +235,7 @@ private struct PlanBlockView: View {
     }
 }
 
-private struct PlannedBlockMenu: ViewModifier {
+struct PlannedBlockMenu: ViewModifier {
     let isPlanned: Bool
     let delete: () -> Void
 

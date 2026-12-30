@@ -2,23 +2,24 @@ import SwiftUI
 import SwiftData
 import Charts
 
-struct WeeklyReviewScreen: View {
+struct WeeklyReviewScreen<Filter: View>: View {
     var searchQuery = ""
     var projectFilter = ""
+    @ViewBuilder var filter: () -> Filter
     @Query(sort: \PomodoroSession.startedAt, order: .reverse) private var sessions: [PomodoroSession]
     @Query private var organization: [SessionOrganization]
     @Query private var storedDetails: [SessionDetail]
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.aevoraPalette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var weekOffset = -1
+    @State private var weekOffset = 0
+    @State private var now = Date.now
+    @State private var isWide = false
     @AppStorage("weeklyFocusGoalMinutes") private var weeklyGoal = 0
 
     var body: some View {
-        let now = Date.now
         let reference = calendar.date(byAdding: .weekOfYear, value: weekOffset, to: now) ?? now
         let deleted = Set(organization.filter { $0.deletedAt != nil }.map(\.sessionID))
         let projects = Dictionary(organization.map { ($0.sessionID, $0.projectID?.uuidString ?? "none") }, uniquingKeysWith: { first, _ in first })
@@ -36,45 +37,57 @@ struct WeeklyReviewScreen: View {
         let review = HistoryWeeklyReview(sessions: active, details: details, reference: reference, now: now, calendar: calendar)
         let isCurrentWeek = weekOffset == 0
 
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: AevoraSpacing.xl) {
-                    weekHeading(review, isCurrentWeek: isCurrentWeek)
-
-                    if !searchQuery.isEmpty || !projectFilter.isEmpty {
-                        Label("Les filtres de recherche et de projet sont appliqués.", systemImage: "line.3.horizontal.decrease")
-                            .font(.footnote)
-                            .foregroundStyle(palette.textSecondary)
+        let totals = HistoryProjectSummary.summaries(sessions: review.sessions, organization: organization)
+            .sorted { $0.minutes > $1.minutes }
+        let layout = isWide && !dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(HStackLayout(alignment: .top, spacing: AevoraSpacing.md))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: AevoraSpacing.md))
+        ScrollView {
+            VStack(alignment: .leading, spacing: AevoraSpacing.md) {
+                weekHeading(review, isCurrentWeek: isCurrentWeek)
+                HStack {
+                    filter()
+                    Spacer()
+                    ShareLink(item: report(review, projects: totals)) {
+                        Label("Partager la synthèse", systemImage: "square.and.arrow.up").labelStyle(.iconOnly)
                     }
-
-                    weeklySummary(review, isCurrentWeek: isCurrentWeek)
-                    weeklyChart(review)
-
-                    if review.leadingActivity != nil || review.leadingStartHour != nil {
-                        weekPatterns(review)
-                    }
-
-                    Text("Temps enregistré, sans les pauses ni les sessions de la corbeille. Les créneaux décrivent l’heure de départ, pas la qualité du travail.")
-                        .font(.footnote)
-                        .foregroundStyle(palette.textSecondary)
-
-                    ShareLink(item: report(review)) {
-                        Label("Partager la synthèse", systemImage: "square.and.arrow.up")
-                            .frame(maxWidth: .infinity, minHeight: AevoraPlatformMetrics.minControlHeight)
-                    }
-                    .buttonStyle(.bordered)
+                    .disabled(review.sessions.isEmpty)
                 }
-                .padding(AevoraPlatformMetrics.contentHorizontalMargin)
-                .frame(maxWidth: 760)
-                .frame(maxWidth: .infinity)
+                layout {
+                    AevoraCardSurface { weeklySummary(review, isCurrentWeek: isCurrentWeek) }
+                    AevoraCardSurface { weeklyChart(review) }
+                }
+                if !review.sessions.isEmpty {
+                    layout {
+                        AevoraCardSurface { projectBreakdown(totals, total: review.minutes) }
+                        AevoraCardSurface { weekPatterns(review) }
+                    }
+                }
+                Text("Temps enregistré, sans les pauses ni les sessions de la corbeille. Les créneaux décrivent l’heure de départ, pas la qualité du travail.")
+                    .font(.footnote)
+                    .foregroundStyle(palette.textSecondary)
             }
-            .background(palette.canvas.ignoresSafeArea())
-            .navigationTitle("Synthèse hebdomadaire")
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Terminé") { dismiss() } } }
+            .padding(AevoraPlatformMetrics.contentHorizontalMargin)
+            .frame(maxWidth: 1100)
+            .frame(maxWidth: .infinity)
         }
-        #if os(macOS)
-        .frame(minWidth: 500, minHeight: 560)
-        #endif
+        .historyDayRefresh($now)
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 800 } action: { isWide = $0 }
+    }
+
+    private func projectBreakdown(_ projects: [HistoryProjectSummary], total: Int) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Répartition par projet").font(.headline)
+            ForEach(projects) { project in
+                VStack(alignment: .leading, spacing: 4) {
+                    LabeledContent(project.name, value: FocusHours.text(project.minutes))
+                        .font(.subheadline.monospacedDigit())
+                    ProgressView(value: Double(project.minutes), total: Double(max(1, total)))
+                        .tint(Color.aevoraProject(UUID(uuidString: project.id)))
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
     }
 
     private func weekHeading(_ review: HistoryWeeklyReview, isCurrentWeek: Bool) -> some View {
@@ -186,7 +199,7 @@ struct WeeklyReviewScreen: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            if weeklyGoal > 0 {
+            if weeklyGoal > 0 && projectFilter.isEmpty && searchQuery.isEmpty {
                 VStack(alignment: .leading, spacing: AevoraSpacing.xs) {
                     HStack {
                         Text("Objectif hebdomadaire")
@@ -207,9 +220,6 @@ struct WeeklyReviewScreen: View {
                 .padding(.top, AevoraSpacing.xs)
             }
         }
-        .padding(.vertical, AevoraSpacing.md)
-        .padding(.horizontal, AevoraSpacing.md)
-        .background(palette.surfacePrimary, in: RoundedRectangle(cornerRadius: AevoraRadius.card, style: .continuous))
     }
 
     private func weeklyChart(_ review: HistoryWeeklyReview) -> some View {
@@ -264,12 +274,14 @@ struct WeeklyReviewScreen: View {
         .padding(.top, AevoraSpacing.xs)
     }
 
-    private func report(_ review: HistoryWeeklyReview) -> String {
+    private func report(_ review: HistoryWeeklyReview, projects: [HistoryProjectSummary]) -> String {
         [String(localized: "Synthèse hebdomadaire"),
-         review.interval.start.formatted(date: .abbreviated, time: .omitted),
+         review.interval.start.formatted(date: .abbreviated, time: .omitted) + " – " + review.interval.end.addingTimeInterval(-1).formatted(date: .abbreviated, time: .omitted),
          String(localized: "\(review.minutes) minutes"),
          String(localized: "\(review.sessions.count) sessions · \(review.activeDays) jours actifs"),
-         review.leadingActivity ?? ""].filter { !$0.isEmpty }.joined(separator: "\n")
+         review.leadingActivity ?? "",
+         String(localized: "Écart avec la semaine précédente") + "  " + (review.minutes - review.previousMinutes).formatted(.number.sign(strategy: .always())) + " min",
+         projects.map { $0.name + " · " + FocusHours.text($0.minutes) }.joined(separator: "\n")].filter { !$0.isEmpty }.joined(separator: "\n")
     }
 }
 
@@ -308,7 +320,7 @@ private func makeWeeklyReviewPreviewDefaults() -> UserDefaults? {
 #Preview("Synthèse hebdomadaire") {
     if let container = makeWeeklyReviewPreviewContainer(),
        let previewDefaults = makeWeeklyReviewPreviewDefaults() {
-        WeeklyReviewScreen()
+        WeeklyReviewScreen { EmptyView() }
             .defaultAppStorage(previewDefaults)
             .modelContainer(container)
             .frame(width: 720, height: 900)

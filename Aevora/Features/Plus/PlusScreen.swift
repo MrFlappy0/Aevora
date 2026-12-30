@@ -8,34 +8,60 @@ struct PlusScreen: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    Label("Budgets de temps par projet", systemImage: "folder")
-                    Label("Statistiques du mois et de l’année", systemImage: "chart.bar")
-                    Label("Bilan hebdomadaire", systemImage: "checkmark")
-                    Label("Remplir les créneaux libres", systemImage: "calendar.badge.plus")
-                } footer: {
-                    Text("La synchro, l’export et tes données restent gratuits.")
-                }
-                Section {
-                    if store.purchased {
-                        Label("Aevora Plus est actif.", systemImage: "checkmark.seal")
-                    } else if store.products.isEmpty {
-                        Text("Achats indisponibles pour le moment.").foregroundStyle(palette.textSecondary)
-                    } else {
-                        ForEach(store.products) { product in
+            ScrollView {
+                VStack(spacing: 20) {
+                    Image(systemName: store.unlocked ? "checkmark.seal.fill" : "sparkles")
+                        .font(.system(size: 32, weight: .medium))
+                        .foregroundStyle(palette.identityAccent)
+                        .frame(width: 72, height: 72)
+                        .background(palette.selectionFill, in: Circle())
+                        .accessibilityHidden(true)
+                    Text(store.unlocked ? "Aevora Plus est actif." : "Achat unique, sans abonnement")
+                        .font(.title2.bold())
+                        .multilineTextAlignment(.center)
+                    AevoraCardSurface {
+                        VStack(alignment: .leading, spacing: 16) {
+                            Label("Budgets de temps par projet", systemImage: "folder")
+                            Label("Remplir les créneaux libres", systemImage: "calendar.badge.plus")
+                            Label("Statistiques du mois et de l’année", systemImage: "chart.bar")
+                            Label("Bilan hebdomadaire", systemImage: "calendar.badge.checkmark")
+                        }
+                        .labelStyle(.titleAndIcon)
+                    }
+                    if !store.unlocked {
+                        if store.loading {
+                            ProgressView()
+                        } else if let product = store.products.first {
                             Button {
                                 Task { await store.purchase(product) }
                             } label: {
-                                LabeledContent(product.displayName, value: product.displayPrice)
+                                VStack(spacing: 2) {
+                                    Text(product.displayName)
+                                    Text(product.displayPrice).monospacedDigit()
+                                }
+                                .padding(.vertical, 6)
                             }
+                            .buttonStyle(AevoraPrimaryButtonStyle(fullWidth: true))
+                            .disabled(store.processing)
+                        } else {
+                            Text("Achats indisponibles pour le moment.").foregroundStyle(palette.textSecondary)
+                            Button("Réessayer") { Task { await store.start() } }
                         }
                     }
-                    Button("Restaurer les achats") { Task { await store.restore() } }
+                    if store.processing { ProgressView() }
                     if let message = store.message { Text(message).font(.footnote) }
+                    Button("Restaurer les achats") { Task { await store.restore() } }
+                        .disabled(store.loading || store.processing)
+                    Text("La synchro, l’export et tes données restent gratuits.")
+                        .font(.footnote)
+                        .foregroundStyle(palette.textSecondary)
+                        .multilineTextAlignment(.center)
                 }
+                .padding(24)
+                .frame(maxWidth: 480)
+                .frame(maxWidth: .infinity)
             }
-            .formStyle(.grouped)
+            .background { FocusBackdrop().ignoresSafeArea() }
             .navigationTitle("Aevora Plus")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -44,7 +70,7 @@ struct PlusScreen: View {
             }
         }
         #if os(macOS)
-        .frame(minWidth: 420, minHeight: 420)
+        .frame(minWidth: 420, minHeight: 540)
         #endif
         .task { await store.start() }
     }
